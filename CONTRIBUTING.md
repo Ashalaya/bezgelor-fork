@@ -70,8 +70,12 @@ description where it comes from:
   client's or retail's goes in [docs/design/designed-values.md](docs/design/designed-values.md), with its basis
   and status.
 * **Generated documents.** The pages under [docs/community](docs/community/README.md) are partly generated.
-  Change the generator in `tools/` and regenerate (for example `python3 -I tools/provenance/report.py`); each
-  generator has a `--check` mode that fails when its output is stale; run it before you commit.
+  Change the generator in `tools/`, not the page; each generator has a `--check` mode, for example
+  `python3 -I tools/provenance/report.py --check`. There is no need to regenerate the pages that list everything
+  (`wildstar-delta.md` and `semantic-registry.md`) in your pull request: we do it once a day, when
+  the day's pull requests are merged, so two pull requests never conflict in them. The two tests that compare those
+  pages with their generators run on `main`, on the daily batch branch and on tags. In a pull request and on your own
+  machine they show as skipped (`BEZGELOR_CHECK_PAGES=1` runs them).
 * **Release notes.** A change a player or tester would notice has a `## Release note` section in its pull request
   description (`Section:`, `Group:`, `Text:`, optionally `Credit:`; `None` for a change players do not see): plain
   sentences for players, one line per change, no issue ids, commit hashes or code names. The credit is added for you

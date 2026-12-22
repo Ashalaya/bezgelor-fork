@@ -490,6 +490,22 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert text =~ "no automatic anonymisation or deletion"
     end
 
+    # GitHub #2499. The days and the number are the ones the server uses.
+    test "the privacy policy says what a crash report holds, that it comes unencrypted, and how long it is kept", %{
+      conn: conn
+    } do
+      {html, text} = page_text(conn, "/privacy")
+      assert html =~ ~s(id="crash-reports")
+
+      for phrase <- ["your Windows user name", "the command line the game was started with",
+                     "sign-in data such as your password", "over an unencrypted connection",
+                     "delete each report after #{BezgelorPortal.CrashReportRetention.days()} days and keep at most 1,000",
+                     "It holds no name, account, character or IP address",
+                     "except for the game client's crash reports, which the client can only send unencrypted"] do
+        assert text =~ phrase, "privacy policy does not mention #{phrase}"
+      end
+    end
+
     test "the privacy policy says what gameplay data is for, that it is not commercial, and what is not built", %{conn: conn} do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="gameplay-data")

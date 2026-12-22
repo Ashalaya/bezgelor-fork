@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Zone.Scripts do
 
   defstruct instances: %{},
             creature_keys: %{},
+            sweep_keys: MapSet.new(),
             errors: [],
             log: [],
             cinematics: %{},
@@ -50,6 +51,8 @@ defmodule BezgelorWorld.Zone.Scripts do
           disabled: boolean(),
           error_times: [integer()],
           range: float() | nil,
+          range_height: float(),
+          sweep: boolean(),
           in_range: MapSet.t(),
           update?: boolean(),
           name: String.t()
@@ -93,6 +96,8 @@ defmodule BezgelorWorld.Zone.Scripts do
         do: module.__script__(),
         else: %{range: nil, name: inspect(module)}
 
+    sweep = Map.get(binding, :sweep, false) and is_number(binding.range)
+
     instance = %{
       key: key,
       type: type,
@@ -105,6 +110,8 @@ defmodule BezgelorWorld.Zone.Scripts do
       disabled: false,
       error_times: [],
       range: binding.range,
+      range_height: Map.get(binding, :range_height, 0.0),
+      sweep: sweep,
       in_range: MapSet.new(),
       update?: Code.ensure_loaded?(module) and function_exported?(module, :update, 2),
       name: name(module, args, binding)
@@ -114,7 +121,13 @@ defmodule BezgelorWorld.Zone.Scripts do
 
     case key do
       {:creature, guid, _} ->
-        %{s | creature_keys: Map.update(s.creature_keys, guid, [key], &[key | &1])}
+        sweep_keys = if sweep, do: MapSet.put(s.sweep_keys, key), else: s.sweep_keys
+
+        %{
+          s
+          | creature_keys: Map.update(s.creature_keys, guid, [key], &[key | &1]),
+            sweep_keys: sweep_keys
+        }
 
       _ ->
         s
@@ -146,12 +159,20 @@ defmodule BezgelorWorld.Zone.Scripts do
               s.creature_keys
           end
 
-        %{s | instances: instances, creature_keys: creature_keys}
+        %{
+          s
+          | instances: instances,
+            creature_keys: creature_keys,
+            sweep_keys: MapSet.delete(s.sweep_keys, key)
+        }
     end
   end
 
   @doc "Keys of instances of `type` (map, player, quest, ...)."
   def keys(%__MODULE__{} = s, type), do: for({key, %{type: ^type}} <- s.instances, do: key)
+
+  @doc "Keys of the creature instances whose range is swept by movement (`sweep: true`)."
+  def sweep_keys(%__MODULE__{} = s), do: s.sweep_keys
 
   @doc "Keys of a creature's instances."
   def creature_keys(%__MODULE__{} = s, guid), do: Map.get(s.creature_keys, guid, [])

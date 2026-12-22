@@ -1,0 +1,430 @@
+# Housing plug challenges, 2026-12-19
+
+Twenty-eight housing plugs have a challenge (26 of them say so in their tooltip: "Place this plug to attempt the
+... challenge"). This note
+collects what the client tables say about them and what retail sources show of how each one was played,
+for GitHub issue 1020 (housing plots and decor are inert), and what the server does with them.
+
+## What the client tables give
+
+* **34 Challenge rows** in WorldZone 1630 (Housing, the parent of Skymap 1136), each with
+  `worldZoneIdRestriction` 1630 and a `triggerVolume2IdRestriction` (TriggerVolume2 is a server table the
+  client does not have). 29 of them belong to 28 plugs: Blasted Landscape has two, 985 for the Dominion and
+  987 for the Exiles. Three have a name and no plug (The Price of Clean Energy 1114, Eviction Day 1117,
+  Exploding Jabbits 1137) and two have no name at all (741, 744).
+* **Plug and challenge** name each other: the plug's tooltip (HousingPlugItem `localizedTextIdTooltip`)
+  quotes the challenge's name in double quotes, and otherwise the challenge's `localizedTextIdLocation` is
+  the plug's name ("Prospector Plot", "The Moonshiner Cabin"; the two Trench Battlefields, whose tooltips
+  name no challenge, are linked this way).
+* **The plug's units** are Creature2 rows whose description names the plug ("Housing - 1x2 Prospector Plug -
+  Gold Nugget"), with their activation spell, cast time, range and the text of the cast bar.
+* **Where they stand** is not in the client: every plug world (`worldIdPlug00..03`) uses the map
+  `Map\HousingPlugs00`, one plug per 32 m cell, and its area files place only the plug's scenery (props).
+  The units are server spawns. The captured world data and the Jabbithole spawn archive have none of them.
+
+## Rules common to all of them
+
+| Rule | Value | Source |
+|---|---|---|
+| Cooldown after a completion | 30 minutes; a failed attempt can be retried at once | Jabbithole comment on Intercept the Ikthians (Drop 6): "You can successfully complete it once every 30 minutes, and you may try again immediately if you fail." Aggronaut, 2014-06-11: "Most of the housing challenges can be completed every 30 minutes". |
+| Reward | Reward-track points (100 for Intercept the Ikthians, 125 for This Ain't No Bathtub Hooch!), then the Bronze reward choice | Jabbithole comment (Intercept); the wiki page of the Hooch challenge (search summary); both recordings below end on "You reached the Bronze tier! Select your desired reward ..." |
+
+## Recordings
+
+### Gold Grab (963), Prospector Plot (283)
+
+Recording: "WildStar Grab Gold Challenge From Prospector Plot FABkit", ZaFrostPet, 2014-08-22,
+https://www.youtube.com/watch?v=K3SZCf8Tfbw (2:10). A second one: "WildStar - Challenge: The Gold Grab [HD]",
+2014-02-09, https://www.youtube.com/watch?v=0xpbVjRAfcU.
+
+* 0:00-0:02: the player uses the **Detonator** (Creature2 45594), at the foot of the waterfall on the river
+  bank, beside the beached boat. The cast bar reads "Detonating Mining Charges" (its
+  `localizedTextIdActivateSpellText` 420085, cast time 1,500 ms).
+* 0:03: the challenge runs, **2:15** on the clock (2:14 at 0:03.5), 0/25.
+* Throughout: red circular telegraphs cover the whole plot, many at once; one explodes somewhere every half
+  second to a second. A player caught in one takes damage (2,500 at level 50) or deflects it.
+* Where a charge exploded, a **Gold Nugget** (45591) lies on the ground. Walking over it picks it up: the
+  count goes up by one (1/25 at 0:12 ... 8/25 at 0:33 ... 24/25 at 1:42).
+* 1:43: "Gold Grab Complete!" with 0:33 left, then the Bronze reward choice.
+
+The client gives the explosions whole. Spell4 44600 "Spell Dynamite Explosions" is a channel (cast method 1) of
+10 s that pulses every 1,000 ms; each pulse runs four ProxyRandomExclusive rows (effect type 96) at 0, 300, 600 and
+900 ms, each picking one of five explosions (44623 and 44626-44629; 44671-44675; 44676-44680; 44683-44687). An
+explosion is a Multiphase spell (cast method 8) whose damage phase comes 2,000 ms after its start; its telegraph is
+a circle of radius 3 m offset 2 to 12 m from the caster, one quarter of the plot for each row. It deals damage and
+a 1,500 ms CCStateSet. The caster is the **Mine Spot** (45802), an invisible unit of faction 218. The Gold Nugget
+(45591) has no activate spell: it is picked up by touch. Gold Grab's own `target` (798) names an unrelated target
+group, so it says nothing about what counts. The plug world's cell (World 1924, `chunkBounds`) is 32 x 64 m, the
+same as a 1x2 residence plot.
+
+### This Ain't No Bathtub Hooch! (649), Moonshiner Cabin (261)
+
+Recording: "How To - This Ain't No Bathtub Hooch! Challenge [Wildstar Housing - Moonshiner Cabin]",
+NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=Muo5AfTNnHs (1:57).
+
+* 0:07: the player jumps into the **vat of grapes**; the challenge starts with **1:00** on the clock
+  (0:58 and 2/27 at 0:09). The wiki page: "started automatically by jumping on vat of grapes".
+* 0:09-0:27: each jump in the vat counts one, to **20/27**.
+* 0:30: the **Spigot** (39144, "Collect Juice", 1,000 ms) on the side of the vat: 21/27. The Datachron says
+  "Collect the juice in a bucket!" (text 360816).
+* 0:33: the **Collection Bucket** (48559, "Collecting Juice", 2,000 ms) under the spigot: 22/27; "Bring the
+  Juice to the still!" (441820).
+* 0:39: the **Still** (39158, "Filling the Still", spell 41309): 23/27; "Stoke the fire to keep it hot!" (441821).
+* 0:45: the **Oven** (48562, the red tank left of the still, "Moderating the Heat", spell 46906), a bar on which
+  F must be pressed in the marked segment: 24/27; "Release some pressure to prevent explosions!" (441846).
+* 0:48: the **Pressure Gauge** (48563, the tank on the right, "Releasing Pressure", spell 46905), "Press and hold
+  key": 25/27; "Stoke the fire to keep it hot!" again.
+* 0:51: Oven: 26/27; "Add more juice to the still!" (441850). 0:54: Still: 27/27.
+* 0:57: "This Ain't No Bathtub Hooch! Complete!" with about 0:10 left, then the Bronze reward choice.
+
+The wiki page agrees: "jump on the grapes 20 times, use the spout on the vat, and then use the bucket beneath
+it", then at the still "hold use, tap use rapidly, and hit use when cursor over highlighted segment of a bar",
+"always starts with the tap rapidly type and then switches randomly between the 3 types"; one minute; 125 points.
+
+The client has the units and the Datachron lines: the Spigot (39144, activate 1817, 1,000 ms, 5 m), the Collection
+Bucket (48559, activate 1589, 2,000 ms, 3 m), the Still (39158, 41309 "Filling the Still CSI"), the Oven (48562,
+46906 "Stoking the Fire CSI"), the Pressure Gauge (48563, 46905 "Releasing Pressure CSI") and an invisible marker
+(49012) at the vat. Texts 360816 "Collect the juice in a bucket!", 441820 "Bring the Juice to the still!", 441821
+"Stoke the fire to keep it hot!", 441846 "Release some pressure to prevent explosions!" and 441850 "Add more juice
+to the still!" have three variants each (441855, 441968, 441977; 441848, 441969, 441972; 441856, 441974, 441975).
+The vat itself is scenery: nothing in the client counts a jump.
+
+### Rider on the Storm (631) and Grounding the Storm (743): the client tables
+
+**Whirlwind (plug 212, world 1786 at every facing).** The cell's props are grass and bushes only, the nearest 3.6 m
+from its centre: the funnel and the crystals are units. Creature2 37662 "Malgrave Dustwind" ("Housing 1x1
+Whirlwind Plug", model Wind_DustDevil_4mR at scale 2, visibility prerequisite 5353) is the funnel; 37718
+"Air-Infused Crystal" (PRP_Floating_EldanPowerCrystal_001, modelScale 0.9) the crystal. Neither has a spell, and
+no Spell4 row names the Whirlwind or its challenge, so the server chose when the funnel lifts. The nearest kin is
+Malgrave's Tanglewind Dust Devil (36581, the same visibility prerequisite): its polling spell 39911 ("Dramatically
+increase the height and duration of your jump", 7 m range) casts Dust Devil Swoop (39913) every 1.5 s. Swoop's
+telegraph is a 5 m circle (TelegraphDamage 10838). Its ForcedMove row is a kind 11 launch with a 40 m arc, the
+row the trampolines and jump pads use, which the player's own client turns into the jump. Its other rows set
+GravityMultiplier 0.5 and MoveSpeedMultiplier 2.0 for 7 s. Under the half gravity the launch rises 80 m, as the
+Thayd vista trampolines' 15 m arc rises 30 m. Galeras' Cyclone Elevator (41909 to 41911) lifts the same way, with
+a no-falling-damage aura. Challenge 631 has no flags: no start place, no automatic start.
+
+The models' header bounds give their sizes. The funnel's Wind_DustDevil_4mR is 24.3 m tall, 48.6 m at its scale
+of 2. The crystal's model is drawn 2.71 to 7.09 m above its origin, 2.4 to 6.4 m at its scale of 0.9: a player
+reaches for it about 4.4 m above the unit's position.
+
+**Weather Control Station (plug 349, world 1950 at every facing).** The cell stacks a Defiance tower, a Freebot
+Code Transmitter, scaffolding and a Protostar solar generator to a round platform whose floor (the top of the
+generator's collision mesh) is 44.5 to 45.1 m above the cell's ground and 12 m or more across. On its middle
+stands the prop PRP_DefianceMilitary_PerimeterFence_000 (2542748) at (3.9, 46.0, 1.7), whose collision mesh rises
+from the floor to 58.9 m: it is the model of the Electrostatic Container (42307, "CH743 - Electrostatic Container
+(Challenge Target)"), so the container stands on it. The Code Transmitter's steps are 3.6 to 3.8 m apart.
+
+* The container's activate spells are Discharging 42765 ("Challenge Active", behind prerequisite 16614: challenge
+  743) and 42751 ("Challenge Start"), both ClientSideInteraction 58 (rapid tap: threshold 1200, 15 s, +300 a
+  press, decay 1200), 8 m range. 42765 also removes "Charged" (42763, "Electrically Charged.") from the container.
+* Lightning Strike 42764 (3 s cast) and 42778 ("Faster", 2 s): cast group TargetGroup 5526, the Lightning Strike
+  unit (42365, InvisibleMan); a 3 m circle around the caster (TelegraphDamage 8958 and 8959), up to 20 targets
+  within 5 m of the player factions; Damage, a 2 s CCStateSet and a FacilityModification at 4 s.
+* Electric Knockback (45363) is a ForcedMove only. Weatherman Utility Boost (42750, "CH743", "Allows you to reach
+  higher locations to repair systems at difficult to reach heights. Reduces falling damage.") sets JumpHeight 4.0
+  (2.5 by default), FallingDamageMultiplier 0 and FrictionMax 2.0 until removed.
+* 743 is time-tiered with a first tier of 0 and no count. Of the 61 such challenges it is the only one to survive;
+  the others are races that complete at their indicator.
+
+### When Cubigs Fly (990) and Ice Anomalies (747): the client tables
+
+**Cubig Feeder (plug 141, world 605 at every facing).** The cell holds one prop, the feeder
+(PRP_Feeder_ProtostarCubig_000), 1.0 m east of its centre. The Cubig Feeder unit (45419,
+PRP_Feeder_ProtostarCubig_001, "Feeding Cubigs") is used with Spell4 44459, ClientSideInteraction 806 (type 3:
+timed presses over 4.5 s), the "Click the key at the precise times" prompt of the recording. Its own model,
+PRP_Feeder_ProtostarCubig_001 (Creature2DisplayInfo 22281), is the feeder's body and legs without the arms: it shares
+1155 of its 1167 collision points with the cell's prop at the same origin. The prop (1101344) is not turned in the
+cell, and its tank, legs and plate keep a standing player 2.0 to 2.1 m from its centre on most sides (3.0 to 3.4 m
+where the arms reach down). A unit there, drawn with its own model over the prop's, could not be used in the
+client: every press of F, from every side, was refused with "Your target must be within line of sight", and no
+request reached the server. The unit stands beside the feeder instead, drawn as the invisible man (21780), as the
+house's exit pad is. The other units have no place in the client:
+
+* the Bigpig (45439, the Cubig model at modelScale 2.0, cast text "Bouncing", no spell) and the invisible Bigpig
+  Spawnpoint (47863);
+* the Flying Cubig (47901) and the Golden Cubig (50295), both the Cubig model with the cast text "Bouncing"; the
+  Golden Cubig has an attached visual group of its own (10425).
+* Cubig Bounce (44465, "Bounce off a cubig!") and Flying Cubig Bounce (46285) have the same rows: a kind 11
+  ForcedMove with a 33 m arc, GravityMultiplier 0.8, MoveSpeedMultiplier 2.0 and SlowFallMultiplier 0.2 for 3 s,
+  and Safe Fall (41888, FallingDamageMultiplier 0 for 32 s) by proxy. Under GravityMultiplier 0.8 the launch rises
+  41.25 m. Their visual group (9037) is a column of wind on the target with the sound of a landing jump.
+* Flying Cubig Death (46286) damages its caster and despawns it 100 ms after its cast. Bigpig Knockback (44551) is
+  an 8 m ForcedMove on up to 40 targets in a 6 m circle. No table says when either was cast.
+* By the Cubig model's header bounds its body is drawn 1.1 m above its origin; the Bigpig, at scale 2.0, is 4.4 m
+  wide, 8.3 m long and about 4.8 m tall.
+
+**Ice Pond (plug 366, 1x2).** Facing 2 draws the pond (world 1966); facings 0, 1 and 3 name worlds 1877 and 1700,
+whose cells hold a build animation or an under-construction sign. The cell's terrain has an ice layer (WorldLayer
+1234, HousingPlug_NorthernWilds_Ice_Aerated) along an S-shaped stream of about 551 m2, with a matching depression
+of 0.1 to 0.4 m in its heights. The units:
+
+* the Anomaly Scanner (42370, PRP_ControlPanel_ShipHand_MonitorOcular_000, "Scanning"), used with Activate Ice
+  Anomaly Detector (42773, 2 s, 5 m); prerequisite 20625 (challenge 747 neither on cooldown nor running) chooses
+  its animation;
+* the Ice Anomaly (42327), whose model is the effect Snow_Magic_BLU, drawn at its unit at modelScale 1.2. Its
+  visibility prerequisite (16623) is challenge 747 running: only a player who runs the challenge sees it.
+* Slippery Ice (42748, "1966 - 1x2 Housing Plug - Ice Pond - Slippery Ice Effect", "The ice is slippery!") sets
+  FrictionMax 0.1. No table says where or when it applies.
+* No row of the pond gives the anomaly a spell. The client's "Ice Anomaly Blast" (41451, a Halon Ring mission's,
+  for its Nitrofen Ice Deposits) plays a burst of snow (Burrow_Dig_SNW) on its target for 2.5 s.
+
+**The recordings.** In the Cubig Feeder's (https://www.youtube.com/watch?v=dU24UPi9FA0) a large dark body lies
+beside the feeder after the prompt (0:30.3), the player shoots straight up from the feeder (0:30.8) and stays in
+the air above the plot for a minute, bouncing; the count rises by one at most touches and by three three times; at
+the first step of three (0:43.3) the player touches a Cubig with gold sparkles right above the feeder. In the Ice
+Pond's (https://www.youtube.com/watch?v=5H5yGgSwv_Y) the scanner stands on the grass of the west bank between a
+snow boulder and the ice. A player a few metres off the ice, on the grass of the plot, has the tracker turn into
+a red 10 s countdown (0:08.5; the challenge's area text is "Return to the Ice Pond to complete the challenge.").
+The lights stay still, low over the ice, one at a time, and a white burst of snow plays around the player at each
+one taken (0:16.6, 0:22).
+
+### Cracking the Code (632), Shiny Vind Chase (740) and That's the Spirit! (636): the client tables
+
+**Eldan Excavation (plug 306, 1x2).** Facing 2 draws the excavation (world 1882); facings 0, 1 and 3 name world
+1700 (an under-construction sign). Its four units are InvisibleMan in the client data, each used through a
+client-side interaction within 5 m, with the cast text the recording shows:
+
+* the Decryption Machine (37741, Spell4 40669, "Deciphering the Eldan Data"), a memory game ("Memorize and repeat
+  the pattern shown.", text 206334);
+* the Curious Power Module (37742, 40668, "Overloading the Curious Power Module"), a two-mark timing bar;
+* the Eldan Fragments (37740, 40667, "Examining the Eldan Fragments"), press and hold for 2 s;
+* the Ancient Eldan Statue (37743, 40671, "Inspecting the Ancient Eldan Statue"), rapid tap.
+
+The four hints of the recording are texts of the client: "Decipher the Eldan Data at the Decryption Machine!"
+(374633), "Overload the Curious Power Module!" (374583), "Examine the Eldan Fragments!" (374590) and "Inspect the
+Ancient Eldan Statue!" (374629). The four units can be used only while the challenge runs: each carries an
+animation prerequisite (14687, challenge 632 active), and the client offers no interaction on them otherwise. The
+Research Desk (41266, an invisible unit, "Analyzing Research Notes", 1.5 s, 5 m) carries the opposite prerequisite
+(16340: challenge 632 neither active nor on its cooldown), so it is the unit that starts the challenge; in the client
+test of 2026-12-20 no unit of the four could be used before the start. No row says in what order the units are
+named. The cell's props draw the objects of the recording: a bot reprogrammer under a small green powerfield sphere
+at the north end of a plank deck, a large Eldan panel lying at the deck's edge, a glowing pod at the bottom of a
+crater west of the deck, and a kneeling Eldan statue in a crater beside a Defiance generator. The desk and a
+powerfield (37768) of the plug are not seen in the recording.
+
+**Lopp Party (plug 344, 1x2).** Facing 2 draws the party (world 1961); facings 0, 1 and 3 name worlds 1877 and
+1700. The Celebratory Incense (42280) is drawn as the Lopp carrot hookah, a model the cell's props also place
+three times (5.3 m high, one among the benches at the north end under the lanterns). Its activate spell, Celebratory
+Incense (42746, "Inhaling", 1 s, 5 m), puts on its user for 45 s: Disorient (CCState 11), GravityMultiplier 0.35
+and JumpHeight 2.15 (UnitPropertyModifier), and a phase change. The Shiny Vind (42278) is the Vind model at
+modelScale 0.75 (about 0.8 m tall). The hint of the recording is text 389725; the Lopp lines heard in the
+recordings are texts 389397 to 389426.
+
+**The Bone Pit (plug 128, 1x1, world 1701 at every facing).** The cell is a pit about 16 m across and 4 m deep, a
+camp of crates, a chair and a tent on its west rim. The units:
+
+* the Spirit Zapper (37881, a two-handed bazooka model lying on the ground, "Use Spirit Zapper"): no activate spell;
+* the Spirit of the Darned (37810, a wind elemental at modelScale 0.7, Fodder, with an attached visual);
+* three Spirit Trappers (37868, 37873 and 37874, "Ghost Trap 1" to "3", a geothermal monitoring station at
+  modelScale 0.5);
+* Spirit Zapper (40716): castMethod 8 (a channel), 6 s with a pulse each second, 17 m, a 6 s recharge, its cast
+  group the spirits (TargetGroup 4674); a RavelSignal on the target (a signal to the server's script) and a
+  DisguiseOutfit on the caster for 6.5 s (the same rifle as below); its beam is a client missile
+  (Spell4ClientMissile 5216, the laser pickaxe beam, 6 s) drawn from the caster's tool slot; not interrupted by
+  movement; its caster text "Spirit Zapper locked on! Pull the Spirit into a Spirit Trapper!";
+* Spirit Zapper Equipped (46317): a DisguiseOutfit with no end, "Pull Spirits into Spirit Trappers!". Its outfit
+  is empty; its second field names an item display (2332, a two-handed rifle), which the client draws in the
+  primary weapon slot. Every DisguiseOutfit effect of the client that fills that field names a weapon display;
+* C636 Advance Challenge (40883): one effect on its caster, nothing more.
+
+The challenge is an Ability challenge whose target is Spirit Zapper (40716): the tracker's ability button of the
+recording. No client table gives the player that spell. The banner of the recording, "Use the Spirit Zapper to
+drag Spirits into active Spirit Trappers... for Science!" (text 438730), is named by no client table: the server
+sent it.
+
+### Other recordings
+
+Frames of these public recordings were read one to six times a second around each event. Times are video times.
+
+| Challenge | Recording | Start | Clock, goal | What counts |
+|---|---|---|---|---|
+| When Cubigs Fly (990) | NERF HOUSING!, 2014-08-05, https://www.youtube.com/watch?v=dU24UPi9FA0 | Use the Cubig Feeder (45419) and pass its prompt "Click the key at the precise times" (two F marks per sweep, six presses) | 1:39, 25 | Touching Cubigs in the air while bouncing off the Bigpig by the feeder; most +1, three +3 (the Golden Cubig, 50295, inferred). Complete with 0:35 left. |
+| That's the Spirit! (636) | NERF HOUSING!, 2014-08-12, https://www.youtube.com/watch?v=NpK5tG5wovs | Use the Spirit Zapper (37881) by the pit; banner "Use the Spirit Zapper to drag Spirits into active Spirit Trappers... for Science!" | 3:00, 20 | A Spirit of the Darned dragged by a 6 s "Spirit Zapper" channel, the player walking, into a glowing Spirit Trapper; the trapper then goes dark ("You cannot do that yet"). |
+| Heart and Souls (742) | NERF HOUSING!, 2014-08-06, https://www.youtube.com/watch?v=rDHjOxNnYDQ (interface hidden) | Not seen | Not seen, 8 | A headstone raises a ghost asking for one item (plushie, bones, pistols, letter, skull); digging the orange patches turns up an item or a hostile Lost Granok or Lost Draken; the right item gets a thank-you line, a wrong one a refusal. Eight thanks. |
+| Grounding the Storm (743) | NERF HOUSING!, 2014-07-14, https://www.youtube.com/watch?v=osghgJl9pi8 | Use the Electrostatic Container (42307, "Discharge Electrostatic Container") | 2:00, no count | Hint: "The container will overload upon receiving 6 consecutive lightning strikes." Red wedge telegraphs precede each strike; a discharge opens a "Rapidly tap key" prompt. The first attempt failed after 23 s ("You failed to protect the Electrostatic Container!", the player thrown off the platform, Retry); the second completed at 0:00. |
+| Cracking the Code (632) | NERF HOUSING!, 2014-07-12, https://www.youtube.com/watch?v=SIztgg0o1S8 | Not seen | 1:40, 20 | A hint box names one of four objects at a time, never the same twice: the Decryption Machine (37741, a memory panel, "Memorize and repeat the pattern shown.", +3), the Curious Power Module (37742, a two-mark timing bar, +2), the Eldan Fragments (37740, "Press and hold key", +1), the Ancient Eldan Statue (37743, "Rapidly tap key", +1). |
+| Rider on the Storm (631) | Watch WildStar, 2014-06-16, https://www.youtube.com/watch?v=qLDiqZi7sx8 | Walk into the foot of the tornado on foot (mounted, it only lifted the player briefly) | 1:00 (inferred), 18 | Crystals touched in the air, no key; the player can fall back into the funnel and be lifted again. Complete with about 0:15 left. On cooldown the tornado still lifts the player. |
+| Ice Anomalies (747) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=5H5yGgSwv_Y | Use the Anomaly Scanner (42370, "Scanning") | 1:00 (inferred), 10 | Small white lights (Ice Anomaly, 42327) appear one at a time over the ice; running into one bursts it. Stepping off the ice turned the tracker into a red 10 s countdown. |
+| Shiny Vind Chase (740) | ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=N8713RV_bZI, and NERF HOUSING!, 2014-07-26, https://www.youtube.com/watch?v=upEZfzBTcio | Use the Celebratory Incense (42280, "Inhaling"), which puts Disorient on the player; hint "Inhaling the festive incense reveals the presence of shiny vind and makes you feel disoriented and light-headed." | 1:15 (inferred), 15 | Shiny Vind (42278) scattered over the party grounds, at and above the ground; touching one gathers it. |
+| Steamglider Flurry (989) | NERF HOUSING!, 2014-07-21, https://www.youtube.com/watch?v=WhhWBydbf00 | Not seen (the run is edited in) | 3:00 (inferred), 40 in July 2014 | Ivory Gliders flying round the tower in packs of three, shot with "Rocket Barrage" (1.5 s) from the tower top; its splash counts several at once. |
+
+Two recordings titled as challenges of the Strain Maw (Give 'Em the Boot) and the Large Spiderland (Eggbeater)
+show no run. The first shows the Maw (62586) dealing periodic damage, "Touch of the Maw", to a player standing on
+it; the second shows the spider Anachronondax (39823). No recording was found for Medic!, Dump Diving, Intercept the
+Ikthians, Stomping Grounds, Tower Defender, Evasive Maneuvers, Blasted Landscape Onslaught!, Climbing the Pyre,
+Super Brawl!, Ice-Shaper's Prize or Squirg Run.
+
+Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
+"Complete!" with "Loot Rewards" and "On Cooldown", or "Failed!" with a reason and "Retry"; the Codex lists the
+unclaimed reward with a countdown of about 30 minutes; the plug's scenery keeps working while the challenge is on
+cooldown.
+
+## Player descriptions of the others (Jabbithole comments, archived)
+
+| Challenge | Plug | Time | What the players wrote |
+|---|---|---|---|
+| When Cubigs Fly (990) | Cubig Feeder (141) | 1:39 | Activate the glowing Cubig Feeder by pressing F at the right moment six times; a large bouncing Bigpig spawns; touching it launches the player among floating spinning Cubigs in four tiers, a Golden Cubig at the top; each Cubig 1 point, the Golden one 3. |
+| Medic! (1073) | Medical Station (181) | 1:40, 1:55 from Drop 3 | Lightly and Seriously Wounded Patients: tap F rapidly; Critically Wounded: hit F at the precise time; five beds; the patients respawn. |
+| Dump Diving (739) | Garbage Dump (345) | 3:49 | Usable objects on the pile give an F-timing interaction; success throws the player back and a Slime Covered Treasure spawns at the player's feet (bigger the higher the object: 10 treasures at the chimney on top, 2 at the pipe at the bottom); kill it and loot the treasures; a failure spawns a Stinky Canimid that drops treasures too. |
+| Heart and Souls (742) | Spooky Graveyard (348) | 4:59 | Use the main glowing tombstone; the lesser tombstones become usable; each brings a spirit asking for an item; tap the Loosely Packed Dirt to reveal items until its item appears, or a Lost Draken spawns whose kill gives the item. |
+| Intercept the Ikthians (745) | Flying Saucer (357) | 1:30 | Roans, Cubigs and Jabbits keep appearing; Ikthian ships beam them up; jump through the beam above an animal: a Jabbit takes one interception, a Cubig two, a Roan three; the player must be in the air; mounts allowed. |
+| Eggbeater (681) | The Webbed Wood (271) | | Anachronondax lays Tainted Eggs (they do not count and spawn an enemy) and Spider Eggs (they count); she must not die first; she can be kited across the plot. |
+| Grounding the Storm (743) | Weather Control Station (349) | 2:00 | Use the central pillar (the Electrostatic Container) before it is struck six times: a press-and-hold interaction; otherwise the player is knocked off. |
+| Evasive Maneuvers (974) | Protostar Hazard Training Course (375) | | Hostile telegraphs in a rectangle with two small squares at its ends; six hits or more fail it (launch; the client's count is now 7). |
+| Steamglider Flurry (989) | Anti-Air Defense Tower (193) | | A rocket launcher aimed by its telegraph; the large gliders take seven or eight rockets (launch; the client's count is now 30, it was 40). |
+
+The other challenges have only their objective text in these sources.
+
+## What the server does
+
+The rules and numbers are in docs/design/designed-values.md, Housing.
+
+* A housing challenge belongs to its plug (the link above) and its area is the plot the plug stands on
+  (`Housing.PlugChallenges`, `Zone.HousingPlugs`). It is unlocked when the player walks onto that plot, starts
+  there, and fails 10 s after the player leaves it. Entering a residence unlocks none of them. A challenge with
+  no plug is unlocked nowhere.
+* The plug's units are spawned on the plot when the plug is finished, and removed with it. Their offsets from the
+  plug cell's centre are read from the plug's scenery and the recordings.
+* The challenges below are played as the recordings show. The other challenges are unlocked on their plots, but
+  their units are not placed yet, so they cannot be played.
+* Gold Grab and This Ain't No Bathtub Hooch!: as the recordings show (designed-values.md).
+* Rider on the Storm: a player who walks into the funnel's foot is cast Dust Devil Swoop, and the client's own
+  launch throws the player about 80 m up, over the 48.6 m funnel. The player steers down in low gravity past
+  24 crystals around the funnel's upper half. A crystal counts when the player touches its model, also between
+  two position updates. The first crystal touched starts the challenge, and each counts one. A taken crystal
+  leaves the taker's sight for 30 s and plays the glow and sound of Algoroc's Loftite crystals for them.
+* Grounding the Storm: the container's use starts it; lightning strikes the platform every 4 s; a discharge resets
+  the container's count, the sixth strike in a row fails the challenge and throws the player off, and surviving
+  completes it. A player on the plot has the Weatherman Utility Boost to climb the station.
+* When Cubigs Fly: the feeder's prompt, passed, starts the challenge, and the Bigpig comes to its spawn point 7 m
+  west of the feeder. A player who touches the Bigpig is cast Cubig Bounce, and the client's own launch throws the
+  player about 41 m up, past four tiers of four Flying Cubigs over the Bigpig (9 to 33 m up), toward the Golden
+  Cubig above them (45 m), which only a Cubig's bounce reaches. A Cubig touched counts one (the Golden Cubig
+  three), bounces the player on with Flying Cubig Bounce and leaves that player's sight for 10 s. The Bigpig goes
+  when no player on the plot runs the challenge.
+* Ice Anomalies: the scanner's use starts it. An anomaly appears 1.2 m over the ice for the player who runs it, and
+  only that player sees it. Running into it counts one and plays a burst of snow on the player, and the next one
+  appears elsewhere on the ice, at least 8 m away. The ice is slippery (Slippery Ice) for any player on it. The
+  challenge's area is the ice and the ground about the scanner, so a player who leaves the ice for the grass is
+  warned and fails after 10 s, as in the recording.
+* Cracking the Code: the use of the Research Desk starts it, and the Datachron names the Decryption Machine. The
+  desk stands on the deck in front of the crates with books beside the machine, so a player at the machine reaches
+  both. The code goes in rounds, the machine first and then the other three in a random order; the Datachron names
+  the unit it waits for, said by that unit. A use counts its points (3, 2, 1, 1) only when it is that unit; a use
+  out of turn counts nothing and the Datachron names the awaited unit again.
+* Shiny Vind Chase: the incense's use starts it and puts its spell on the player. 22 Shiny Vind appear for that
+  player alone, on the dance floor, on the grass around it and among the lantern strings, and are seen only while
+  the spell is on the player; using the incense again brings it back. A vind run or jumped into with the spell on
+  counts one and is gone.
+* That's the Spirit!: the zapper's use starts it, puts the gun in the player's hands (in place of the player's
+  weapon, and with the gathering tool not shown while it is held, so the zapper's beam is drawn) and shows the
+  banner. The trappers stand lit (their model's second state); a dark one goes back to its
+  first state and returns when lit again. Five
+  spirits drift about the pit. A running player who selects a spirit within 17 m casts the Spirit Zapper at it
+  and drags it for 6 s, the spirit following 2 m behind; brought within 3.5 m of a trapper that is not dark, it is
+  taken and counts one, and the trapper is dark for 15 s. A new spirit appears in the pit 5 s later.
+
+## Tested in the client (2026-12-19)
+
+* Walking onto each of four 1x1 plots (Cubig Feeder, Whirlwind, Weather Control Station, Bone Pit) unlocked its
+  own challenge and no other; entering the residence unlocked none.
+* Gold Grab and This Ain't No Bathtub Hooch! were played to completion, the latter in 55 of its 60 seconds.
+* The Whirlwind's first version lifted the player 20 m with a server move. The player stopped below half the
+  funnel's height, and crystals the player touched did not count, because the range was measured at the unit,
+  4.4 m under the crystal's model, once every 250 ms. The client's own launch and the touch at the model replaced
+  both.
+* The second version threw the player above the funnel and let them steer through the crystals; each crystal
+  taken counted once and left the player's sight. A player who played the game remembered a shard's sound, like
+  that of Algoroc's Loftite crystals, when a crystal was taken. No client table gives the crystal a spell or a
+  sound. Spell4VisualGroup 4484 holds the sound Play_Potent_Loftite_Aura of the Loftite crystals a player jumps
+  through in Algoroc (40401 "Crystal Jump Through", 29931) and of the Weather Control Station's boost (42750); the
+  player recognised it as the sound remembered. A taken crystal now plays it: 29931 cast for its visuals alone,
+  with the player listed as the cast's target and no effect, since the client plays a spell's target visuals only
+  on a unit its Go lists (a first try that listed nobody played nothing).
+
+## Tested in the client (2026-12-20)
+
+* Shiny Vind Chase played as described: the incense showed the vinds and each vind touched counted.
+* Cracking the Code could not be started at first: none of its four units offered a use before the start. With
+  the Research Desk as the start it played; the desk's first place, 11.5 m from the machine, cost time, and it now
+  stands by the machine.
+* That's the Spirit! played; the player's sword stayed in hand until the zapper's DisguiseOutfit was read for its
+  weapon, and the trappers did not look lit in their first state. The zapper's beam was not drawn while the
+  character had a gathering tool equipped (a Laser Chainsaw), and was drawn once the tool was taken off: the beam
+  starts from the WeaponTool slot. The tool is now not shown while the zapper is held.
+
+## Known differences and open questions
+
+* The four explosions of a Gold Grab pulse go off together: the server does not yet apply a ProxyRandomExclusive
+  row's `delayTime` (0, 300, 600 and 900 ms), which spreads them over the second in the client data.
+* The unit offsets are read from the scenery and checked in the client for the Detonator, the vat, the Spigot and
+  the Collection Bucket. The Still stands at the fireplace's door; the Oven and the Pressure Gauge stand on the
+  tanks on its left and right as the recording shows them (0:45, 0:48), with east +x and north -z (the client's
+  WorldZones named East, West, North and South lie that way); at 0:48 the selected Oven's ring lies at its tank's
+  foot on the deck, so the units stand on the deck. In the recording the player points the mouse at a
+  tank or the door (the cursor becomes the cog) to use it. The use key acts on the selected unit while it is in
+  reach, and the Oven's and the Gauge's uses reach 10 m (the Still's 3 m, Spell4 41309), so a player who used the
+  Oven and then presses the key at the door uses the Oven again; a test in the client showed exactly that. A
+  use out of turn counts nothing and has the Datachron say the awaited step again. The still, the oven and the gauge
+  are invisible units in the client data (InvisibleMan), so they show only the cog and the selection ring, no
+  outline, as in the recording.
+* The recording shows each Datachron line in a box on screen as well as in the chat. What drew the box is not
+  known; here the lines are in the chat, with the unit to use as the line's unit.
+* An unlocked challenge only enters the client's challenge log: the client shows no alert for it, and its tracker
+  lists a housing challenge only while it runs (the Gold Grab recording lists none before the Detonator is used).
+* The Moonshiner Cabin is drawn only at facing 2 (world 1906). Its other facings name world 1700, whose cell in
+  `HousingPlugs00` holds only an under-construction sign and a build animation, so the server places its units at
+  facing 2 only.
+* The Detonator's activation has prerequisite 9670 (type 149, "State" in the semantic registry, equal to 0),
+  which the server does not evaluate; the client offers its F key on our server all the same.
+* What Gold Grab's explosions do to a player (damage and a 1.5 s crowd control in the client data) is not yet
+  checked against the recording's numbers.
+* Dust Devil Swoop's low gravity lasts 7 s, after which the launched player falls at the normal rate; in the
+  recording the player hangs in the air for 20 s and more. Whether a mounted player is launched the same
+  as one on foot is not checked (in the recording, only briefly, and dismounted). The crystals' places and
+  number, whether they came back during a run, and the sound a taken one made in retail, are not known.
+* Grounding the Storm's strikes are 3 m circles around eight points of the platform, where the recording shows
+  red wedges of its floor. The "You cannot do that yet" seen at a second discharge (a cooldown, inference) is not
+  built. Whether a strike can hit the player, and what the recording's 9640 over the thrown player was, are not
+  known; here the strikes hurt players in their circles, as their spell does, and the throw does no damage.
+* The Bigpig's spawn point, the Cubigs' places and number, and the time a taken Cubig stays away are guesses.
+  Whether the Bigpig moved (a player wrote of "a large bouncing Bigpig"), whether it knocked players back (Bigpig
+  Knockback, 44551), and whether a taken Cubig died for every player (Flying Cubig Death, 46286) are not known. Here
+  the Bigpig lies still, knocks nobody back and bounces any player who touches it, and a taken Cubig stays for the
+  other players.
+* The ice is described by 22 discs that cover 96% of its terrain layer and 40 m2 of the bank beside it. Where the
+  anomalies appeared is not known beyond "over the ice"; here they appear at the discs' centres, at random, at
+  least 8 m from the last. The snow burst is borrowed from the Halon Ring's Ice Anomaly Blast. Slippery Ice applies
+  to any player on the ice, running the challenge or not; no table says when retail applied it.
+* What started Cracking the Code is not seen in the recording (the interface returns with the machine's window open
+  and the challenge running, the clock still at its full 1:40); here the Research Desk starts it, as its
+  prerequisite says, and it stands within reach of the machine for that reason; its spot is a guess. The rounds (the
+  machine first) fit the recorded order but are a rule of ours; what a failed interaction or a unit used out of turn
+  did in retail is not known. The units stand on the tops of their props' collision meshes, not yet checked in the
+  client.
+* The Shiny Vind's places and number are guesses; whether a vind moved, came back during a run, or was seen
+  without the incense's spell is not known. The incense's phase change is not built (the server has no phases):
+  here the vinds are shown and hidden with the spell instead. How high the incense's jump reaches in the client
+  (the high vinds are 4.5 to 5.5 m up) is not yet checked.
+* That's the Spirit!'s ability button is not shown, since the shortcut that names a challenge's ability was
+  withdrawn; selecting a spirit zaps it instead. A dark trapper shows its model's first state and a lit one its
+  second; that the second is the lit dish is a guess, since a trapper left in its first state did not look lit in
+  the client (2026-12-20). "You cannot do that yet" is not shown at a dark one. The trappers' places, the spirits'
+  number, the dark time and the respawn are guesses. The banner is an Urgent story panel; that retail used the same
+  window is an inference from its look.
+
+## Sources
+
+* Jabbithole (archived copies): the challenge pages of 20 of the 27 and the plug pages of 25 plugs.
+* The WildStar wiki page of This Ain't No Bathtub Hooch! (wildstaronline.fandom.com), through a search
+  engine's summary: the site refuses automated reads.
+* Living in WildStar (livinginwildstar.com): objectives and Bronze counts, which match the client.
+* Aggronaut, "Super Grape Stomper", 2014-06-11: cooldown and the Moonshiner rewards.
+* The recordings named above.
+* The client tables: Challenge, HousingPlugItem, World (`chunkBounds`, `plugAverageHeight`), WorldSocket,
+  WorldLayer, Creature2, Creature2DisplayInfo, Spell4, Spell4Base, Spell4Effects, Spell4Telegraph, SpellPhase,
+  Spell4Visual, Spell4VisualGroup, VisualEffect, TelegraphDamage, TargetGroup, Spell4AoeTargetConstraints,
+  Prerequisite, UnitProperty2, ClientSideInteraction and the localized texts; the plug cells' props, terrain layers
+  and heights in the area files of `Map\HousingPlugs00` and their collision meshes
+  (`tools/research/npe/prop_bindings.py`, `tools/traversal/world_geometry.py`); the models' header bounds.

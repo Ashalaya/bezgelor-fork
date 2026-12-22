@@ -419,16 +419,21 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp range_check(state, guid, keys, now, effect) do
     Enum.reduce(keys, state, fn key, state ->
       case Scripts.get(scripts(state), key) do
-        %{range: range, in_range: was} when is_number(range) ->
+        %{range: range, in_range: was} = instance when is_number(range) ->
           creature = state.zone_creatures.creatures[guid]
+          height = Map.get(instance, :range_height, 0.0)
 
           # No one was in range and no one can be now: the full check below would store an empty set
           # (already stored) and fire nothing. Exact, see `nobody_near?/4`.
           if creature != nil and MapSet.size(was) == 0 and
-               nobody_near?(state, CreatureCombat.current_position(creature, now), range) do
+               nobody_near?(
+                 state,
+                 raised(CreatureCombat.current_position(creature, now), height),
+                 range
+               ) do
             state
           else
-            range_check_full(state, guid, key, range, was, now, effect)
+            range_check_full(state, guid, key, {range, height}, was, now, effect)
           end
 
         _ ->
@@ -469,9 +474,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp nobody_near?(_state, _position, _range), do: false
 
-  defp range_check_full(state, guid, key, range, was, now, effect) do
+  defp range_check_full(state, guid, key, {range, height}, was, now, effect) do
     with %{entity: _} = c <- Creatures.get(state.zone_creatures, guid, now) do
-      position = c.entity.position
+      position = raised(c.entity.position, height)
 
       now_in =
         for {pg, %{}} <- state.player_info,
@@ -494,6 +499,52 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           p -> fire(state, key, :on_exit_range, [p], effect)
         end
       end)
+    else
+      _ -> state
+    end
+  end
+
+  # The centre of a script's range: `height` m above the unit's position (`range_height:`).
+  defp raised(position, height) when height == 0.0, do: position
+  defp raised({x, y, z}, height) when is_number(y), do: {x, y + height, z}
+  defp raised(position, _height), do: position
+
+  @doc """
+  Player `guid` moved from `from` to `to` (two position updates): each creature script bound
+  with `sweep: true` whose range the movement passed through (`SpeedPads.crossed_sphere?/4`,
+  from `PassThrough.movement_start/2`: a relocation counts only where it ends) fires
+  `on_enter_range` for a living player not already in its range. The player is then in that
+  range until the next creature tick looks again (`creatures_ticked/4`), which fires
+  `on_exit_range` if the player has gone on.
+  """
+  def player_moved(state, guid, from, to, effect) do
+    keys = Scripts.sweep_keys(scripts(state))
+
+    if MapSet.size(keys) == 0 or not is_tuple(from) or not is_tuple(to),
+      do: state,
+      else: Enum.reduce(keys, state, &swept(&2, &1, guid, from, to, effect))
+  end
+
+  defp swept(state, {:creature, unit, _} = key, guid, from, to, effect) do
+    with %{range: range, in_range: was, disabled: false} = instance <-
+           Scripts.get(scripts(state), key),
+         false <- MapSet.member?(was, guid),
+         %Entity{health: h} when is_number(h) and h > 0 <- state.entities[guid],
+         %{entity: %{position: {_, _, _} = at}} <-
+           Creatures.get(state.zone_creatures, unit, System.monotonic_time(:millisecond)),
+         true <-
+           BezgelorWorld.Zone.SpeedPads.crossed_sphere?(
+             BezgelorWorld.Zone.PassThrough.movement_start(from, to),
+             to,
+             raised(at, Map.get(instance, :range_height, 0.0)),
+             range
+           ),
+         %{} = view <- player_view(state, guid) do
+      state
+      |> put(
+        Scripts.update(scripts(state), key, &%{&1 | in_range: MapSet.put(&1.in_range, guid)})
+      )
+      |> fire(key, :on_enter_range, [view], effect)
     else
       _ -> state
     end
@@ -1268,6 +1319,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # `{:challenge, player, op, challenge_id}`: start, advance or fail the players' challenge
+  # (`Zone.PlayerChallenges.scripted/5`).
+  defp apply_action(state, key, {:challenge, player, op, id}, effect) when is_integer(id) do
+    for p <- units(state, key, player), reduce: state do
+      state -> effect.(state, {:challenge, p, op, id})
+    end
+  end
+
   # `{:touch, player, who}`: the player touched each unit of `who` (a caught challenge NPC).
   defp apply_action(state, key, {:touch, player, who}, effect) do
     for p <- units(state, key, player), unit <- units(state, key, who), reduce: state do
@@ -1316,6 +1375,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :hold_facing,
           :target_visuals,
           :draw_telegraphs,
+          :visual_only,
           :keep_aura_open,
           :track,
           :around,
@@ -1912,15 +1972,46 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # A player casts a spell at a unit, as if the player had pressed it: `{:player_cast, who, spell4_id, target}`
+  # (the Bone Pit's Spirit Zapper channel on the spirit the player selected, Scripts.Housing.ThatsTheSpirit).
+  defp apply_action(state, key, {:player_cast, who, spell4_id, target}, effect) do
+    case one(state, key, target) do
+      target_guid when is_integer(target_guid) ->
+        Enum.reduce(units(state, key, who), state, fn guid, state ->
+          if Map.has_key?(state.player_info, guid),
+            do:
+              effect.(
+                state,
+                {:player_cast, guid,
+                 %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}
+              ),
+            else: state
+        end)
+
+      _ ->
+        state
+    end
+  end
+
   # A spell's visuals alone on players, each casting it on itself with no effect row run: `{:visual, who, spell4_id}`.
-  defp apply_action(state, key, {:visual, who, spell4_id}, effect) do
+  # With `as_target: true` the player is listed as the cast's target too, so its target visuals play on them.
+  defp apply_action(state, key, {:visual, who, spell4_id}, effect),
+    do: apply_action(state, key, {:visual, who, spell4_id, []}, effect)
+
+  defp apply_action(state, key, {:visual, who, spell4_id, opts}, effect) when is_list(opts) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
         do:
           effect.(
             state,
             {:player_cast, guid,
-             %{spell4_id: spell4_id, target_id: guid, user_initiated: false, visual_only: true}}
+             %{
+               spell4_id: spell4_id,
+               target_id: guid,
+               user_initiated: false,
+               visual_only: true,
+               visual_target: Keyword.get(opts, :as_target, false) == true
+             }}
           ),
         else: state
     end)
