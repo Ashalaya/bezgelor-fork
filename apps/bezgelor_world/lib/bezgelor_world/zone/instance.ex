@@ -119,6 +119,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.AppearanceHooks
   alias BezgelorWorld.Zone.LoreHooks
   alias BezgelorWorld.Zone.TeleporterHooks
+  alias BezgelorWorld.Zone.LiveEventAuras
   alias BezgelorWorld.Zone.LiveEventHooks
   alias BezgelorWorld.Zone.PortalPads
   alias BezgelorWorld.Zone.SubdueHooks
@@ -1816,7 +1817,8 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast(:live_events_changed, state) do
     {state, added} = LiveEventHooks.sync(state)
     Enum.each(added, &introduce_creature(state, &1))
-    {:noreply, state}
+    # The event's world auras (Winterfest's skies) for the players who are here already.
+    {:noreply, state.player_info |> Map.keys() |> Enum.reduce(state, &live_event_auras(&2, &1))}
   end
 
   @impl true
@@ -3179,6 +3181,8 @@ defmodule BezgelorWorld.Zone.Instance do
     state = BezgelorWorld.Zone.EntitlementHooks.entered(state, entity.guid)
     # A Provisionary mount licence's buff with time left goes back on (Zone.RentalMountHooks).
     state = BezgelorWorld.Zone.RentalMountHooks.entered(state, entity.guid)
+    # The world auras of a live event (Zone.LiveEventAuras), after the entry as the buffs above.
+    send(self(), {:live_event_auras, entity.guid})
 
     # The path episodes of the player's zone (the map entry's ServerChangeWorld
     # cleared the client's).
@@ -3979,6 +3983,8 @@ defmodule BezgelorWorld.Zone.Instance do
         {:noreply, state}
     end
   end
+
+  def handle_info({:live_event_auras, guid}, state), do: {:noreply, live_event_auras(state, guid)}
 
   # A mount licence's buff put back after a logout or a world change, for the time it had
   # left (Zone.RentalMountHooks).
@@ -6563,6 +6569,15 @@ defmodule BezgelorWorld.Zone.Instance do
         Caster.cast(caster, request, unit, now)
       end)
     end)
+  end
+
+  # Put on the world auras of the live events that are on (Winterfest's skies) which the player
+  # should have in its zone and has not (Zone.LiveEventAuras). Their rows aim at the spell's target
+  # (targetFlags 2), so the cast names the player as its target.
+  defp live_event_auras(state, guid) do
+    state.player_info[guid]
+    |> LiveEventAuras.missing()
+    |> Enum.reduce(state, &cast_for(&2, guid, %{spell4_id: &1, target_id: guid}, now()))
   end
 
   # A pulse's tick (`Caster.periodic_tick/3`, Danger Zone): its spell is cast at each unit round the
@@ -9541,6 +9556,7 @@ defmodule BezgelorWorld.Zone.Instance do
         unit: player_unit(entity, info)
       })
     end)
+    |> live_event_auras(guid)
   end
 
   defp quest_event(state, guid, {:communicator, quest_id, engaged}),
