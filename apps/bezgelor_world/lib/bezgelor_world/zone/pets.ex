@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Zone.Pets do
       with the pet's auto-attack (`pet_attack/1`, else its model's, as
       creatures), with its owner's power (`with_owner_power/2`), turned to
       face its target; the pets of one cast take turns to swing
-      (`swing_phase/2`). Otherwise follow the owner, staying within 5 m of
+      (`swing_phase/2`). The Stalker's Clone has a rotation of its own spells
+      instead (`pet_rotation/1`). Otherwise follow the owner, staying within 5 m of
       its place beside the owner's line (two on one point walked one path,
       merged); Go To sends each bot to its place beside the point.
     * **Threat and credit:** the pet's damage counts as its owner's (the
@@ -254,9 +255,16 @@ defmodule BezgelorWorld.Zone.Pets do
             Creatures.update(zone_creatures, guid, fn c ->
               c = Map.put(c, :swing_phase, swing_phase(spell4_id, siblings))
 
-              case pet_attack(spell4_id) do
-                nil -> c
-                attack -> Map.put(c, :pet_attack, attack)
+              case {pet_rotation(spell4_id), pet_attack(spell4_id)} do
+                # Its reach is its slash's.
+                {%{slash: slash} = rotation, _} ->
+                  Map.merge(c, %{pet_rotation: rotation, pet_attack: slash})
+
+                {nil, nil} ->
+                  c
+
+                {nil, attack} ->
+                  Map.put(c, :pet_attack, attack)
               end
             end)
 
@@ -359,6 +367,54 @@ defmodule BezgelorWorld.Zone.Pets do
         true ->
           nil
       end
+    else
+      _ -> nil
+    end
+  end
+
+  # Spell4Base ids of the Stalker's Clone (23337) and of its pet's own spells: "Stalker - Clone Pet -
+  # Slash - Base", "Stalker Clone Pet - Precision Strike" and "Stalker Clone Pet - Pounce w/ Snare".
+  @clone_base 23_337
+  @clone_slash_base 23_348
+  @clone_strike_base 23_353
+  @clone_pounce_base 23_613
+  @clone_slash_ms 1_250
+  @clone_strike_ms 5_000
+
+  @doc """
+  The spells the pet of a summoning spell casts in turn, when it has more than an auto-attack
+  (`CreatureCombat.pet_tick/5`), else nil. Only the Stalker's Clone, each tier with its own tier's
+  spells: every tier's tooltip names their effect rows and gives the times ("3 times every 1.25s",
+  the three Proxy rows of one Slash - Base; "every 5s"; "if an enemy unit is out of range, the clone
+  pounces"). Pounce's range and cooldown are its Spell4's (25 m, 15 s).
+  """
+  @spec pet_rotation(non_neg_integer()) ::
+          %{
+            slash: pos_integer(),
+            slash_ms: pos_integer(),
+            strike: pos_integer(),
+            strike_ms: pos_integer(),
+            pounce: pos_integer(),
+            pounce_range: float(),
+            pounce_ms: non_neg_integer()
+          }
+          | nil
+  def pet_rotation(summon_spell4_id) do
+    with {:ok, %{base_spell_id: @clone_base, tier_index: tier}} <-
+           Store.get(:spells, summon_spell4_id),
+         {:ok, %{id: slash}} <- Store.get_spell4_for_tier(@clone_slash_base, tier),
+         {:ok, %{id: strike}} <- Store.get_spell4_for_tier(@clone_strike_base, tier),
+         {:ok, %{id: pounce} = pounce_spell} <-
+           Store.get_spell4_for_tier(@clone_pounce_base, tier) do
+      %{
+        slash: slash,
+        slash_ms: @clone_slash_ms,
+        strike: strike,
+        strike_ms: @clone_strike_ms,
+        pounce: pounce,
+        pounce_range: pounce_spell.max_range / 1,
+        pounce_ms: pounce_spell.cooldown
+      }
     else
       _ -> nil
     end
