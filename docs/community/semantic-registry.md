@@ -111,8 +111,8 @@ Handled means our code has a generic route that could complete the row; whether 
 | where | kind | ids | issue |
 |---|---|---|---|
 | `apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex:75` | id list attribute `@item_objectives` | 4849, 6938, 12_639, 5205, 7142, 6434, 12_397, 6553 ... | #1684 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex:95` | id list attribute `@designed_casts` | 10_594, 34_887, 10_595, 35_581, 10_596, 35_582, 10_597, 35_627 | #1725 |
-| `apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex:372` | function head with a literal id `defp objective_spell(%{id: 8388})` | 8388 | #1779 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex:101` | id list attribute `@designed_casts` | 10_594, 34_887, 10_595, 35_581, 10_596, 35_582, 10_597, 35_627 ... | #1725 |
+| `apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex:378` | function head with a literal id `defp objective_spell(%{id: 8388})` | 8388 | #1779 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex:38` | id list attribute `@holiday_expeditions` | 597, 679 | #2734 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex:40` | id list attribute `@first_halves` | 213 | #2734 |
 | `apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex:43` | id list attribute `@expeditions` | 21_216, 21_368, 21_521, 21_522 | #2734 |
