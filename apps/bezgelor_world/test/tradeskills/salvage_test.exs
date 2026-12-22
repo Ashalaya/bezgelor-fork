@@ -722,8 +722,10 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       account_id = BezgelorDb.Characters.get_character(cid).account_id
 
       give(cid, 83_632)
-      assert {:ok, _, []} = Salvage.salvage(c, guid(cid, 83_632), rand: fn -> 0.0 end)
+      assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, 83_632), rand: fn -> 0.0 end)
       assert [first] = Unlocks.list(account_id)
+      # #2443: the new dye is named, as the client shows nothing of it
+      assert said?(packets, "You learned the dye #{Unlocks.dye_name(first)}.")
 
       # the same roll again lands on the same dye: known, named, the bag is gone, nothing new is unlocked
       give(cid, 83_632)
@@ -737,6 +739,28 @@ defmodule BezgelorWorld.Crafting.SalvageTest do
       give(cid, 83_632)
       assert {:ok, _, []} = Salvage.salvage(c, guid(cid, 83_632))
       assert count(cid, 83_632) == 0
+    end
+
+    # #2443: the box of the report, in both of its item ids.
+    test "a Trunk of Tarnished Tints gives a dye and names it", %{c: c, cid: cid} do
+      account_id = BezgelorDb.Characters.get_character(cid).account_id
+
+      for trunk <- [37_107, 73_722] do
+        before = Unlocks.list(account_id)
+        give(cid, trunk)
+        # (The middle of the pool for the first, the start for the second: two different dyes.)
+        roll = if trunk == 37_107, do: 0.5, else: 0.0
+        assert {:ok, packets, []} = Salvage.salvage(c, guid(cid, trunk), rand: fn -> roll end)
+        assert [entry] = Unlocks.list(account_id) -- before
+        assert said?(packets, "You learned the dye #{Unlocks.dye_name(entry)}.")
+      end
+    end
+
+    defp said?(packets, text) do
+      Enum.any?(packets, fn
+        %BezgelorProtocol.Packets.World.Chat.ServerChat{} = chat -> inspect(chat, limit: :infinity) =~ text
+        _ -> false
+      end)
     end
 
     # Report 1331: a Protostar dye collection gave 2 Iron Chunks "instead of 5 dyes". The owner's call (2026-12-14,
