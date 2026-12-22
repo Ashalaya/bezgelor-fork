@@ -92,7 +92,8 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
         race: 1,
         class: 1,
         faction_id: 166,
-        level: 20,
+        # (the portal lets level 22 and up in, InstancePortal 26)
+        level: 22,
         world_id: @auroria,
         world_zone_id: 667,
         location_x: x,
