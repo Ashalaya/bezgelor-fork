@@ -472,6 +472,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec incapacitated?(map(), integer()) :: boolean()
   def incapacitated?(c, now), do: under?(cc_states(c, now), @cc_incapacitate)
 
+  @doc "Is the creature under crowd control that stops it moving, but not acting (Root)?"
+  @spec rooted?(map(), integer()) :: boolean()
+  def rooted?(c, now), do: under?(cc_states(c, now), @cc_root)
+
   @doc "The crowd-control states a creature is under now."
   @spec cc_states(map(), integer()) :: MapSet.t(non_neg_integer())
   def cc_states(c, now) do

@@ -5872,14 +5872,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the place at
   its speed, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
   once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
-  a holdout defends can't be hurt by players"). Not done: the attackers do not go for the defenders, only for the
-  players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
+  a holdout defends can't be hurt by players"). Not done, where the record does not ask for it (`attacked`, the next
+  entry): the attackers do not go for the defenders, only for the players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
   26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=852, 14:12 to 14:15: an Eldan
   Repair Construct's plate at 18k, then 17.9k, of 21k in the first wave of "We Built This Sentry"), but here the
   attackers are sent only at the players (`engage`) and their attacks hit only their target, so in play the defenders
   are not hurt.
   Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
+- **Defenders who run in, and attackers who go for them (2026-12-22):** two options of a record's `defenders`.
+  With `arrive` they appear at points of their own as it starts and run to their places at its speed, turn there to
+  their `look` and keep the spell `pose` until it ends. With `attacked` the attackers go for the defenders and not for
+  the players: each picks one at random, first of those no other attacker is after, runs to 2.5 m from it (within 3.5
+  m it stays where it is) and swings at it with its model's auto-attacks every `every_ms`; each swing takes that
+  `share` of the defender's maximum health, and the first one makes the defender say one of its `text_ids`, picked at
+  random. An attacker a player hurts turns on that player, and goes for a defender again when that fight is over; it
+  starts no fight with a player itself. A creature's own AI fights players only (`Zone.CreatureCombat`), so the script
+  does this: the swings are casts the defender takes no damage from (`invulnerable`), and the health is taken beside
+  them, so no defender enters a fight; nor does one start a fight (`passive`) with an Exile who comes near. It looks
+  at the attackers every 0.5 s, and sends one that is out of reach again when it has not come 0.5 m nearer since the
+  last look or its defender has moved 1 m since it was last sent, but not while it is rooted or incapacitated.
+  Designed: all of these numbers and the choice of the defender; the recording of "A Vigilant Defense" (next entry)
+  shows the attackers of one wave at two defenders, not always the nearest.
+  Where: `BezgelorData.QuestHoldouts` (`arrive`, `attacked`), `Scripts.PathHoldout` (`defenders_come/2`,
+  `attack_defenders/2`). Status: designed.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
