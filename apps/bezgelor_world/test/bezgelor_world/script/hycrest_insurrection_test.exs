@@ -193,6 +193,29 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
     end
   end
 
+  describe "the map's population" do
+    test "stands clear of the start, the stages' own spawns and the bosses, and holds no creature an objective counts" do
+      {population, others} = Enum.split_with(doc()["spawns"], &String.starts_with?(&1["id"], "hyc-map-"))
+      hostile = Enum.filter(population, &(&1["role"] == "trash"))
+      assert length(population) > 80 and length(hostile) > 70
+      far = fn %{"position" => [x, _, z]}, {px, _, pz} -> :math.sqrt((x - px) ** 2 + (z - pz) ** 2) end
+      bosses = for %{"role" => "boss", "position" => [x, y, z]} <- others, do: {x, y, z}
+      stage_spawns = for {_, s} <- Stage.routes()["stages"], t <- s["triggers"], %{"spawn" => _} = v <- t["do"], not Map.has_key?(v, "ring"), pos <- Stage.positions(v), do: pos
+
+      for s <- hostile do
+        assert far.(s, Stage.anchor(13_091)) >= 60, "#{s["id"]} at the start"
+        for b <- bosses, do: assert(far.(s, b) >= 30, "#{s["id"]} beside a boss")
+        for p <- stage_spawns, do: assert(far.(s, p) >= 18, "#{s["id"]} on a stage's spawn")
+      end
+
+      ids = MapSet.new(population, & &1["creature_id"]["normal"])
+      counted = for ev <- 420..434, id <- Stage.kill_ids(ev), do: id
+      credited = for ev <- 420..434, {_, %{kill: kill}} <- Definitions.get(ev)[:credit] || %{}, id <- kill, do: id
+      assert credited != []
+      assert MapSet.disjoint?(ids, MapSet.new(counted ++ credited))
+    end
+  end
+
   describe "the stage data" do
     test "`spots` puts the ids out in equal shares, and one more of a unit stands where it stood" do
       assert length(Stage.positions(%{"spawn" => 1, "spots" => [[1, 2, 3], [4, 5, 6]]})) == 2

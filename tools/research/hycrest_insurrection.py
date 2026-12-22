@@ -871,8 +871,108 @@ def spawns():
     ]
     for sid, cid, name, pos, phase, enc, why in bosses:
         out.append(spawn_entry(sid, cid, name, pos, 0.0, '%s. Phase %d: the stage script spawns it when its objective comes (guess)' % (why, phase), role='boss', encounter=enc, phase=phase))
-    return out
+    return out + population()
 
+
+# The creatures that stand on the map whatever the group does: (Creature2, name, places). A place is where the archived Jabbithole
+# database saw the creature more than once within 8 m (world 1149; reference), at the height of the client's terrain under it (derived). Left
+# out: places within 18 m of a stage's own spawns, 30 m of a boss, 35 m of a rally point and 60 m of the start, and a second place of the same
+# creature close to the first (a patrol seen twice). That these stood there in every stage is a guess: a sighting does not name its stage.
+# Without the Dominion Scientists (17824): their deaths count for The Science of Revenge.
+POPULATION = [
+    (17857, 'Dominion Soldier', [
+        (-2312, -926.5, -1294), (-2353, -920.5, -1192), (-2668, -880.9, -1743), (-2226, -929.2, -1260), (-2243, -929.6, -1478),
+        (-2300, -923.1, -1392), (-2375, -910.4, -1725), (-2354, -923.4, -1230),
+    ]),
+    (17858, 'Dominion Shocktrooper', [
+        (-2354, -923.4, -1228), (-2327, -925.8, -1268), (-2341, -926.2, -1279), (-2485, -931.1, -1502), (-2249, -928.8, -1283),
+        (-2400, -921.0, -1316), (-2593, -878.4, -1822), (-2395, -924.1, -1282), (-2635, -879.4, -1802),
+    ]),
+    (17859, 'Dominion Techsmith', [
+        (-2354, -920.8, -1196), (-2230, -929.4, -1268), (-2243, -929.4, -1470), (-2593, -878.6, -1820), (-2401, -919.2, -1311),
+        (-2323, -925.6, -1269), (-2338, -925.5, -1264), (-2355, -922.0, -1206),
+    ]),
+    (18516, 'Dominion Tracker', [
+        (-2499, -929.0, -1428), (-2301, -926.1, -1285), (-2346, -927, -1488), (-2459, -921.1, -1694), (-2351, -928.6, -1684),
+        (-2446, -923.4, -1685), (-2504, -927.8, -1443), (-2435, -924.0, -1685),
+    ]),
+    (18517, 'Dominion Tracking Lizard', [
+        (-2529, -931, -1547), (-2401, -914.2, -1708), (-2396, -926.5, -1687), (-2346, -927.9, -1486),
+    ]),
+    (17856, 'Dominion Scout', [
+        (-2493, -926.5, -1302), (-2415, -929.0, -1636), (-2433, -925.8, -1282), (-2406, -929.9, -1568), (-2504, -927.1, -1401),
+        (-2422, -908.9, -1727), (-2442, -915.4, -1708), (-2366, -918.8, -1370), (-2346, -900.1, -1797),
+    ]),
+    (17823, 'Dominion Recon Specialist', [
+        (-2365, -908.8, -1797), (-2512, -929.5, -1495), (-2407, -930.1, -1630), (-2356, -922.8, -1433),
+    ]),
+    (49122, 'Predator Drone', [
+        (-2473, -929.5, -1572), (-2615, -878.4, -1800), (-2636, -879.4, -1799), (-2619, -880.8, -1735), (-2299, -924.2, -1493),
+        (-2474, -923.5, -1379), (-2473, -929.9, -1560),
+    ]),
+    (18211, 'Shatterforce Suppressionbot', [
+        (-2284, -915.9, -1762), (-2504, -931.2, -1519), (-2267, -921.6, -1727), (-2521, -932.0, -1555), (-2550, -929.1, -1564),
+        (-2475, -929.0, -1540), (-2341, -906.1, -1782), (-2339, -897.8, -1804), (-2491, -931.5, -1495), (-2498, -929.9, -1545),
+    ]),
+    (17745, 'Shatterforce Trooper', [
+        (-2373, -869.0, -1948), (-2592, -879.0, -1818), (-2454, -880.4, -1941), (-2433, -880.2, -1908), (-2426, -880.2, -1920),
+        (-2405, -880.4, -1891), (-2371, -867, -1959),
+    ]),
+    (17804, 'Dominion Commando', [
+        (-2317, -867.0, -1981), (-2610, -878.0, -1801), (-2302, -868.4, -1983), (-2425, -880.0, -1936), (-2438, -878.9, -1937),
+    ]),
+    (17932, 'Shatterforce Vanguard', [
+        (-2301, -868, -1880),
+    ]),
+    (17929, 'Hycrest Watchman', [
+        (-2409, -880.2, -1876), (-2455, -881.2, -1810), (-2417, -880.4, -1881),
+    ]),
+    (18465, 'Elite Shatterforce Enforcer', [
+        (-2358, -872.6, -1910), (-2348, -872.9, -1913), (-2356, -872.4, -1921), (-2357, -870.9, -1931),
+    ]),
+    (17733, 'Hycrest Citizen', [
+        (-2460, -878.8, -1844),
+    ]),
+    (17734, 'Hycrest Citizen', [
+        (-2538, -877.6, -1858),
+    ]),
+    (17735, 'Hycrest Citizen', [
+        (-2449, -881.0, -1891),
+    ]),
+    (17736, 'Hycrest Citizen', [
+        (-2404, -879.8, -1911),
+    ]),
+    (17737, 'Hycrest Citizen', [
+        (-2512, -878.4, -1878),
+    ]),
+    (17738, 'Hycrest Citizen', [
+        (-2463, -880.8, -1895),
+    ]),
+    (18131, 'Hycrest Citizen', [
+        (-2530, -876.8, -1876),
+    ]),
+    (18132, 'Hycrest Citizen', [
+        (-2474, -878.8, -1865),
+    ]),
+    (48880, 'Hycrest Freedom Fighter', [
+        (-2287, -926.2, -1280), (-2272, -926.5, -1345),
+    ]),
+    (48882, 'Hycrest Freedom Fighter', [
+        (-2400, -926.0, -1242),
+    ]),
+]
+FRIENDS = (17733, 17734, 17735, 17736, 17737, 17738, 18131, 18132, 18133, 18134, 18135, 48880, 48882)
+
+
+def population():
+    out = []
+    for cid, name, places in POPULATION:
+        for i, place in enumerate(places):
+            n = len(out)
+            out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(place), float(n * 137 % 360),
+                                   'Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess',
+                                   role='npc' if cid in FRIENDS else 'trash', phase=0))
+    return out
 
 def definitions():
     """Event definitions for public_event_dungeons.json."""

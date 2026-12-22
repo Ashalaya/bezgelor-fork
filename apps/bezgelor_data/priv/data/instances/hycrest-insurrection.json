@@ -5228,6 +5228,1868 @@
     "basis": "Floor-height pass (tools/spawn_heights/floor_pass.py): the unit stood 1.44 m above the floor; the terrain height under it: 9 of 11 markers and captured units within 50 m stand on the terrain.",
     "provenance": "derived"
    }
+  },
+  {
+   "id": "hyc-map-001",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2312,
+    -926.5,
+    -1294
+   ],
+   "yaw": 0.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-002",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2353,
+    -920.5,
+    -1192
+   ],
+   "yaw": 137.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-003",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2668,
+    -880.9,
+    -1743
+   ],
+   "yaw": 274.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-004",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2226,
+    -929.2,
+    -1260
+   ],
+   "yaw": 51.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-005",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2243,
+    -929.6,
+    -1478
+   ],
+   "yaw": 188.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-006",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2300,
+    -923.1,
+    -1392
+   ],
+   "yaw": 325.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-007",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2375,
+    -910.4,
+    -1725
+   ],
+   "yaw": 102.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-008",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2354,
+    -923.4,
+    -1230
+   ],
+   "yaw": 239.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-009",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2354,
+    -923.4,
+    -1228
+   ],
+   "yaw": 16.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-010",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2327,
+    -925.8,
+    -1268
+   ],
+   "yaw": 153.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-011",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2341,
+    -926.2,
+    -1279
+   ],
+   "yaw": 290.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-012",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2485,
+    -931.1,
+    -1502
+   ],
+   "yaw": 67.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-013",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2249,
+    -928.8,
+    -1283
+   ],
+   "yaw": 204.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-014",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2400,
+    -921.0,
+    -1316
+   ],
+   "yaw": 341.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-015",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2593,
+    -878.4,
+    -1822
+   ],
+   "yaw": 118.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-016",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2395,
+    -924.1,
+    -1282
+   ],
+   "yaw": 255.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-017",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2635,
+    -879.4,
+    -1802
+   ],
+   "yaw": 32.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-018",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2354,
+    -920.8,
+    -1196
+   ],
+   "yaw": 169.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-019",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2230,
+    -929.4,
+    -1268
+   ],
+   "yaw": 306.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-020",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2243,
+    -929.4,
+    -1470
+   ],
+   "yaw": 83.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-021",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2593,
+    -878.6,
+    -1820
+   ],
+   "yaw": 220.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-022",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2401,
+    -919.2,
+    -1311
+   ],
+   "yaw": 357.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-023",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2323,
+    -925.6,
+    -1269
+   ],
+   "yaw": 134.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-024",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2338,
+    -925.5,
+    -1264
+   ],
+   "yaw": 271.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-025",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2355,
+    -922.0,
+    -1206
+   ],
+   "yaw": 48.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-026",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2499,
+    -929.0,
+    -1428
+   ],
+   "yaw": 185.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-027",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2301,
+    -926.1,
+    -1285
+   ],
+   "yaw": 322.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-028",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2346,
+    -927,
+    -1488
+   ],
+   "yaw": 99.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-029",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2459,
+    -921.1,
+    -1694
+   ],
+   "yaw": 236.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-030",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2351,
+    -928.6,
+    -1684
+   ],
+   "yaw": 13.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-031",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2446,
+    -923.4,
+    -1685
+   ],
+   "yaw": 150.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-032",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2504,
+    -927.8,
+    -1443
+   ],
+   "yaw": 287.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-033",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2435,
+    -924.0,
+    -1685
+   ],
+   "yaw": 64.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-034",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2529,
+    -931,
+    -1547
+   ],
+   "yaw": 201.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-035",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2401,
+    -914.2,
+    -1708
+   ],
+   "yaw": 338.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-036",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2396,
+    -926.5,
+    -1687
+   ],
+   "yaw": 115.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-037",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2346,
+    -927.9,
+    -1486
+   ],
+   "yaw": 252.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-038",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2493,
+    -926.5,
+    -1302
+   ],
+   "yaw": 29.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-039",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2415,
+    -929.0,
+    -1636
+   ],
+   "yaw": 166.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-040",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2433,
+    -925.8,
+    -1282
+   ],
+   "yaw": 303.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-041",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2406,
+    -929.9,
+    -1568
+   ],
+   "yaw": 80.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-042",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2504,
+    -927.1,
+    -1401
+   ],
+   "yaw": 217.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-043",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2422,
+    -908.9,
+    -1727
+   ],
+   "yaw": 354.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-044",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2442,
+    -915.4,
+    -1708
+   ],
+   "yaw": 131.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-045",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2366,
+    -918.8,
+    -1370
+   ],
+   "yaw": 268.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-046",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2346,
+    -900.1,
+    -1797
+   ],
+   "yaw": 45.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-047",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2365,
+    -908.8,
+    -1797
+   ],
+   "yaw": 182.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-048",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2512,
+    -929.5,
+    -1495
+   ],
+   "yaw": 319.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-049",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2407,
+    -930.1,
+    -1630
+   ],
+   "yaw": 96.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-050",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2356,
+    -922.8,
+    -1433
+   ],
+   "yaw": 233.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-051",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2473,
+    -929.5,
+    -1572
+   ],
+   "yaw": 10.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-052",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2615,
+    -878.4,
+    -1800
+   ],
+   "yaw": 147.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-053",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2636,
+    -879.4,
+    -1799
+   ],
+   "yaw": 284.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-054",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2619,
+    -880.8,
+    -1735
+   ],
+   "yaw": 61.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-055",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2299,
+    -924.2,
+    -1493
+   ],
+   "yaw": 198.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-056",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2474,
+    -923.5,
+    -1379
+   ],
+   "yaw": 335.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-057",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2473,
+    -929.9,
+    -1560
+   ],
+   "yaw": 112.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-058",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2284,
+    -915.9,
+    -1762
+   ],
+   "yaw": 249.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-059",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2504,
+    -931.2,
+    -1519
+   ],
+   "yaw": 26.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-060",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2267,
+    -921.6,
+    -1727
+   ],
+   "yaw": 163.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-061",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2521,
+    -932.0,
+    -1555
+   ],
+   "yaw": 300.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-062",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2550,
+    -929.1,
+    -1564
+   ],
+   "yaw": 77.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-063",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2475,
+    -929.0,
+    -1540
+   ],
+   "yaw": 214.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-064",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2341,
+    -906.1,
+    -1782
+   ],
+   "yaw": 351.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-065",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2339,
+    -897.8,
+    -1804
+   ],
+   "yaw": 128.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-066",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2491,
+    -931.5,
+    -1495
+   ],
+   "yaw": 265.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-067",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2498,
+    -929.9,
+    -1545
+   ],
+   "yaw": 42.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-068",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2373,
+    -869.0,
+    -1948
+   ],
+   "yaw": 179.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-069",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2592,
+    -879.0,
+    -1818
+   ],
+   "yaw": 316.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-070",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2454,
+    -880.4,
+    -1941
+   ],
+   "yaw": 93.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-071",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2433,
+    -880.2,
+    -1908
+   ],
+   "yaw": 230.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-072",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2426,
+    -880.2,
+    -1920
+   ],
+   "yaw": 7.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-073",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2405,
+    -880.4,
+    -1891
+   ],
+   "yaw": 144.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-074",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2371,
+    -867,
+    -1959
+   ],
+   "yaw": 281.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-075",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2317,
+    -867.0,
+    -1981
+   ],
+   "yaw": 58.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-076",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2610,
+    -878.0,
+    -1801
+   ],
+   "yaw": 195.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-077",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2302,
+    -868.4,
+    -1983
+   ],
+   "yaw": 332.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-078",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2425,
+    -880.0,
+    -1936
+   ],
+   "yaw": 109.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-079",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2438,
+    -878.9,
+    -1937
+   ],
+   "yaw": 246.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-080",
+   "creature_id": {
+    "normal": 17932
+   },
+   "name": "Shatterforce Vanguard",
+   "position": [
+    -2301,
+    -868,
+    -1880
+   ],
+   "yaw": 23.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-081",
+   "creature_id": {
+    "normal": 17929
+   },
+   "name": "Hycrest Watchman",
+   "position": [
+    -2409,
+    -880.2,
+    -1876
+   ],
+   "yaw": 160.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-082",
+   "creature_id": {
+    "normal": 17929
+   },
+   "name": "Hycrest Watchman",
+   "position": [
+    -2455,
+    -881.2,
+    -1810
+   ],
+   "yaw": 297.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-083",
+   "creature_id": {
+    "normal": 17929
+   },
+   "name": "Hycrest Watchman",
+   "position": [
+    -2417,
+    -880.4,
+    -1881
+   ],
+   "yaw": 74.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-084",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2358,
+    -872.6,
+    -1910
+   ],
+   "yaw": 211.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-085",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2348,
+    -872.9,
+    -1913
+   ],
+   "yaw": 348.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-086",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2356,
+    -872.4,
+    -1921
+   ],
+   "yaw": 125.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-087",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2357,
+    -870.9,
+    -1931
+   ],
+   "yaw": 262.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-088",
+   "creature_id": {
+    "normal": 17733
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2460,
+    -878.8,
+    -1844
+   ],
+   "yaw": 39.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-089",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2538,
+    -877.6,
+    -1858
+   ],
+   "yaw": 176.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-090",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2449,
+    -881.0,
+    -1891
+   ],
+   "yaw": 313.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-091",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2404,
+    -879.8,
+    -1911
+   ],
+   "yaw": 90.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-092",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2512,
+    -878.4,
+    -1878
+   ],
+   "yaw": 227.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-093",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2463,
+    -880.8,
+    -1895
+   ],
+   "yaw": 4.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-094",
+   "creature_id": {
+    "normal": 18131
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2530,
+    -876.8,
+    -1876
+   ],
+   "yaw": 141.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-095",
+   "creature_id": {
+    "normal": 18132
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2474,
+    -878.8,
+    -1865
+   ],
+   "yaw": 278.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-096",
+   "creature_id": {
+    "normal": 48880
+   },
+   "name": "Hycrest Freedom Fighter",
+   "position": [
+    -2287,
+    -926.2,
+    -1280
+   ],
+   "yaw": 55.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 1451,
+   "faction2": 1451
+  },
+  {
+   "id": "hyc-map-097",
+   "creature_id": {
+    "normal": 48880
+   },
+   "name": "Hycrest Freedom Fighter",
+   "position": [
+    -2272,
+    -926.5,
+    -1345
+   ],
+   "yaw": 192.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 1451,
+   "faction2": 1451
+  },
+  {
+   "id": "hyc-map-098",
+   "creature_id": {
+    "normal": 48882
+   },
+   "name": "Hycrest Freedom Fighter",
+   "position": [
+    -2400,
+    -926.0,
+    -1242
+   ],
+   "yaw": 329.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 1451,
+   "faction2": 1451
   }
  ],
  "encounters": [

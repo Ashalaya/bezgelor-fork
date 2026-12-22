@@ -272,6 +272,36 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert_in_delta up_y, elem(Stage.anchor(38_789), 1), 1.0
     end
 
+    test "the map's population stands from the start, notices a player, and its deaths leave the stages alone" do
+      zone =
+        start_zone(
+          world_id: 1149,
+          scripts: [{:map, :all, Adventure, nil}],
+          instance: %{kind: :adventure, owner: nil, difficulty: 0, defeated: []}
+        )
+
+      assert eventually(fn -> public_events(zone)[418] end, 3_000)
+      population = Enum.filter(BezgelorData.Instances.for_world(1149)["spawns"], &String.starts_with?(&1["id"], "hyc-map-"))
+      places = fn id -> for %{"creature_id" => %{"normal" => ^id}, "position" => [x, _, z]} <- population, do: {x / 1, z / 1} end
+      standing = fn id -> for {x, _, z} <- positions_of(zone, id), do: {x, z} end
+      for id <- population |> Enum.map(& &1["creature_id"]["normal"]) |> Enum.uniq(), do: assert(Enum.sort(standing.(id)) == Enum.sort(places.(id)), "creature #{id}")
+
+      # Raid Warning counts its attackers, not the soldiers on the fields.
+      player = join(zone)
+      stage(zone, 430)
+      assert eventually(fn -> running?(zone, 430) end, 3_000)
+      before = for {_, event} <- public_events(zone), o <- event.objective_states, do: {o.id, o.count, o.status}
+      for id <- [17_857, 17_858, 17_859, 17_856], do: kill_all(zone, player, id)
+      assert eventually(fn -> live(zone, 17_857) == [] and live(zone, 17_856) == [] end, 3_000)
+      assert before == for({_, event} <- public_events(zone), o <- event.objective_states, do: {o.id, o.count, o.status})
+
+      # A Tracker notices who comes near.
+      [tracker | _] = live(zone, 18_516)
+      {x, y, z} = tracker.entity.position
+      go_to(zone, player, {x + 6.0, y, z})
+      assert eventually(fn -> Instance.get_creature(zone, tracker.entity.guid).ai.state == :combat end, 8_000), "the tracker let the player pass"
+    end
+
     # (client test: the last assassin fell, the exit vanished with the stage and the player was locked in the basement)
     test "The Thresher Initiative: the exit still leads out once the stage is done, the entrances are gone" do
       zone = adventure_zone()
