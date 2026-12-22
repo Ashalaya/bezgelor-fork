@@ -508,6 +508,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
+  # A kind 14 row (a leap along the way the player is running) of a pad's spell: the Torine Leap Runes of
+  # Surf's Way Up (`Zone.SpeedPads`). The client flies it as it does a kind 11 jump. Any other kind 14 row
+  # is moved as before.
+  defp lifts_player?(%{dataBits00: 14}, %{unit: %{type: :player} = unit}, spell4, caster_unit),
+    do: unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id))
+
   defp lifts_player?(_effect, _t, _spell4, _caster_unit), do: false
 
   # A cast lists one kind 11 row per player: a later row of the same spell is not listed again.
