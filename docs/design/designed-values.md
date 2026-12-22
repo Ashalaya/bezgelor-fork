@@ -4002,11 +4002,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   has to know the player's offers. Where: `quest/quest_log.ex` `daily_seed/1`, `seed/2`. Status: designed.
 
 - **81 of the 127 rotating daily quests are not handed out** (`Quest.UnservedDailies`), because the server cannot
-  see them through: 25 have a step it does not count (a battleground, a veteran adventure, two Prime expeditions,
-  Prime Sanctuary of the Swordmaiden), 51 ask for units that stand nowhere (most in Arcterra and the Halon Ring), 5
+  see them through: 25 had a step it did not count (a battleground, a veteran adventure, two Prime expeditions,
+  Prime Sanctuary of the Swordmaiden; the ten veteran adventures are counted since 2026-12-22 and stay on the list
+  until it is decided to offer them again), 51 ask for units that stand nowhere (most in Arcterra and the Halon Ring), 5
   have nobody to hand them in to. The player is told so; a quest already in the log stays. Where:
   `quest/unserved_dailies.ex`. A test fails for a quest
-  whose reason no longer holds. Status: designed, each to be taken out then.
+  whose reason no longer holds, except the ten veteran adventures, which a holder can finish. Status: designed, each to be taken out then.
 
 - **A rotation essence quest reward (Quest2Reward type 10, the 86 level 50 dailies and weeklies: `objectId` 0,
   `objectAmount` 24, 40 or 240) pays the amount in the essence of the day, chosen by `rem(quest day, essences)` over
@@ -5880,6 +5881,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   covered: the parent-zone chain of the normal quests above is not used here (1184 lies inside 1582, and the Prime
   rule stays on the quest's own WorldZone until a veteran M-13 run is shown to do 9915/9916). No retail script survives: that the veteran success did it is our reading. Where:
   `ObjectiveRules.prime_event_success_objectives/0`, `Zone.PublicEvents` (the reward). Status: designed (client-derived reading).
+- **"Expedition: Evil from the Ether!" (10114) and "Expedition: Rage Logic" (6837) are done by their expedition's
+  event succeeding, on either difficulty** (2026-12-22). Their steps (19332, 12547) are ActivateEntity rows with no
+  marker whose `data` is Creature2 32326, Axiom, the normal boss of Rage Logic, whom nobody can use; 10114's expedition
+  does not hold him at all. Both quests are of type 7 and in WorldZone 203 (Southern Whitevale), not their event's, so no
+  zone leads to it, but Quest2's title is PublicEvent's name word for word (781; 213 and 214). Of Rage Logic's two
+  events the one that ends the run is 214, the only one with a RewardRotationContent, so the vehicle choice (213) does
+  nothing. On veteran difficulty Axiom's death also does 12547, as before (69099 is in its TargetGroup 6143). No
+  retail script survives: that the success did it is our reading, as for the other expeditions. Where:
+  `ObjectiveRules.event_success_objectives/0`. Status: designed (client-derived reading).
+- **The daily "Adventure: Veteran ..." quests are done by their own adventure's event succeeding on veteran
+  difficulty** (2026-12-22): War of the Wilds 9865, 9866 (event 158), Siege of Tempest Refuge 9867, 9868 (173, 174),
+  Crimelords of Whitevale 9869, 9870 (146), The Malgrave Trail 9871, 9872 (53), Bay of Betrayal 10011, 10012 (673).
+  Basis: the step's text, "Complete the Bay of Betrayal adventure on Veteran difficulty", with the name the group
+  finder's map has for the adventure's world; the row itself names no unit, group, marker or direction. A normal run,
+  a lost or reset one, or one left before its end does nothing. The seven Sim Core quests that ask for an adventure
+  (9745, 9746, 9748, 9749, 9957, 9150, 9151) have a marker or a direction at their Sim Core and stay places. The ten
+  dailies are still not handed out (`Quest.UnservedDailies`); who holds one can finish it. Where:
+  `Quest.ContentSteps.veteran_adventure_steps/0`. Status: designed (client-derived reading).
 - **Steps that ask for any expedition, dungeon or adventure are done by finishing one** (2026-12-20). "Complete
   Expeditions anywhere across Nexus" (Lend a Hand 10504, 10537), "Complete an Expedition" (Architectural Data 10632,
   10633), "Complete Dungeons anywhere across Nexus" (Dungeon Master 10506, 10539); on Prime or veteran difficulty
