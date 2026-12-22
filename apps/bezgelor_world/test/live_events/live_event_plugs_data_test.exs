@@ -245,6 +245,28 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
         do: refute(near_district?(cell, 2, area), inspect(cell))
   end
 
+  test "a player gets a city's plugs from 1,536 m of a district on, on every side of it, and not from farther" do
+    # The district is x 0..100, z 0..200. World 51 is a whole continent: half of it lies in the same strip as Thayd.
+    row = %{world_id: 51, socket_id: 1976, plug_id: 3245, flags: 62, area: {0, 0, 100, 200}}
+    wanted? = fn x, z -> Plugs.wanted([row], [], {x, -800.0, z}) == [row] end
+
+    for {side, near, far} <- [
+          {"west", {-1_536.0, 100.0}, {-1_537.0, 100.0}},
+          {"east", {1_636.0, 100.0}, {1_637.0, 100.0}},
+          {"north", {50.0, -1_536.0}, {50.0, -1_537.0}},
+          {"south", {50.0, 1_736.0}, {50.0, 1_737.0}},
+          # Off a corner both distances count: 1,414 m and 1,556 m.
+          {"south-east", {1_100.0, 1_200.0}, {1_200.0, 1_300.0}}
+        ] do
+      {x, z} = near
+      assert wanted?.(x, z), "#{side}: no plugs at #{x}, #{z}"
+      {x, z} = far
+      refute wanted?.(x, z), "#{side}: plugs already at #{x}, #{z}"
+    end
+
+    assert wanted?.(50.0, 100.0)
+  end
+
   test "a unit in the way: moved, gone, or the row is refused" do
     at = [3700.0, -842.0, -1650.0]
 
