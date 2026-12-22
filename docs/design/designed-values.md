@@ -11113,6 +11113,22 @@ environment in `config/runtime.exs`.
   measured yet. Where: `BezgelorPortal.RateLimiter.check_registration_global/0` (env
   `SIGNUP_LIMIT_PER_HOUR`). Status: designed, to tune.
 
+## Account security: signing in to another site
+
+[openid-provider.md](openid-provider.md) describes it.
+
+- **A code lives 60 seconds and an ID token 5 minutes.** Why: the site's server exchanges the code at once
+  and reads the token once; OAuth's own advice is at most 10 minutes for a code. Where:
+  `BezgelorDb.Oidc:@code_seconds`, `BezgelorPortal.Oidc:@token_seconds`. Status: designed.
+- **A sign-in request waits 10 minutes for the visitor to sign in.** Why: time for a password and a 2-step
+  code, the same as the Discord link's. Where: `BezgelorPortalWeb.OidcController:@pending_max_age`. Status:
+  designed.
+- **60 requests per 15 minutes per visitor's address; 20 codes per 15 minutes per account; 20 wrong client
+  passwords per 15 minutes per address, and no limit on right ones.** Why: a household shares an address; each
+  code is an entry in the staff audit log, and nobody signs in to one site that often; all of the site's exchanges come from its
+  one server, so a limit on them would shut everyone out. Where: `BezgelorPortal.RateLimiter`. Status:
+  designed, to tune.
+
 ## Economy
 
 - **Storefront mode toggle** (`config :bezgelor_world, :storefront_mode`),
