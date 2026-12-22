@@ -2093,7 +2093,11 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:default_attack, guid}, state) do
     now = System.monotonic_time(:millisecond)
-    state = dismount_player(state, guid)
+    # (as a cast: the pilot of a vehicle with a bar stays aboard, `Mounts.cast_dismounts?/1`)
+    state =
+      if Mounts.cast_dismounts?(get_in(state.player_info, [guid, :mount])),
+        do: dismount_player(state, guid),
+        else: state
 
     {:noreply,
      update_caster(state, guid, fn caster, unit, info ->
@@ -6123,7 +6127,7 @@ defmodule BezgelorWorld.Zone.Instance do
          target: info.target,
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
-         aggro_immune?: PlayerAuras.aggro_immune?(info),
+         aggro_immune?: PlayerAuras.aggro_immune?(info) or Mounts.aggro_immune?(Map.get(info, :mount)),
          reputation: ReputationCache.get(Map.get(info.character, :id)),
          # The standings its ReputationModify auras give (Zone.CreatureCombat: no aggro from a
          # creature of a faction they make it friendly or neutral with).
@@ -12127,6 +12131,27 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)
 
+  # A script's `{:mount, player, creature_id}`: a mount no spell summoned, on its creature's UnitVehicle
+  # (the mount table holds only the creatures a spell summons; on UnitVehicle 0, which has no seat, the client
+  # shows the rider standing in the model).
+  defp script_effect(state, {:mount, guid, creature_id}) do
+    state
+    |> script_effect({:leave_vehicle, guid})
+    |> summon_mount(guid, %{
+      spell4_id: 0,
+      creature_id: creature_id,
+      vehicle_id: unit_vehicle(creature_id),
+      item_display_id: 0
+    })
+  end
+
+  defp script_effect(state, {:dismount, guid}),
+    do: state |> script_effect({:leave_vehicle, guid}) |> dismount_player(guid)
+
+  defp script_effect(state, {:leave_vehicle, guid}) do
+    if get_in(state.player_info, [guid, :vehicle]), do: leave_vehicle(state, guid), else: state
+  end
+
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))
 
@@ -12557,9 +12582,11 @@ defmodule BezgelorWorld.Zone.Instance do
             vehicle_entity
           )
 
-      if flight,
-        do: ride_route(state, guid, unit_id, creature_id, flight),
-        else: seat_in_vehicle(state, guid, creature, vehicle, seat)
+      cond do
+        flight -> ride_route(state, guid, unit_id, creature_id, flight)
+        VehicleSeats.taxi?(vehicle) or Mounts.vehicle_bar(vehicle_entity) == nil -> seat_in_vehicle(state, guid, creature, vehicle, seat)
+        true -> ride_parked(state, guid, unit_id, creature_id)
+      end
     else
       {reason, _} ->
         Logger.info("[Vehicle] #{guid} can't board #{unit_id}: #{reason}")
@@ -12582,6 +12609,25 @@ defmodule BezgelorWorld.Zone.Instance do
     )
 
     state |> unit_activated(guid, unit_id) |> hide_spent_unit(guid, unit_id)
+  end
+
+  # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Hycrest's Securitybots): the
+  # player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
+  # parked one first: the ride is its own unit, which the client moves.
+  defp ride_parked(state, guid, unit_id, creature_id) do
+    Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
+
+    state
+    |> dismount_player(guid)
+    |> script_effect({:mount, guid, creature_id})
+    |> unit_activated(guid, unit_id)
+  end
+
+  defp unit_vehicle(creature_id) do
+    case VehicleSeats.vehicle(creature_id) do
+      %{unit_vehicle_id: id} -> id
+      nil -> 0
+    end
   end
 
   defp seat_in_vehicle(state, guid, creature, vehicle, {seat_type, seat_position} = seat) do

@@ -155,6 +155,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
+    * `{:mount, player, creature_id}`, `{:dismount, player}` - the player rides a mount of that
+      vehicle Creature2, out of any world vehicle it sits in (nothing for one who is dead or
+      mounted already); the player gets off its mount or world vehicle
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -266,7 +269,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn mount dismount)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

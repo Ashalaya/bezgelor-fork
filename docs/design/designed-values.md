@@ -1528,9 +1528,9 @@ Within each area the most gameplay-relevant entries come first.
   "Aggro Immune - Cinematic", the holoring boosts); the two that mean to end
   a fight carry ThreatModification (46) beside it (75768, "Clear Aggro"
   75992), which the server already runs; the until-removed rows end by other
-  spells (SpellForceRemove 31284, 75769) or with a vehicle the server does
-  not model (Hycrest's "Piloting Security Bot" 49814, applied by the
-  adventure's script and never removed), so live they would leave a player
+  spells (SpellForceRemove 31284, 75769) or with a vehicle (Hycrest's
+  "Piloting Security Bot" 49814: its pilot is left alone while the ride lasts,
+  `Zone.Mounts.aggro_immune?/1`), so live they would leave a player
   ignored until a zone change. Players only: rows aimed at creatures do
   nothing. Where: `spell/aura_effects.ex` `aggro_immune_row?/1`,
   `zone/creature_combat.ex` `aggro_target/3`. Status: designed (fights under
@@ -16514,7 +16514,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **Positions: an anchor of the client (WorldLocation2) plus an offset or ring, or the middle of two anchors.** Basis: derived anchors, guess offsets.
   Where: `routes.stages[].triggers[].do[]`. The captured positions of the archived Jabbithole pages (a single map point each) agree with the
   anchors they sit by (the Field Intelligence Agent at WL13106, the ICI agents at the basement, the Vanguards by the church).
-- **Counts and sizes: one Shield Part carried at a time; six fleeing farmers scanned;
+- **Counts and sizes: one Shield Part carried at a time; forty-two Fleeing Farmers scanned
+  (reference: the count of a retail video's tracker, https://youtu.be/B48tvnxukb0?t=446; 47 stand there);
   three wave members per Intelligence Recovery Agent leader; four Guardbots then five then six in All Aboard's waves; two soldiers per family
   on the road and three where its way ends; three land mines along the run home.** Basis: guess. Where: stage data.
 - **Thirteen Shield Parts and nine Piles of Parts, and the Security Controls at WL40077-40079.** Basis: reference: every place the archived Jabbithole
@@ -16557,9 +16558,15 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **A group that walks in the adventure goes in single file, 1.4 m apart.** Basis: guess: on one line at one speed the four of a family walked inside each
   other (client test). Retail's families went as a loose group. Where: `@file_gap` of the director. Status: guess.
 - **Coming near is using, for the units of the stages the client offers no press for: 5 m for the Rebel Farmers (a carrier hands the part over), the
-  three fathers and the Fleeing Farmers, 3 m for the citizens of the last fight.** Basis: their Creature2 rows have neither an activate spell nor a
+  three fathers, 3 m for the citizens of the last fight.** Basis: their Creature2 rows have neither an activate spell nor a
   `prerequisiteIdAnimState`, so the client sends nothing for them (derived); that nearness stands in, and the distances, are guess (5 m as for the
   quest steps "on units the client offers nothing on"). Where: `reach` of the triggers.
+- **The Securitybot is ridden: a player who uses a parked one rides one of their own (a mount on its UnitVehicle 486) with ActionBarShortcutSet 440, whose
+  one spell is the scan 46792; creatures that are idle leave its pilot alone; a parked bot that was used is back after 30 s; the riders get off when the
+  farmers are scanned.** Basis: derived (the vehicle, the spell in sets 440 and 1572, the scan's cone and its area group of the two farmers, the AggroImmune row
+  of 49814); set 440 rather than 1572, the 30 s and the end of the ride are guess. A pilot who sat in the parked unit itself was set down after 5 s
+  and the bot stayed where the server had it. Where: `Zone.Mounts` `@vehicle_bars`, `aggro_immune?/1`; `Zone.Instance.ride_parked/4`;
+  `Scripts.HycrestInsurrection.SecurityClearance`.
 - **Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and
   turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal

@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
   alias BezgelorWorld.Script.{Encounter, EncounterSpec, Registry}
   alias BezgelorWorld.Scripts.HycrestInsurrection, as: Adventure
-  alias BezgelorWorld.Scripts.HycrestInsurrection.{Mine, Stage}
+  alias BezgelorWorld.Scripts.HycrestInsurrection.{Mine, SecurityClearance, Stage}
 
   @barn {-2526.8, -925.8, -1190.9}
   @sturdy 1_000_000_000
@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
   defp adventure_zone(bound \\ []) do
     zone =
       start_zone(
-        scripts: [{:map, :all, Adventure, nil}] ++ bound_scripts(bound),
+        scripts: [{:map, :all, Adventure, nil}, {:spell, [46_792], SecurityClearance, nil}] ++ bound_scripts(bound),
         instance: %{kind: :adventure, owner: nil, difficulty: 0, defeated: []}
       )
 
@@ -70,6 +70,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
   defp live(zone, id), do: zone |> creatures_of(id, @barn, 3_000.0) |> Enum.filter(&(&1.ai.state != :dead))
   defp kill_all(zone, player, id), do: for(c <- live(zone, id), do: damage(zone, c.entity.guid, player, @sturdy))
   defp go_to(zone, guid, pos), do: Instance.update_entity(zone, guid, &%{&1 | position: pos})
+  defp mount_of({world, instance}, guid), do: get_in(:sys.get_state(Instance.via_tuple(world, instance)).player_info, [guid, :mount])
   defp stage(zone, ev), do: Instance.scripts(zone, {:signal_maps, "stage", %{event: ev}})
   defp adv(zone, ev, objective, n \\ 1), do: activity(zone, {:advance, ev, objective, n})
   defp timer(zone, name), do: trigger(zone, "HycrestInsurrection", :on_timer, [name, nil])
@@ -528,25 +529,37 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> running?(zone, 445) end, 3_000)
     end
 
-    test "Clearance: hack a bot to bring the farmers out, six scanned finish the scan" do
+    # The parked bot used to be a seat that the server cleared after 5 s, and that stayed behind (client test).
+    test "Clearance: a player rides off on a Securitybot, idle guards leave them alone, and its scan finds the farmers ahead" do
       zone = adventure_zone()
-      player = join(zone, Stage.anchor(24_880))
+      [bot | _] = Stage.stage(429)["triggers"] |> Enum.flat_map(& &1["do"]) |> Enum.filter(&(&1["spawn"] == 48_438)) |> Enum.flat_map(&Stage.positions/1)
+      player = join(zone, bot)
       stage(zone, 429)
-      assert eventually(fn -> length(live(zone, 48_438)) == 1 or live(zone, 48_438) != [] end, 3_000)
-      assert live(zone, 48_434) == []
+      farmers = fn -> live(zone, 48_434) ++ live(zone, 50_805) end
+      assert eventually(fn -> length(live(zone, 48_438)) == 5 and length(farmers.()) == 47 end, 3_000)
       # (the client offers the bot only while the scan objective is active, Prerequisite 20789, so both open together)
       assert status_of(zone, 429, 1923) == :active
-      activated(zone, player, 48_438)
-      assert eventually(fn -> status_of(zone, 429, 541) == :succeeded end, 3_000)
-      assert eventually(fn -> length(live(zone, 48_434)) + length(live(zone, 50_805)) == 8 end, 3_000)
 
-      farmers = Enum.map(live(zone, 48_434) ++ live(zone, 50_805), &{&1.entity.creature_id, &1.entity.guid})
-      for {cid, guid} <- Enum.take(farmers, 5), do: activated(zone, player, cid, guid)
-      assert count_of(zone, 429, 1923) == 5
-      {cid, guid} = Enum.at(farmers, 5)
-      activated(zone, player, cid, guid)
-      assert eventually(fn -> status_of(zone, 429, 1923) == :succeeded end, 3_000)
-      assert eventually(fn -> status_of(zone, 429, 2167) == :active end, 3_000)
+      parked = Enum.min_by(live(zone, 48_438), &BezgelorWorld.Script.Context.distance(&1.entity.position, bot)).entity.guid
+      Instance.board_vehicle(zone, player, parked, 3, 0)
+      assert eventually(fn -> match?(%{creature_id: 48_438, vehicle_id: 486}, mount_of(zone, player)) end, 3_000)
+      assert eventually(fn -> status_of(zone, 429, 541) == :succeeded and length(live(zone, 48_438)) == 4 end, 3_000)
+      assert BezgelorWorld.Zone.Mounts.aggro_immune?(mount_of(zone, player))
+
+      # 5 m before a farmer, looking at them (yaw 0 looks along -z)
+      {x, y, z} = hd(farmers.()).entity.position
+      go_to(zone, player, {x, y, z + 5.0})
+      before = length(farmers.())
+      Instance.cast_spell(zone, player, %{spell4_id: 46_792, user_initiated: true})
+      assert eventually(fn -> count_of(zone, 429, 1923) > 0 end, 5_000), inspect(script_errors(zone), limit: 2)
+      scanned = count_of(zone, 429, 1923)
+      assert eventually(fn -> length(farmers.()) == before - scanned end, 3_000)
+      assert mount_of(zone, player) != nil
+
+      adv(zone, 429, 1923, 41 - scanned)
+      assert status_of(zone, 429, 1923) == :active
+      adv(zone, 429, 1923, 1)
+      assert eventually(fn -> status_of(zone, 429, 2167) == :active and mount_of(zone, player) == nil end, 3_000)
     end
 
     test "All Aboard: the guards, the explosives, three waves, then the Suppressionbot; the stage and the adventure end" do
