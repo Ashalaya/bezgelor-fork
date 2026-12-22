@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Spell.RestrictorT8Test do
       vitals: %{},
       abilities: [],
       action_set: [],
-      auras: %{}
+      auras: []
     }
   end
 
