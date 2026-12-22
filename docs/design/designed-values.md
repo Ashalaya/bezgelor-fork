@@ -16576,7 +16576,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
-- **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; the lever keeps the
+- **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; planting (190) and the wait
+  for the trap (1887) share those 180 s (`same_clock`, the same video at 556 s and 684 s); the lever keeps the
   cabin's shields down for 30 s; the first wave comes 30 s after the blast.** Basis: derived (units and splines of PE432: the lead car's takes 179.7 s, the
   others start 49 and 101 m behind), reference for the course and the 31 s (https://www.youtube.com/watch?v=B48tvnxukb0&t=535s to 720 s), guess for the 30 s
   of the shields, the places aboard to the metre, the visual of the blast (VisualEffect 912) and that guards alive at the blast count as killed. The guards'
