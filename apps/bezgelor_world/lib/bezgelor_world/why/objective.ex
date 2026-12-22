@@ -63,7 +63,9 @@ defmodule BezgelorWorld.Why.Objective do
 
   defp creatures(objective, opts) do
     fun = Keyword.get(opts, :creatures, &TeleportShortcuts.objective_creatures/1)
-    fun.(objective)
+    starter = BezgelorData.QuestHoldouts.starter(BezgelorData.QuestHoldouts.get(objective.id))
+    # (the use of a stone does not count, but it is what the step needs: "Sanctuary Enshrined")
+    if own_use?(objective, objective.id, starter), do: [starter], else: fun.(objective)
   end
 
   @doc """
@@ -605,9 +607,9 @@ defmodule BezgelorWorld.Why.Objective do
     end
   end
 
-  # The unit that has to be used before the attackers come, where the holdout is the quest's first step. ("Ravenous
-  # Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one starts again for who stands at the
-  # place.)
+  # The unit that has to be used before the attackers come, where the holdout is the quest's first step or its step is
+  # the use of that unit. ("Ravenous Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one
+  # starts again for who stands at the place.)
   defp holdout_start(objective_id) do
     with %{start: {:use, creature_id}, quest_id: quest_id} <-
            BezgelorData.QuestHoldouts.get(objective_id),

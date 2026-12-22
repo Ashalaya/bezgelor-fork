@@ -1,8 +1,8 @@
 defmodule BezgelorData.QuestHoldouts do
   @moduledoc """
-  Quest steps that are a holdout: a QuestObjective of type 25 (CompleteEvent) whose `data` is a PathSoldierEvent, the
-  wave defence the Soldier path's holdouts use. "Defend the Gate" (4954, objective 7260) names event 85 and
-  "Ravenous Dusk" (6900, 12928) event 334.
+  Quest steps that are a holdout, the wave defence the Soldier path's holdouts use: a QuestObjective of type 25
+  (CompleteEvent) whose `data` is a PathSoldierEvent, or one of another type whose record names the event (below).
+  "Defend the Gate" (4954, objective 7260) names event 85 and "Ravenous Dusk" (6900, 12928) event 334.
 
   That `data` is a PathSoldierEvent and not a PublicEvent rests on the client's tables and on recordings: of the 141
   events the type 25 steps name, 138 are PathSoldierEvent rows (467, 471 and 474 are not) and 97 are PublicEvent rows;
@@ -43,10 +43,11 @@ defmodule BezgelorData.QuestHoldouts do
       `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
       copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies).
       With `"on": "start"` it is there from the start instead, one for everybody, whom nobody can hurt and who fights
-      nobody, and goes off `leave_ms` after the victory; when the holdout is lost it goes at once. Without a `path` (and
-      `speed`) it goes where it stands. `casts` are the spells it casts there: at the `start` (`[spell, creature]`, at that
-      unit) one it holds until the end, then on itself one when it is `won` and one when it is `lost`, after which it goes
-      off `leave_ms` later too. The lines of its creature are said by it alone, not by another holdout's;
+      nobody, and goes off at most `leave_ms` after the victory; when the holdout is lost it goes at once, or after its
+      `lost` spell. Without a `path` (and `speed`) it goes where it stands. `casts` are the spells it casts there: at the
+      `start` (`[spell, creature]`, at that unit) one that is stopped at the end, then on itself one when it is `won` and
+      one when it is `lost`, after which it goes off at most `leave_ms` later too. The lines of its creature are said by
+      it alone, not by another holdout's;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of

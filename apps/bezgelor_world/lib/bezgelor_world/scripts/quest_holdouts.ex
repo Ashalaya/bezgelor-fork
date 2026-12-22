@@ -2,17 +2,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to, the
+  three of "Sanctuary Enshrined" when their stone is used. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a
+  step at a time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and
+  does the step for them when the last wave has come and every attacker is dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
-  shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
-  ("Gallow's Departed"), only using it again starts one.
+  shows such a start: that is designed, as is the range. Where no other step of the quest says that the unit was
+  used ("Gallow's Departed", "Sanctuary Enshrined"), only using it again starts one.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -181,7 +181,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       else: [{:face, {:creature_id, creature_id}, front}]
   end
 
-  # The next leg of who goes off after a victory (`leavers`), from the point the last one ended at, or the end of the way.
+  # The next leg of who goes off at the end (`leavers`), from the point the last one ended at, or the end of the way.
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
     ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
     [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
@@ -226,8 +226,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
         do: action
   end
 
-  # Who is there from the start on (the banner of "Yatish's Ultimatum"), one for everybody: a player who joins the run
-  # sees them too. One still there from the last run goes first, with what they had left to say.
+  # Who is there from the start on (Tender Kaiya at a stone of "Sanctuary Enshrined"), one for everybody: a player who
+  # joins the run sees them too. One still there from the last run goes first, with what they had left to say.
   defp appear(h) do
     for {leaver, tag} <- onlookers(h),
         unsaid = for(%{on: :won, creature_id: id} = l <- h.lines, id == leaver.creature_id, do: l.text_id),

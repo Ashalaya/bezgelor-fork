@@ -3905,6 +3905,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # the effects, waits for the earliest effect's delay; effects with later
   # delays aren't staggered further.
   #
+  # A spell whose rows only take a unit away (DespawnUnit) goes off at once: the zone waits those
+  # rows' delay itself (`Spell.UnitEffects`), and the visuals of the leaving play from the Go.
+  # "Level Up and Leave" (35262, Tender Kaiya) glows for the 5 s before its caster is gone; held
+  # back as well, its Go came as she should have been away.
+  #
   # A player's ServerSpellGo no longer waits (`early_go?/2`): the client plays
   # the spell's Go visuals (the weapon trail, the swing sound) when the Go
   # arrives, so a Go held for the delay put them a quarter second behind the
@@ -3913,11 +3918,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # ServerSpellGo tells the client to hold their numbers back as long (EffectInfo
   # DelayTime, `target_infos/4`), and proxies and the Finish wait for it too, so
   # the damage comes exactly when it did.
+  @effect_despawn_unit 0x61
+
   defp effect_delay(spell4) do
-    spell4.id
-    |> Store.get_spell4_effects()
-    |> Enum.map(&(Map.get(&1, :delayTime) || 0))
-    |> Enum.min(fn -> 0 end)
+    effects = Store.get_spell4_effects(spell4.id)
+
+    if Enum.all?(effects, &(Map.get(&1, :effectType) == @effect_despawn_unit)),
+      do: 0,
+      else: effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min()
   end
 
   # Does this cast's ServerSpellGo go out at once rather than after the effect delay? Only a

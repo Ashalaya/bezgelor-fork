@@ -122,8 +122,10 @@ Within each area the most gameplay-relevant entries come first.
   `@gcd_none`. Status: derived (client).
 - **Effect timing:** effects run at the earliest effect `delayTime`, so blows
   land with the animation (Kick 166 ms, Relentless Strikes 266 ms). NF ignores
-  delayTime. Later delays are not staggered further. Where: `spell/caster.ex`
-  `effect_delay/1`. Status: NF deviation.
+  delayTime. Later delays are not staggered further. A spell whose rows are all
+  DespawnUnit goes off at once, and its unit leaves after the row's delay: its
+  visuals play until then ("Level Up and Leave", 35262: 5 s); the delay counted
+  twice before. Where: `spell/caster.ex` `effect_delay/1`. Status: NF deviation.
 - **A player's ServerSpellGo goes out when the cast goes off**, not after the effect delay.
   The client plays a spell's Go-stage visuals (the weapon trail, the swing sound) when
   ServerSpellGo arrives, while ServerSpellConfirmCast had already started the animation, so a
@@ -5859,26 +5861,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Quest holdouts of "Sanctuary Enshrined" (2026-12-22, #1561):** using one of the three stones of 6618 (steps 10289,
   10309 and 10310, units 30622 east, 30623 south, 30624 west) starts a holdout, whose victory does the step. The use did
   it until then. These steps are of type 12 (SucceedCSI), whose `data` is the stone: the record names the event, and
-  only a step with a record waits for its holdout; every other step to use a unit is done by the use.
+  only a step with a record waits for its holdout; the other steps of that type keep the rules they had.
   - From the client: the attackers' rows, their shouts and how often they come (Creature2ActionText 148 and 871),
     Kaiya's row at the stones (31224, "Holdout Flavor") and her spells, Spell4 34313 "Q6618 - Binding" (the beam to the stone) and 35262
     "Level Up and Leave" (she is gone 5 s after it is cast): reference.
   - From the recording ([Wintherman, 2016](https://www.youtube.com/watch?v=vy4R4hTk2cI&t=29), 0:29 to 2:28, read at 2 to
-    5 frames a second): that using a stone starts it, and the three can be done in any order; the window's clock at 2:00
+    5 frames a second): that using a stone starts it, with the three steps open at once; the window's clock at 2:00
     and 30 s for a wave, the first 2.5 s after the start; two Bonerazer Invaders (30641) and a Huntress (30642), then two
     Invaders and a Helmstriker (30643); the next wave 3 s after the last one is dead; Kaiya's lines, and that she is there
     from the start and goes 5 s after the victory: reference. Her first line at the southern stone is that of the other
     two (the camera is turned away).
   - The events are 290, 291 and 292, the only rows with those times and two waves; no other table names them: derived.
     Which of them is which stone's is a guess, without effect: the three rows are the same.
-  - Kaiya and the ring stand at WorldLocation2 24179, 24180 and 24181, where the capture has a "Holdout Ring" (48335,
-    whose model is invisible). The attackers come from two of the three rows round each stone that no other table names:
-    23535 and 23536 (east), 23540 and 23539 (west), the nearest to where the recording's minimap first shows them:
-    derived; 23517 and 23537 (south), by the way the camera looks: guess. Retail may have drawn one for each wave.
-  - Designed: that the attackers of a wave stand 2 m apart; that Kaiya goes with Spell4 35263 "Leave" when a holdout is
+  - Kaiya and the ring stand where the capture has a "Holdout Ring" (48335, whose model is invisible), 0.4, 2 and 0.4 m
+    from WorldLocation2 24179, 24180 and 24181. The attackers come from two of the three rows round each stone that no
+    other table names: 23535 and 23536 (east), 23540 and 23539 (west), the nearest to where the recording's minimap
+    first shows them: derived; 23537 and 23517 (south), the second wave by the minimap too: guess. Retail may have drawn
+    one for each wave.
+  - Designed: that Kaiya is taken away 5.5 s after the end at the latest (`leave_ms`), if her spell has not done it at
+    5 s; that the attackers of a wave stand 2 m apart; that Kaiya goes with Spell4 35263 "Leave" when a holdout is
     lost (no recording shows a lost one); that her lines are said by the Kaiya of their own stone; that a lost one starts
-    only when the stone is used again.
-  - Not used: her other lines (270319, 270321 to 270323, 439979, 439994), which the recording does not show.
+    only when the stone is used again; that the attackers turn back 119.5 m (east), 109 m (south) and 121.1 m (west)
+    from where their fight began (the 80 m of the holdouts above and the way from the place to its farthest point).
+  - Not used: other lines that read as hers, such as 270319, 270321 to 270323, 439963, 439979 and 439994, which the
+    recording does not show.
   Where: as above. Status: designed (the designed and guessed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the

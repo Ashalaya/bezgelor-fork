@@ -484,7 +484,7 @@
      "creature_id": 31224,
      "at": [1217.711, -950.9751, -2413.984],
      "look": [1218.447, -952.9666, -2435.327],
-     "leave_ms": 5000,
+     "leave_ms": 5500,
      "casts": {
       "start": [34313, 30622],
       "won": 35262,
@@ -543,7 +543,7 @@
     "cries": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=29 (0:29 to 0:59), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines, her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is WorldLocation2 24179, the captured place of a \"Holdout Ring\" (48335). The attackers come from WorldLocation2 23535 and 23536, two of the three rows round each stone that no other table names, the nearest to where the recording's minimap first shows them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
+   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=29 (0:29 to 0:59), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines, her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is the captured place of a \"Holdout Ring\" (48335), 0.4 m from WorldLocation2 24179. The attackers come from WorldLocation2 23535 and 23536, two of the three rows round each stone that no other table names, the nearest to where the recording's minimap first shows them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
   },
   {
    "objective_id": 10309,
@@ -558,12 +558,12 @@
    "ring": 16585,
    "clear_pause_ms": 3000,
    "points": {
-    "1a": [1060.2, -2275.7],
-    "1b": [1060.1, -2277.7],
-    "1c": [1060.0, -2279.7],
-    "2a": [1054.2, -2288.0],
-    "2b": [1054.9, -2289.9],
-    "2c": [1055.6, -2291.8]
+    "1a": [1054.2, -2288.0],
+    "1b": [1054.9, -2289.9],
+    "1c": [1055.6, -2291.8],
+    "2a": [1060.2, -2275.7],
+    "2b": [1060.1, -2277.7],
+    "2c": [1060.0, -2279.7]
    },
    "waves": [
     [[30641, 1, "1a"], [30642, 1, "1b"], [30641, 1, "1c"]],
@@ -607,7 +607,7 @@
      "creature_id": 31224,
      "at": [1081.777, -955.2586, -2279.285],
      "look": [1083.549, -953.8123, -2294.82],
-     "leave_ms": 5000,
+     "leave_ms": 5500,
      "casts": {
       "start": [34313, 30623],
       "won": 35262,
@@ -661,12 +661,12 @@
     "clear_pause_ms": "reference",
     "points": "guess",
     "waves": "reference",
-    "lines": "reference",
+    "lines": "derived",
     "leavers": "guess",
     "cries": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=82 (1:22 to 1:43), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines (the first one as at the other two stones: the camera is turned away), her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is WorldLocation2 24180, the captured place of a \"Holdout Ring\" (48335). The attackers come from WorldLocation2 23517 and 23537, two of the three rows round each stone that no other table names, chosen by the way the camera looks at them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
+   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=82 (1:22 to 1:43), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines (the first one as at the other two stones: the camera is turned away), her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is the captured place of a \"Holdout Ring\" (48335), 2 m from WorldLocation2 24180. The attackers come from WorldLocation2 23537 and 23517, two of the three rows round each stone that no other table names: the second wave from 23517, the nearest to where the recording's minimap first shows it, and the first from 23537, 13 m from that; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
   },
   {
    "objective_id": 10310,
@@ -730,7 +730,7 @@
      "creature_id": 31224,
      "at": [929.9373, -947.8668, -2470.716],
      "look": [920.1488, -957.9113, -2456.56],
-     "leave_ms": 5000,
+     "leave_ms": 5500,
      "casts": {
       "start": [34313, 30624],
       "won": 35262,
@@ -789,7 +789,7 @@
     "cries": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=121 (2:01 to 2:28), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines, her beam to the stone, and that she goes in a golden light 5 s after the victory. The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is WorldLocation2 24181, the captured place of a \"Holdout Ring\" (48335). The attackers come from WorldLocation2 23540 and 23539, two of the three rows round each stone that no other table names, the nearest to where the recording's minimap first shows them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
+   "basis": "Recording of the retail quest, Wintherman, Sanctuary Enshrined (2016), https://www.youtube.com/watch?v=vy4R4hTk2cI&t=121 (2:01 to 2:28), read at 2 to 5 frames a second: using the stone starts it, the attackers of both waves, 3.0 s from a wave's last kill to the next wave, Tender Kaiya's lines, her beam to the stone, and that she goes 5 s after the victory (the golden light is seen at the other two stones). The event is one of 290, 291 and 292, the only PathSoldierEvent rows with the times and the two waves of the recording, which no other table names; which of them is which stone's is a guess. The place, where Kaiya stands, is the captured place of a \"Holdout Ring\" (48335), 0.4 m from WorldLocation2 24181. The attackers come from WorldLocation2 23540 and 23539, two of the three rows round each stone that no other table names, the nearest to where the recording's minimap first shows them; that they stand 2 m apart is designed. Kaiya's spells are Spell4 34313 \"Q6618 - Binding\", 35262 \"Level Up and Leave\" and, when it is lost, 35263 \"Leave\" (a guess: no recording shows a lost one). What the attackers shout, and how often, is Creature2ActionText 148 and 871."
   }
  ]
 }

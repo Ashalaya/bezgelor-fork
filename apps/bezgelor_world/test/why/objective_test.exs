@@ -77,6 +77,8 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       counts = inspect(first_step(result), printable_limit: :infinity)
       stone = holdout.quest_id == 6618 && creature_name(BezgelorData.QuestHoldouts.starter(holdout))
       assert !stone or counts =~ "Using #{stone} starts them", holdout.name
+      # (and where the stone is)
+      assert !stone or Enum.map(first_step(result).units, & &1.name) == [stone], holdout.name
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
 
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
