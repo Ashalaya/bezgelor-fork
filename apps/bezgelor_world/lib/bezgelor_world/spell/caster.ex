@@ -167,6 +167,7 @@ defmodule BezgelorWorld.Spell.Caster do
     PersonalSpellModifiers,
     Prerequisite,
     SettlerCampfire,
+    StandingStill,
     Summons,
     SupportEffects,
     TelegraphRows,
@@ -1889,7 +1890,12 @@ defmodule BezgelorWorld.Spell.Caster do
           held: repeats?(cast)
         }
 
-        {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
+        # An Esper who stood still for the whole cast (Spell.StandingStill), for this cast's rows only.
+        effects_unit = StandingStill.caster(unit, Map.get(cast, :standing_still))
+
+        {targets, effect_actions, proxies} =
+          execute_effects(spell4, effects_unit, targets, world, params)
+
         proxies = proxies ++ ground_proxies(spell4, cast, targets, unit, params)
         proxies = proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
 
@@ -2773,6 +2779,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {cancelled, kept} =
       caster.pending
       |> Enum.map(fn {id, cast} ->
+        cast = no_longer_still(cast, motion)
+
         if interrupted_by_movement?(cast, motion),
           do: grace_moved(id, cast, motion),
           else: {:keep, id, cast}
@@ -2802,6 +2810,14 @@ defmodule BezgelorWorld.Spell.Caster do
       actions
     )
   end
+
+  # A cast that gives a bonus for standing still loses it at a step (Spell.StandingStill).
+  defp no_longer_still(%{standing_still: %{} = still} = cast, motion) do
+    to = with {_now, _from, to} <- motion, do: to
+    %{cast | standing_still: StandingStill.moved(still, to)}
+  end
+
+  defp no_longer_still(cast, _motion), do: cast
 
   # Which pending casts movement interrupts: those whose spell has propertyFlags 0x200
   # ("Stationary"), a single cast only while it is still in its cast time (the wait for an
@@ -3548,6 +3564,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # (and its target listed in the Go, `visual_target: true`: `visual_target/2`)
       visual_target: Map.get(request, :visual_target, false),
       started_at: now,
+      # Its caster has not moved since it began, for the spells that ask (Spell.StandingStill).
+      standing_still: StandingStill.start(spell4, unit),
       # How much earlier than the effect delay a player's Go went out (`start/6`): what the
       # effects, the proxies and the Finish add back.
       go_shift: go_shift,
