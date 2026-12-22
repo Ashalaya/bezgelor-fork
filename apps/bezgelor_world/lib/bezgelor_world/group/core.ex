@@ -1136,7 +1136,7 @@ defmodule BezgelorWorld.Group.Core do
 
   `roles` maps a character to the role the finder gave it (`Matching.Roles`:
   Tank 1, Healer 2, DPS 4); each member gets that role flag, so the group frame
-  shows who tanks, heals and deals damage (`set_finder_role/3`). Returns
+  shows who tanks, heals and deals damage (`set_finder_roles/3`). Returns
   `{state, group_id, out}`.
   """
   def form_group(state, cids, leader, roles \\ %{}) do

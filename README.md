@@ -194,7 +194,7 @@ is done once, in your WSL (bash) terminal:
 
 1. Open your bash config: `nano ~/.bashrc`. It is a plain text file that bash reads each time a terminal starts.
 2. Scroll to the very end and paste this function there. It reads the exit code of the previous command (`$?`:
-   0 means success, like in C or Python), picks a sound file and plays it through Windows PowerShell:
+   0 means success), picks a sound file and plays it through Windows PowerShell:
 
    ```bash
    ready() {
@@ -218,8 +218,8 @@ Then end a long command with `; ready` (a semicolon, not `&&`, so a failing run 
 cd apps/bezgelor_world && mix test; ready
 ```
 
-Any `.wav` in `C:\Windows\Media` works; change the two file names to taste. Without WSL, use `paplay`, `afplay`
-or `aplay` with a sound file of your choice.
+Any `.wav` in `C:\Windows\Media` works: change the two file names. Without WSL, replace the `powershell.exe` line
+with `paplay`, `afplay` or `aplay` and the path of a sound file.
 
 ## Contributing and reporting bugs
 

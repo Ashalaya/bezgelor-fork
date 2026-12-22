@@ -15848,6 +15848,10 @@ The group finder (`BezgelorWorld.Matching.*`, docs/research/2026-10-11-matching.
 and the two expeditions built on it. NexusForever (NF) stops at queues,
 role checks, proposals and leaving; everything below is ours unless it says NF.
 
+- **Roles in the group frame** (#1468): a team the finder makes for a dungeon or adventure (prime variants too)
+  gets each member's assigned role as its group flag (Tank 0x20, Healer 0x40, DPS 0x80), replacing one set by hand;
+  other match types set none. When a replacement joins, only the new member's flag is set. Where:
+  `group/core.ex` `form_group/4`, `add_to_group/4`; `matching/manager.ex` `group_roles/1`. Status: designed.
 - **A team starts short-handed after the oldest request has waited 45 s, with
   at least a minimum size: 1 for expeditions and world stories, 2 for
   adventures, the full team for dungeons.** Basis: the client only has team

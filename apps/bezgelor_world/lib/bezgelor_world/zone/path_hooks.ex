@@ -983,9 +983,9 @@ defmodule BezgelorWorld.Zone.PathHooks do
   @doc """
   ClientPathScientistDismissScanbotPathAction (0x015F): the Scan button or key, which the client
   sends only while the scanbot is out (its path action sends the summon, 0x0180, otherwise). The
-  bot starts scanning the player's target now instead of at its next tick (the same conditions as
-  the tick's: in range, not scanned before, an open scan mission wants it, no scan running and
-  the cooldown over). The bot stays; with none out, nothing happens.
+  bot starts scanning the player's target; only this starts a scan, targeting a unit does not. The
+  conditions: in range, not scanned before, an open scan mission wants it, no scan running and the
+  cooldown over. The bot stays; with none out, nothing happens.
   """
   def scan_with_scanbot(state, guid) do
     case Map.get(hooks(state).scanbots, guid) do
