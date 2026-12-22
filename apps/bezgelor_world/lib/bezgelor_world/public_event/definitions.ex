@@ -59,6 +59,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       the clock started again. A script hears it as the status `:retry` when something had been counted. For a
       timed step the group may try as often as it likes, whose units the client offers only while the
       objective is active (Jailbreak's balance stabilizers).
+    * `same_clock` - `%{objective_id => other_id}`: the objective's time runs from the moment the other one became active, not
+      from its own. For two steps under one countdown, of which the client shows the second when the first is done (All
+      Aboard: "Plant Explosives inside the Transport", then "Wait for Ayita Sinnatus to spring the trap").
     * `live_event` - the live event (docs/design/live-events.md) the event runs with
       (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`. The
       client tables carry the link for a holiday's event only as `liveEventIdLifetime`, which is 0 on
@@ -251,6 +254,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
         end),
       may_fail: e["may_fail"] || [],
       retry: e["retry"] || [],
+      same_clock: int_map(e["same_clock"], & &1),
       live_event: e["live_event"],
       not_required: e["not_required"] || [],
       no_complete: e["no_complete"] || [],

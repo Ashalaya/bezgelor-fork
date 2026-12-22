@@ -594,7 +594,9 @@ CHECK = 13143
 # The train is the client's: PE432's own Platform units (Creature2, "T5 Mercy") and the three splines whose nodes run down the road to
 # WL13143. The lead car's (4508) ends there after 179.7 s, which is the 180 s of the two objectives; the other two (15012, 14981) are the same road
 # from 49 and 101 m further back, so the cars keep that distance when all three start together, and stand behind the lead car when it stops.
-# Places aboard are relative to the car (forward -z): the heights are its model's (rear deck 6.1, roof 12.0, cabin floor 3.8, openings at x 5 z -4).
+# Places aboard are relative to the car: they are read from its model (PRP_Vehicle_Train_Imperiummilitary.m3), whose front is turned to our +z: sandbagged
+# deck 6.05 from z 8, roof 12.0, cabin floor 3.82, doorways 5 m wide and 7.6 m high in the middle of both sides (x 3.7 to 7.5, z -2.5 to 2.5), the cabin's
+# hold behind them (z -2.5 to -13, x to 4). The shield's model (PRP_Door_Generic_Forcefield_000.m3) is 6.1 x 7.0 m at its scale of 0.25.
 LEAD, CARS = [-2584.8, -916.3, -1633.9], (([-2570.8, -910.3, -1680.3], 15012), ([-2559.6, -908.5, -1731.4], 14981))
 FARMERS432 = [17992, 17993, 17994, 17995]
 
@@ -603,7 +605,7 @@ def aboard(ids, group, car, spots, **kw):
     return sp(ids, group, aboard=car, spots=spots, **kw)
 
 
-SHIELDS = aboard(48890, 's432_shields', 's432_lead', [[-5.0, 3.5, -4.0], [5.0, 3.5, -4.0]], yaw=90, type=11, keep_height=True, **STILL)
+SHIELDS = aboard(48890, 's432_shields', 's432_lead', [[-5.6, 4.4, 0.0], [5.6, 4.4, 0.0]], yaw=90, type=11, keep_height=True, **STILL)
 
 
 def troops(group, bots, shocks):
@@ -628,17 +630,19 @@ STAGES[432] = {
             aboard(26360, 's432_guards', 's432_lead', [[-3.0, 12.0, 3.0], [3.0, 12.0, 3.0]], yaw=180, type=13, keep_height=True),
             aboard(19110, 's432_gun', 's432_lead', [[0.0, 12.0, -9.0]], yaw=180, type=13, keep_height=True),
             aboard(50775, 's432_lever', 's432_lead', [[0.0, 6.1, 10.2]], keep_height=True, **STILL),
-            aboard(17939, 's432_drive', 's432_lead', [[0.0, 3.9, -7.0]], keep_height=True, **STILL),
+            aboard(17939, 's432_drive', 's432_lead', [[0.0, 3.9, -7.8]], keep_height=True, **STILL),
             SHIELDS,
         ]),
         tr('lever', 'activated:50775', [{'despawn': 's432_shields'}, {'timer': 's432_shields_up', 'ms': 30000}], repeat=True),
         tr('shields_up', 'timer:s432_shields_up', [SHIELDS], repeat=True),
-        tr('planted', 'done:190', [{'cancel': 's432_shields_up'}, {'despawn': 's432_shields'}, {'despawn': 's432_lever'}]),
+        # (the client may also use it without its activate spell, which the event does not count for a unit that has one)
+        tr('plant', 'activated:17939', [adv(190)]),
+        tr('planted', 'done:190', [adv(2301, 6), {'cancel': 's432_shields_up'}, {'despawn': 's432_shields'}, {'despawn': 's432_lever'}]),
         tr('trap', 'done:1887', [
             {'halt': 's432_lead'}, {'halt': 's432_car1'}, {'halt': 's432_car2'},
             aboard(18502, 's432_blast', 's432_lead', [[0.0, 6.0, -6.0], [0.0, 6.0, 12.0]], keep_height=True, **STILL),
             {'visual': 's432_blast', 'effect': 912},
-            {'kill': 's432_guards'}, {'kill': 's432_gun'}, adv(2301, 6), {'despawn': 's432_drive'},
+            {'kill': 's432_guards'}, {'kill': 's432_gun'}, {'despawn': 's432_drive'},
             {'timer': 's432_ambush', 'ms': 30000},
         ]),
         tr('wave1', 'timer:s432_ambush', [
@@ -651,14 +655,14 @@ STAGES[432] = {
         tr('mkii', 'killed:50758', [{'hazard': 'cannon', 'on': False}, {'hazard': 'pulse', 'on': False}, {'despawn': 's432_dome'}, adv(1868), adv(2165)]),
     ],
 }
-DEFS[432] = {'sequence': [[1975], [1976], [1887, 190, 2301], [1868, 2165]], 'counts': {'1975': 1, '1976': 1, '2301': 6}, 'credit': {'2301': {'kill': [17742, 26360]}}, 'may_fail': []}
+DEFS[432] = {'sequence': [[1975], [1976], [190, 2301], [1887], [1868, 2165]], 'same_clock': {'1887': 190}, 'counts': {'1975': 1, '1976': 1, '2301': 6}, 'credit': {'2301': {'kill': [17742, 26360]}}, 'may_fail': []}
 RETAIL432 = 'https://www.youtube.com/watch?v=B48tvnxukb0'
 BASIS[432] = ('Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers), 1887 (a 180 s TimedWin: "Wait for Ayita to spring the trap at the checkpoint", WL13143) with 190 (plant explosives in the transport: a 180 s limit, the PEC Drive System 17939, TG6862) '
-              'and 2301 (kill the guards), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). The course is a retail recording\'s (reference, ' + RETAIL432 + ' from 8:55): '
+              'and 2301 (kill the guards), which the client shows one after the other under the same countdown (reference, ' + RETAIL432 + '&t=556s: 2:13 to plant, &t=684s: 0:05 to the trap), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). The course is a retail recording\'s (reference, ' + RETAIL432 + ' from 8:55): '
               'the clock runs as soon as the group is out of the house, so 1976 is passed at once; the train drives down the road for those 180 s; four Suppression Specialists with flamethrowers on the lead car\'s rear deck and two Suppression Snipers on its roof are the six of 2301, the Tank Gun beside them does not count; '
               'the Force Field Lever on the deck takes down the shields of the cabin\'s two doors, inside it the drive system takes the charge; at 0 the lead car blows up and the train stands; 31 s later a dome closes over the field and the first wave stands there (Guardbots and Shocktroopers), the second follows, the third is the Suppressionbot alone, '
               'while the Battlecruiser above fires on the field (the Orbital Strike Cannon 49944 and Pulse 49969 of its unit 50761). The cars, their three splines and the 180 s of the first are the client\'s (derived), the places aboard from the car\'s model and the archived Jabbithole sightings along the road (derived / reference). '
-              'Guess: how long the shields stay down (30 s; Ayita says it will not be long), two Guardbots and two Shocktroopers a wave and where they stand, how often the cannon and the pulse come, the visual of the blast, and that guards still alive at the blast die in it and count. A failed 190 fails the stage and it starts again (the director\'s rule, guess).')
+              'Guess: how long the shields stay down (30 s; Ayita says it will not be long), two Guardbots and two Shocktroopers a wave and where they stand, how often the cannon and the pulse come, the visual of the blast, and that guards still alive count when the charge is planted and die in the blast. A failed 190 fails the stage and it starts again (the director\'s rule, guess).')
 
 # 433 Priority Target -------------------------------------------------------------------------------------------------------------------------------
 CHURCH, RALLY433 = 45046, 45894
@@ -1253,7 +1257,7 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        for key in ('may_fail', 'retry', 'succeed_with', 'script_only'):
+        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only'):
             if d.get(key):
                 e[key] = d[key]
         if d.get('locations'):

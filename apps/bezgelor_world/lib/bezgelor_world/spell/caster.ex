@@ -676,6 +676,10 @@ defmodule BezgelorWorld.Spell.Caster do
     )
   end
 
+  # (a player's use of a unit, `log_ended/4`)
+  defp log_refused(%{type: :player} = unit, %{activate_unit: unit_id, spell4_id: spell4_id}, why) when is_integer(unit_id),
+    do: Logger.info("[Cast] #{Map.get(unit, :guid)} use of unit #{unit_id} (spell4 #{spell4_id}) refused: #{why}")
+
   defp log_refused(_unit, _request, _why), do: :ok
 
   @doc """
@@ -7375,7 +7379,9 @@ defmodule BezgelorWorld.Spell.Caster do
     ran = Map.get(cast, :step, 0)
     steps = length(Map.get(cast, :steps, [nil]))
 
-    Logger.debug(
+    # (the use of a unit at info: to its player nothing happened, and the log is all there is to go on)
+    Logger.log(
+      if(Map.get(cast, :activate_unit), do: :info, else: :debug),
       "[Cast] #{guid} cast #{cast_id} (spell4 #{cast.spell4.id}) ended after #{ran} of " <>
         "#{steps} execution(s): #{why}"
     )

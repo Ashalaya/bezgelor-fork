@@ -5690,9 +5690,11 @@
           1976
         ],
         [
-          1887,
           190,
           2301
+        ],
+        [
+          1887
         ],
         [
           1868,
@@ -5712,8 +5714,11 @@
           ]
         }
       },
+      "same_clock": {
+        "1887": 190
+      },
       "provenance": "guess",
-      "basis": "designed. Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers), 1887 (a 180 s TimedWin: \"Wait for Ayita to spring the trap at the checkpoint\", WL13143) with 190 (plant explosives in the transport: a 180 s limit, the PEC Drive System 17939, TG6862) and 2301 (kill the guards), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). The course is a retail recording's (reference, https://www.youtube.com/watch?v=B48tvnxukb0 from 8:55): the clock runs as soon as the group is out of the house, so 1976 is passed at once; the train drives down the road for those 180 s; four Suppression Specialists with flamethrowers on the lead car's rear deck and two Suppression Snipers on its roof are the six of 2301, the Tank Gun beside them does not count; the Force Field Lever on the deck takes down the shields of the cabin's two doors, inside it the drive system takes the charge; at 0 the lead car blows up and the train stands; 31 s later a dome closes over the field and the first wave stands there (Guardbots and Shocktroopers), the second follows, the third is the Suppressionbot alone, while the Battlecruiser above fires on the field (the Orbital Strike Cannon 49944 and Pulse 49969 of its unit 50761). The cars, their three splines and the 180 s of the first are the client's (derived), the places aboard from the car's model and the archived Jabbithole sightings along the road (derived / reference). Guess: how long the shields stay down (30 s; Ayita says it will not be long), two Guardbots and two Shocktroopers a wave and where they stand, how often the cannon and the pulse come, the visual of the blast, and that guards still alive at the blast die in it and count. A failed 190 fails the stage and it starts again (the director's rule, guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
+      "basis": "designed. Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers), 1887 (a 180 s TimedWin: \"Wait for Ayita to spring the trap at the checkpoint\", WL13143) with 190 (plant explosives in the transport: a 180 s limit, the PEC Drive System 17939, TG6862) and 2301 (kill the guards), which the client shows one after the other under the same countdown (reference, https://www.youtube.com/watch?v=B48tvnxukb0&t=556s: 2:13 to plant, &t=684s: 0:05 to the trap), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). The course is a retail recording's (reference, https://www.youtube.com/watch?v=B48tvnxukb0 from 8:55): the clock runs as soon as the group is out of the house, so 1976 is passed at once; the train drives down the road for those 180 s; four Suppression Specialists with flamethrowers on the lead car's rear deck and two Suppression Snipers on its roof are the six of 2301, the Tank Gun beside them does not count; the Force Field Lever on the deck takes down the shields of the cabin's two doors, inside it the drive system takes the charge; at 0 the lead car blows up and the train stands; 31 s later a dome closes over the field and the first wave stands there (Guardbots and Shocktroopers), the second follows, the third is the Suppressionbot alone, while the Battlecruiser above fires on the field (the Orbital Strike Cannon 49944 and Pulse 49969 of its unit 50761). The cars, their three splines and the 180 s of the first are the client's (derived), the places aboard from the car's model and the archived Jabbithole sightings along the road (derived / reference). Guess: how long the shields stay down (30 s; Ayita says it will not be long), two Guardbots and two Shocktroopers a wave and where they stand, how often the cannon and the pulse come, the visual of the blast, and that guards still alive count when the charge is planted and die in the blast. A failed 190 fails the stage and it starts again (the director's rule, guess). Reward tier: any contribution is the top tier (guess: \"blue gear at each regroup\", https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)."
     },
     {
       "id": 433,
