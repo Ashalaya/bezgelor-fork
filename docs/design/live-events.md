@@ -177,6 +177,7 @@ No reader of 4 and 32 was found. 63 is what a housing plug is sent with; 62 leav
 | The rows | `designed_live_event_plugs.json`: event, world, socket, plug, flags, the socket's rectangle, provenance and basis. A row that misses a value is refused and logged; there is no default |
 | Who switches them | the live event and nothing else (`LiveEvents.active?/1`). `/c holiday winterfest off` takes them away at once, with no restart |
 | Who gets them | a player in the open world, at its map entry (login, teleport), before the client says it has loaded; one inside when the event goes on; one who comes within 1,536 m, once a second. Never a player of another world or of an instance |
+| Sent as the player leaves | a plug's create that waits in the connection while a teleport is handled is dropped (`BezgelorProtocol.Connection`): it is the left map's, and the map entry brings the new one's |
 | How long | until the event ends or the player leaves the world: a player who walks off and back does not load them again |
 | Code | `BezgelorWorld.LiveEvents.Plugs` (rows, packets, map entry), `BezgelorWorld.Zone.LiveEventPlugs` (who has which), `BezgelorWorld.LiveEvents.SafeSpots` |
 
