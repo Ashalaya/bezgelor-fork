@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
   research doc proposes; docs/world-bosses/kraggar.md):
 
     * `:idle` - waiting for the natural respawn (uniformly 24-48 h after the
-      zone starts or the last kill: "1-2 days", reference) or a summon;
+      boss's first start or the last kill: "1-2 days", reference) or a summon;
     * `:arriving` - the public event starts and the arrival countdown runs
       (the timer objective, 120 s for Kraggar: "... is reforming!", derived);
     * `:active` - the boss is spawned at its WorldLocation2 anchor;
@@ -31,6 +31,16 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
   live player stands on every plate, and then the boss arrives at once, as the Data Cache would bring him
   (designed: the plates are a way to skip the wait; the positions are a guess).
 
+  **A restart keeps the schedule** (`BezgelorWorld.WorldBoss.Store`; designed). The next arrival is drawn once and
+  saved as a date and time, and so is the end of a boss's week. When the zone starts again:
+
+    * a boss who was up is up again, at full health, with the rest of her week and her event;
+    * an arrival still to come comes at its time; one that passed meanwhile comes soon after the start;
+    * a week that ended meanwhile starts a normal wait, and so does a boss with nothing saved.
+
+  A reset fight does not start the week again: it runs from the arrival. A schedule that cannot be read gives a
+  normal wait for now and is not overwritten by it.
+
   Signals (the portal's "trigger hook" and the `/c script` GM command):
   `:summon` (start the arrival now), `:spawn_now` (skip the countdown),
   `:despawn` (remove the boss, back to idle), each for one boss of the world (`mine?/2`). The Data Cache summon (75
@@ -40,6 +50,7 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
   use BezgelorWorld.Script
 
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.WorldBoss.Store
 
   require Logger
 
@@ -48,11 +59,29 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
   # A boss nobody defeats stands for a week; one in a fight when it is over gets another ten minutes (designed).
   @stays_ms 7 * 24 * @hour_ms
   @fight_ms 600_000
+  # An arrival that was due while the server was down comes this long after the start, then its countdown (designed).
+  @overdue_ms 60_000
 
   @impl true
   def on_load(ctx) do
     boss = args(ctx)
-    {[natural_respawn(boss)], %{phase: :idle, since: now(ctx)}}
+    away = %{phase: :idle, since: now(ctx), leaves_at: nil}
+
+    case Store.impl().load(ctx.world_id, boss.slug) do
+      {:ok, %{leaves_at: %DateTime{} = leaves_at}} ->
+        if from_now(leaves_at) > 0,
+          do: spawn_boss(ctx, [start_event(boss)], %{away | leaves_at: leaves_at}),
+          else: {[next_arrival(ctx)], away}
+
+      {:ok, %{arrives_at: arrives_at}} ->
+        {[{:timer, :natural_spawn, max(from_now(arrives_at), @overdue_ms)}], away}
+
+      {:ok, nil} ->
+        {[next_arrival(ctx)], away}
+
+      :error ->
+        {[{:timer, :natural_spawn, wait_ms(boss)}], away}
+    end
   end
 
   # Several bosses can share a world (Kraggar, Metal Maw Prime and Grendelus in Eastern, Metal Maw,
@@ -181,8 +210,8 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
          [
            {:public_event, :complete, boss.public_event_id, :success},
            announce("#{boss.name} has been defeated!"),
-           natural_respawn(boss)
-         ], %{state(ctx) | phase: :defeated, since: now(ctx)}}
+           next_arrival(ctx)
+         ], %{state(ctx) | phase: :defeated, since: now(ctx), leaves_at: nil}}
     else
       :ok
     end
@@ -212,8 +241,8 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
   defp gone(ctx, extra) do
     boss = args(ctx)
 
-    {extra ++ [stop_event(boss), {:cancel_timer, :arrive}, {:cancel_timer, :plates}, natural_respawn(boss)],
-     %{state(ctx) | phase: :idle, since: now(ctx)}}
+    {extra ++ [stop_event(boss), {:cancel_timer, :arrive}, {:cancel_timer, :plates}, next_arrival(ctx)],
+     %{state(ctx) | phase: :idle, since: now(ctx), leaves_at: nil}}
   end
 
   defp arrive(ctx, text \\ nil) do
@@ -241,8 +270,10 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
        ], %{state(ctx) | phase: :arriving, since: now(ctx)}}
   end
 
-  defp spawn_boss(ctx, extra) do
+  defp spawn_boss(ctx, extra, state \\ nil) do
     boss = args(ctx)
+    state = state || state(ctx)
+    leaves_at = state.leaves_at || arrived(ctx)
     Logger.info("[Script] #{boss.name} spawns at #{inspect(boss.position)}", zone_id: ctx.world_id)
 
     kill =
@@ -264,9 +295,9 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
        kill ++
        [
          {:spawn, boss.creature_id, boss.position, [tag: :boss, yaw: boss.yaw] ++ if(boss.level, do: [level: boss.level], else: [])},
-         {:timer, :week, @stays_ms},
+         {:timer, :week, max(from_now(leaves_at), @fight_ms)},
          announce("#{boss.name} has arrived!")
-       ], %{state(ctx) | phase: :active, since: now(ctx)}}
+       ], %{state | phase: :active, since: now(ctx), leaves_at: leaves_at}}
   end
 
   # Is there a live player on every plate? (2D distance: the plates stand on the ground, players at their own height.)
@@ -278,11 +309,31 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     end)
   end
 
-  # Uniformly between the min and max natural respawn (designed; "1-2 days").
-  defp natural_respawn(boss) do
-    {min_h, max_h} = boss.respawn_hours
-    ms = min_h * @hour_ms + :rand.uniform(max((max_h - min_h) * @hour_ms, 1))
+  # The next natural arrival: drawn once, and saved as a time.
+  defp next_arrival(ctx) do
+    ms = wait_ms(args(ctx))
+    save(ctx, from_now_at(ms), nil)
     {:timer, :natural_spawn, ms}
+  end
+
+  # The boss is here: her week starts, and both ends of it are saved.
+  defp arrived(ctx) do
+    leaves_at = from_now_at(@stays_ms)
+    save(ctx, DateTime.utc_now(), leaves_at)
+    leaves_at
+  end
+
+  defp save(ctx, arrives_at, leaves_at),
+    do: Store.impl().save(ctx.world_id, args(ctx).slug, %{arrives_at: arrives_at, leaves_at: leaves_at})
+
+  # The schedule is in the clock's time: the zone's own (`now/1`) starts again with the server.
+  defp from_now(at), do: DateTime.diff(at, DateTime.utc_now(), :millisecond)
+  defp from_now_at(ms), do: DateTime.add(DateTime.utc_now(), ms, :millisecond)
+
+  # Uniformly between the min and max natural respawn (designed; "1-2 days").
+  defp wait_ms(boss) do
+    {min_h, max_h} = boss.respawn_hours
+    min_h * @hour_ms + :rand.uniform(max((max_h - min_h) * @hour_ms, 1))
   end
 
   # A system line to everyone in the zone (the public event's tracker shows
