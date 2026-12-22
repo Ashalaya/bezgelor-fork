@@ -394,6 +394,46 @@
    "derived": "WorldLocation2 46290, 0.7 m from the entrance lever (Creature2 62142): the Pilgrim's Promenade entry of the QuestDirections that lead into the Secret Ops Center (2154 of The Arkship Heist 9502, and those of 9481, 9485, 9489, 9497, 9712, 9739, 10498). Its activate spell 'Thayd - Teleport FROM Exile War Room - CSI' (Spell4 71918) is Activate only. No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 62188,
+   "quest": null,
+   "label": "Illium: the door to the Enigma Chamber's Reception",
+   "to": {
+    "world_location": 45974
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 45974, the client's exit marker of WorldZone 4366 (Enigma Chamber Reception), 0.7 m inside the Reception's outer door. The door's activate spell is 'Illium - Teleport to Enigma Reception - CSI' (Spell4 71933), which has an Activate effect only, so nothing in the client data moves the player. The Dominion twin of Thayd's lever 62142. No quest gate."
+  },
+  {
+   "creature": 62189,
+   "quest": null,
+   "label": "The Enigma Chamber's Reception, the way back: the door to Illium",
+   "to": {
+    "world_location": 45976
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 45976, 2.4 m in front of the door in Illium (Creature2 62188) and facing away from it; the place the quest text of The Arkship Heist (9501) links as the 'Enigma Chamber'. Its activate spell 'Illium - Teleport from Enigma Reception - CSI' (Spell4 71936) is Activate only. No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 62186,
+   "quest": null,
+   "label": "The Enigma Chamber's Reception: the elevator to the Enigma Chamber",
+   "to": {
+    "world_location": 45975
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 45975, the client's exit marker of WorldZone 4367 (Enigma Chamber), behind the elevator door of the chamber. Its activate spell 'Illium - Teleport to Enigma Chamber - CSI' (Spell4 71937) is Activate only. No quest gate."
+  },
+  {
+   "creature": 62187,
+   "quest": null,
+   "label": "The Enigma Chamber, the way back: the elevator to the Reception",
+   "to": {
+    "world_location": 46040
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 46040, in the Reception in front of its elevator door and facing away from it. Its activate spell 'Illium - Teleport from Enigma Chamber - CSI' (Spell4 71938) is Activate only. No quest gate."
+  },
+  {
    "creature": 22832,
    "quest": null,
    "label": "Painting a Picture (5373): the 'Dusty Vending Machine' (Micro Entrance) in the Abandoned Lodge into Viscera Enclave",
@@ -602,17 +642,6 @@
    "derived": "WorldLocation2 46314 (world 22, zone 2193 Spaceport Alpha), the level marker 6 m from the spot of the way in (46316, Creature2 62464): the pair of 46311, where the way in lands. The unit's activate spell (Spell4 72252 'To Spaceport Alpha - Illium - Yes/No CSI') has an Activate effect only. The unit has no captured spawn; where it stands is a designed value (switch museum_spawns)."
   },
   {
-   "objective": 8051,
-   "quest": 5398,
-   "label": "The Ascendant Champion: 'Use the Eldan Teleporter in the Truthbound Encampment to find Settler Cyros - Q5478 Flavor - Whitevale Tract 2.5 - BB1 and the Truthbound Harbinger'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 59861 (Q5398 - PE105 - W1318 - Instance Portal (Map Marker) - Truthbound Ascendancy - Whitevale Tract 2.5) is an instance portal (InstancePortal 136) the server knows no destination for."
-  },
-  {
    "objective": 9621,
    "quest": 6273,
    "label": "Deadman's Landing: 'Take the teleporter from High Stakes to Deadman's Landing'",
@@ -621,7 +650,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+   "unknown": "the quest was never released: no table places its giver, no unit of world 1068 was captured, and the artist of the zone writes that \"the actual Halon Ring zone is unreleased post level-cap content\" (http://www.midnight-illustration.com/wildstar/halonring.html). Nobody can take it"
   },
   {
    "objective": 10025,
@@ -632,7 +661,7 @@
    "provenance": "guess",
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
+   "unknown": "the quest was never released: no table places its giver, no unit of world 1068 was captured, and the artist of the zone writes that \"the actual Halon Ring zone is unreleased post level-cap content\" (http://www.midnight-illustration.com/wildstar/halonring.html). Nobody can take it"
   },
   {
    "objective": 12812,
@@ -670,28 +699,6 @@
    "provenance": "derived",
    "rule": "next_enter_zone",
    "derived": "the quest's next objective 13950 'Return to Darkwhisper Enclave' (EnterZone 304) has the map marker WorldLocation2 26686 (world 51, zone 304); the step leads there, and arriving credits it."
-  },
-  {
-   "objective": 15771,
-   "quest": 8793,
-   "label": "Expedition: The Starchaser: 'Use the transport ship in Sovereign's Landing to reach Space Station Venture'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 15773,
-   "quest": 8794,
-   "label": "Expedition: The Starchaser: 'Use the transport ship at Touchdown Site Bravo to reach Space Station Venture'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
   },
   {
    "objective": 16347,
@@ -749,39 +756,6 @@
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
-  },
-  {
-   "objective": 18150,
-   "quest": 9229,
-   "label": "Scorched Wings [GROUP 20+]: 'Use the teleporter in the Nursery Tower'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 45553 in zone 0, WorldLocation2 43477 in zone 0."
-  },
-  {
-   "objective": 18219,
-   "quest": 9501,
-   "label": "The Arkship Heist: 'Enter the teleporter in the Enigma Chamber to travel to the Gambler's Ruin'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46038 in zone 4367, WorldLocation2 46292 in zone 4366, WorldLocation2 46289 in zone 2191."
-  },
-  {
-   "objective": 18220,
-   "quest": 9502,
-   "label": "The Arkship Heist: 'Enter the teleporter in the Secret Ops Center to travel to the Destiny'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 46010 in zone 4368, WorldLocation2 46290 in zone 4235, WorldLocation2 46288 in zone 122."
   },
   {
    "creature": 19149,
@@ -1174,6 +1148,14 @@
    "by": "objective_teleports"
   },
   {
+   "objective": 8051,
+   "quest": 5398,
+   "by": "unit",
+   "creatures": [
+    59861
+   ]
+  },
+  {
    "objective": 8366,
    "quest": 5594,
    "by": "objective_teleports"
@@ -1382,6 +1364,22 @@
    ]
   },
   {
+   "objective": 15771,
+   "quest": 8793,
+   "by": "unit",
+   "creatures": [
+    51705
+   ]
+  },
+  {
+   "objective": 15773,
+   "quest": 8794,
+   "by": "unit",
+   "creatures": [
+    46003
+   ]
+  },
+  {
    "objective": 15935,
    "quest": 8869,
    "by": "unit",
@@ -1481,6 +1479,30 @@
    "objective": 16579,
    "quest": 9122,
    "by": "objective_teleports"
+  },
+  {
+   "objective": 18150,
+   "quest": 9229,
+   "by": "eldan",
+   "ids": [
+    "nursery-tower:in"
+   ]
+  },
+  {
+   "objective": 18219,
+   "quest": 9501,
+   "by": "unit",
+   "creatures": [
+    62122
+   ]
+  },
+  {
+   "objective": 18220,
+   "quest": 9502,
+   "by": "unit",
+   "creatures": [
+    62121
+   ]
   },
   {
    "objective": 19137,

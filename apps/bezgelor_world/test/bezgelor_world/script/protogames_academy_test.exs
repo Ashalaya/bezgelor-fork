@@ -248,8 +248,10 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
 
       for a <- spec_for(@gromka_vet).abilities, a.hazard, do: assert(a.hazard.damage_scale == nil)
       assert spec_for(@iruki).extra["meteor_fire"]["damage_scale"] == nil
-      for id <- [@invulnotron, @gromka, @iruki], do: assert(get_in(spec_for(id).extra, ["cycle", "fail_share"]) == [0.5])
-      for id <- [@invulnotron_vet, @gromka_vet, @iruki_vet], do: assert(get_in(spec_for(id).extra, ["cycle", "fail_share"]) == [1.0])
+      # What a failed cast costs the group is the cast's own row since the first three bosses read their spell rows:
+      # the cycle no longer carries a designed share per boss.
+      for id <- [@invulnotron, @gromka, @iruki, @invulnotron_vet, @gromka_vet, @iruki_vet],
+          do: assert(get_in(spec_for(id).extra, ["cycle", "fail_share"]) == nil)
     end
 
     test "Level 1: the exits, the start, no lockout, one boss per phase and the loot tier of a group boss" do

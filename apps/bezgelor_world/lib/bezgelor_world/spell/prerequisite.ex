@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     * 15 UnderSpell - the unit is under (has an active) Spell4 `value`.
       NexusForever doesn't handle it. The unit's `:auras` list the Spell4 ids it is
       under (Relentless Strikes' Kinetic Energy grant is gated on "not under 42908").
+      A rider is also under the spell that summoned its ride (`:ride_summon`).
     * 44 InTargetGroup - the unit is (Equal) or is not (NotEqual) in TargetGroup `value`: a
       creature whose Creature2 the group lists (TargetGroup types 1, and 10 and 11 through the
       groups they list; `BezgelorData.Paths.target_group_creatures/1`). The client's check
@@ -364,6 +365,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_achievement_objective 201
   @type_public_event_objective_count 123
   @type_creature_within_range 31
+  @type_map_type 240
 
   # IsCreature (38, "Incorrect creature"): the unit's Creature2 id is (Equal) or is not (NotEqual) `value`.
   # In the data `objectId` is 0 in 1,155 of the type's 1,182 conditions and `value` is a Creature2 id in 1,154;
@@ -376,13 +378,26 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #   * 36882 (68096 or 71209, Super-Invulnotron): the target of Electrical Field 78985's Proxy row, Pillar
   #     Explosion 76981, which despawns the Energized Generator. Unchecked, any unit in the 8 m field set it off
   #     and the generator vanished without dying (bot run D3, vm1 r32c 2026-12-07).
+  #   * 26653 (22374, 22373 or 61710, the Murgh of "Storm the Gates" 4670): the target of Rocket Barrage 36177's
+  #     damage row 74589, three times the target's maximum health. Unchecked, the quest bike killed any enemy in
+  #     Galeras with one shot (GitHub #2820). No other row names it.
+  #   * 16168 (33837, 37200 or 56485) and 26327 (56485 or 56575), the Kel Voreth fleas and Bloodspawn, through
+  #     26328 / 33535 (OtherPrerequisite): Bone Clamp 40784's rows, 1000% of the target's health for a flea and
+  #     20% (normal) / 35% (veteran) for anyone else. Unchecked, the flea row landed on players too and a cage
+  #     killed them (a community tester's in-game report).
   @type_is_creature 38
-  @checked_is_creature [36_882]
+  @checked_is_creature [36_882, 26_653, 16_168, 26_327]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
+  # 37363 holds Atomize's tier 4 cooldown cut (row 210247 of its Fluff, 54913, cast on each Multi-Hit) to
+  # Atomize at that tier (Spell4 59809, rank 5).
+  # 31689 holds the Medic's On Start row 210174 to Collider at its eighth tier (Spell4 70963, rank 9).
+  # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
+  # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
+  # Neutralize at that tier (Spell4 59530, rank 5).
   @type_spell_rank 233
-  @checked_spell_rank [36_465]
+  @checked_spell_rank [36_465, 37_363, 31_689, 37_389, 38_941]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -471,7 +486,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_path_mission_objective,
                    @type_achievement_objective,
                    @type_public_event_objective_count,
-                   @type_creature_within_range
+                   @type_creature_within_range,
+                   @type_map_type
                  ] ++ @type_quest_objective_progress)
 
   # PrerequisiteComparison as the client's evaluator reads it (WildStar64.exe
@@ -747,6 +763,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :aura_stacks,
         :aura_casters,
         :aura_caster_stacks,
+        :ride_summon,
         :prerequisite_other_unit,
         :position,
         :rotation,
@@ -848,8 +865,14 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # A rider is under the spell that summoned its ride (`:ride_summon`) for as long as it rides: the
+  # SummonMount row lasts until removed (Spell4Effects flags 0x2) but leaves no aura here. The tutorial
+  # hoverboard's "Ability Disable" (85563) stays on its rider only under the board's 85562 (Prerequisite 41771).
   defp condition_met?({@type_under_spell, comparison, _object_id, spell4_id}, unit),
-    do: compare_membership(comparison, spell4_id, Map.get(unit, :auras, []))
+    do:
+      compare_membership(comparison, spell4_id, [
+        Map.get(unit, :ride_summon) | Map.get(unit, :auras, [])
+      ])
 
   # SpellObj (129): the unit has an active spell in Spell4Group `objectId`.
   # The client (WildStar64.exe 0x1404a2b5a, case 129 of the switch at
@@ -1789,6 +1812,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_world, comparison, world_id, _value}, %{world_id: current})
        when comparison in [@equal, @not_equal] and is_integer(current),
        do: compare_value(comparison, current, world_id)
+
+  # The type of the map the unit is in (named only, as Unknown240, in NexusForever): World.tbl `type` against
+  # `objectId` (client 0x14049e7e0: the current World row, global +0x7258, its fourth field +0x14, 0 without a
+  # row; Equal, NotEqual, any other comparison false). 3 is a PvP map, 6 an adventure, 7 and 8 a Warplot, 9 a
+  # raid, 11 a dungeon: the failure texts of 30684 ("Can't use in a dungeon, raid, or adventure.") and 30463
+  # ("Can't use in a Warplot.") name them, and so do the maps that carry each number.
+  defp condition_met?({@type_map_type, comparison, map_type, _value}, %{world_id: world})
+       when is_integer(world) do
+    current =
+      case Store.get_world(world) do
+        {:ok, row} -> Map.get(row, :type) || 0
+        :error -> 0
+      end
+
+    yes_no(comparison, current == map_type)
+  end
 
   # Unknown76 (NexusForever names it only; the client always fails it, so the server decides):
   # read here as a counter an encounter script keeps on the unit, `objectId` naming it and

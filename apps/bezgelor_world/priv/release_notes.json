@@ -1,5 +1,306 @@
 [
   {
+    "version": "1.2.8",
+    "date": "2026-12-22",
+    "title": "Ruins of Kel Voreth at full strength, world bosses that keep their schedule, DRED sign-in, and 26 quest, instance, housing and world fixes",
+    "new": [
+      {
+        "text": "Bezgelor can now act as an OpenID Connect (OIDC) provider for another site, such as DRED, the addon management site.",
+        "group": "Website"
+      }
+    ],
+    "improved": [
+      {
+        "text": "Ruins of Kel Voreth plays as on retail normal: retail places, all four boss fights and the full damage of the game data, so bosses hit much harder. Creature heals now land in every zone: interrupt the healers.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Skipping a tier at a Settler depot now costs what the window shows, which is more than before: the tier you pick and the lower ones that are not standing.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "World bosses keep their schedule through a server restart: a boss that's due still arrives on time, and one that's up comes back.",
+        "group": "World"
+      },
+      {
+        "text": "Twenty-five crafting materials (herbs, woods, omni-plasms and Eldan parts) now cost much more at vendors, and most match the prices of the original game. They can all still be gathered.",
+        "group": "World"
+      },
+      {
+        "text": "Forty vendors no longer sell twelve trade goods. We had guessed that they sold them, and found no evidence that they did in the original game.",
+        "group": "World"
+      }
+    ],
+    "fixed": [
+      {
+        "text": "Housing plot challenges now unlock only on the plot of their plug, and Gold Grab on the Prospector Plot and This Ain't No Bathtub Hooch! on the Moonshiner Cabin can now be played.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Rider on the Storm on the Whirlwind and Grounding the Storm on the Weather Control Station can now be played.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "When Cubigs Fly on the Cubig Feeder and Ice Anomalies on the Ice Pond can now be played.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Cracking the Code on the Eldan Excavation, Shiny Vind Chase on the Lopp Party and That's the Spirit! on the Bone Pit can now be played.",
+        "group": "Everyone",
+        "credit": "Community contribution"
+      },
+      {
+        "text": "Settlers: a mailbox built at a depot now puts up a mailbox you can use.",
+        "group": "Paths"
+      },
+      {
+        "text": "Settler buildings that offer a choice show it only to the player who uses the building, and no longer replace the action bar of everyone nearby. Two Settler stations in Grimvault that never appeared now stand when built.",
+        "group": "Paths",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Storm the Gates: the Murgh huts that stand around Mudraker Roost now count for the rocket objective, as well as the four at the quest marker.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Harmonious Portal in Grimvault now takes you to the Keeper's Sanctuary when you walk into it during \"Occasionally, Power Uncorrupts\".",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Clean Room counts following the Golden Jabbit. The fifth Holographic Recording of From Genesis to Revelations is in the Nursery. Wrong units no longer stand at The Canimid Problem, Due Process and The Reaper's Harvest.",
+        "group": "Quests"
+      },
+      {
+        "text": "Drusera now also stands in the Dominion camp at Hope's Dare in The Defile.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The target for the Veggie Cannon prototypes now stands at Glitterfur Caravan in Ellevar (No Refunds).",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In \"Storm the Gates\", the rocket bike's rockets now only harm the Murgh. Before, they killed any enemy with one shot.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In Fade from Black, entering either augmentation wing now counts, not only the western one.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "A quest offered by a communicator call can be taken from the quest log after you dismissed the call. When a quest cannot be taken, the message names the real reason more often.",
+        "group": "Quests"
+      },
+      {
+        "text": "In Grimvault, a Golden Jabbit for Science Without Bounds and a recording panel for From Genesis to Revelations no longer stand in the air or inside scenery.",
+        "group": "Quests"
+      },
+      {
+        "text": "Scorched Wings: the door in the Nursery Tower opens now, and the teleporter behind it takes you to Scorchwing's Landing and back.",
+        "group": "Quests",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Attuning the Key: equipping the Genesis Key you were given now completes the step.",
+        "group": "Quests"
+      },
+      {
+        "text": "In the Datascape, the Abstract Augmentation Algorithm no longer casts Amplification on itself.",
+        "group": "Instances"
+      },
+      {
+        "text": "In Evil from the Ether, interrupting Security Chief Kondovich now ends his Security Sweep.",
+        "group": "Instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "In Evil from the Ether, Katja Zarkhov is tied to the portal behind her while she hangs over the bridge, and no longer stays there when she comes down to fight.",
+        "group": "Instances"
+      },
+      {
+        "text": "In the Genetic Archives, the Genetic Symbiotes, the Conquering Phageborn and the Phageborn Deathdealer no longer cast a healing spell every few seconds.",
+        "group": "Instances"
+      },
+      {
+        "text": "When the housing crate is full, a decor item you try to put in it stays usable in your bags.",
+        "group": "World"
+      },
+      {
+        "text": "The lower-priced Hoverboard (Flux) is no longer sold. Both capitals still sell the Hoverboard (Flux) at its normal price, and players who already own the other one keep it.",
+        "group": "World",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Four pets (Vind, Barkbiter Terminite, Celery Sproutling and Augmented Skeech) and fourteen mount flairs cost what they did in the original game, instead of a few copper or silver.",
+        "group": "World"
+      },
+      {
+        "text": "A player who logs out during an expedition or dungeon and logs back in within ten minutes now finds the event still running, with its progress. The leave button in the group finder window frees your place in the match right away.",
+        "group": "World"
+      },
+      {
+        "text": "World bosses: defeating one that has been standing there for a while now counts for the event and gives its reward. A boss nobody defeats leaves after a week.",
+        "group": "World"
+      }
+    ]
+  },
+  {
+    "version": "1.2.7",
+    "date": "2026-12-21",
+    "title": "Protostar Winterfest in Thayd and Illium, healing and shield fixes, quests and expeditions that can be finished, and larger circles",
+    "new": [
+      {
+        "text": "Winterfest runs in Thayd and Illium from 16 December through 1 January (Pacific time). Both capitals are decorated, and Papa Phineas is in each.",
+        "group": "Protostar Winterfest"
+      },
+      {
+        "text": "Each day brings three Winterfest dailies for each faction. Each pays 10 ColdCash, and the set changes at 02:00 Pacific. The daily Commercial Caroling pays 25.",
+        "group": "Protostar Winterfest"
+      },
+      {
+        "text": "The Holiday Merchandise Salesbot beside Papa Phineas sells Winterfest goods for ColdCash, among them the Winterfest Cider, the Proto-Present Turret and the Orbitron ground mount.",
+        "group": "Protostar Winterfest"
+      },
+      {
+        "text": "The Winterfest Promotional Pack and the Winterfest Bonus Bag now open.",
+        "group": "Protostar Winterfest"
+      }
+    ],
+    "improved": [
+      {
+        "text": "Circles can have up to 500 members.",
+        "credit": "Reported by players"
+      },
+      "Zones respond faster after a kill that counts for a quest, and pause less after a server restart.",
+      "Daily quests that can't be completed here yet are no longer handed out, and the game says so.",
+      {
+        "text": "The Contract Board now says that contracts aren't available yet.",
+        "credit": "Reported by players"
+      },
+      "Public event objectives that count collected items, deposits and drops now count.",
+      "The privacy page now says how long chat is kept."
+    ],
+    "fixed": [
+      {
+        "text": "Healing spells that should include you now do, alone or with allies: Triage, Mending Banner, Runic Healing, Regenerative Pulse, Dual Fire and others.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Warden now appears when no ally is in front of you.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Shields no longer recharge while you are still taking damage.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Buffs that replace an older copy of themselves no longer vanish at once, among them Life Mote, Hot Feet, Winning Streak and Triumph's Bounty.",
+        "group": "Classes and combat"
+      },
+      {
+        "text": "The sky changes while a Spellslinger is in the Void.",
+        "group": "Classes and combat",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Evil from the Ether can be finished, and players who die or join late return to their group.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Ascendant Champion, Breaking and Entering, and Here They Come in Whitevale can be finished.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Starchaser's transport ships stand in Farside for both factions.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Quests that ask for any expedition, dungeon or veteran adventure count when you finish one.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Weekly Elder Gem Questing Bonus counts the level 50 quests you hand in.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "The Hot Rod to Hycrest counts on arrival, not on boarding.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Rotating daily quests change each day.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "An ability no longer throws you off the tutorial hoverboard.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Unhiding a quest puts it back in the state it had before you hid it.",
+        "group": "Quests and instances"
+      },
+      {
+        "text": "Evil from the Ether: the teleporter to the upper deck now takes you when you stand on its pad.",
+        "group": "Quests and instances",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Station buffs last their full time, and improvement effects end when you leave the station's area.",
+        "group": "Settler"
+      },
+      {
+        "text": "Savage Coast on Crimson Isle can be completed.",
+        "group": "Settler"
+      },
+      {
+        "text": "Vanity pets follow you.",
+        "group": "Everything else",
+        "credit": "Reported by players"
+      },
+      {
+        "text": "Housing decor chests, the Plump Purse and the Nexus Survival Kit open.",
+        "group": "Everything else",
+        "credit": "Reported by players, community contribution"
+      },
+      {
+        "text": "The Potion of the Adventurer and the Potion of the Dungeoner can be used.",
+        "group": "Everything else"
+      },
+      {
+        "text": "You can cancel an auction that ends in the next month.",
+        "group": "Everything else"
+      },
+      {
+        "text": "Your game no longer gets movement for things it can't see, which could cause short stalls.",
+        "group": "Everything else"
+      },
+      {
+        "text": "Your guild's finished achievements are no longer announced as new each time you log in.",
+        "group": "Everything else"
+      }
+    ],
+    "known_issues": [
+      "The SuperMall is not open yet: its teleporters and its quest To the Lofty Outlet are unavailable until it opens.",
+      "The Sky Remodel is not on sale yet."
+    ]
+  },
+  {
     "version": "1.2.6",
     "date": "2026-12-19",
     "title": "Ore wurms and Wurm Tunnels, housing remodels and plug nodes, doors and teleporters, and 20 combat, quest, world and housing fixes",
