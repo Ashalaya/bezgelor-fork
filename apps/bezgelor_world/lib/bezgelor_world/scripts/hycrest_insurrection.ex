@@ -59,6 +59,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @fell_m 15.0
   # How far above or below the hold an arriving player still counts as arriving in it.
   @hold_reach_y 10.0
+  # The middle of the drop ship's loop over the barn (the nodes of Spline2 4643 are up to 66 m from it) and how far from
+  # it a player still counts as arriving in the ship (the hold's start is 10 m from the ship's own place).
+  @loop_centre {-2512.0, -1203.0}
+  @loop_reach 90.0
   @aboard_check_ms 2_000
   @aboard_checks 10
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
@@ -180,15 +184,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     scene = if @intro in s.live, do: Map.get(s, :scene_auras, MapSet.new()), else: []
     aboard = aboard ++ for spell <- scene, do: {:apply_aura, player.guid, spell}
     # (a player who comes after the group skipped the intro enters in the drop ship, whose scene is over: a moment after
-    # it arrived, it is put down by the barn too, where the intro waits for it at Vesna; once per player)
-    late? = @intro in s.live and in_hold? and s.skipped and not MapSet.member?(s.watched, player.guid)
-
-    {aboard, s} =
-      if late?,
-        do:
-          {aboard ++ [{:timer, {:skip_down, player.guid}, @set_down_ms}],
-           %{s | watched: MapSet.put(s.watched, player.guid)}},
-        else: {aboard, s}
+    # it arrived, it is put down by the barn too, where the intro waits for it at Vesna. So is one who comes, or comes
+    # back, after the intro: nothing holds it in the flying ship any more, and it could fall 100 m. Each time: the barn
+    # is not in the hold, so being put down there does not count as another arrival. The ship flies on while a client
+    # loads, so any place on its way counts, but not Jailbreak's blimp, which hangs as high up)
+    late? = in_hold? and on_the_loop?(player) and (s.skipped or @intro not in s.live)
+    aboard = if late?, do: aboard ++ [{:timer, {:skip_down, player.guid}, @set_down_ms}], else: aboard
 
     if s.bypass_asked or @intro not in s.live do
       {aboard, s}
@@ -200,6 +201,16 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
+
+  # Is the player over the drop ship's loop (Spline2 4643)?
+  defp on_the_loop?(player) do
+    {cx, cz} = @loop_centre
+
+    case Map.get(player, :position) do
+      {x, _, z} -> :math.sqrt((x - cx) ** 2 + (z - cz) ** 2) < @loop_reach
+      _ -> false
+    end
+  end
 
   # -- the event engine's reports ------------------------------------------------------------------------------------
 
@@ -340,7 +351,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   end
 
   def on_timer({:skip_down, guid}, _data, ctx) do
-    if @intro in state(ctx).live and Context.player(ctx, guid),
+    if Context.player(ctx, guid),
       do: [{:push, guid, @skip_to, [loading_screen: true, yaw: @skip_yaw, off_platform: true]}],
       else: :ok
   end
