@@ -190,6 +190,10 @@ defmodule BezgelorWorld.LiveEvents.Plugs do
     dx * dx + dz * dz <= @near * @near
   end
 
+  @doc "Is `position` in the plug's rectangle, at whatever height?"
+  @spec on?(row(), {number(), number(), number()}) :: boolean()
+  def on?(%{area: {x0, z0, x1, z1}}, {x, _y, z}), do: x >= x0 and x <= x1 and z >= z0 and z <= z1
+
   @doc "The packets that take a client from `held` to `wanted`: what goes, then what comes."
   @spec change([row()], [row()]) :: [packet()]
   def change(held, wanted),

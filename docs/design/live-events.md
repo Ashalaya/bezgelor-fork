@@ -199,7 +199,7 @@ Two things belong to a plug's row and hold only while the plug is there:
   after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
 When a plug with its own ground goes, whoever stands on that ground falls onto the city's. Nobody is moved, and the fall costs no
-health: no fall counts for five seconds after (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who logged out up there and comes
+health: none counts for five seconds after for who is in the plug's rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who logged out up there and comes
 back after the event falls as from any height: the first 15 m cost nothing (`BezgelorCore.Fall`, `@safe_drop`).
 
 Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:

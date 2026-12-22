@@ -66,10 +66,15 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     end
   end
 
-  # A plug's own ground (flag 1) goes with it, from under who stands on it: up to 19 m of fall that no player
-  # chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`).
+  # A plug's own ground (flag 1) goes with it, from under who stands in its rectangle: up to 19 m of fall that no
+  # player chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`). Anywhere else a fall is the player's own.
   defp ground_goes(state, guid, going) do
-    if Enum.any?(going, &(rem(&1.flags, 2) == 1)), do: FallDamage.exempt(state, guid), else: state
+    with %{^guid => %{position: position}} <- state.entities,
+         true <- Enum.any?(going, &(rem(&1.flags, 2) == 1 and Plugs.on?(&1, position))) do
+      FallDamage.exempt(state, guid)
+    else
+      _ -> state
+    end
   end
 
   # Looked at once, as the plugs `coming` come: who is on one of their places then has a move due
