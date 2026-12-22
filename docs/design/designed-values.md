@@ -1640,6 +1640,15 @@ Within each area the most gameplay-relevant entries come first.
   tier's ability tooltip names that spell's damage row (tier 2: 132866 of 55682). Before, the
   Phantoms swung with their model's attack, Shadow Peep's 4495 (Moxie and Assault Power only),
   and hit for 0. Where: `zone/pets.ex` `pet_attack/1`. Status: designed (link).
+- **The Figment AMP's Figment attacks with "Esper - Figment - Auto Attack - Tier 1" (41906) every
+  1000 ms:** the AMP's tooltip (text 364188) says the Figment deals that spell's damage row (94422)
+  "per second". Before, it swung its model's attack (Shadow Peep's 4495 and 4496) every 2.5 s. The
+  minimum attack interval below stays for every other pet and creature; the Figment's attack
+  animation reaches its hit at 334 ms, well inside the second. Its SummonPet row (93950) lasts 12 s
+  where the tooltip says 10 s (the duration of 93951), so a Figment with a target all its life
+  attacks up to 12 times, not 10; that lifetime is the client's row and is kept. Where:
+  `zone/pets.ex` `pet_attack/1`, `@attack_intervals`. Status: designed (link), interval derived
+  from the tooltip; not checked in a client.
 - **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
   properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
   ability's tooltip prints, which the client computes with the player as the caster. Basis: the
