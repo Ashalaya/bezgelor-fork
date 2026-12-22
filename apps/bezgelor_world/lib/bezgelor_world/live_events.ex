@@ -74,6 +74,23 @@ defmodule BezgelorWorld.LiveEvents do
   @spec active() :: [id()]
   def active, do: for(%{id: id} <- definitions(), active?(id), do: id)
 
+  @doc """
+  Does one of our events carry the client's live event id `live_event_id`? Winterfest and the SuperMall
+  both carry 14.
+  """
+  @spec known_live_event_id?(non_neg_integer()) :: boolean()
+  def known_live_event_id?(live_event_id),
+    do: Enum.any?(definitions(), &(&1.live_event_id == live_event_id))
+
+  @doc """
+  Is the client's live event `live_event_id` on now? It is on when an event of ours that carries that id is on.
+  False for an id none of ours carries.
+  """
+  @spec live_event_active?(non_neg_integer()) :: boolean()
+  def live_event_active?(live_event_id) do
+    Enum.any?(definitions(), &(&1.live_event_id == live_event_id and active?(&1.id)))
+  end
+
   @doc "The scheduled set: what the configuration names and what the calendar has on."
   @spec scheduled() :: [id()]
   def scheduled, do: Enum.uniq(env(:live_events) ++ env(:live_event_calendar_on))

@@ -325,6 +325,36 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert attacks.(Pets.order(state, @owner, {:stance, 0, 16}, now)) != []
   end
 
+  test "a Defensive bot attacks only what fights its owner, and looks no further than 30 m for it" do
+    {state, foe} = state() |> summon(@artillerybot_summon, @artillerybot, 1) |> with_foe()
+    state = put_in(state.player_info[@owner][:target], nil)
+    now = System.monotonic_time(:millisecond)
+    state = Pets.order(state, @owner, {:stance, 0, 8}, now)
+
+    attacks = fn state ->
+      Enum.reduce(0..40, {state, []}, fn n, {state, acc} ->
+        {state, casts} = Pets.tick(state, now + n * 250)
+        {state, acc ++ for({_pet, %{target_id: ^foe}} <- casts, do: foe)}
+      end)
+      |> elem(1)
+    end
+
+    fights = fn state, who ->
+      update_in(state.zone_creatures, &Creatures.enter_combat(&1, foe, who, now))
+    end
+
+    away = fn state ->
+      put_in(state.zone_creatures.creatures[foe].entity.position, {100.0, 0.0, 70.0})
+    end
+
+    assert attacks.(state) == []
+    targeted = put_in(state.player_info[@owner][:target], foe)
+    assert attacks.(targeted) == [], "it attacked its owner's target, which fights nobody"
+    assert attacks.(fights.(targeted, @owner + 1)) == [], "it attacked what fights another player"
+    assert attacks.(fights.(away.(state), @owner)) == [], "it ran 32 m to a fight"
+    assert attacks.(fights.(state, @owner)) != []
+  end
+
   test "no order or stance makes a bot attack a gathering node" do
     state = summon(state(), @artillerybot_summon, @artillerybot, 1)
 

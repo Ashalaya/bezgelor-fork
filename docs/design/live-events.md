@@ -103,6 +103,7 @@ holiday quest after the holiday is not known (docs/design/designed-values.md).
 | | |
 |---|---|
 | Client rows | LiveEvent 14, PublicEvent 671 (the holiday), World 3094 `Map\ProtostarWinterfest` |
+| Skies | Thayd and Illium have their Winterfest sky (Spell4 83708, 83709) while the event is on; the server puts the aura on whoever is in the city (`Zone.LiveEventAuras`; designed-values, "Live event world auras") |
 | Cities | Papa Phineas (68648, 68652) and the SuperMall Teleporter (68653, 68654) in Illium's Parade Grounds and Thayd's Shindig Hollow, at WorldLocation2 49200 to 49203 |
 | The mall | a private expedition for one to five players, level 10 and up (InstancePortal 181), entered by the teleporter, no group finder queue (`instances/protostar-supermall.json`) |
 | Way out | the Mall Exit Portal (68926, InstancePortal 182); `/c leave` works too |
