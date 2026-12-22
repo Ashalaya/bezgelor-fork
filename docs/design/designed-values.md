@@ -4043,8 +4043,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   was met before the kill (GitHub #2350, 2026-12-20). Some bounties are two quests with one name: 9041 from the
   wanted board and 9042 from the Crazed Zubblehead's tooth. 9042 asks that 9041 is not Accepted; the kill made 9041
   Achieved and the tooth dropped at once, so one kill paid both. Where: `starter_open?/2`. The entries allow the other
-  half after the bounty is handed in, with a new kill, and that stays. Basis: the quests' own entries; that the check
-  belongs to the drop is ours. Status: designed.
+  half with a new kill, 9042 as soon as 9041 is no longer Accepted and 5477, 5939 and 7026 after the bounty is handed in,
+  and that stays; 6510 asks that 6350 was never taken. Bounties in two halves whose quests have no such entry are not
+  covered, and one kill still counts for both: 7677/7678, 8133/8134, 8844/8845, 8021/9404, 8858/6642, 7390/9412 and
+  6362/6364. Basis: the quests' own entries; that the check belongs to the drop is ours. Status: designed.
 
 - **Abandoning a quest takes its quest items back, as completing it does.** The items a quest pushed on accept, the
   ones its CollectItem objectives gathered, its starter item and a supplied activation item leave the bags when the
