@@ -188,9 +188,19 @@ defmodule BezgelorWorld.Why.Quest do
 
   defp exclusions(log, info) do
     for other <- QuestLog.shut_out_by(log, info), other != info.id do
-      reason(nil, "you took #{quote_title(other)} instead, and the two exclude each other")
+      reason(nil, excluded_by(other, QuestLog.quest_state(log, other), WorkOrders.order?(info)))
     end
   end
+
+  # A work order excludes the same order of another town, under the same title and for the day only.
+  defp excluded_by(_other, @completed, true),
+    do:
+      "you did this order in another town today; you can take it again after the daily reset (10:00 UTC)"
+
+  defp excluded_by(_other, _state, true), do: "you have this order from another town already"
+
+  defp excluded_by(other, _state, false),
+    do: "you took #{quote_title(other)} instead, and the two exclude each other"
 
   defp prerequisite(info, snap) do
     case Info.field(info, :prerequisiteId) do

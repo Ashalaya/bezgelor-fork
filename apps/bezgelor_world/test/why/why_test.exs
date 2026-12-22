@@ -148,7 +148,7 @@ defmodule BezgelorWorld.WhyTest do
       earlier = DateTime.add(now, -1, :hour)
 
       assert [other_town] = reasons.(10_369, today)
-      assert other_town =~ "the two exclude each other"
+      assert other_town =~ "you did this order in another town today"
       assert reasons.(10_369, earlier) == []
 
       assert [wait] = reasons.(10_368, today)
