@@ -2420,6 +2420,19 @@ Within each area the most gameplay-relevant entries come first.
   type 1) is used by no quest objective, path mission or scientist table, and no quest, path or scientist row
   names the creature. It stays decor (derived from the client tables; that retail left it untargetable is a
   guess).
+- **Six captured holograms of the Caretaker keep their captured height.** A captured spawn whose creature has
+  Creature2ModelInfo 4576, 4745 or 4746 and is no object (archetype 29) is sent like a scene prop, with the explicit
+  state, and is an ordinary unit otherwise: six spawns, the figure (23836) and the two red busts (23582, 23583) of
+  Exo-Lab 14, one bust in Algoroc (23479) and two in Exo-Lab A37 (26213, 26214). Basis: the red bust near Exo-Lab 14's
+  first console was captured 0.5 m over its disc (23580), the client drew it half in the disc, and a recording shows it
+  over it (TheRealLink, Wildstar - Algoroc Questing Part 18, 2018, https://www.youtube.com/watch?v=yRHgZK6BuXQ&t=1496);
+  with the explicit state the client draws it so, and the two of Exo-Lab A37 over their discs. The two green busts
+  that take the red ones' place (23584, 23585, `designed_scenery.json`) have `keep_height` in their entries. The
+  other designed spawns with these model rows are set on the ground as before: 26056 and 26058 to 26060 stand at a map
+  marker's height, about 1.45 m higher than the captured panel there, and 26204 on the spot of 26203. Creatures with
+  model 4575, drawn as the Caretaker too, are not changed (one, 23593, was captured 0.6 m over the power source 23485
+  under it; whether retail drew it there is not known). Where: `zone/scene_props.ex`
+  `mark/2`. Status: derived.
 - **Quest NPCs and guessed kill stand-ins do not start fights.** A service NPC
   (it gives or receives quests, or sells) and a designed spawn of role "kill"
   placed by a guess (its objective has no marker: beside the quest giver, or in
