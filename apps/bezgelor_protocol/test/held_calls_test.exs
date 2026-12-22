@@ -140,6 +140,32 @@ defmodule BezgelorProtocol.HeldCallsTest do
     assert {[], ^session} = HeldCalls.earlier(session, opcode, payload)
   end
 
+  test "whatever the quest does next, its held Mentioned state goes first" do
+    mentioned = quest_state(9733, 5)
+    {:hold, session, true} = hold(HeldCalls.start(%{zone_id: 271}, 1_000), mentioned, 1_001)
+
+    # Accepted, Achieved, Completed, Botched, Abandoned, Ignored.
+    for state <- [1, 2, 3, 4, 6, 7] do
+      {opcode, payload} = quest_state(9733, state)
+      assert HeldCalls.hold(session, opcode, payload, 1_002) == :send
+      assert {[^mentioned], %{held_calls: []}} = HeldCalls.earlier(session, opcode, payload)
+    end
+  end
+
+  test "two calls' quests taken within one hold: each one's held state goes with it, the other's waits" do
+    first = quest_state(9733, 5)
+    second = quest_state(9798, 5)
+    session = HeldCalls.start(%{zone_id: 271}, 1_000)
+    {:hold, session, true} = hold(session, first, 1_001)
+    {:hold, session, false} = hold(session, second, 1_002)
+
+    {opcode, payload} = quest_state(9798, 1)
+    assert {[^second], session} = HeldCalls.earlier(session, opcode, payload)
+    {opcode, payload} = quest_state(9733, 1)
+    assert {[^first], session} = HeldCalls.earlier(session, opcode, payload)
+    assert {[], _} = HeldCalls.zone_reported(session, 271)
+  end
+
   test "the timer is armed once, also when all that was held has gone" do
     session = HeldCalls.start(%{zone_id: 271}, 1_000)
     assert {:hold, session, true} = hold(session, quest_state(9733, 5), 1_001)

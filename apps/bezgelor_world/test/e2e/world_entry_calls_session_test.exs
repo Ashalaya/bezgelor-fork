@@ -130,6 +130,17 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
     end
   end
 
+  # The zone answers the accept when it gets to it: wait for Accepted, not for a time.
+  defp until_accepted(client, quest_id, tries \\ 60) do
+    {client, packets} = TestClient.collect(client, 500)
+
+    cond do
+      1 in states(packets, quest_id) -> client
+      tries > 0 -> until_accepted(client, quest_id, tries - 1)
+      true -> flunk("quest #{quest_id} was not accepted")
+    end
+  end
+
   test "a login in a zone with a server-started call rings it no earlier than the hold allows",
        ctx do
     long_hold()
@@ -148,9 +159,20 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
       |> PacketWriter.write_bits(647, 15)
       |> PacketWriter.to_binary()
 
+    # (the zone has rung it when it answers this, so the wait above did not only miss a slow zone)
+    {:ok, _} =
+      BezgelorWorld.Zone.Instance.get_entity(
+        {426, 1},
+        BezgelorCore.EntityId.player(ctx.character.id)
+      )
+
+    {client, packets} = TestClient.collect(client, 500)
+    assert calls(packets) == []
+
     client = TestClient.send_packet(client, :client_zone_change, report)
+    {client, _call} = TestClient.expect(client, :server_communicator_message)
     {client, packets} = TestClient.collect(client, 2_000)
-    assert [_] = calls(packets)
+    assert calls(packets) == []
     TestClient.close(client)
   end
 
@@ -173,7 +195,7 @@ defmodule BezgelorWorld.E2E.WorldEntryCallsSessionTest do
     client =
       TestClient.send_packet(client, :client_quest_accept, bits([{300, 9}, {0, 32}, {quest, 15}]))
 
-    {client, _} = TestClient.collect(client, 3_000)
+    client = until_accepted(client, quest)
     client = TestClient.send_packet(client, :client_zone_change, bits([{647, 15}, {647, 15}]))
     {client, packets} = TestClient.collect(client, 2_000)
     assert states(packets, quest) == [5, 1]
