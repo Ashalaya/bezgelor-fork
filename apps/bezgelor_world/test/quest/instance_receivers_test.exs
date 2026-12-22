@@ -12,14 +12,14 @@ defmodule BezgelorWorld.Quest.InstanceReceiversTest do
   alias BezgelorData.{Instances, Store}
   alias BezgelorWorld.Quest.{MemoryStore, Relations}
 
-  # {quest, receiver, world, receiver location, the quest's objectives done, faction, level}
+  # {quest, receiver, world, receiver location, the quest's objectives done, faction, level, the instance's kind}
   @hand_ins [
-    {7598, 24_285, 1263, 17_870, [1, 1], 167, 35},
-    {8874, 50_371, 2188, 38_906, [1], 167, 35},
-    {8875, 50_372, 2188, 38_906, [1], 166, 35}
+    {7598, 24_285, 1263, 17_870, [1, 1], 167, 35, :dungeon},
+    {8874, 50_371, 2188, 38_906, [1], 167, 35, :expedition},
+    {8875, 50_372, 2188, 38_906, [1], 166, 35, :expedition}
   ]
 
-  for {quest, receiver, world, location, done, faction, level} <- @hand_ins do
+  for {quest, receiver, world, location, done, faction, level, kind} <- @hand_ins do
     describe "quest #{quest}" do
       test "its only receiver #{receiver} stands at its receiver location in world #{world}" do
         {:ok, row} = Store.get_quest(unquote(quest))
@@ -53,7 +53,9 @@ defmodule BezgelorWorld.Quest.InstanceReceiversTest do
         zone =
           start_zone(
             world_id: unquote(world),
-            instance_id: 852_000 + System.unique_integer([:positive])
+            instance_id: 852_000 + System.unique_integer([:positive]),
+            # The file's units come with an instance only.
+            instance: %{kind: unquote(kind), owner: nil, difficulty: 0, defeated: []}
           )
 
         guid =
