@@ -44,8 +44,8 @@ def patch(*parts, names=None):
     return Patch(faces, ids, names or {7: 'Art/Prop/crate.m3'})
 
 
-def judge(p, pos):
-    u = {'pos': pos}
+def judge(p, pos, **unit):
+    u = dict(unit, pos=pos)
     seen = look(p, pos)
     found = spots(p, pos) if pc.suspect(u, seen) else []
     return pc.verdict(u, seen, found[0] if found else None)
@@ -55,10 +55,10 @@ class Verdicts(unittest.TestCase):
     def test_a_unit_on_the_ground_is_fine(self):
         self.assertEqual(judge(patch(square(0.0)), (0.0, 0.0, 0.0))[0], 'fine')
 
-    def test_a_unit_two_metres_up_floats(self):
-        v, why = judge(patch(square(0.0)), (0.0, 2.0, 0.0))
+    def test_a_unit_three_metres_up_floats(self):
+        v, why = judge(patch(square(0.0)), (0.0, 3.0, 0.0))
         self.assertEqual(v, 'floating')
-        self.assertIn('2.00 m above the floor', why)
+        self.assertIn('3.00 m above the floor', why)
 
     def test_a_unit_just_over_the_ground_is_fine(self):
         self.assertEqual(judge(patch(square(0.0)), (0.0, 0.9, 0.0))[0], 'fine')
@@ -71,7 +71,34 @@ class Verdicts(unittest.TestCase):
         for y in (-0.65, -1.0, -1.4):
             v, why = judge(p, (0.0, y, 0.0))
             self.assertEqual(v, 'sunk', (y, why))
-        self.assertEqual(judge(p, (0.0, -3.0, 0.0))[0], 'no surface', 'deeper than the check looks')
+
+    def test_a_unit_deep_under_the_terrain_is_sunk_with_or_without_a_far_floor_below(self):
+        v, why = judge(patch(square(0.0)), (0.0, -3.0, 0.0))
+        self.assertEqual(v, 'sunk', why)
+        far = patch(square(0.0), square(-20.0, src=-5))
+        v, why = judge(far, (0.0, -3.0, 0.0))
+        self.assertEqual(v, 'sunk', why)
+        self.assertIn('3.00 m below the terrain', why)
+
+    def test_a_unit_in_a_cave_under_the_terrain_is_judged_by_the_cave(self):
+        cave = patch(square(0.0), square(-8.0, src=-5))
+        self.assertEqual(judge(cave, (0.0, -8.0, 0.0))[0], 'fine')
+        self.assertEqual(judge(cave, (0.0, -5.5, 0.0))[0], 'floating', 'nearer to the cave floor than to the ground')
+
+    def test_terrain_far_over_a_hall_does_not_bury_a_unit_in_it(self):
+        ground = patch(square(0.0))
+        self.assertEqual(judge(ground, (0.0, -9.9, 0.0))[0], 'sunk')
+        self.assertEqual(judge(ground, (0.0, -37.0, 0.0))[0], 'no surface')
+
+    def test_a_building_floor_over_a_unit_is_not_the_terrain(self):
+        house = patch(square(0.0, src=-5))
+        self.assertEqual(judge(house, (0.0, -3.0, 0.0))[0], 'no surface')
+
+    def test_a_unit_up_to_two_metres_over_the_terrain_is_lowered_onto_it(self):
+        self.assertEqual(judge(patch(square(0.0)), (0.0, 1.9, 0.0))[0], 'fine')
+        self.assertEqual(judge(patch(square(0.0)), (0.0, 2.1, 0.0))[0], 'floating')
+        self.assertEqual(judge(patch(square(0.0)), (0.0, 1.9, 0.0), keep_height=True)[0], 'floating')
+        self.assertEqual(judge(patch(square(0.0, src=-5)), (0.0, 1.9, 0.0))[0], 'floating', 'a building floor')
 
     def test_a_unit_with_no_readable_ground_under_a_surface_a_metre_over_it_is_sunk_though_a_spot_lies_by(self):
         # the surface a metre up is also the nearest standing spot, so the "ground not readable" exception must not
@@ -141,6 +168,19 @@ class Units(unittest.TestCase):
             ('instances/a.json', 3095, 6), ('live_event:winterfest', 51, 3), ('spawn_moves', 51, 4)])
         moved = next(u for u in got if u['source'] == 'spawn_moves')
         self.assertEqual(moved['pos'], [7.0, 8.0, 9.0], 'a moved unit is checked where it is moved to')
+
+    def test_the_height_and_prop_marks_of_an_entry_are_read(self):
+        with tempfile.TemporaryDirectory() as root:
+            at = {'world_id': 22, 'creature_id': 1, 'position': [1, 2, 3]}
+            self.write(root, units.DATA + 'designed_spawns.json', {'spawns': [
+                at, dict(at, keep_height=True), dict(at, role='display'), dict(at, active_prop_id=77)]})
+            self.write(root, units.DATA + 'instances/a.json', {'world_id': 3, 'spawns': [
+                dict(at, world_id=3, keep_height=True, active_prop_id=78)]})
+            got = units.collect(units.working_tree(root))
+        self.assertEqual([(u['keep_height'], u['on_prop']) for u in got],
+                         [(False, False), (True, False), (True, False), (False, True), (True, True)])
+        self.assertTrue(pc.not_judged(got[3]))
+        self.assertFalse(pc.not_judged(got[0]))
 
     def test_a_unit_counts_as_changed_only_when_it_moves(self):
         a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0]}

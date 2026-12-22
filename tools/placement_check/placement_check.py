@@ -29,9 +29,13 @@ import units as placed  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__))
 TILE = 128.0
 MARGIN = 14.0
-# Heights over the floor that count: floating above FLOAT, sunk below -SUNK; a prop thinner than SLAB is a floor
+# Heights over the floor that count: floating above FLOAT, sunk below -SUNK; the client lowers a unit onto the
+# terrain under it unless the server sends it at its own height, which counts up to SETTLE; a prop thinner than SLAB is a floor
 # piece (a rug, a path), not a solid; a unit within NEAR_SPOT of a free spot is not inside anything.
 FLOAT = 1.0
+SETTLE = 2.0
+# Terrain further than this over a unit says nothing: halls and caves lie under it (the SuperMall, by 37 m).
+UNDERGROUND = 10.0
 SUNK = 0.4
 SLAB = 0.6
 NEAR_SPOT = 0.35
@@ -59,6 +63,12 @@ def verdict(unit, seen, spot):
             return 'inside a collision volume', 'inside the invisible %s' % ', '.join(names)
         return 'inside a prop', 'inside %s' % ', '.join(names)
     floor = seen['floor']
+    buried = seen.get('terrain_above')
+    buried = None if buried is None else buried - unit['pos'][1]
+    if buried is not None and buried <= UNDERGROUND:
+        # Under the ground, with nothing under it or only a floor further away than the ground: not a unit in a cave.
+        if floor is None or unit['pos'][1] - floor > max(FLOAT, buried):
+            return 'sunk', '%.2f m below the terrain over it' % buried
     if floor is None and seen.get('above') is not None:
         return 'sunk', '%.2f m below the surface over it' % (seen['above'] - unit['pos'][1])
     if floor is None:
@@ -68,11 +78,18 @@ def verdict(unit, seen, spot):
         return 'no surface', 'no surface under it within %.1f m above its feet or anywhere below' % 0.6
     diff = unit['pos'][1] - floor
     under = 'a prop top' if (seen['floor_source'] or 0) > 0 else 'the floor'
+    if FLOAT < diff <= SETTLE and seen['floor_source'] == 0 and not unit.get('keep_height'):
+        return 'fine', '%.2f m above the terrain, onto which the client lowers it' % diff
     if diff > FLOAT:
         return 'floating', '%.2f m above %s' % (diff, under)
     if diff < -SUNK:
         return 'sunk', '%.2f m below %s' % (-diff, under)
     return 'fine', ''
+
+
+def not_judged(r):
+    """A unit not meant to stand on anything, or drawn in place of a prop of the client's own map."""
+    return bool(r.get('on_prop') or NOT_JUDGED.search(r.get('name') or ''))
 
 
 def check_world(geo, world, todo, names):
@@ -116,7 +133,7 @@ def check_world(geo, world, todo, names):
                             spot=[round(c, 2) for c in spot[1:]] if spot else None,
                             spot_distance=round(spot[0], 2) if spot else None))
     for r in out:
-        if NOT_JUDGED.search(r.get('name') or '') and r['verdict'] != 'unknown':
+        if not_judged(r) and r['verdict'] != 'unknown':
             r['judged'] = False
         else:
             r['judged'] = r['verdict'] != 'unknown'

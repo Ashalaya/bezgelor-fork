@@ -80,9 +80,9 @@ written except the report.
 
 | Verdict | Meaning |
 |---|---|
-| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it. |
-| floating | The unit is more than 1.0 m above that surface. |
-| sunk | The unit is more than 0.4 m below that surface, or has no floor under it and a surface lies within 1.5 m over its head. |
+| fine | The unit stands within 1.0 m above or 0.4 m below the highest surface under it, or up to 2.0 m above the terrain. |
+| floating | The unit is more than 1.0 m above that surface (2.0 m when the surface is the terrain). |
+| sunk | The unit is more than 0.4 m below that surface; or has no floor under it and a surface lies within 1.5 m over its head; or lies up to 10 m under the terrain with no floor under it, or with a floor that is further away than the terrain. |
 | inside a prop | The unit is inside a prop at least 0.6 m thick, and no free spot lies within 0.35 m. |
 | inside a collision volume | As inside a prop, but every such prop is one of the client's invisible blocking volumes (`collision_cube_*`, `collision_sphere_*` and the like). The unit is visible, but a player cannot stand where it stands. |
 | no surface | Nothing is under the unit. Where a heightmap point has no triangle but a standing spot lies within 1.7 m, the unit counts as fine. |
@@ -91,7 +91,12 @@ written except the report.
 A free standing spot is a surface of at most 45 degrees, not inside a prop, with 1.8 m of headroom, within
 6 m of the unit.
 
-A unit is counted but not judged when its Creature2 description says it is invisible, a trigger, a light, a
+The client lowers a unit onto the terrain under it, so a unit up to 2.0 m above the terrain counts as fine. This
+does not hold for a unit sent at its own height (`keep_height`, or a museum's `display`), nor above a prop or a
+building's floor.
+
+A unit is counted but not judged when it is drawn in place of a prop of the client's own map
+(`active_prop_id`), or when its Creature2 description says it is invisible, a trigger, a light, a
 sign, an arrow, a marker, a barrier, a hologram projector, flying or hovering.
 
 ## Control points
