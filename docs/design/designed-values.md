@@ -1161,6 +1161,16 @@ Within each area the most gameplay-relevant entries come first.
   themselves off, and two damage procs could set each other off. Where:
   `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
   designed.
+- **A player's instant proc executes with the hit or heal that set it off**
+  (2026-12-22, GitHub #2911), so the conditions of the next hit see what it
+  did. A cast with a delay keeps its timer, and a creature's procs go through
+  the zone's mailbox as before. Basis: Unstable Volatility (57424) marks the
+  foe below 2 stacks (Prerequisite 23512) and bursts at exactly 2 (23513),
+  and its tooltip (532092) bursts on reaching the cap of 3 (Spell4StackGroup
+  1218). Hits handled before the first one's proc took the marks to 3, where
+  neither fires. No recording shows the order. Where: `zone/instance.ex`
+  `cast_hit_proc/4`. Status: client (stacks, conditions), designed (the order,
+  for every such proc).
 - **Class On Start passives: the Warrior's (46707), selected rows of the
   Engineer's (58450) and Medic's (52081), the Stalker's deflect row
   (70634), and the Spellslinger's critical-hit row (69704)**, on world
@@ -1576,8 +1586,9 @@ Within each area the most gameplay-relevant entries come first.
   the AMP's first 3 s the trigger 16 proc 178239 still cancels it (72838). The
   rows of 1 hold through damage, as the texts naming rows 95779 (Tactical
   Retreat's own stealth 38913) and 149014 (Clone Stealth 61259) say. Our choice:
-  a hit absorbed whole, a fall and damage by no unit (drowning) do not break it;
-  no source settles those. Basis of the fight going on
+  a hit absorbed whole, a fall, damage by no unit (drowning) and a drain of
+  health that is no hit do not break it, and a hit the Stalker's own spell deals
+  to the Stalker does; no source settles those. Basis of the fight going on
   (GitHub #2509): the innate's own text (760695, 760696, Spell4 46073 and 46074)
   reads "Enter Stealth, making you invisible to foes unless detected. Reduces
   Movement Speed by ... No cooldown while out of combat", so the innate has a
@@ -3708,10 +3719,11 @@ table or NF data has drop rates) and **to tune**.
 - **Critical Priority** (2026-12-22, GitHub #2911). The Medic AMP 718 (Spell4 58984) puts the mark 79899 on the foe;
   the mark's Proc row 210907 names trigger 252 and casts the Empower 79900 at the event's other unit. We read 252 as
   a Multi-Hit taken by the holder, the counterpart of 251 (a Multi-Hit dealt). The attacker must be the mark's owner
-  or in the owner's group (a raid counts), from the tooltip as quoted in #2911; no client table read here states it.
+  or in the owner's group (tooltip 533126: "Whenever you or your party members land a Multi-Hit on this foe"); that a
+  raid counts is our choice.
   The row's prerequisite 39937 names effect 221103, the Empower's 1 s Fluff, and is read as that effect alone, so
   the 8 s Empower can be renewed after 1 s. Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance`
-  `multi_hit_taken_procs/4`. Status: designed (trigger reading, group rule), client (spells, effects, times).
+  `multi_hit_taken_procs/4`. Status: designed (trigger reading, raid), client (spells, effects, times, group rule).
 
 - **Focus pool: 1000** for Esper, Medic and Spellslinger, regenerating 1.1%
   of the pool per second in and out of combat (UnitProperty2 default 0.011 for
