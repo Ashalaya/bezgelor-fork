@@ -2823,12 +2823,12 @@
     },
     "38": {
       "errors": [],
-      "handled": 9,
+      "handled": 12,
       "routes": {
-        "evaluated": 9
+        "evaluated": 12
       },
       "rows": 1182,
-      "unhandled_count": 1173,
+      "unhandled_count": 1170,
       "unhandled_sample": [
         281,
         345,
@@ -7511,8 +7511,8 @@
       "errors": [],
       "handled": 29406,
       "routes": {
-        "action": 26519,
-        "gated": 2344,
+        "action": 26507,
+        "gated": 2356,
         "listed": 543
       },
       "rows": 29445,

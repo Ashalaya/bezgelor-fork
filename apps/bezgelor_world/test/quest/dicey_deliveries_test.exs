@@ -45,8 +45,8 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   @dominion_uniform_spell 76_588
   @exile_bar 1_574
   @dominion_bar 1_575
-  # The bar's slot (ActionSetLib.CodeEnumShortcutSet 1, the delivery vehicle's).
-  @bar_slot 1
+  # The bar's slot (ActionSetLib.CodeEnumShortcutSet 0, the delivery vehicle's; `effect.dataBits02` 1).
+  @bar_slot 0
 
   # The delivery clerk who gives and receives both quests (WorldLocation2 48356 Thayd, 48492 Illium).
   @clerk 67_511

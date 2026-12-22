@@ -1220,7 +1220,10 @@ Within each area the most gameplay-relevant entries come first.
   out or the cast ends without running (retail's lifetime is not in the data), and at the latest
   **60 s** after it appeared (a caster who left); no telegraph or AoE takes it, it is not among
   the units a spell is said to have hit (quest SpellSuccess), and the casts its cast proxies at it
-  carry it and the point on. Basis: docs/research/2026-10-21-ground-targeted-casts.md, "The
+  carry it and the point on. 255 bases name an ordinary creature instead (`CreationTypeEnum` 0),
+  some with a model of its own (Tower Defender's Flame Tower 46778 is its fire): it is created as
+  its Creature2's type (derived: captured units have the type their Creature2 names), kept at the
+  point's height, and neither fights nor is attacked (ours). Basis: docs/research/2026-10-21-ground-targeted-casts.md, "The
   field unit". Where: `spell/field_unit.ex` (`@max_lifetime_ms`), `spell/caster.ex`
   `field_unit/4`, `field_unit_gone/1`, `zone/instance.ex` `spawn_field_unit/2`. Status: designed.
 - **An area spell takes at most its AoE target count, the units it is for, by its selection rule**
@@ -4540,7 +4543,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     recording, read at a quarter second). The bar is a separate one above the action bar, as recorded: an
     ActionBarSet row whose slot word (dataBits02) is 0 goes to the FloatingSpellBar slot (7), not the VehicleBar
     (0), in which the stock ActionBarFrame hides the action bar (its Lua, from the client's archive); 308 of the
-    405 rows have 0, mostly quest-item bars ("Turret Action Bar", "Scarebot Action Bar"). Checked in the client:
+    405 rows have 0, mostly quest-item bars ("Turret Action Bar", "Scarebot Action Bar"). A row whose slot word is
+    1 (96 rows: forms, suits, vehicles, carried things) goes to the VehicleBar, in the action bar's place, as the
+    recordings of Tower Defender and Making It Snow show. Checked in the client:
     the bar shows the four threats on C-F1 to C-F4 beside the normal action bar. Where:
     `Spell.AuraEffects` (ActionBarSet). Status: derived (the recording, the stock UI).
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
@@ -12988,6 +12993,47 @@ are not listed.
   last wave's 12); derived (the kick's landing time, the maw's and the rim's places); guess (the box's side, the other
   waves' sizes, the pause, the jabbits' places, paces and number, the reach of the maw, the failure at the last Slippery
   Jabbit, the bar).
+- **Tower Defender (971, Osun Foundry).** The Book of Elements (47716) lies on the round pedestal by the southern forge;
+  its use starts the challenge, puts the four powers (45410, bar 427) on the player and shows the banner. Three portals
+  (46760) open, 13 m west and 17 m north of the cell's centre and 14 m east of it, 5 m north and 7 m south
+  (`TowerDefender.portals/0`), only while someone runs the challenge. The count rises **51, 96, 141 and 186 s** into a
+  run and once more **0.5 s** before its **4:15** are up, which completes it. The Osun of `TowerDefender.waves/0` come
+  **1.5 s** apart in a group: Acolytes (46782) at **2.0 m/s**, Warhounds (46784) at **3.3 m/s** and, from 87 s on,
+  Hammerlords (46783) at **2.2 m/s** (the last Osun, a Warhound, comes **229 s** into the run), along the foundry's three ramps to its top. One at the top is gone, with the
+  warning banner; the **4th** fails every run on the plot. A Snare slows an Osun, and nothing else a player does holds
+  it: it does not fight and is not put in combat. The Osun are spawned at level 50 and hostile (Faction2 218; their
+  rows' 1185 is at peace with players, and the powers hit only what their caster can fight), and give no experience and
+  no loot. The powers' damage is the client's share of an Osun's health for its kind, though a recording of 2014 shows
+  less from some towers. If a second player starts later, the waves come round again for them. Basis: two retail
+  recordings (the clock of the count, the completion at 0:00, three warnings in a completed run, the first Acolytes
+  about 7 s and the east's about 31 s into the run, the first Hammerlords with about 2:48 left, about 42 s from a
+  portal to the top; a Warhound 1.6 times and a Hammerlord 1.1 times as fast as an Acolyte over the same ground; the
+  last wave's groups with 0:50, 0:41, 0:35 and 0:26 left); the client's units, spells, prerequisites and texts; the cell's collision meshes (the pedestal,
+  the ramps). Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.TowerDefender` (`Osun`, `BookOfElements`),
+  `Spell.Prerequisite:@checked_is_creature`, `Zone.CreatureCombat.combatant?/1`, `Zone.Creatures` (`walks_on?/2`).
+  Status: reference (the 4:15 limit, the 5 waves and their clock, the start, the powers, the texts); derived (the way
+  up, the book's place, the Osun's paces, the last wave's late groups); guess (the portals' places, the other waves' make-up,
+  the 4th escape, no experience or loot, the second player's waves).
+- **Making It Snow (Protostar Style) (1119, Protostar Snowfield).** The Ice Crystal Translocator (68906) and the
+  Detonator (68837) stand by the fir south of the cell's centre. The Translocator's use starts the challenge and gives
+  the player the device (77840, bar 1592); it is out of a running player's sight. **12** Snow Piles (68681) lie in
+  **4** heaps of three (`MakingItSnow.piles/0`), hostile (Faction2 218) as Vacuum Snow hits only what its caster can
+  fight; one vacuumed up gives a Snow Storage (77849), is gone at once and is back after **8 s**. The ball (68827) lies 3 m east of the
+  centre. Blow Snow uses one Snow Storage a second and stops when none is left. The Detonator explodes a ball of **10**
+  Inflate stacks (77847) and counts one for its user. Until the ball is full the Detonator is shown in use
+  (ServerUnitInUse) to who runs the challenge, so that the client does not offer it; a smaller ball is small again **60 s**
+  after it was last blown at, as the client's effect lasts (another ball is laid in its place). Inflate and Vacuumed
+  (77914) are stacking sizes (Spell4Effects 18: 1.334 and 0.667), which the client draws once however many stacks there
+  are; the script sends the rest (ServerEntityCommand SetScale), up to **10 times** the first size for the ball, looked at
+  every **500 ms**. The next ball lies there **4 s** after the explosion. Each
+  explosion adds a snowfall (68968), three at most, which stay until **30 s** after the last run. Three Snowblowers
+  (68624) walk rounds at **1.5 m/s**. The challenge runs **2:45**. Basis: a retail recording (the start, the limit, the
+  3 explosions, more snow after each, the Detonator by a fir and offered only for a full ball, a vacuumed pile gone at once, the piles in groups, the walking Snowblowers); the
+  client's units, spells and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.MakingItSnow`
+  (`IceCrystalTranslocator`, `SnowPile`), `Spell.AuraPackets`, `Spell.Caster` (`stacks_spent?/2`), `Spell.AuraEffects`
+  (`force_remove_opts/2`). Status: reference (the 2:45 limit, the 3 explosions, the start, the 10 stacks, the added
+  snow); derived (Blow Snow's end with the last stack); guess (every place, the piles' number and return, the
+  message that withholds the Detonator's use, the largest size, the next ball's delay, the snowfall's end, the Snowblowers' rounds).
 
 ## Tradeskills, gathering and crafting
 

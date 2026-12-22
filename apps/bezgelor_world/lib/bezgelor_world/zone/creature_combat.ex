@@ -165,9 +165,12 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   Does this creature fight at all? Objects spawned as creatures (props,
   effects, a "creature" that is an avalanche) have no attack and never enter
   combat or aggro. Nor does a unit that stays still (`still?/1`). Either can
-  still be hit.
+  still be hit. Nor does one its script flags `never_fights` (`{:set_flags, ...}`), nor the unit a ground
+  cast placed at its point (`Spell.FieldUnit`).
   """
   @spec combatant?(map()) :: boolean()
+  def combatant?(%{script_flags: %{never_fights: true}}), do: false
+  def combatant?(%{spawn_def: %{field_unit: owner}}) when owner != nil, do: false
   def combatant?(creature_state), do: not (still?(creature_state) or profile(creature_state).object?)
 
   # A unit on the designed passive list (Zone.SceneProps.passive?/1) or a corpse a quest uses

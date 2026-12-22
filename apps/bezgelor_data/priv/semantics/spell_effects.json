@@ -12113,6 +12113,13 @@
           "ids": [217947],
           "issue": "#618",
           "reason": "The off helper's removal row takes one Kinetic Rage stack, not the whole application (tooltip 679906)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "id: 203_763",
+          "ids": [203763],
+          "issue": "#1020",
+          "reason": "Blow Snow (77846) takes one Snow Storage stack a second, not all of them (its tooltip, text 640364: \"Consumes one stack per second\"). dataBits03/04 look like a stack count for the whole table; reading them so everywhere would replace both entries, and changes about 150 other spells."
         }
       ],
       "next_experiment": "Read the 3 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
