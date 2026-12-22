@@ -722,6 +722,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"flags" => group, "set" => flags}, s, _event, _ctx, _actor, _depth),
     do: {[{:set_flags, {:spawned, Stage.tag(group)}, Map.new(flags, fn {k, v} -> {String.to_atom(k), v} end)}], s}
 
+  defp verb(%{"engage" => group}, s, _event, _ctx, _actor, _depth) do
+    ref = {:spawned, Stage.tag(group)}
+    {[{:set_flags, ref, %{passive: false, stationary: false, invulnerable: false}}, {:settle, ref}], s}
+  end
+
   defp verb(%{"faction" => group, "to" => faction} = v, s, _event, _ctx, _actor, _depth) do
     ref = {:spawned, Stage.tag(group)}
     {[{:set_faction, ref, faction}] ++ if(v["aggro"], do: [{:evade, ref}], else: []), s}

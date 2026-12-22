@@ -5332,7 +5332,7 @@
    "creature_id": {
     "normal": 48373
    },
-   "notes": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at 20%",
+   "notes": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at half his health",
    "role": "boss",
    "script": {
     "provenance": "guess",
@@ -5389,9 +5389,9 @@
       },
       {
        "id": 2,
-       "health_below": 20,
+       "health_below": 50,
        "provenance": "guess",
-       "basis": "guess (GameSkinny; Wildstar Life: kill him). at 20% he yells and leaves: untouchable, the map script is told; the objective counts him gone",
+       "basis": "reference (https://www.youtube.com/watch?v=B48tvnxukb0&t=395s: immune at 26.7k of 58.9k) / guess (exactly half). at half his health he says so and leaves: untouchable, the map script is told; the objective counts him gone",
        "on_enter": [
         {
          "flags": {
@@ -5455,7 +5455,7 @@
     "https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/"
    ],
    "provenance": "reference",
-   "basis": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at 20%"
+   "basis": "Arsenax Severus, Prime, 58,900 health (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/arsenax-severus-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). Ambush variant \"T3 Ambush\": he leaves at half his health"
   },
   {
    "id": "rhadman",
@@ -9569,13 +9569,9 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "spots": [
-         [
-          -2394.8,
-          -906.39,
-          -1783.3
-         ]
-        ]
+        "wl": 13109,
+        "yaw": 227.1,
+        "keep_height": true
        }
       ]
      },
@@ -9586,41 +9582,201 @@
        {
         "spawn": 48373,
         "group": "s426_boss",
-        "aggro": true,
-        "spots": [
-         [
-          -2413.3,
-          -908.1,
-          -1793.6
-         ]
-        ]
+        "at": [
+         -2396.5,
+         -904.26,
+         -1781.5
+        ],
+        "yaw": 227.1,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true
        },
        {
         "spawn": 17954,
-        "group": "s426_ambush",
+        "group": "s426_wave1",
         "aggro": true,
         "spots": [
          [
-          -2401.3,
-          -907.26,
-          -1791.6
+          -2392,
+          -910.4,
+          -1748
          ],
          [
-          -2411.3,
-          -906.1,
-          -1781.6
+          -2385,
+          -910.4,
+          -1754
          ],
          [
-          -2420.4,
-          -907.52,
-          -1791.1
+          -2378,
+          -910.4,
+          -1761
          ],
          [
-          -2411.3,
-          -907.27,
-          -1801.6
+          -2377,
+          -910.4,
+          -1769
+         ],
+         [
+          -2375,
+          -910.4,
+          -1777
+         ],
+         [
+          -2372,
+          -910.4,
+          -1784
          ]
         ]
+       }
+      ]
+     },
+     {
+      "id": "wave2",
+      "on": "cleared:s426_wave1",
+      "do": [
+       {
+        "spawn": 17954,
+        "group": "s426_wave2",
+        "spots": [
+         [
+          -2394,
+          -910.4,
+          -1754
+         ],
+         [
+          -2389,
+          -910.4,
+          -1760
+         ],
+         [
+          -2381,
+          -910.4,
+          -1767
+         ],
+         [
+          -2370,
+          -910.4,
+          -1756
+         ],
+         [
+          -2370,
+          -910.4,
+          -1769
+         ],
+         [
+          -2371,
+          -910.4,
+          -1778
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "wave3",
+      "on": "cleared:s426_wave2",
+      "do": [
+       {
+        "spawn": 17954,
+        "group": "s426_wave3",
+        "spots": [
+         [
+          -2415,
+          -905.9,
+          -1761
+         ],
+         [
+          -2408,
+          -906.8,
+          -1760
+         ],
+         [
+          -2396,
+          -910.4,
+          -1748
+         ],
+         [
+          -2386,
+          -910.4,
+          -1748
+         ],
+         [
+          -2376,
+          -910.4,
+          -1753
+         ],
+         [
+          -2368,
+          -910.4,
+          -1762
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "wave4",
+      "on": "cleared:s426_wave3",
+      "do": [
+       {
+        "spawn": 17954,
+        "group": "s426_wave4",
+        "spots": [
+         [
+          -2391,
+          -910.4,
+          -1757
+         ],
+         [
+          -2383,
+          -910.4,
+          -1762
+         ],
+         [
+          -2376,
+          -910.4,
+          -1774
+         ],
+         [
+          -2374,
+          -910.4,
+          -1786
+         ],
+         [
+          -2370,
+          -908.5,
+          -1790
+         ],
+         [
+          -2368,
+          -910.4,
+          -1748
+         ]
+        ],
+        "aggro": true
+       }
+      ]
+     },
+     {
+      "id": "ambusher_down",
+      "on": "killed:17954",
+      "do": [
+       {
+        "advance": 1767
+       }
+      ],
+      "repeat": true
+     },
+     {
+      "id": "duel",
+      "on": "cleared:s426_wave4",
+      "do": [
+       {
+        "engage": "s426_boss"
        }
       ]
      },
@@ -9636,15 +9792,6 @@
      {
       "id": "boss_left",
       "on": "signal:arsenax_left",
-      "do": [
-       {
-        "advance": 1767
-       }
-      ]
-     },
-     {
-      "id": "adds_down",
-      "on": "cleared:s426_ambush",
       "do": [
        {
         "advance": 1767

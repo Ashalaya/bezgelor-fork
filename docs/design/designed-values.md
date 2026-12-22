@@ -16572,8 +16572,10 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   set 440 rather than 1572, the 30 s and the end of the ride are guess. A pilot who sat in the parked unit itself was set down after 5 s
   and the bot stayed where the server had it. Where: `Zone.Mounts` `@vehicle_bars`, `aggro_immune?/1`; `Zone.Instance.ride_parked/4`;
   `Scripts.HycrestInsurrection.SecurityClearance`.
-- **Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and
-  turns hostile after the 21 s speech.** Basis: GameSkinny says "until he leaves" and Wildstar Life "kill"; the table's TimedWin 2177 is 21 s. Status: guess.
+- **Arsenax Severus (ambush) stands by at the mill's door, untouched, until his 24 ambushers are down; they come six at a time from the field outside;
+  he leaves at half his health and also dies if killed; the end boss does not leave and turns hostile after the 21 s speech.** Basis: reference for the
+  count (25 with him), where he stands and when he fights and leaves (https://youtu.be/B48tvnxukb0?t=352 to 395) and for the ambushers' places
+  (Jabbithole sightings); the waves of six are a guess; the table's TimedWin 2177 is 21 s. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
 - **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; planting (190) and the wait

@@ -573,17 +573,30 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert positions_of(zone, 18_235) == places
     end
 
-    test "Breach of Protocol: Arsenax and his ambushers; the objective needs the adds down and him gone" do
+    # (client test: the ambushers stood inside the mill, behind its door)
+    test "Breach of Protocol: Ayita at the mill's door, 24 ambushers from the field, then Arsenax, who had stood by" do
       zone = adventure_zone()
       player = join(zone, Stage.anchor(13_109))
       stage(zone, 426)
-      assert eventually(fn -> live(zone, 56_411) != [] end, 3_000)
+      assert eventually(fn -> positions_of(zone, 56_411) == [Stage.anchor(13_109)] end, 3_000)
       adv(zone, 426, 207)
-      assert eventually(fn -> live(zone, 48_373) != [] and length(live(zone, 17_954)) >= 4 end, 3_000)
+      assert eventually(fn -> live(zone, 48_373) != [] end, 3_000)
+      [boss] = live(zone, 48_373)
+      assert %{passive: true, invulnerable: true} = boss.script_flags
 
-      kill_all(zone, player, 17_954)
-      assert eventually(fn -> count_of(zone, 426, 1767) == 1 end, 3_000)
+      # The mill is a round house about (-2411, -1791).
+      for wave <- 1..4 do
+        assert eventually(fn -> length(live(zone, 17_954)) == 6 end, 3_000), "wave #{wave}"
+        assert count_of(zone, 426, 1767) == (wave - 1) * 6
+        for {:s, {x, _, z}} <- Enum.map(live(zone, 17_954), &{:s, &1.spawn_position}), do: assert(:math.sqrt((x + 2411) ** 2 + (z + 1791) ** 2) > 25.0)
+        assert hd(live(zone, 48_373)).ai.state != :combat
+        kill_all(zone, player, 17_954)
+      end
+
+      assert eventually(fn -> count_of(zone, 426, 1767) == 24 end, 3_000)
       assert status_of(zone, 426, 1767) == :active
+      assert eventually(fn -> hd(live(zone, 48_373)).ai.state == :combat end, 3_000), "Arsenax goes on standing there"
+      refute Map.get(hd(live(zone, 48_373)).script_flags, :invulnerable, false)
       Instance.scripts(zone, {:signal_maps, "arsenax_left", %{}})
       assert eventually(fn -> status_of(zone, 426, 1767) == :succeeded end, 3_000)
       assert eventually(fn -> running?(zone, 445) end, 3_000)

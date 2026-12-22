@@ -44,6 +44,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
     * `{"leave": "family", "ms": 4000}` - the group is gone after that time, also when the stage ends before
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
+    * `{"engage": "boss"}` - a group that stood by (`passive`, `stationary`, `invulnerable`) attacks the nearest player
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
     * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`

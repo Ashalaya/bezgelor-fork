@@ -409,23 +409,41 @@ BASIS[425] = ('Objectives 208 (free the imprisoned farmers: a Detention Center C
               'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panel, the stabilizers, the jetpacks, the rocketeers, the guards and the farmers\' way are where the archived Jabbithole database saw them (reference); that three guards walk each of the three lines of sightings as a patrol is a guess. The blimp is over WL49634 (derived), at the height that puts the top of its hull under the stabilizers, and a Platform unit, which one can stand on (derived: its model).')
 
 # 426 Breach of Protocol ------------------------------------------------------------------------------------------------------------------------
+# Where the ambushers come from: places at which the archived Jabbithole database saw them, on the field and the road east and north of the mill, at the
+# ground's height. Six at a time.
+AMBUSH = [
+    [[-2392, -910.4, -1748], [-2385, -910.4, -1754], [-2378, -910.4, -1761], [-2377, -910.4, -1769], [-2375, -910.4, -1777], [-2372, -910.4, -1784]],
+    [[-2394, -910.4, -1754], [-2389, -910.4, -1760], [-2381, -910.4, -1767], [-2370, -910.4, -1756], [-2370, -910.4, -1769], [-2371, -910.4, -1778]],
+    [[-2415, -905.9, -1761], [-2408, -906.8, -1760], [-2396, -910.4, -1748], [-2386, -910.4, -1748], [-2376, -910.4, -1753], [-2368, -910.4, -1762]],
+    [[-2391, -910.4, -1757], [-2383, -910.4, -1762], [-2376, -910.4, -1774], [-2374, -910.4, -1786], [-2370, -908.5, -1790], [-2368, -910.4, -1748]],
+]
+
+
+def ambushers(n):
+    return sp(17954, 's426_wave%d' % n, spots=AMBUSH[n - 1], aggro=True)
+
+
 STAGES[426] = {
     'name': 'Breach of Protocol', 'rally': 1776,
     'triggers': [
-        tr('ayita', 'start', [npc(56411, 's426_ayita', 13109, dx=4, dz=-4)]),
+        tr('ayita', 'start', [npc(56411, 's426_ayita', 13109, yaw=227.1, keep_height=True)]),
         tr('ambush', 'done:207', [
-            sp(48373, 's426_boss', wl=13109, dx=-14, dz=-14, aggro=True),
-            sp(17954, 's426_ambush', wl=13109, dx=-12, dz=-12, n=4, ring=10, aggro=True),
+            sp(48373, 's426_boss', at=[-2396.5, A(13109)[1], -1781.5], yaw=227.1, keep_height=True, passive=True, stationary=True, invulnerable=True),
+            ambushers(1),
         ]),
+        *[tr('wave%d' % n, 'cleared:s426_wave%d' % (n - 1), [ambushers(n)]) for n in (2, 3, 4)],
+        tr('ambusher_down', 'killed:17954', [adv(1767)], repeat=True),
+        tr('duel', 'cleared:s426_wave4', [{'engage': 's426_boss'}]),
         tr('boss_down', 'cleared:s426_boss', [adv(1767)]),
         tr('boss_left', 'signal:arsenax_left', [adv(1767)]),
-        tr('adds_down', 'cleared:s426_ambush', [adv(1767)]),
     ],
 }
-DEFS[426] = {'sequence': [[207], [1767]], 'counts': {'1767': 2}, 'credit': {}}
-BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109) then 1767 (survive the ambush; flag 0x10) (derived). "Survive an ambush and fight Arsenax Severus until he leaves" (' + GS + ') against "Kill Arsenax Severus (60k health) and the group '
-              'of adds (Dominion Ambushers 8k health) ... dispel his buffs for easy kill" (' + ML + '): the sources disagree, so he can be killed and he also leaves at 20% health (guess); the objective (count 2: him gone or down and the ambushers down) needs both. '
-              'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33; map point (-2368, -1747) next to WL13109). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
+DEFS[426] = {'sequence': [[207], [1767]], 'counts': {'1767': 25}, 'credit': {}}
+BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109: on the steps of the mill, looking out) then 1767 (survive the ambush; flag 0x10) (derived). '
+              'Two retail videos (reference): the tracker counts "[25 remaining] Survive the Ambush" (https://www.youtube.com/watch?v=B48tvnxukb0&t=352s); Arsenax Severus stands at the mill\'s door beside Ayita, untouched, until '
+              'one remains (t=372s, t=376s; also https://www.youtube.com/watch?v=fU8VxLH47Ag&t=975s): 24 Dominion Ambushers and him; at half his health he is immune, says that they win this round and is gone (26.7k of 58.9k when it shows, B48tvnxukb0 t=395s). '
+              'The ambushers come from where the archived Jabbithole database saw them, outside the mill (reference); that they come in four waves of six, the next when one is down, is a guess (about six are seen at once, t=366s). '
+              'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
 
 # 427 The Thresher Initiative -----------------------------------------------------------------------------------------------------------------
 # The four Basement Entrances: the map has a leaning door of its own at each (reference: the archived Jabbithole database saw ours at the same
@@ -840,11 +858,11 @@ def arsenax(eid, creature, flee):
     phases = [ph(1, 100, 'reference', 'one phase: his abilities from the page, the mines and (in Priority Target) the Vanguards it comes with (%s; %s)' % (ML, GS))]
     on_death = [signal('arsenax_down'), {'despawn': 'mines'}]
     if flee:
-        phases.append(ph(2, 20, 'guess (GameSkinny: "fight Arsenax Severus until he leaves"; Wildstar Life: kill him)', 'at 20% he yells and leaves: untouchable, the map script is told; the objective counts him gone',
+        phases.append(ph(2, 50, 'reference (https://www.youtube.com/watch?v=B48tvnxukb0&t=395s: immune at 26.7k of 58.9k) / guess (exactly half)', 'at half his health he says so and leaves: untouchable, the map script is told; the objective counts him gone',
                          on_enter=[{'flags': {'invulnerable': True, 'passive': True}}, signal('arsenax_left'), {'despawn': 'mines'}, {'set_phase_after': 2500, 'phase': 3}]))
         phases.append(ph(3, 0, 'guess', 'gone', on_enter=[{'despawn': 'self'}]))
     return encounter(eid, 'Arsenax Severus' + (' (Breach of Protocol)' if flee else ' (Priority Target)'), creature,
-                     'Arsenax Severus, Prime, 58,900 health (reference, %sarsenax-severus-33; %s). %s' % (JH, ERA, 'Ambush variant "T3 Ambush": he leaves at 20%' if flee else 'End boss "End Boss - Hycrest Adventure"'),
+                     'Arsenax Severus, Prime, 58,900 health (reference, %sarsenax-severus-33; %s). %s' % (JH, ERA, 'Ambush variant "T3 Ambush": he leaves at half his health' if flee else 'End boss "End Boss - Hycrest Adventure"'),
                      boss_script(None, 'derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage)',
                                  'Health: ' + HEALTH % 58900 + '. ' + SEV + '. "Avoid his AOE telegraphs and kill the mobs he summons" (%s). Damage scale %s as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)' % (ML, DAMAGE_SCALE),
                                  enc_common([65950, 65951], abilities, phases, on_death=on_death, on_reset=[{'despawn': 'mines'}])),
@@ -1029,9 +1047,6 @@ ON_THE_FLOOR = {
     '425/cells/s425_farmers/0': [[-2668.03, -880.88, -1769.21], [-2671.03, -880.88, -1766.21], [-2674.03, -880.88, -1769.21], [-2669.7, -880.88, -1773.0]],
     '425/freed/s425_rebels/1': [[-2668.03, -880.88, -1769.21], [-2671.0, -880.87, -1765.9], [-2673.46, -880.88, -1767.45], [-2673.46, -880.88, -1770.97],
         [-2670.1, -880.88, -1772.6]],
-    '426/ayita/s426_ayita/0': [[-2394.8, -906.39, -1783.3]],
-    '426/ambush/s426_ambush/1': [[-2401.3, -907.26, -1791.6], [-2411.3, -906.1, -1781.6], [-2420.4, -907.52, -1791.1], [-2411.3, -907.27, -1801.6]],
-    '426/ambush/s426_boss/0': [[-2413.3, -908.1, -1793.6]],
     '427/farmer/s427_farmer/0': [[-2482.4, -928.21, -1800.0]],
     '428/run/s428_mines/0': [[-2502.0, -929.25, -1244.9]],
     '428/run/s428_mines/1': [[-2511.3, -929.12, -1224.7]],
