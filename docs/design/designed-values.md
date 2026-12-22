@@ -5881,13 +5881,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     taken within 15 m of the giver, cloaking 1.5 s later, and beside the player otherwise; that he runs to his work at
     8 m/s; that he calls 15 m beyond the range he spoke at, and follows again at 60 m; that he reminds after 30 s; that
     after a lost holdout, or once his player is let go from one (80 m), he cloaks and follows again unless he had gone to
-    work; that he cries for help as well for a player who comes into a holdout that runs.
+    work; that he cries for help as well for a player who comes into a holdout that runs; that the assassin (57049)
+    comes 2.5 s after the crystals' wave is announced, 0.1 s before its line.
   - He follows by the vanity pets' rule ("Vanity pet follow" below), but looks at his player every 0.5 s and takes 0.6 s
     for a leg, so that he stays nearer to a player who runs than a pet does: designed.
   - The Exiles' quest (9176, steps 16595 and 18186, events 596 and 597) is his mirrored: Specialist Trinette (54690), the
     consoles 60276 and 60277, the crystals 63403, the Executioner Construct and Rona (56309), named in the steps'
-    reward panes, at the same times but for the 3 s event 597 has before its wave and her first line after the assassin,
-    which comes as she cloaks again. No recording of it was found: guess.
+    reward panes, at the same times but for Rona, who comes as her wave is announced, after the 3 s event 597 has before
+    it, and Trinette's first line after the assassin, which comes as she cloaks again. No recording of it was found:
+    guess.
     Her two lines as she joins (623249, 623251) come 2.5 and 8.5 s after, and the places she works at (WorldLocation2
     44428, and 49705, the place of challenge 1075) and Rona comes in at (43535) are rows near the markers: guess.
     Its last step (18187) names Rona and the crystals, the units of the step before, where the Dominion's names none; it

@@ -18,10 +18,12 @@ defmodule BezgelorData.QuestCompanions do
 
   An entry of `does` comes `at_ms` after what its `on` names:
 
-    * `approach`: the player comes within `approach_m`;
+    * `approach`: the player comes within `approach_m` (a line can be left out for one who is in the step's
+      holdout by then);
     * `idle`: the same, but nothing is done when the player has begun the step by then;
     * `away`: the player leaves again while the companion works there, by `away_m/0` more than `approach_m`;
-    * `begun`: the step's holdout starts (`BezgelorData.QuestHoldouts`), or the player comes into it while it runs;
+    * `begun`: the step's holdout starts (`BezgelorData.QuestHoldouts`), or the player comes into it while it runs (what
+      is still to come can be left out once it is over or the player is out of it);
     * `done`: the step is done.
 
   It is one of `say` (a LocalizedText; with `scientist`, the line a Scientist hears in its place), `go` (it shows itself,

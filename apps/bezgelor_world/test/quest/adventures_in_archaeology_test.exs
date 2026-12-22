@@ -135,12 +135,17 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
         use_console(ctx, guid, 2)
         assert said?(ctx, ctx.side.cry)
 
-        assert creatures_of(ctx.zone, Enum.at(ctx.side.attackers, 2), place(ctx.side, 2), 60.0) ==
-                 [],
-               "nobody is seen as it cries out"
-
         assert eventually(fn -> not cloaked?(ctx) end, @patience), "its cloak fails"
         win(ctx, guid, 2)
+
+        # (the zone's log keeps the order, however long the zone stood still)
+        log = actions(ctx.zone)
+        attacker = Enum.at(ctx.side.attackers, 2)
+        cry = Enum.find_index(log, &says?(&1, ctx.side.cry))
+        comes = Enum.find_index(log, &match?({"PathHoldout", {:spawn, ^attacker, _, _}}, &1))
+        line = Enum.find_index(log, &says?(&1, Enum.at(ctx.side.attacker_says, 2)))
+        assert cry < comes and comes < line, inspect({cry, comes, line})
+
         assert eventually(fn -> objectives(ctx) == [1, 1, 1, 0] end, @patience)
         assert said?(ctx, Enum.at(ctx.side.done, 2))
         assert cloaked?(ctx)
@@ -306,8 +311,67 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
       assert eventually(fn -> not cloaked?(ctx, guid) end, @patience)
       assert cloaked?(ctx, other)
       Instance.player_moved(ctx.zone, other, {x - 10.0, y, z}, nil)
+      # (its cry first: placed anew beside its player, it is without its cloak for a moment)
+      assert eventually(fn -> ctx.side.cry in said_by(ctx, other) end, @patience)
       assert eventually(fn -> not cloaked?(ctx, other) end, @patience)
-      assert Enum.count(said(ctx), &(&1 == ctx.side.cry)) == 2
+    end
+
+    test "does nothing more of a fight that is lost", ctx do
+      Application.put_env(:bezgelor_world, :holdout_time_scale, 0.005)
+      on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
+      guid = come(ctx, [1, 1, 0, 0], place(ctx.side, 2))
+      assert eventually(fn -> cloaked?(ctx) end, @patience)
+      use_console(ctx, guid, 2)
+
+      after_cry = fn ->
+        ctx.zone |> actions() |> Enum.drop_while(&(not says?(&1, ctx.side.cry)))
+      end
+
+      cloak = record(ctx.side).cloak
+      cloaks? = &match?({_, {:apply_aura, _, ^cloak}}, &1)
+
+      assert eventually(fn -> after_cry.() != [] end, @patience)
+      # (the last of `begun` would come 5.75 s after its start)
+      Process.sleep(6_000)
+      assert [_ | rest] = Enum.drop_while(after_cry.(), &(not cloaks?.(&1)))
+      refute Enum.any?(rest, &says?(&1, Enum.at(ctx.side.begun, 2)))
+      refute Enum.any?(rest, &match?({_, {:remove_aura, _, ^cloak, _}}, &1))
+      assert cloaked?(ctx)
+    end
+
+    test "does not ask a player who comes near in the fight to use the console", ctx do
+      {x, y, z} = place(ctx.side, 0)
+      guid = come(ctx, [0, 0, 0, 0], place(ctx.side, 0))
+      other = come(%{ctx | id: ctx.id + 1}, [0, 0, 0, 0], {x - 50.0, y, z})
+      assert companion(ctx, guid) && companion(ctx, other)
+      use_console(ctx, guid, 0)
+      line = Enum.at(ctx.side.begun, 0)
+
+      assert eventually(
+               fn -> line in said_by(ctx, guid) and line in said_by(ctx, other) end,
+               @patience
+             )
+
+      Instance.player_moved(ctx.zone, other, {x - 10.0, y, z}, nil)
+      # (it goes to its work, 2.25 s after the line would have come)
+      assert eventually(fn -> not cloaked?(ctx, other) end, @patience)
+      refute Enum.at(ctx.side.approach, 0) in said_by(ctx, other)
+    end
+
+    test "stands upright at its work", ctx do
+      come(ctx, [1, 0, 0, 0], place(ctx.side, 1))
+      {_, {x, _, z}, {lx, _, lz}} = go(ctx.side, 1)
+      yaw = :math.atan2(-(lx - x), -(lz - z))
+
+      assert eventually(
+               fn ->
+                 match?([_ | _], units(ctx)) and
+                   abs(elem(companion(ctx).entity.rotation, 0) - yaw) < 0.05
+               end,
+               @patience
+             )
+
+      assert_in_delta elem(companion(ctx).entity.rotation, 1), 0.0, 0.01
     end
   end
 
@@ -473,6 +537,15 @@ defmodule BezgelorWorld.Quest.AdventuresInArchaeologyTest do
   end
 
   defp said(ctx), do: for({_, {:say, _, {_, text}}} <- actions(ctx.zone), do: text)
+
+  # What the companion of player `guid` said.
+  defp said_by(ctx, guid) do
+    tag = {:companion, {guid, ctx.side.quest}}
+    for {_, {:say, {:spawned, ^tag}, {_, text}}} <- actions(ctx.zone), do: text
+  end
+
+  defp says?({_, {:say, _, {_, text}}}, text), do: true
+  defp says?(_action, _text), do: false
 
   # Is the player sent the line (ServerChat: channel, chat id, three flags, realm, sender, its name and realm, presence,
   # text)?
