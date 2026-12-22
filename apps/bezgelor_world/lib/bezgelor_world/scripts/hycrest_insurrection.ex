@@ -105,6 +105,8 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       carrying: MapSet.new(),
       carry_auras: %{},
       walkers: %{},
+      leaving: MapSet.new(),
+      scans: %{},
       hazards: MapSet.new(),
       deaths: 0,
       wipes: 0,
@@ -251,7 +253,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   def on_timer({:council_leaves}, _data, _ctx), do: Council.dismiss()
   def on_timer({:line, line}, _data, ctx), do: Council.speak(line, ctx)
   def on_timer({:line, event, line}, _data, ctx), do: if(MapSet.member?(state(ctx).live, event), do: Council.speak(line, ctx), else: :ok)
-  def on_timer({:hazard_gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:gone, tag}, _data, _ctx), do: [{:despawn, {:spawned, tag}}]
   def on_timer(_name, _data, _ctx), do: :ok
 
   # Stage 1 and 2 are voted; stage 3 follows; stage 4 is voted; stage 5 follows.
@@ -342,12 +344,14 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp reset_stage(s, event) do
     keep = fn {{ev, _}, _} -> ev != event end
     fired = s.fired |> Enum.reject(fn {ev, _} -> ev == event end) |> MapSet.new()
-    %{s | fired: fired, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
+    leaving = s.leaving |> Enum.reject(fn {ev, _} -> ev == event end) |> MapSet.new()
+    %{s | fired: fired, leaving: leaving, counters: s.counters |> Enum.filter(keep) |> Map.new(), windows: s.windows |> Enum.filter(keep) |> Map.new()}
   end
 
-  # Everything a finished (or failed) stage spawned goes, but for the groups `kept`, the hazards stop.
+  # Everything a finished (or failed) stage spawned goes, but for the groups `kept` and those on their way out
+  # (`leave`), the hazards stop.
   defp cleanup(event, s, kept \\ []) do
-    despawns = for g <- Stage.groups(event), g not in kept, do: {:despawn, {:spawned, Stage.tag(g)}}
+    despawns = for g <- Stage.groups(event), g not in kept, not MapSet.member?(s.leaving, {event, g}), do: {:despawn, {:spawned, Stage.tag(g)}}
     cancels = for {ev, id} <- s.hazards, ev == event, do: {:cancel_timer, {:hazard, ev, id}}
     walkers = for {id, w} <- s.walkers, w.event == event, do: {:cancel_timer, {:walk, id}}
     despawns ++ cancels ++ walkers
@@ -519,6 +523,9 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
     cond do
       t["repeat"] != true and MapSet.member?(s.fired, key) ->
+        {acc, s}
+
+      t["after"] != nil and Enum.any?(Context.spawned(ctx, Stage.tag(t["after"])), &match?(%{alive?: true}, Context.creature(ctx, &1))) ->
         {acc, s}
 
       t["needs"] == "carrying" and not carrying?(s, guid, ctx) ->
@@ -725,6 +732,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
   defp verb(%{"despawn" => group}, s, _event, _ctx, _actor, _depth), do: {[{:despawn, {:spawned, Stage.tag(group)}}], s}
   # (creatures another script spawned, such as the adds of a boss, are named by their Creature2 id)
+  # They go a moment later, the end of the stage or not (its last captive still says her thanks).
+  defp verb(%{"leave" => group, "ms" => ms}, s, event, _ctx, _actor, _depth) do
+    {[{:timer, {:gone, Stage.tag(group)}, ms}], %{s | leaving: MapSet.put(s.leaving, {event, group})}}
+  end
+
   defp verb(%{"despawn_creature" => cid}, s, _event, _ctx, _actor, _depth), do: {[{:despawn, {:creature_id, cid}}], s}
   defp verb(%{"kill_creature" => cid}, s, _event, _ctx, _actor, _depth), do: {[{:kill, {:creature_id, cid}}], s}
   defp verb(%{"kill" => group}, s, _event, _ctx, _actor, _depth), do: {[{:kill, {:spawned, Stage.tag(group)}}], s}
@@ -755,6 +767,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
 
+  defp verb(%{"line" => _, "ms" => ms, "after_stage" => true} = v, s, _event, _ctx, _actor, _depth), do: {[{:timer, {:line, v}, ms}], s}
   defp verb(%{"line" => _, "ms" => ms} = v, s, event, _ctx, _actor, _depth), do: {[{:timer, {:line, event, v}, ms}], s}
   defp verb(%{"line" => _} = v, s, _event, ctx, _actor, _depth), do: {Council.speak(v, ctx), s}
 
@@ -869,18 +882,23 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     start_stage(s, event, ctx)
   end
 
-  # The Securitybot's scan (`HycrestInsurrection.SecurityClearance`) found farmers.
+  # The Securitybot's scan (`HycrestInsurrection.SecurityClearance`). The spell runs in phases at 0, 1, 2 and 2.45 s and
+  # reports each. Its cone and its row for the farmers share one phase, the second: whom that one finds counts when the
+  # 2 s bar is full, the third. A scan broken off before counts nobody.
+  @scan_ms 1_900
+  @scan_over_ms 3_000
+
   def on_signal("scanned", %{guid: player, units: units}, ctx) do
     s = state(ctx)
+    now = now(ctx)
 
-    found =
-      for guid <- units,
-          %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
-          event <- s.live,
-          t <- Stage.matching(event, "scanned:#{id}"),
-          do: {event, t, unit}
-
-    Enum.reduce(found, {[], s}, fn {event, t, unit}, acc -> activation(t, acc, event, %{guid: player}, unit, ctx) end)
+    case s.scans[player] do
+      {began, _} when now - began >= @scan_over_ms -> {[], begin_scan(s, player, now)}
+      nil -> {[], begin_scan(s, player, now)}
+      {_began, :done} -> {[], s}
+      {began, seen} when now - began >= @scan_ms -> found(put_in(s.scans[player], {began, :done}), player, seen, ctx)
+      {began, _} -> {[], put_in(s.scans[player], {began, units})}
+    end
   end
 
   def on_signal(name, _data, ctx) when is_binary(name) or is_atom(name) do
@@ -890,6 +908,19 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       {more, s} = fire(s, event, ["signal:#{name}"], ctx, nil) |> normalize(s)
       {acc ++ more, s}
     end)
+  end
+
+  defp begin_scan(s, player, now), do: put_in(s.scans[player], {now, []})
+
+  defp found(s, player, units, ctx) do
+    found =
+      for guid <- units,
+          %{creature_id: id} = unit <- [Context.creature(ctx, guid)],
+          event <- s.live,
+          t <- Stage.matching(event, "scanned:#{id}"),
+          do: {event, t, unit}
+
+    Enum.reduce(found, {[], s}, fn {event, t, unit}, acc -> activation(t, acc, event, %{guid: player}, unit, ctx) end)
   end
 
   # -- walkers: the escorted and the following ---------------------------------------------------------------------------
@@ -976,7 +1007,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           [
             {:spawn, @hazard_caster, p.position, %{tag: tag, level: @level, faction: @hazard_faction}},
             {:cast, {:spawned, tag}, h["spell"], :self},
-            {:timer, {:hazard_gone, tag}, h["linger_ms"] || 3_000}
+            {:timer, {:gone, tag}, h["linger_ms"] || 3_000}
           ]
         end
 

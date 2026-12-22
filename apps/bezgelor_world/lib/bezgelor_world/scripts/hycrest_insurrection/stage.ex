@@ -23,7 +23,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       carries something, `"sets": "carrying"` / `"clears": "carrying"` change it, `"despawn": true` removes the unit,
       `"returns_ms": 30000` puts a unit like it back at its place after that time, `"window": {"need": 4, "ms": 11000}`
       fires only when `need` different units were activated within `ms`; `"after_stage": true` lets it fire once the
-      stage is done as well, for a unit that `stays`; `"reach": 5.0`, for a unit the client offers no press for: a player
+      stage is done as well, for a unit that `stays`; `"after": "guards"` only once that group is down; `"reach": 5.0`, for a unit the client offers no press for: a player
       who has come within that many metres has activated it)
     * `"timer:name"` - a timer the stage set
     * `"walked:id"` - a walker reached the end of its path
@@ -40,11 +40,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
       `"type": 11` sends it as a Platform, whose model players can stand on;
       `"patrol": [[x, y, z], ...]` has the group walk that way back and forth;
       `"spots": [[x, y, z], ...]` puts one creature at each position instead (the ids take equal shares, in order)
+    * `{"leave": "family", "ms": 4000}` - the group is gone after that time, also when the stage ends before
     * `{"despawn": "guards"}`, `{"kill": "guards"}`, `{"flags": "guards", "set": {...}}`, `{"faction": "guards", "to": 1452}`
     * `{"advance": 1768, "n": 1, "event": 419}`, `{"activate": 1768}`, `{"fail": 1768}`, `{"finish": "success"}`
     * `{"timer": "name", "ms": 5000}`, `{"cancel": "name"}`
     * `{"say": "text", "by": 17778}`, `{"yell": "text", "by": 17778}`
-    * `{"line": 458086, "by": 17778, "ms": 500, "head": true}` - a line of the client's texts (`...Council`)
+    * `{"line": 458086, "by": 17778, "ms": 500, "head": true}` - a line of the client's texts (`...Council`);
+      with `"after_stage": true` it is said although the stage has ended meanwhile
     * `{"walk": "family", "path": [{"wl": 24803, "dx": 4} | [x, y, z]], "speed": 4.0, "wait": 30, "id": "escort"}`
       (a list of positions in the path is one stretch, walked without a stop; with `"wait"` the group stops at the end of
       each until a player is that near)

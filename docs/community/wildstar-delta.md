@@ -8055,7 +8055,7 @@ The guesses and the values still to tune:
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Every stage and regroup event pays the top reward tier to any contribution (thresholds 1 / 1 / 1). | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The rally point after each stage | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Pauses: the first vote 4 s after the adventure begins, the next step 3 s after a regroup, a failed stage starts again after 8 s. | guess |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is not requ... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; each counts when the client's rapid-tap min... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The map's population: about 130 creatures (Dominion patrols on the fields and at the checkpoint, Suppressionbots on Miller's Hill, guards and some fifty citi... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Patrols of the map's population: two Suppressionbots (the road over Miller's Hill, the Southern Orchards), a Recon Specialist and two Trackers walk ways of 2... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The Farmer's Daughter: Millithea is at one of three places among three Predator Drones, Prema at one of three others by the Shatterforce Responsebot, drawn e... | guess |

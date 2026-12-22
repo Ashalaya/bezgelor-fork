@@ -200,16 +200,16 @@ STAGES[420] = {
         tr('sites', 'done:1731', [{'signal': ['%s_%d' % (who, i) for i in (1, 2, 3)]} for who in ('millithea', 'prema')]),
         *held('millithea', 49490, 51026, MILLITHEA_AT),
         *held('prema', 17772, 18509, PREMA_AT),
-        tr('millithea_free', 'cleared:s420_millithea_guards', [adv(201)]),
-        tr('prema_free', 'cleared:s420_prema_guards', [adv(201)]),
+        tr('millithea_free', 'activated:49490', [adv(201), {'leave': 's420_millithea', 'ms': 4000}], after='s420_millithea_guards'),
+        tr('prema_free', 'activated:17772', [adv(201), {'leave': 's420_prema', 'ms': 4000}], after='s420_prema_guards'),
     ],
 }
 DEFS[420] = {'sequence': [[1731], [201]], 'counts': {}, 'credit': {}, 'script_only': [201]}
 BASIS[420] = ('Objectives 1731 (talk to Farmer Tarquim Arcwulff, TG6711 = 17773) then 201 (rescue Prema Arcwulff 17772 and the milk maid 49490, TG6973; flag 0x10) (derived, flags). '
               'The guides: "finding the farmer and his daughter and saving them. You\'ll have to fight enemies at their locations and a giant robot" (' + GS + '); the Shatterforce Responsebot, 43k health, is the largest '
               'mob (' + ML + '). Tarquim stands at Arcwulff Farm (WL24811). Each captive is at one of three places at random, where the archived Jabbithole database saw them: Millithea among Predator Drones, Prema by the Responsebot '
-              '(reference). They stand there while the fight goes on and thank the group when it is won (retail video: https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=97, https://youtu.be/B48tvnxukb0?t=214). '
-              'The client offers no press for Prema (no activate spell, no prerequisite: derived), so a captive counts when her guards are down and not by a talk (guess); three drones a place is guess.')
+              '(reference). They stand there while the fight goes on; when it is won a player talks to each, she thanks the group and is gone a few seconds later (retail video: https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=95, https://youtu.be/B48tvnxukb0?t=213). '
+              'That a talk counts only once her guards are down is a guess, and so are three drones a place.')
 
 # 421 The Science of Revenge ----------------------------------------------------------------------------------------------------------
 STAGES[421] = {
@@ -733,7 +733,7 @@ def call(line, by, ms=None):
 
 SAID = {  # stage -> trigger -> what it says besides what it does
     # reference: https://www.youtube.com/watch?v=B48tvnxukb0&t=97s (Millithea), t=214s (Prema), t=216s (Ayita)
-    420: {'millithea_free': [say(446755, 49490)], 'prema_free': [say(447119, 17772), call(444044, AYITA, 2500)]},
+    420: {'millithea_free': [say(446755, 49490)], 'prema_free': [say(447119, 17772), dict(call(444044, AYITA, 2500), after_stage=True)]},
     425: {'blimp': [call(456354, LYSION)], 'overload': [call(456355, LYSION)]},
     426: {'ambush': [say(466975, 48373, 1200)]},
     427: {'perpetrators': [say([465496, 465498], 27148, 1500), say([465499, 465501], 27148, 9000)]},
