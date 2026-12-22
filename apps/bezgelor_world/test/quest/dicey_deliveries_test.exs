@@ -419,6 +419,45 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
       {:ok, id: id, zone: zone}
     end
 
+    test "a gift is for the recipient it is aimed at, not for one beside them", %{
+      id: id,
+      zone: zone
+    } do
+      # A gift has a 4 m splash, and recipients stand together: a Human and two Chua, a metre apart.
+      MemoryStore.save_quest(id, %{
+        id: @dominion_quest,
+        state: 1,
+        flags: 2,
+        objectives: [1, 0, 1],
+        reset: nil
+      })
+
+      character = [level: 20, faction_id: @dominion, race: 35]
+      guid = enter(zone, connection(), id: id, character: character)
+      {:ok, human} = spawn_creature(zone, 67_677, {3.0, 0.0, 0.0})
+      {:ok, chua} = spawn_creature(zone, 67_869, {3.0, 0.0, 1.0})
+      {:ok, other_chua} = spawn_creature(zone, 67_869, {3.0, 0.0, -1.0})
+      cast(zone, guid, @dominion_uniform_spell)
+      assert {7, @dominion_bar, guid} in shown(collect_packets(1_000))
+
+      # The Chua's gift at the Human: cast, and nothing counts though two Chua stand in its splash.
+      assert press(zone, guid, @gift_button[67_869], human) == :cast
+      assert Enum.any?(collect_packets(1_000), &match?({:server_spell_go, _}, &1)), "no cast"
+      assert objectives(id, @dominion_quest) == [1, 0, 1]
+
+      # Each recipient counts for the gift aimed at them, the second Chua beside a used one too.
+      for {unit, creature_id, count} <- [
+            {human, 67_677, 1},
+            {chua, 67_869, 2},
+            {other_chua, 67_869, 3}
+          ] do
+        unit = %{entity: %{guid: unit, creature_id: creature_id}}
+        give(zone, guid, id, @dominion_quest, unit, count)
+      end
+
+      assert script_errors(zone) == []
+    end
+
     test "an engineer's bot bar stays in its slot, with the uniform on and off", %{
       id: id,
       zone: zone

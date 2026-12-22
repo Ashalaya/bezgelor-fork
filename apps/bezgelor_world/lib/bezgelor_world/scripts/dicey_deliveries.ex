@@ -9,7 +9,9 @@ defmodule BezgelorWorld.Scripts.DiceyDeliveries do
   press on them, and what a gift or the last button does was retail's server script: the spells have a
   RavelSignal and, for a gift, a SetBusy on its recipient.
 
-  Which gift is whose comes from that SetBusy row's prerequisiteIdTargetApply (an IsCreature). Counting
+  Which gift is whose comes from that SetBusy row's prerequisiteIdTargetApply (an IsCreature). The row is
+  for the unit the gift was aimed at (targetFlags 2); a gift also has a 4 m splash (Spell4Telegraph 13392),
+  and recipients stand close together, so whoever else it hits is left alone. Counting
   the step and taking the uniform off are this script's (docs/design/designed-values.md, "Dicey
   Deliveries' bar").
   """
@@ -40,14 +42,13 @@ defmodule BezgelorWorld.Scripts.DiceyDeliveries do
   def on_cast(player, gift, targets, ctx) do
     {recipient, quest} = Map.fetch!(@gifts, gift)
 
+    # The unit aimed at comes before those of the splash (`Spell.Caster`, targets in selection order).
     with @accepted <- Context.quest_state(ctx, player, quest),
-         unit when unit != nil <- Enum.find(targets, &recipient?(ctx, &1, recipient)) do
+         [unit | _] <- List.delete(targets, player),
+         %{creature_id: ^recipient, alive?: true} <- Context.creature(ctx, unit) do
       [{:use_unit, player, unit}]
     else
       _ -> :ok
     end
   end
-
-  defp recipient?(ctx, unit, recipient),
-    do: match?(%{creature_id: ^recipient, alive?: true}, Context.creature(ctx, unit))
 end
