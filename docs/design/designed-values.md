@@ -19866,4 +19866,6 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
   a recording.
 - **The SuperMall.** `supermall` carries the same live event 14, so the skies also show while only the SuperMall is on;
   that is by decision (2026-12-22).
+- **Known limit.** A player who is dead when the event starts and wakes in place sees the sky at the next zone change
+  or login.
 - Code: `BezgelorWorld.Zone.LiveEventAuras`. Tests: `test/live_events/winterfest_skies_test.exs`.
