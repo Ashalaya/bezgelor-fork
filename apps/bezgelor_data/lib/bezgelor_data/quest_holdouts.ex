@@ -36,7 +36,10 @@ defmodule BezgelorData.QuestHoldouts do
       they stood there;
     * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
       `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
-      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies).
+      With `"on": "start"` it is there from the start instead, one for everybody, whom nobody can hurt and who fights
+      nobody, and goes off `leave_ms` after the victory; when the holdout is lost it goes at once. Without a `path` (and
+      `speed`) it goes where it stands;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -113,8 +116,9 @@ defmodule BezgelorData.QuestHoldouts do
               at: {float(), float(), float()},
               leave_ms: non_neg_integer(),
               path: [{float(), float(), float()}],
-              speed: float(),
-              look: {float(), float(), float()} | nil
+              speed: float() | nil,
+              look: {float(), float(), float()} | nil,
+              on: :start | :won
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
@@ -263,10 +267,11 @@ defmodule BezgelorData.QuestHoldouts do
   defp leaver(l) do
     %{
       creature_id: l["creature_id"],
+      on: on(Map.put_new(l, "on", "won")),
       at: place(l["at"]),
       leave_ms: l["leave_ms"],
-      path: Enum.map(l["path"], &place/1),
-      speed: l["speed"] / 1,
+      path: Enum.map(l["path"] || [], &place/1),
+      speed: l["speed"] && l["speed"] / 1,
       look: l["look"] && place(l["look"])
     }
   end
@@ -289,6 +294,7 @@ defmodule BezgelorData.QuestHoldouts do
     }
   end
 
+  defp on(%{"on" => "start"}), do: :start
   defp on(%{"on" => "approach"}), do: :approach
   defp on(%{"on" => "won"}), do: :won
   defp on(%{"on" => "wave", "wave" => wave}), do: {:wave, wave - 1}
