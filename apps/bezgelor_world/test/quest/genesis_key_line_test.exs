@@ -10,7 +10,6 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
 
   import BezgelorWorld.ScriptCase,
     only: [
-      start_zone: 1,
       connection: 0,
       enter: 3,
       collect_packets: 1,
@@ -26,7 +25,7 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
   alias BezgelorWorld.Inventory
   alias BezgelorWorld.PublicEvent.Definitions
   alias BezgelorWorld.Quest.{Communicator, Info, MemoryStore, QuestLog}
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @moduletag timeout: 600_000
 
@@ -103,11 +102,25 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
   defp distance({x1, y1, z1}, {x2, y2, z2}),
     do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
 
-  defp open_world(world, opts \\ []),
-    do:
-      start_zone(
-        [world_id: world, instance_id: 880_000 + System.unique_integer([:positive])] ++ opts
-      )
+  # (Not `ScriptCase.start_zone/1`: it takes a database connection of its own, and the zone would not see the
+  # character of this test, which stands in the connection `DataCase` shares.)
+  defp open_world(world, extra \\ %{}) do
+    instance = 880_000 + System.unique_integer([:positive])
+    data = Map.merge(%{id: world, name: "World #{world}", scripts: []}, extra)
+    {:ok, _pid} = InstanceSupervisor.start_instance(world, instance, data)
+    on_exit(fn -> InstanceSupervisor.stop_instance(world, instance) end)
+    loaded({world, instance}, 6)
+  end
+
+  # A capital's 20,000 units take longer to load than one call waits.
+  defp loaded(zone, 1), do: zone |> Instance.info() |> then(fn _ -> zone end)
+
+  defp loaded(zone, attempts) do
+    Instance.info(zone)
+    zone
+  catch
+    :exit, _reason -> loaded(zone, attempts - 1)
+  end
 
   defp arrive(zone, id, side, position, level \\ 50) do
     guid =
@@ -216,10 +229,10 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
     }
 
     zone =
-      open_world(world,
+      open_world(world, %{
         public_events: Map.values(Definitions.parse(%{"events" => [event_def]})),
         instance: %{kind: kind, difficulty: 1, prime_level: 0}
-      )
+      })
 
     guid = arrive(zone, id, side, {1.0, 0.0, 1.0})
     assert :ok = activity(zone, {:start, event, :gm})
