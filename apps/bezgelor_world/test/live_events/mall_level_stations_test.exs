@@ -259,7 +259,6 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
       on_exit(fn -> OpenStation.restore(original) end)
 
       definition = Stations.definition()
-      pay = Stations.pay(definition, 1)
       id = character.id
       assert cold_cash(id) == 0
       assert_real_progress(id, "before the run")
@@ -286,6 +285,9 @@ defmodule BezgelorWorld.LiveEvents.MallLevelStationsTest do
       # The medal the run ended with, and the pay: once, in the database.
       assert %{^id => medal} = medals(zone)
       assert is_integer(medal) and medal >= 1, "the run ended without a medal (#{inspect(medal)})"
+
+      # What the definition pays for the medal the run ended with.
+      pay = Stations.pay(definition, Map.fetch!(%{1 => :bronze, 2 => :silver, 3 => :gold}, medal))
 
       assert eventually(fn -> cold_cash(id) == pay end, 5_000) ||
                flunk("the run paid #{cold_cash(id)} ColdCash, not the definition's #{pay}")
