@@ -555,21 +555,30 @@ BASIS[429] = ('Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Secu
               '42 farmers are to be scanned, who stand in rows between barbed wire before the gate (retail video: "[42 remaining] Scan Fleeing Farmers", https://youtu.be/B48tvnxukb0?t=446; the places are sightings). A used bot is back at its place after 30 s (guess). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
 
 # 430 Raid Warning --------------------------------------------------------------------------------------------------------------------------
-SKIFFS = [(1814, 2161, 50448, 13130, 2148), (1815, 2162, 50449, 13111, 2149), (1816, 2163, 50450, 38895, 2150)]
+RW_VIDEO = 'https://www.youtube.com/watch?v=sJxeHRUsXWs'
+# (disarm, attackers, skiff, its place, the three places on the terrain round the attackers' WorldLocation2)
+SKIFFS = [(1814, 2161, 50448, 13130, [[-2279.16, -925.88, -1360.18], [-2276.66, -926.25, -1358.18], [-2281.66, -925.5, -1358.18]]),
+          (1815, 2162, 50449, 13111, [[-2503.16, -928.88, -1427.4], [-2500.66, -929.0, -1425.4], [-2505.66, -929.0, -1425.4]]),
+          (1816, 2163, 50450, 38895, [[-2298.33, -926.25, -1284.76], [-2295.83, -926.13, -1282.76], [-2300.83, -926.13, -1282.76]])]
+# Who comes goes by which skiff it is, the first, second or third, not by the place.
+ATTACKERS = [[18516, 18517, 18517], [17949, 49118, 49118], [17949, 17949, 17949]]
 s430 = [tr('vesna', 'start', [npc(17778, 's430_vesna', 38898, dx=3, dz=3), npc(48534, 's430_skiff', 38898, dx=-4, dz=4)])]
-for disarm, attack, skiff, wl, wait in SKIFFS:
+for disarm, attack, skiff, wl, places in SKIFFS:
     s430 += [
-        tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0)]),
-        tr('attack_%d' % attack, 'active:%d' % attack, [sp([49118, 49118, 50378], 's430_attack_%d' % attack, spots=ring(wl, 3, 8, 14, -14), aggro=True)]),
-        tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}]),
+        tr('skiff_%d' % disarm, 'active:%d' % disarm, [npc(skiff, 's430_skiff_%d' % disarm, wl, dx=0, dz=0, keep_height=True)]),
+        tr('left_%d' % disarm, 'done:%d' % disarm, [{'despawn': 's430_skiff_%d' % disarm}, {'activate': attack}, {'signal': 'attack_%d' % attack, 'in_turn': 'attack'}]),
     ]
+    s430 += [tr('attack_%d_%d' % (attack, n + 1), 'signal:attack_%d_%d' % (attack, n + 1), [sp(who, 's430_attack_%d' % attack, spots=places, aggro=True)])
+             for n, who in enumerate(ATTACKERS)]
 STAGES[430] = {'name': 'Raid Warning', 'rally': 1776, 'triggers': s430}
-DEFS[430] = {'sequence': [[205], [1814, 2161], [2148], [1815, 2162], [2149], [1816, 2163], [2150], [2169]],
-             'counts': {'1814': 1, '1815': 1, '1816': 1, '2161': 3, '2162': 3, '2163': 3, '2150': 0},
-             'credit': {'2161': {'kill': [49118, 50378]}, '2162': {'kill': [49118, 50378]}, '2163': {'kill': [49118, 50378]}}}
+DEFS[430] = {'sequence': [[205], [1814, 1815, 1816, 2161, 2162, 2163], [2169]], 'script_activates': [2161, 2162, 2163],
+             'counts': {'1814': 1, '1815': 1, '1816': 1, '2161': 3, '2162': 3, '2163': 3},
+             'credit': {str(attack): {'kill': [17949, 18516, 18517, 49118]} for _, attack, _, _, _ in SKIFFS}}
 BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort\'s team", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the silo by Checkpoint Gamma: ActivateTargetGroup), '
-              '2161 / 2162 / 2163 (eliminate the Dominion attackers at each), 2148-2150 (three more 18 s waits) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). "Disarm 3 weapon skiffs by doing memory commands at each location. After each one, you fight enemies. Regroup after all 3 get disarmed" (' + GS + '). '
-              'The memory game is the client\'s (Disarming (CSI) 48637). The order puts each wait after its skiff (guess: nothing says where the four waits come); three attackers come for each skiff (guess).')
+              '2161 / 2162 / 2163 (eliminate the Dominion attackers at each: WL40215, WL40216, WL40217) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). "Disarm 3 weapon skiffs by doing memory commands at each location. After each one, you fight enemies. Regroup after all 3 get disarmed" (' + GS + '). '
+              'The memory game is the client\'s (Disarming (CSI) 48637). All three skiffs are open at once, in any order, each with its three attackers when it is disarmed and no wait between (retail video: ' + RW_VIDEO + '&t=850s, t=934: reference), so the client\'s three further 18 s waits 2148-2150 stay unused. '
+              'The attackers go by the order: a Dominion Tracker 18516 and two Tracking Lizards 18517 first (t=940), an Engineering Officer 17949 and two Guardbots 49118 second (t=996), Engineering Officers last (t=1030: two are seen, the third is a guess); '
+              'the archived Jabbithole database saw each kind at more than one of the places (reference). They stand at the three WorldLocation2 of their objectives (derived), 2 to 3 m apart (guess).')
 
 # 431 The Underground ---------------------------------------------------------------------------------------------------------------------------
 BUNKER, DISK = 40635, 13112   # the two ends of the tunnel: the Bunker Door and the Datadisk
@@ -684,30 +693,47 @@ BASIS[432] = ('Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 
 
 # 433 Priority Target -------------------------------------------------------------------------------------------------------------------------------
 CHURCH, RALLY433 = 45046, 45894
-SYSTEMS = (40077, 40078, 40079)
+# The Security Controls are furniture of the buildings: two desks of the Town Hall and a control panel of the barracks, each a prop of the building's
+# layout (derived: the client's own map; the prop is (its id in the layout << 32) | the building's id on the map). The unit takes the prop's place and turn
+# (the client draws a unit turned by half a turn). (prop, position, yaw, pitch, the two guards beside it)
+SYSTEMS = [((50 << 32) | 5295088, [-2522.85, -879.81, -1832.79], 128.5, None, [[-2518.5, -879.75, -1825.5], [-2521.5, -879.75, -1828.5]]),
+           ((96 << 32) | 5295088, [-2493.47, -881.09, -1797.67], -140.3, None, [[-2498.5, -881.06, -1800.5], [-2494.5, -881.06, -1804.5]]),
+           ((189 << 32) | 5295788, [-2360.01, -863.37, -1974.16], 87.4, 38.1, [[-2365.5, -864.29, -1973.5], [-2370.5, -864.29, -1968.5]])]
+# The open front of the church, 10 m wide between its two pillars (derived: the client's own map); the force field is 25 m wide.
+CHURCH_FRONT, CHURCH_FRONT_YAW = [-2311.3, -868.35, -1881.4], 69.0
 STAGES[433] = {
     'name': 'Priority Target', 'rally': None,
     'triggers': [
         tr('systems', 'start', [
-            *[npc(49485, 's433_systems', wl) for wl in SYSTEMS],
-            *[sp([17932, 52719], 's433_watch', wl=wl, n=1, ring=4) for wl in SYSTEMS],
+            *[sp(49485, 's433_systems', at=at, yaw=yaw, prop=prop, keep_height=True, no_attack=True, **dict(PROP, **({'pitch': pitch} if pitch else {}))) for prop, at, yaw, pitch, _ in SYSTEMS],
+            *[sp(17745, 's433_watch', spots=guards) for *_, guards in SYSTEMS],
             sp([17733, 17734, 17735, 17736, 17737, 17738], 's433_crowd', spots=ring(RALLY433, 6, 9, -20, 20), passive=True, stationary=True, invulnerable=True, no_attack=True),
+            sp(27205, 's433_door', at=CHURCH_FRONT, yaw=CHURCH_FRONT_YAW, keep_height=True, type=11, no_attack=True, **PROP),
+        ]),
+        tr('open', 'done:1969', [
+            {'despawn': 's433_door'},
+            sp(32047, 's433_rebel', at=[-2322.7, -868.59, -1887.0], yaw=69.0, no_attack=True, **PROP),
         ]),
         tr('arsenax', 'done:780', [
             sp(17928, 's433_boss', wl=CHURCH, dx=0, dz=0, faction=219, passive=True, stationary=True, invulnerable=True),
-            npc(27205, 's433_door', CHURCH, dx=0, dz=-12),
         ]),
-        tr('hostile', 'done:2177', [
+        tr('guards', 'done:2177', [
+            sp([17932, 52719], 's433_guard', wl=CHURCH, dx=0, dz=-14, n=1, ring=6, aggro=True),
+        ]),
+        tr('hostile', 'cleared:s433_guard', [
+            adv(196, 2),
             {'faction': 's433_boss', 'to': 1452},
-            {'flags': 's433_boss', 'set': {'passive': False, 'stationary': False, 'invulnerable': False}},
-            sp([17932, 52719], 's433_guard', wl=CHURCH, dx=0, dz=-14, n=2, ring=6, aggro=True),
+            {'engage': 's433_boss'},
         ]),
     ],
 }
-DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196': 1}, 'credit': {'196': {'kill': [17928]}}}
+DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196': 3}, 'credit': {'196': {'kill': [17928]}}}
 BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assassinate"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: "Listen to Arsenax Severus") and 196 (assassinate him; flag 0x10) (derived). '
-              '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). The Shatterforce Vanguards ("Hide in Crowds - PE433") have 15,880 health and stand at (-2304, -1873) '
-              '(reference, ' + JH + 'shatterforce-vanguard-33). The three systems stand at WL40077, WL40078 and WL40079, where the archived Jabbithole database saw the Security Controls (reference), each with two Vanguards (guess); Arsenax stands in the church friendly until he has spoken (his table faction is 219) and then turns on the group (guess).')
+              '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). '
+              'The three Security Controls are two desks of the Town Hall and a control panel of the barracks themselves: furniture of the client\'s map where the archived Jabbithole database saw the Security Controls (derived places, reference), and the whole desk lights up in a retail video (' + RW_VIDEO + '&t=1144s, t=1165, t=1220: reference). '
+              'Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off: "Interior Force Field Generators: DISABLED" (t=1228: reference). '
+              'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: "[3 remaining] Assassinate Arsenax Severus" stands there while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). '
+              'A Hycrest Rebel 32047 waits before the church (t=1322: reference).')
 
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
 CONTROLS, SQUARE, FIND, FERAAKH = 38945, 38946, 38947, 39437
@@ -1058,9 +1084,7 @@ ON_THE_FLOOR = {
     '430/vesna/s430_skiff/1': [[-2529.2, -925.82, -1189.8]],
     '430/vesna/s430_vesna/0': [[-2523.0, -925.82, -1191.2]],
     '430/skiff_1814/s430_skiff_1814/0': [[-2268.9, -924.81, -1379.0]],
-    '433/systems/s433_watch/4': [[-2490.9, -881.06, -1799.3], [-2498.06, -881.07, -1798.82]],
-    '433/systems/s433_watch/5': [[-2363.5, -864.29, -1978.0], [-2365.8, -864.29, -1976.5]],
-    '433/hostile/s433_guard/2': [[-2269.8, -868.64, -1877.0], [-2273.33, -868.61, -1875.36], [-2280.2, -868.64, -1880.9], [-2276.5, -868.64, -1877.5]],
+    '433/guards/s433_guard/0': [[-2280.2, -868.64, -1880.9], [-2269.8, -868.64, -1877.0]],
     '433/systems/s433_crowd/6': [[-2281.55, -872.25, -1916.19], [-2286.05, -872.25, -1908.4], [-2294.8, -872.25, -1908.0], [-2299.55, -872.25, -1916.19],
         [-2295.05, -872.38, -1923.98], [-2286.05, -872.13, -1923.98]],
     '434/w2/s434_w2/2': [[-2614.8, -881.0, -1769.1]],
@@ -1149,7 +1173,7 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only'):
+        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only', 'script_activates'):
             if d.get(key):
                 e[key] = d[key]
         if d.get('locations'):

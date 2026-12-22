@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
   defp adventure_zone(bound \\ []) do
     zone =
       start_zone(
-        scripts: [{:map, :all, Adventure, nil}, {:spell, [46_792], SecurityClearance, nil}] ++ bound_scripts(bound),
+        scripts: [{:map, :all, Adventure, nil}, {:spell, [46_792], SecurityClearance, nil}, {:map, :all, BezgelorWorld.MallRunStations.Steps, nil}] ++ bound_scripts(bound),
         instance: %{kind: :adventure, owner: nil, difficulty: 0, defeated: []}
       )
 
@@ -768,13 +768,49 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert status_of(zone, 432, 1975) == :active, "from the beginning"
     end
 
-    test "Priority Target: Arsenax is friendly until he has spoken, then hostile" do
+    test "Raid Warning: the three skiffs are open at once; who attacks goes by the order they are disarmed in" do
       zone = adventure_zone()
-      join(zone, Stage.anchor(45_894))
+      player = join(zone, Stage.anchor(38_898))
+      stage(zone, 430)
+      assert eventually(fn -> status_of(zone, 430, 205) == :active end, 3_000)
+      # (an 18 s wait: only its clock ends it)
+      trigger(zone, "Steps", :on_signal, [:succeed, {430, 205}])
+      assert eventually(fn -> Enum.map([50_448, 50_449, 50_450], &length(live(zone, &1))) == [1, 1, 1] end, 3_000)
+      assert Enum.map([1814, 1815, 1816], &status_of(zone, 430, &1)) == [:active, :active, :active]
+      assert Enum.map([2161, 2162, 2163], &status_of(zone, 430, &1)) == [:inactive, :inactive, :inactive]
+
+      # The last of the list first: its attackers are the first kind all the same, at the place their objective names.
+      for {skiff, attack, place, kinds} <- [
+            {1816, 2163, 40_217, %{18_516 => 1, 18_517 => 2}},
+            {1814, 2161, 40_215, %{17_949 => 1, 49_118 => 2}},
+            {1815, 2162, 40_216, %{17_949 => 3}}
+          ] do
+        assert status_of(zone, 430, 2169) == :inactive
+        adv(zone, 430, skiff)
+        assert eventually(fn -> status_of(zone, 430, attack) == :active end, 3_000)
+        near = fn -> for id <- [18_516, 18_517, 17_949, 49_118], c <- live(zone, id), distance(c.entity.position, Stage.anchor(place)) < 8.0, do: {id, c.entity.guid} end
+        assert eventually(fn -> near.() |> Enum.map(&elem(&1, 0)) |> Enum.frequencies() == kinds end, 3_000), inspect(near.())
+        for {_, guid} <- near.(), do: damage(zone, guid, player, @sturdy)
+        assert eventually(fn -> status_of(zone, 430, attack) == :succeeded end, 3_000)
+      end
+
+      assert eventually(fn -> status_of(zone, 430, 2169) == :active end, 3_000)
+    end
+
+    test "Priority Target: the controls are the desks of the map, the force field goes with the third, and Arsenax fights once his two guards are down" do
+      zone = adventure_zone()
+      player = join(zone, Stage.anchor(45_894))
       stage(zone, 433)
       assert eventually(fn -> length(live(zone, 49_485)) == 3 end, 3_000)
+      # (prop of the building's layout, the building on the map)
+      assert zone |> live(49_485) |> Enum.map(&{Bitwise.bsr(&1.spawn_def.active_prop_id, 32), Bitwise.band(&1.spawn_def.active_prop_id, 0xFFFFFFFF)}) |> Enum.sort() ==
+               [{50, 5_295_088}, {96, 5_295_088}, {189, 5_295_788}]
+
+      assert length(live(zone, 17_745)) == 6
+      assert [door] = live(zone, 27_205)
+      assert distance(door.entity.position, Stage.anchor(45_046)) > 35.0, "it stands in the church's front, not beside Arsenax"
       adv(zone, 433, 1969, 3)
-      assert eventually(fn -> status_of(zone, 433, 780) == :active end, 3_000)
+      assert eventually(fn -> status_of(zone, 433, 780) == :active and live(zone, 27_205) == [] end, 3_000)
       adv(zone, 433, 780)
       assert eventually(fn -> live(zone, 17_928) != [] end, 3_000)
       boss = hd(live(zone, 17_928)).entity.guid
@@ -783,8 +819,13 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       adv(zone, 433, 195)
       assert eventually(fn -> status_of(zone, 433, 2177) == :active end, 3_000)
       adv(zone, 433, 2177)
+      guards = fn -> live(zone, 17_932) ++ live(zone, 52_719) end
+      assert eventually(fn -> length(guards.()) == 2 end, 3_000)
+      assert Instance.get_creature(zone, boss).script_flags[:invulnerable], "he watches his guards"
+      for g <- guards.(), do: damage(zone, g.entity.guid, player, @sturdy)
       assert eventually(fn -> not Map.get(Instance.get_creature(zone, boss).script_flags, :invulnerable, false) end, 3_000)
       assert_action(zone, {:set_faction, {:spawned, :hy_s433_boss}, 1_452})
+      assert status_of(zone, 433, 196) == :active
     end
 
     test "Coup de Grace: the escort walks with a player near, three waves and Twilo Pim, the citizens help against Rhadman" do

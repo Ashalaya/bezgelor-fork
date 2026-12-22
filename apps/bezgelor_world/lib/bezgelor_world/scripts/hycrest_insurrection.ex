@@ -750,6 +750,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp verb(%{"say" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:say, {:creature_id, v["by"]}, text}], s}
   defp verb(%{"yell" => text} = v, s, _event, _ctx, _actor, _depth), do: {[{:yell, {:creature_id, v["by"]}, text}], s}
 
+  # `in_turn`: which signal it is goes by how often that turn came before in the stage ("name_1", then "name_2").
+  defp verb(%{"in_turn" => turn, "signal" => name}, s, event, ctx, actor, depth) do
+    key = {event, "turn:" <> turn}
+    n = Map.get(s.counters, key, 0) + 1
+    fire(%{s | counters: Map.put(s.counters, key, n)}, event, ["signal:#{name}_#{n}"], ctx, actor, depth + 1)
+  end
+
   defp verb(%{"signal" => [_ | _] = names}, s, event, ctx, actor, depth), do: verb(%{"signal" => Enum.random(names)}, s, event, ctx, actor, depth)
   defp verb(%{"signal" => name}, s, event, ctx, actor, depth), do: fire(s, event, ["signal:#{name}"], ctx, actor, depth + 1)
 
@@ -825,8 +832,11 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # A spawn's turn, in degrees in the data. `pitch` tips the unit: a door that leans with the wall it is set into.
   defp turn(v), do: for({key, opt} <- [{"yaw", :yaw}, {"pitch", :pitch}], do: {opt, (v[key] || 0) * :math.pi() / 180})
 
-  # A unit that is not set down on the ground (`keep_height`), and a platform one can stand on (`type` 11).
-  defp sent_as(v), do: if(v["keep_height"], do: [keep_height: true], else: []) ++ if(v["type"], do: [entity_type: v["type"]], else: []) ++ on_rails(v)
+  # A unit that is not set down on the ground (`keep_height`), one of another entity type (11: a platform one can stand on)
+  # and one that stands for a prop of the client's own map (`prop`).
+  defp sent_as(v) do
+    for({key, opt} <- [{"keep_height", :keep_height}, {"type", :entity_type}, {"prop", :active_prop_id}], v[key], do: {opt, v[key]}) ++ on_rails(v)
+  end
 
   # A platform that runs a spline of the client's, and what stands on such a one (its positions are relative to it).
   defp on_rails(%{"rail" => spline}), do: [rail: spline]
