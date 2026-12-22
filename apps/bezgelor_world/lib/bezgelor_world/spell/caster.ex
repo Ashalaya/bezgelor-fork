@@ -412,8 +412,15 @@ defmodule BezgelorWorld.Spell.Caster do
   @type source :: %{
           required(:spell4_id) => non_neg_integer(),
           required(:root_spell4_id) => non_neg_integer(),
-          optional(:cast_root) => pos_integer()
+          optional(:cast_root) => pos_integer(),
+          optional(:opener) => opener()
         }
+
+  @typedoc """
+  The stealth a cast broke as it started: its caster, and the spells the caster held only while
+  stealthed (`Procs.stealth_spells/2`). The cast's effects and its hits' procs read it (`opener/4`).
+  """
+  @type opener :: %{caster: non_neg_integer(), spells: [non_neg_integer()]}
 
   @type action ::
           {:to_caster, atom(), binary()}
@@ -1868,7 +1875,12 @@ defmodule BezgelorWorld.Spell.Caster do
             do: update_in(caster.pending[cast_id], &Map.put(&1, :engaged, true)),
             else: caster
 
+        # A channel's first pulse is the attack from stealth; its later ones are not. The phases of
+        # any other cast are one attack (Impale's damage is in its second).
+        opener = if index == 0 or cast.kind != :channel, do: Map.get(cast, :opener)
+
         params = %{
+          opener: opener,
           taxi_node: Map.get(cast, :taxi_node),
           visual_only: Map.get(cast, :visual_only, false),
           phase: step.phase,
@@ -1889,7 +1901,12 @@ defmodule BezgelorWorld.Spell.Caster do
           held: repeats?(cast)
         }
 
-        {targets, effect_actions, proxies} = execute_effects(spell4, unit, targets, world, params)
+        # Its rows' caster prerequisites find the stealth the press found.
+        effect_caster = if opener, do: Map.put(unit, :stealthed?, true), else: unit
+
+        {targets, effect_actions, proxies} =
+          execute_effects(spell4, effect_caster, targets, world, params)
+
         proxies = proxies ++ ground_proxies(spell4, cast, targets, unit, params)
         proxies = proxies ++ empty_point_proxies(spell4, cast, proxies, telegraphs, unit, params)
 
@@ -2068,6 +2085,7 @@ defmodule BezgelorWorld.Spell.Caster do
                 &if(params.periodic_origin, do: Map.put(&1, :periodic_origin, true), else: &1)
               )
               |> Map.put(:lethal_crit_group, params.lethal_crit_group)
+              |> Map.put(:opener, opener)
               |> then(&if(engaged?, do: Map.put(&1, :engaged, true), else: &1))
 
             cond do
@@ -3518,6 +3536,16 @@ defmodule BezgelorWorld.Spell.Caster do
     ground = ground_position(spell4, request, unit)
     {request, field, own_field?} = field_unit(spell4, request, ground, unit)
 
+    lethal_crit_group = lethal_crit_group(request, unit, now)
+
+    # The armed Stalker default attack preserves stealth on its launcher.
+    # For a Lethal opener, let the selected attack's stealth rule run when
+    # that child starts. Do not mark the proxy's wire cast as a user press.
+    check_stealth =
+      user_initiated?(request) or
+        (is_integer(lethal_crit_group) and
+           Map.get(request, :parent_spell4_id) == @stalker_armed_attack)
+
     cast = %{
       spell4: spell4,
       client_cast_id: Map.get(request, :client_cast_id, 0),
@@ -3539,7 +3567,8 @@ defmodule BezgelorWorld.Spell.Caster do
       # The spell the press named when this cast is its class-mechanic alternate (`with_pressed/3`).
       pressed_spell4_id: Map.get(request, :pressed_spell4_id),
       periodic_origin: Map.get(request, :periodic_origin, false),
-      lethal_crit_group: lethal_crit_group(request, unit, now),
+      lethal_crit_group: lethal_crit_group,
+      opener: opener(request, unit, spell4, check_stealth),
       ability_cooldown?: ability_cooldown?(request),
       # SpellParameters.TaxiNode (Rapid Transport), for the RapidTransport effect.
       taxi_node: Map.get(request, :taxi_node),
@@ -3681,20 +3710,10 @@ defmodule BezgelorWorld.Spell.Caster do
         use_creature_overrides: activation?(request)
       })
 
-    # The armed Stalker default attack preserves stealth on its launcher.
-    # For a Lethal opener, let the selected attack's stealth rule run when
-    # that child starts. Do not mark the proxy's wire cast as a user press.
     started =
-      if Map.get(unit, :stealthed?, false) do
-        check_stealth =
-          user_initiated?(request) or
-            (is_integer(cast.lethal_crit_group) and
-               Map.get(request, :parent_spell4_id) == @stalker_armed_attack)
-
-        [{:cast_started, unit.guid, spell4.id, check_stealth}]
-      else
-        []
-      end
+      if Map.get(unit, :stealthed?, false),
+        do: [{:cast_started, unit.guid, spell4.id, check_stealth}],
+        else: []
 
     # A unit's activate spell from ClientActivateUnitCast: the client built its own object for
     # it as for a pressed ability (0x14039c430 casts through the press path 0x1403988d0, which
@@ -4040,6 +4059,27 @@ defmodule BezgelorWorld.Spell.Caster do
        do: ForcedAction.lethal_crit_group(auras, now)
 
   defp lethal_crit_group(_request, _unit, _now), do: nil
+
+  @doc "Does a cast of the Spell4 end its caster's stealth (spellCastStealthChange, 2 keeps it)?"
+  @spec breaks_stealth?(non_neg_integer()) :: boolean()
+  def breaks_stealth?(spell4_id),
+    do: Map.get(Store.get_spell4_aura(spell4_id), :spellCastStealthChange, 0) != 2
+
+  # The stealth this cast is about to break. The zone takes stealth off as the cast starts, before
+  # any of its effects run, so what they need of it is kept with the cast (`t:opener/0`) and with
+  # the casts it proxies, as Lethal's bonus is. nil when the cast breaks none: one that keeps
+  # stealth, or finds none, reads the caster as it is.
+  defp opener(%{periodic_origin: true}, _unit, _spell4, _check_stealth), do: nil
+
+  defp opener(_request, %{type: :player, stealthed?: true} = unit, spell4, true) do
+    if breaks_stealth?(spell4.id),
+      do: %{caster: unit.guid, spells: Map.get(unit, :stealth_spells, [])}
+  end
+
+  defp opener(%{user_initiated: false} = request, _unit, _spell4, _check_stealth),
+    do: Map.get(request, :opener)
+
+  defp opener(_request, _unit, _spell4, _check_stealth), do: nil
 
   defp user_initiated?(request), do: Map.get(request, :user_initiated, true)
 
@@ -4915,7 +4955,8 @@ defmodule BezgelorWorld.Spell.Caster do
         root_spell4_id: Map.get(params, :root_spell4_id, 0),
         cast_root: Map.get(params, :cast_root),
         periodic_origin: Map.get(params, :periodic_origin, false),
-        lethal_stealth_crit: lethal_stealth_crit?(params, spell4)
+        lethal_stealth_crit: lethal_stealth_crit?(params, spell4),
+        opener: Map.get(params, :opener)
       ] ++
         if(random, do: [random: random], else: []) ++
         if(Map.get(params, :target_position), do: [target_position: params.target_position], else: [])
@@ -6437,6 +6478,13 @@ defmodule BezgelorWorld.Spell.Caster do
     source =
       case {caster_unit, opts[:cast_root]} do
         {%{class: 4}, root} when is_integer(root) -> Map.put(source, :cast_root, root)
+        _ -> source
+      end
+
+    # The hit's procs need the broken stealth only for the spells it held.
+    source =
+      case opts[:opener] do
+        %{spells: [_ | _]} = opener -> Map.put(source, :opener, opener)
         _ -> source
       end
 

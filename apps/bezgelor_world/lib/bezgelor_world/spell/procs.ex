@@ -198,6 +198,21 @@ defmodule BezgelorWorld.Spell.Procs do
     do: Enum.any?(auras, fn {_id, aura} -> enabled?(aura, @vital_changed) end)
 
   @doc """
+  The spells `auras` holds at `now` because its unit entered stealth: those its trigger 217 procs
+  cast (Blood Rush's 79269, which its damage proc asks for and its trigger 218 proc takes away).
+  """
+  @spec stealth_spells(Auras.t(), integer()) :: [non_neg_integer()]
+  def stealth_spells(auras, now) do
+    cast = for %{proc: proc} <- Auras.procs(auras, @entered_stealth), do: proc.spell4_id
+
+    for {_id, aura} <- auras,
+        aura.spell4_id in cast,
+        not Auras.expired?(aura, now),
+        uniq: true,
+        do: aura.spell4_id
+  end
+
+  @doc """
   `trigger` (an atom of `triggers/0`) happened to the unit `holder` (guid)
   holding `auras`; `other` is the event's other unit (the unit damaged or the
   attacker), or nil. Returns `{auras, events, casts}`, `casts` being
