@@ -5857,6 +5857,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     living units only.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Yatish's Ultimatum" (2026-12-22, #2539):** the banner step of 7404 (13592, event 365, Malgrave) runs as
+  the quest holdouts above. Walking up to the mound did the step until then.
+  - From the client: the kind, the first wave's delay (5 s), the time between waves (30 s), the limit (240 s), the number
+    of waves, the attackers' rows ("Q7404 - Murgh ...", "Q7404 - Scourwind ..."), and that the banner is planted in the
+    Enemy Ground (36126, "Planting Lopp Banner", 1 s): reference.
+  - From a recording ([Kirsti, 2015](https://www.youtube.com/watch?v=dMBxk7w4GWU&t=460), two holdouts, read at 1 to 4
+    frames a second): planting the banner starts it; a Skullthumper, three Mudrunners, four Mudrunners, two Raiders, a
+    Perchmaster; the next wave 10 s after a wave is dead, three times; a Lopp banner stands on the mound while it
+    runs: reference.
+  - The points are WorldLocation2 28332 to 28335, four unnamed rows 23 to 37 m round the mound, by the directions the
+    attackers come from. The Perchmaster came from the west in one holdout and from the southeast in the other: his point
+    is drawn from these two (a list of points in place of one, `Holdout.draw_points/1`): derived.
+  - Designed: that only players on the step take part, as in the holdouts above (in the recording a player whose quest
+    is done has the window too, from the moment they join the fight); the row of the banner (8418, one of those with the
+    recording's model, the Lopp flag post with the carrot; none names this quest); its place and turn, those of the
+    Enemy Ground (compared in the client, its size and turn are the recording's from both sides); that it is one unit for everybody, whom nobody can hurt (a record's `leavers` with `"on": "start"`), and
+    goes at once when the holdout is lost or won; that a lost one waits for the banner to be planted again; that its
+    attackers turn back 116.5 m from where their fight began (the 80 m of the holdouts above and the 36.5 m from the
+    marker to its farthest point), not at 80 m.
+  Where: `designed_quest_holdouts.json`, the rest as above. Status: designed (the last point), the rest from the client and
+  the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

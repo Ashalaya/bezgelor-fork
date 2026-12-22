@@ -53,6 +53,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @before_pool 6955
   @guardian 33_230
   @demetra 33_061
+  # "Yatish's Ultimatum" (test/quest/yatishs_ultimatum_test.exs)
+  @banner_step 13_592
   # Attackers whose own row names no quest, and where the client's tables name them in that quest
   @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
@@ -84,7 +86,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @pool_step,
-               @dusk_step
+               @dusk_step,
+               @banner_step
              ]
 
       for h <- QuestHoldouts.all() do
@@ -107,7 +110,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian|Murgh|Scourwind)/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
