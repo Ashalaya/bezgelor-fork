@@ -117,16 +117,16 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert PlayerAuras.shown_bar(info, 7) == 138 and PlayerAuras.shown_bar(info, 0) == nil
   end
 
-  test "Dicey Deliveries' two bars float; every other bar of slot 1 stays there" do
-    # The uniform's bars 1574 and 1575 (76240, 76588): the stock client draws the pet bar slot (1) for an
-    # engineer only (#2937). The other rows of that slot are not changed: a challenge's (44469), Snowblower
-    # Stoppage's (80397, 83529; the first of the two rows each has).
+  test "Dicey Deliveries' two bars float; every other bar with slot word 1 takes the action bar's place" do
+    # The uniform's bars 1574 and 1575 (76240, 76588) float, so that the action bar stays (#2937). The other rows
+    # with that word go to the VehicleBar (0), as two retail recordings show (#1020): a challenge's (44469),
+    # Snowblower Stoppage's (80397, 83529; the first of the two rows each has).
     for {spell, slot, set} <- [
           {76_240, 7, 1_574},
           {76_588, 7, 1_575},
-          {44_469, 1, 409},
-          {80_397, 1, 1_639},
-          {83_529, 1, 1_639}
+          {44_469, 0, 409},
+          {80_397, 0, 1_639},
+          {83_529, 0, 1_639}
         ] do
       {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
       effect = Enum.find(BezgelorData.Store.get_spell4_effects(spell), &(&1.effectType == 23))

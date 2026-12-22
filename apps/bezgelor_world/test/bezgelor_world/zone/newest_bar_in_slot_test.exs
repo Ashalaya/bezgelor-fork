@@ -42,6 +42,8 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   @artillerybot 42_814
   @bot_bar 299
   @pet_slot 1
+  # The suit's slot, the VehicleBar: its row's slot word is 1. The uniform's bar floats (7) all the same.
+  @vehicle_slot 0
 
   defp aura(spell4_id, id, set, extra \\ %{}) do
     Map.merge(
@@ -188,13 +190,18 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
       left = if newer_slot == older_slot, do: older_set, else: 0
       shown = for {^newer_slot, set} <- shown(collect_packets(500)), do: set
       assert List.last(shown) == left
-      assert answer(zone, guid, newer_slot) == answer_of(left)
+
+      # (With no bar in the vehicle slot, a press numbered 0 is read from the floating bar: `Zone.Instance.bar_button/3`.)
+      if newer_slot == @vehicle_slot,
+        do: assert(answer(zone, guid, newer_slot) == {nil, :cast}),
+        else: assert(answer(zone, guid, newer_slot) == answer_of(left))
+
       assert answer(zone, guid, older_slot) == answer_of(older_set)
       assert script_errors(zone) == []
     end
   end
 
-  test "an engineer's bot bar still answers first with the power suit on" do
+  test "an engineer's bot bar and the power suit's have a slot each, and each answers" do
     zone = start_zone()
     guid = enter(zone, connection(), character: [class: 2, level: 20])
     cast(zone, guid, @artillerybot)
@@ -202,9 +209,10 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
     collect_packets(500)
 
     {slot, @suit_bar} = put_on(zone, guid, @suit)
-    assert slot == @pet_slot
-    assert Pets.shown_bar(info(zone, guid), slot) == @bot_bar
-    assert press(zone, guid, slot, @fourth) == :cast
+    assert slot == @vehicle_slot
+    assert Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar
+    assert press(zone, guid, @pet_slot, @fourth) == :cast
+    assert press(zone, guid, slot, @fourth) == :none
   end
 
   # Put on a suit: its spell is a ClientSideInteraction, whose window the client answers yes. The slot and set
