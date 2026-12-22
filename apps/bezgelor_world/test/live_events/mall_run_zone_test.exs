@@ -272,6 +272,30 @@ defmodule BezgelorWorld.LiveEvents.MallRunZoneTest do
     assert script_errors(zone) == []
   end
 
+  # A real client reports the sub-zone it stands in (4671, below the mall's 4616); the players of the other tests
+  # don't. The client's tracker keeps a finished run's line, whose button shows the medal, until the event starts again
+  # (PublicEventTracker.lua, OnPublicEventStart), so the next run waits for an arrival.
+  test "a won run stays won for who is still inside; the next one starts when somebody arrives", %{
+    id: id
+  } do
+    zone = {world, instance} = zone()
+    player = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])
+    Instance.zone_entered(zone, player, 4_671)
+    play_run(zone, player)
+    assert {_medal, _pay} = Stations.medal_pay(zone)
+
+    refute eventually(fn -> running(zone) != nil end, 4_000),
+           "a new run began in #{world}/#{instance} with nobody arriving: #{inspect(running(zone))}"
+
+    {_id, friend} = another_player(zone, 1)
+    Instance.zone_entered(zone, friend, 4_671)
+
+    assert eventually(fn -> running(zone) != nil end, 5_000) ||
+             flunk("no run began for the player who arrived")
+
+    assert script_errors(zone) == []
+  end
+
   test "a group of three is paid the same each, once", %{id: id} do
     zone = zone()
     a = enter(zone, connection(), id: id, position: wl(@entry), character: [level: 20])

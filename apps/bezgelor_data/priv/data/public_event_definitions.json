@@ -260,7 +260,7 @@
       "name": "Protostar Winterfest SuperMall",
       "live_event": "supermall",
       "provenance": "derived", "basis": "the run of stations: each step and what opens with it are the client's PublicEventObjective rows, and the objectives' areas are their WorldLocation2 rows; a step's main objective is a script count whose credit (the stations' units) is a guess. The Main Event's second and third stages spawn their units when they open (objective_spawns, read from the stage data's own placements and measured from the showroom gather anchor), so each stage's units appear when the one before it is cleared",
-      "start": {"kind": "zone", "zone_id": 4616},
+      "start": {"kind": "script"},
       "scope": "instance",
       "anchor": [319.97, -862.49, 272.65], "anchor_basis": "The showroom gather marker (WorldLocation2 49113), where the Main Event plays: the event is instance-wide (scope instance), so the anchor is where its finale spawns its stage units, not where members join. The contributed definition named none, and the anchor the server derives from the template is the greeter's marker 49197 at the Grand Entrance, another part of the mall",
       "cooldown_ms": 0,

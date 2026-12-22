@@ -128,7 +128,9 @@ the optional bonus it opens (`public_event_definitions.json`); the instance docu
 their stages open. A completed run pays by its medal at its end, on every run, to the members present: 30 ColdCash
 for gold, 20 for silver, 10 for bronze, with an OmniBit and a bag. The medal follows the points of the objectives won,
 against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
-finished run starts the next one by leaving and entering again. The stations' own abilities and scripts beyond
+finished run starts the next one by leaving and entering again: only an arrival starts a run. Until then the client's
+tracker keeps the finished run's line, and the button on that line shows the medal; no window opens by itself (the
+event is a WorldEvent, `PublicEventStats.lua`). The stations' own abilities and scripts beyond
 what the events already hold are not built for the stations that are not yet finished.
 
 City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
