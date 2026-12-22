@@ -52,6 +52,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 51 | the holder avoided (deflected) an attack | Nano Skin: Evasive's "Deflect Addition" (87860) |
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
+  | 105 | the holder paid a cast's innate cost (fired with the cast, `Zone.Instance`; the two verified rows only) | the Stalker AMPs that act on spending Suit Power: Battle Mastery (60842, row 147518), "Dropping below 30% Suit Power grants an Empower", and 59416 (row 148208), "Dropping below 25% Suit Power grants a chance to regenerate Suit Power"; their conditions read the Suit Power left (Prerequisite type 71). The other rows (Spell Surge's "consume" listeners) are deprecated |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
   | 6 | the holder cast a spell (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
@@ -122,6 +123,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @resource_gained 95
   @moved 11
   @stopped 214
+  @cost_paid 105
 
   # Esper events (Spell.EsperProcs) are limited to the named proc spells.
   # The paid Actuator event reuses trigger 10 but has its own exact-row gate.
@@ -179,6 +181,9 @@ defmodule BezgelorWorld.Spell.Procs do
   # sets) wait for their own checks.
   @cast_any_rows [210_374]
 
+  # The Stalker AMPs that listen for a paid cost (Battle Mastery, the 25% Suit Power regeneration).
+  @cost_paid_rows [147_518, 148_208]
+
   # Only verified automatic shutoffs listen for this event.
   @vital_changed_rows [210_339, 210_455, 210_642]
 
@@ -213,7 +218,8 @@ defmodule BezgelorWorld.Spell.Procs do
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
       moved: @moved,
-      stopped: @stopped
+      stopped: @stopped,
+      cost_paid: @cost_paid
     }
 
   @doc "Does the unit have a verified vital-change listener?"
@@ -378,6 +384,7 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # Trigger 4 (the holder finished casting a spell) is read for the rows checked against a tooltip only.
   defp enabled?(aura, @cast_any), do: Map.get(aura, :effect_id) in @cast_any_rows
+  defp enabled?(aura, @cost_paid), do: Map.get(aura, :effect_id) in @cost_paid_rows
   defp enabled?(aura, id), do: id in Map.get(@only_triggers, Map.get(aura, :spell4_id), [id])
 
   # Group 622 on the refund row contains only Tier 8 Gamma Rays and its two lines.

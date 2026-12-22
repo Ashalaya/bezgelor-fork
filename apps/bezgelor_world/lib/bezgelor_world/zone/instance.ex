@@ -6918,16 +6918,22 @@ defmodule BezgelorWorld.Zone.Instance do
     }
   end
 
-  # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs), and those
-  # on finishing any cast (Spell.Procs trigger 4).
+  # A player's cast executed: its procs on casting, which name their spells (Spell.EsperProcs), those
+  # on finishing any cast (Spell.Procs trigger 4), and, when the cast had an innate cost, its procs on a
+  # paid cost (trigger 105, Spell.Procs).
   # Trigger 6 too: the Warrior's Menacing Strike resets Rive (Spell.Procs).
   defp cast_procs(state, guid, spell4_id) do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
 
-    state
-    |> fire_player_procs(guid, :spell_cast, guid, source: source)
-    |> fire_player_procs(guid, :cast_any, guid, source: source)
-    |> fire_player_procs(guid, :spell_used, guid, source: source)
+    state =
+      state
+      |> fire_player_procs(guid, :spell_cast, guid, source: source)
+      |> fire_player_procs(guid, :cast_any, guid, source: source)
+      |> fire_player_procs(guid, :spell_used, guid, source: source)
+
+    if Enum.any?(BezgelorWorld.Spell.Vital.costs(spell4_id), &(&1.amount > 0)),
+      do: fire_player_procs(state, guid, :cost_paid, guid, source: source),
+      else: state
   end
 
   # A stack of Psi Charge landed on its Esper: its proc is due (Spell.EsperProcs).
