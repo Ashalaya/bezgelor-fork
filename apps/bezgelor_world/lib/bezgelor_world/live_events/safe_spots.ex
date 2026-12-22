@@ -2,15 +2,16 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
   @moduledoc """
   Where a player goes who would stand inside a live event's decoration (docs/design/live-events.md, "The
   city plugs"). A plug (`BezgelorWorld.LiveEvents.Plugs`) puts solid things, snow beds above all, where the
-  plain city has walkable floor, and with flag 1 other ground. Who logged out on such a place, or stands
-  there when the event begins, would be shut in.
+  plain city has walkable floor, and with flag 1 other ground; and it walls in places that stay free
+  themselves. Who logged out on such a place, or stands there when the event begins, would be shut in.
 
   `designed_live_event_safe_spots.json` lists those places per socket, with the nearest free place for each:
 
       "1967": {"flags": 62, "targets": [[x, y, z]], "places": [[iz, ix0, ix1, y_lo, y_hi, target]]}
 
   A place is a run of cells of `cell` metres along x (`ix0..ix1`, in the row `iz` of cells) between two
-  heights; `target` is an index into `targets`. A place that is not listed moves nobody, and a list counts
+  heights; `target` is an index into `targets`. The list alone decides: whoever is on a listed place is
+  moved, whatever is there, and a place that is not listed moves nobody. A list counts
   only while its socket's plug is there with the flags the list was worked out for.
 
   - A login, and a teleport or the way out of an instance into the city: `arrival/1`

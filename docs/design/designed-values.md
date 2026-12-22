@@ -9979,7 +9979,7 @@ stated.
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
   ground: sight lines and chases over it follow the plain city. All 18 rows of the first set are 62.
 - **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Three choices. (1) A player on
-  a place the plug's props fill goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
+  a place the plug's props fill or wall in goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
   and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m; a free spot has 3 m by 3 m of
   floor that is the same with and without the plug. Status: derived, the rule is ours; what retail did is not known. Where:
   `designed_live_event_safe_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`. (2) Illium's twelve trial decorations round Papa Phineas are
