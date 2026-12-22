@@ -30,6 +30,13 @@ two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own
 The check needs the client files, so it cannot run on CircleCI. Keep the client files and the reports out of
 Git.
 
+### Where the project runs it
+
+The project's shared test machine does not hold the client archive (`ClientData.archive`, about 13 GB), so the
+check runs on the machine that does: one process (`--jobs 1`) at low priority (`nice -n 15`), the check only and
+no server or `mix` test. The unit tests and the control-point test run there too, from the same checkout.
+Everything else runs on the shared test machine.
+
 ## When to run it
 
 Run it after every merge that adds or moves units, such as a daily batch or a content pull request. Use
