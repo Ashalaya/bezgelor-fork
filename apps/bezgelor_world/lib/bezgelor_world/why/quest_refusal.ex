@@ -88,7 +88,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:complete, :not_achieved, quest_id, snap) do
     case WhyQuest.hand_in(quest_id, snap) do
       {:ok, {:objectives, [_ | _] = todo}} ->
-        "This quest is not finished yet. Still to do: #{todo |> Enum.map(&Hidden.plain/1) |> Enum.join("; ")}."
+        "This quest is not finished yet. Still to do: #{Enum.join(todo, "; ")}."
 
       _ ->
         "This quest is not finished yet."

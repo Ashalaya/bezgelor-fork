@@ -53,6 +53,10 @@ defmodule BezgelorWorld.Tradeskills.WorkOrders do
                   into: %{},
                   do: {set + i, row + @set_size * i}
 
+  # The rows whose text names another item than their schematic makes, so the client's tracker would ask for
+  # one item and the server count another: 19735, 19949, 20134, 20152 and 20484.
+  @misnamed [19_735, 19_949, 20_134, 20_152, 20_484]
+
   @doc "The sets we can name: `%{objective data => the set's first QuestObjective row}`."
   @spec sets() :: %{non_neg_integer() => non_neg_integer()}
   def sets, do: @first_rows
@@ -78,6 +82,10 @@ defmodule BezgelorWorld.Tradeskills.WorkOrders do
   end
 
   def put_set(objective), do: objective
+
+  @doc "Does the quest draw its objective from a set we can name?"
+  @spec order?(Info.t()) :: boolean()
+  def order?(%{objectives: objectives}), do: Enum.any?(objectives, &Map.has_key?(&1, :set_items))
 
   @doc "Is the quest one we can offer (`refusal/1`)?"
   @spec offered?(Info.t()) :: boolean()
@@ -161,10 +169,11 @@ defmodule BezgelorWorld.Tradeskills.WorkOrders do
         do: {item, o.count}
   end
 
-  # The rows an order can draw: those whose item somebody can learn to craft. An order with none is not
-  # offered; one that is in a log all the same (a tester's command) draws among all six.
+  # The rows an order can draw: those that ask for the item their text names (`@misnamed`) and that somebody
+  # can learn to craft. An order with none is not offered; one that is in a log all the same (a tester's
+  # command) draws among those nobody can craft.
   defp drawable(info) do
-    rows = order_rows(info)
+    rows = Enum.reject(order_rows(info), &(&1.id in @misnamed))
 
     case Enum.filter(rows, &learnable?/1) do
       [] -> rows

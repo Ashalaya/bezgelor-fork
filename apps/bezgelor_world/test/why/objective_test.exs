@@ -181,7 +181,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       quest = %{id: 10_348, state: 1, flags: 0, objectives: [2], reset: nil, drawn: 20_277}
       {:ok, r} = Objective.explain(10_348, 0, snap(%{log: QuestLog.new([quest])}), opts(1, []))
       step = first_step(r)
-      assert step.text =~ "Apprentice's Training Chargers"
+      assert step.text == "Obtain Apprentice's Training Chargers to be delivered to Thayd"
 
       assert step.counts ==
                "It counts Apprentice's Training Chargers in your bags. The hand-in takes 6."

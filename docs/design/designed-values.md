@@ -5982,11 +5982,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   an alternative in the quest manager's active map (Accepted or Achieved) or in
   its completed set refuses the quest, and one in its map of inactive quests
   (Botched, Mentioned, Abandoned, Ignored) does not. Where: `quest/quest_log.ex`
-  `excluded?/2` for the accept; `quest/client_activation.ex` `may_take?/3`
+  `shut_out_by/3` for the accept; `quest/client_activation.ex` `may_take?/3`
   (through `quest/info.ex` `exclusions/1`) for the server's model of what a
   giver offers, which counted an excluded quest as offered before (issue
-  #2391). `quest/chain.ex` and `why/quest.ex` read the same three columns. Status:
-  reference (the client's check).
+  #2391). `quest/chain.ex` and `why/quest.ex` read the same three columns. The
+  daily work orders are held to it for a quest day only (see "Work orders").
+  Status: reference (the client's check).
 - **Quest items drop in the creature's XpMultiplier, rounded** (a Superior 2, a
   Prime 3, ordinary ranks 1), never more than the objective still needs. Basis:
   "Tougher enemies now drop additional quest items for faster quest
@@ -13565,20 +13566,36 @@ repeats and rewards them. Added: the objective and reward types they need.
   achievement (TradeskillAchievementReward). That holds for all 1296 rows of the
   first five tiers: the Training schematics come with the tier, crafting a Training
   item 1 to 5 times (the tier's number) teaches its Prototype, and crafting the
-  Prototype as often teaches its Capstone. An order needs exactly its own tier, so
-  whoever may take it can get there. None of the 144 Master rows qualifies: recipe
-  items (82569 to 82640) teach them, and nothing here gives those. So the 24 Master
+  Prototype as often teaches its Capstone. An order needs its own tier, and the 24
+  Expert orders accept Expert or Master, so whoever may take it can get there. None
+  of the 144 Master rows qualifies: recipe items (82569 to 82640) teach them, and
+  nothing here gives those. So the 24 Master
   orders are refused with a message: 10151, 10157, 10177, 10187, 10197 and 10207
   (Armorer), 10225, 10235, 10245, 10255, 10265 and 10275 (Outfitter), 10289, 10302,
   10312, 10322, 10332 and 10344 (Tailor), 10354, 10364, 10374, 10384, 10394 and
   10404 (Weaponsmith). No creature gives them either. Where:
   `Tradeskills.WorkOrders.learnable?/1` and `refusal/1`. Status: designed; the way
   each schematic is learned is reference (client tables).
-- **Rows of another group or tier in a set stay as the client has them.** 19949
-  names Prototype Runners in 10338 (Tailor, Capstone Crafts) and 20484 the
-  Journeyman's Training Chargers in 10352 (Weaponsmith, Artisan). Both can be
-  crafted by whoever takes the order, so both can be drawn. 20134 and 20152 name
-  Genetic Bangles in the Master orders 10289 and 10322. Status: reference.
+- **Five rows that name one item and ask for another are not drawn.** The text the
+  tracker shows and the schematic of the row differ: 19735 (10185) shows the
+  Artisan's Training Guards and asks for the Prototype Guards, 19949 (10338) the
+  Apprentice's Capstone Runners and the Prototype Runners, 20484 (10352) the
+  Artisan's Training Chargers and the Journeyman's; 20134 and 20152 belong to the
+  Master orders 10289 and 10322. The three orders that are offered draw among their
+  other five rows. Where: `Tradeskills.WorkOrders` (`@misnamed`). Status: designed;
+  the mismatch is reference (QuestObjective).
+- **The same order can be done in one town a day.** 168 of the orders have an
+  exclusion (Quest2 `questIdExclusionPreq0-1`): 165 the same order of another town,
+  and 10308, 10368 and 10378 themselves. The exclusion holds while the other order
+  is in the log and until the reset (10:00 UTC) after its hand-in, then no more: the
+  orders are daily, and held for good the first hand-in would end them. An order of
+  an earlier day is left out of ServerQuestInit's completed quests, because the
+  client keeps each of those as Completed and makes the same check (WildStar64.exe
+  0x1405fb350, 0x140552c80). A client that stays online past the reset learns of it
+  at its next login. 10309, 10369 and 10379 name 10308, 10368 and 10378, which do
+  not name them back, so these three pairs shut each other out in one direction
+  only, as in the client. Where: `Quest.QuestLog.shut_out_by/3` and `init_packet/2`.
+  Status: designed; the columns and the client's check are reference.
 - **An order saved without a row** (taken before rows were drawn) names the first
   row of its set from the next login on and counts what the bags hold; one that was
   ready at the old count of 1 is open again until it has six. Where:

@@ -20,8 +20,8 @@ defmodule BezgelorWorld.Tradeskills.WorkOrderPlayTest do
   alias BezgelorWorld.Quest.{DbStore, Info, ItemRewards, MemoryStore, QuestLog}
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor, PlayerQuests}
 
-  # The Work Order Boards of Galeras and Whitevale (Creature2 descriptions): 10348 and 10349
-  @boards [26_821, 27_676]
+  # The Work Order Boards of Galeras (the Apprentice orders), Farside (10350) and Malgrave (10352)
+  @boards [26_821, 32_280, 32_289]
   @weaponsmith 1
   # TradeskillTier 2, Apprentice Weaponsmith, starts at 270 experience
   @apprentice_xp 270
@@ -33,9 +33,6 @@ defmodule BezgelorWorld.Tradeskills.WorkOrderPlayTest do
   @training {10_348, 20_275, 5617, 81_404}
   @prototype {10_359, 20_282, 5623, 81_410}
   @capstone {10_369, 20_288, 5629, 81_416}
-
-  # Weaponsmith Training again, of Whitevale's board: the same six weapons, {order, first row}
-  @training_again {10_349, 20_312}
 
   # Novice's Training Brand: the same group, a tier lower
   @novice_brand 81_281
@@ -341,41 +338,45 @@ defmodule BezgelorWorld.Tradeskills.WorkOrderPlayTest do
   end
 
   describe "a ready order whose weapons are gone" do
+    # Weaponsmith Training of the Journeyman (10350) and of the Artisan (10352): neither shuts the other out.
+    # Rows 20351 and 20484 both ask for the Journeyman's Training Chargers (81424); 20484 is not drawn, as its
+    # text names another weapon, but it is the one row that shares its weapon with a row of another tier.
     @tag saved: [
-           %{id: 10_348, state: 2, flags: 2, objectives: [6], reset: nil, drawn: 20_275},
-           %{id: 10_349, state: 2, flags: 2, objectives: [6], reset: nil, drawn: 20_312}
+           %{id: 10_350, state: 2, flags: 2, objectives: [6], reset: nil, drawn: 20_351},
+           %{id: 10_352, state: 2, flags: 2, objectives: [6], reset: nil, drawn: 20_484}
          ]
-    @tag held: [{81_404, 6}]
+    @tag held: [{81_424, 6}]
     test "to another order: the second of two that name the same is not paid, and can be filled again",
          %{cid: cid, zone: zone, guid: guid} = c do
-      {second, row} = @training_again
+      {:ok, order} = Info.get(10_352)
+      assert Info.exclusions(order) == []
 
-      Instance.quest_complete(zone, guid, 10_348, 0, false)
-      assert {10_348, 3, 0} = state_change()
-      wait_until(fn -> paid(cid) == vouchers(10_348) end)
-      assert held(cid, 81_404) == 0
+      Instance.quest_complete(zone, guid, 10_350, 0, false)
+      assert {10_350, 3, 0} = state_change()
+      wait_until(fn -> paid(cid) == vouchers(10_350) end)
+      assert held(cid, 81_424) == 0
 
-      Instance.quest_complete(zone, guid, second, 0, false)
-      assert {^second, 1, ^row} = state_change()
-      assert {^second, 0, 0} = progress()
+      Instance.quest_complete(zone, guid, 10_352, 0, false)
+      assert {10_352, 1, 20_484} = state_change()
+      assert {10_352, 0, 0} = progress()
 
       assert_told(
-        "This work order takes 6 of Apprentice's Training Brand from your bags, and you have 0. " <>
+        "This work order takes 6 of Journeyman's Training Chargers from your bags, and you have 0. " <>
           "Get the rest, then hand it in."
       )
 
-      assert paid(cid) == vouchers(10_348)
+      assert paid(cid) == vouchers(10_350)
 
       for n <- 1..6 do
-        find(c, 81_404)
-        assert {^second, 0, ^n} = progress()
+        find(c, 81_424)
+        assert {10_352, 0, ^n} = progress()
       end
 
-      assert {^second, 2, ^row} = state_change()
-      Instance.quest_complete(zone, guid, second, 0, false)
-      assert {^second, 3, 0} = state_change()
-      wait_until(fn -> paid(cid) == vouchers(10_348) + vouchers(second) end)
-      assert held(cid, 81_404) == 0
+      assert {10_352, 2, 20_484} = state_change()
+      Instance.quest_complete(zone, guid, 10_352, 0, false)
+      assert {10_352, 3, 0} = state_change()
+      wait_until(fn -> paid(cid) == vouchers(10_350) + vouchers(10_352) end)
+      assert held(cid, 81_424) == 0
     end
 
     # 20277 names the Chargers (81406)

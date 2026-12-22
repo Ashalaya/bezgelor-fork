@@ -47,6 +47,7 @@ defmodule BezgelorWorld.TeleportShortcuts do
   alias BezgelorWorld.PlayerCommands
   alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Tradeskills.WorkOrders
+  alias BezgelorWorld.Why.Hidden
 
   @key :tp_offered
   @list_max 8
@@ -582,8 +583,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
     end
   end
 
-  # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place", and
-  # `$(vitem=144)` becomes the quest item's name.
+  # The objective's text without the client's markup: `<text ...>Place</text>` keeps "Place",
+  # `$(vitem=144)` becomes the quest item's name, and the names `Why.Hidden.plain/1` knows are filled in.
   defp objective_text(o, quest) do
     case Context.objective_text(WorkOrders.shown_row(o, quest)) do
       nil ->
@@ -596,9 +597,8 @@ defmodule BezgelorWorld.TeleportShortcuts do
             virtual_item_name(String.to_integer(id))
           end)
         )
+        |> Hidden.plain()
         |> String.replace(~r/<[^>]*>/, "")
-        |> String.replace(~r/\s+/, " ")
-        |> String.trim()
     end
   end
 

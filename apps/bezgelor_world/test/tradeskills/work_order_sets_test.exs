@@ -229,6 +229,28 @@ defmodule BezgelorWorld.Tradeskills.WorkOrderSetsTest do
       end
     end
 
+    test "five rows name one item in the tracker's text and ask for another; no order draws them" do
+      misnamed =
+        for {_set, first} <- WorkOrders.sets(),
+            row <- rows(first),
+            {:ok, text} = BezgelorData.get_text(row.localizedTextIdFull),
+            [_, shown] = Regex.run(~r/\$m\(schematic=(\d+)\)/, text),
+            String.to_integer(shown) != row.data,
+            do: row.id
+
+      assert Enum.sort(misnamed) == [19_735, 19_949, 20_134, 20_152, 20_484]
+
+      for info <- set_infos(), WorkOrders.offered?(info), day <- 0..19 do
+        row = WorkOrders.draw(info, QuestLog.daily_seed(DateTime.add(@now, day, :day)))
+        refute row in misnamed, "order #{info.id}"
+      end
+
+      # 20484 is the third row of 10352's set
+      seeds = for day <- 0..99, do: QuestLog.daily_seed(DateTime.add(@now, day, :day))
+      drawn = seeds |> Enum.map(&WorkOrders.draw(info!(10_352), &1)) |> Enum.uniq() |> Enum.sort()
+      assert drawn == [20_482, 20_483, 20_485, 20_486, 20_487]
+    end
+
     test "the orders without a set are refused, and there are twenty" do
       refused =
         for info <- set_infos(), WorkOrders.refusal(info) == :work_order_unknown, do: info.id
@@ -425,7 +447,6 @@ defmodule BezgelorWorld.Tradeskills.WorkOrderSetsTest do
 
       assert {:ok, ^ready, []} =
                QuestLog.recount_order(ready, 10_348, &if(&1 == item, do: 6, else: 0))
-
     end
 
     test "an abandoned order takes nothing" do
@@ -433,6 +454,72 @@ defmodule BezgelorWorld.Tradeskills.WorkOrderSetsTest do
       {log, _} = count(log, 10_348, 4)
       {:ok, _log, events} = QuestLog.abandon(log, 10_348)
       assert takes(events) == []
+    end
+  end
+
+  # Quest2 questIdExclusionPreq0: 10348 (Thayd) and 10349 (Thermock Hold) name each other; 10368 (Thermock
+  # Hold) names itself, and 10369 (Thayd), the same Capstone order, names 10368.
+  describe "one town a day" do
+    @late ~U[2026-12-06 09:59:59Z]
+    @tomorrow ~U[2026-12-06 10:00:01Z]
+    @day_after ~U[2026-12-07 12:00:00Z]
+
+    defp at(id, now), do: ctx(id, %{now: now, item_count: fn _item -> 6 end})
+
+    defp hand_in!(log, id, now) do
+      {:ok, log, _} = QuestLog.accept(log, id, at(id, now))
+      {log, _} = count(log, id, 6)
+      {:ok, log, _} = QuestLog.complete(log, id, 0, false, at(id, now))
+      log
+    end
+
+    test "the same order of the other town is refused on the day of the hand-in and offered on the next" do
+      for {done, other} <- [{10_348, 10_349}, {10_349, 10_348}, {10_368, 10_369}] do
+        log = hand_in!(QuestLog.new(), done, @now)
+
+        for now <- [@now, @late],
+            do: assert({:error, :prerequisites} = QuestLog.accept(log, other, at(other, now)))
+
+        assert {:ok, _, _} = QuestLog.accept(log, other, at(other, @tomorrow))
+      end
+    end
+
+    test "an order that names itself can be taken again on another day, and so can the other town's" do
+      first = hand_in!(QuestLog.new(), 10_368, @now)
+      assert {:error, :not_reset} = QuestLog.accept(first, 10_368, at(10_368, @late))
+
+      second = hand_in!(first, 10_368, @tomorrow)
+      assert {:error, :prerequisites} = QuestLog.accept(second, 10_369, at(10_369, @tomorrow))
+
+      third = hand_in!(second, 10_369, @day_after)
+      assert QuestLog.quest_state(third, 10_369) == 3
+    end
+
+    test "an order still in the log shuts the other town's out, whatever the day" do
+      {log, _} = accept!(10_348)
+      assert {:error, :prerequisites} = QuestLog.accept(log, 10_349, at(10_349, @day_after))
+      {ready, _} = count(log, 10_348, 6)
+      assert {:error, :prerequisites} = QuestLog.accept(ready, 10_349, at(10_349, @day_after))
+    end
+
+    test "the login list has an order of today as completed, and leaves out one of an earlier day" do
+      log = hand_in!(QuestLog.new(), 10_368, @now)
+
+      assert QuestLog.init_packet(log, @late).completed ==
+               [%{quest_id: 10_368, completed_today: true}]
+
+      assert QuestLog.init_packet(log, @tomorrow).completed == []
+    end
+
+    test "other repeatable quests keep their exclusions and their place in the list" do
+      # 4486 is daily, and 4485 names it
+      assert Info.repeat_period(info!(4486)) == 1
+      log = QuestLog.new([%{id: 4486, state: 3, reset: ~U[2026-12-06 10:00:00Z]}])
+
+      assert QuestLog.shut_out_by(log, info!(4485), @day_after) == [4486]
+
+      assert QuestLog.init_packet(log, @day_after).completed ==
+               [%{quest_id: 4486, completed_today: false}]
     end
   end
 end

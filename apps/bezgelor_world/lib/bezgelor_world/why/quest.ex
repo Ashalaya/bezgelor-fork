@@ -26,7 +26,7 @@ defmodule BezgelorWorld.Why.Quest do
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog, Relations}
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Tradeskills.WorkOrders
-  alias BezgelorWorld.Why.Prereq
+  alias BezgelorWorld.Why.{Hidden, Prereq}
 
   @accepted 1
   @achieved 2
@@ -61,7 +61,9 @@ defmodule BezgelorWorld.Why.Quest do
               prerequisite(info, snap) ++ log_full(log, info)
 
           # The server refuses, but none of the checks above found the reason: say so.
-          if found == [] and not server_meets?(log, info, snap),
+          # (A quest that names itself as its exclusion only has to wait for its reset.)
+          if found == [] and info.id not in QuestLog.shut_out_by(log, info) and
+               not server_meets?(log, info, snap),
             do: [%{kind: :unknown, tag: nil, text: "a condition we don't fully understand yet"}],
             else: found
         else
@@ -185,10 +187,7 @@ defmodule BezgelorWorld.Why.Quest do
   end
 
   defp exclusions(log, info) do
-    for key <- ~w(questIdExclusionPreq0 questIdExclusionPreq1 questIdExclusionPreq2)a,
-        other = Info.field(info, key),
-        other != 0,
-        QuestLog.quest_state(log, other) in [@accepted, @achieved, @completed] do
+    for other <- QuestLog.shut_out_by(log, info), other != info.id do
       reason(nil, "you took #{quote_title(other)} instead, and the two exclude each other")
     end
   end
@@ -266,7 +265,8 @@ defmodule BezgelorWorld.Why.Quest do
       if progress >= max or Info.optional?(o) or Info.undriven?(o) do
         []
       else
-        text = Context.objective_text(WorkOrders.shown_row(o, quest)) || "Objective #{i + 1}"
+        text = Context.objective_text(WorkOrders.shown_row(o, quest))
+        text = if text, do: Hidden.plain(text), else: "Objective #{i + 1}"
         text = if(max > 1 and max < 1000, do: "#{text} (#{progress} of #{max})", else: text)
         [text <> emote_hint(o, text)]
       end

@@ -567,27 +567,47 @@ defmodule BezgelorWorld.Quest.QuestLog do
     cond do
       not identity_suits?(info, ctx) -> false
       not level_and_previous_met?(log, info, ctx) -> false
-      excluded?(log, info) -> false
+      shut_out_by(log, info, now(ctx)) != [] -> false
       not prerequisite_met?(info, ctx) -> false
       not Info.contract?(info) and counted_active(log) >= max_active_quests() -> false
       true -> true
     end
   end
 
-  # Quest2 questIdExclusionPreq0-2: alternatives that shut each other out ("From
-  # the Wreckage" 3479 and "Reporting for Duty" 3480: the two ways into the same
-  # chain). A quest is refused while one of its exclusions is in the log, in
-  # progress or completed; an abandoned one doesn't exclude. NexusForever and
-  # the earlier port ignored the columns (136 of the 427 quests the Exile
-  # 1-15 path offers have one), so both alternatives could be taken and paid.
-  defp excluded?(log, info) do
-    Enum.any?(~w(questIdExclusionPreq0 questIdExclusionPreq1 questIdExclusionPreq2)a, fn key ->
-      case Info.field(info, key) do
-        0 -> false
-        other -> quest_state(log, other) in [@accepted, @achieved, @completed]
-      end
-    end)
+  @doc """
+  The quests in the log that shut `info` out at `now`: Quest2 questIdExclusionPreq0-2, alternatives that
+  shut each other out ("From the Wreckage" 3479 and "Reporting for Duty" 3480: the two ways into the same
+  chain). A quest is refused while one of its exclusions is in the log, in progress or completed; an
+  abandoned one doesn't exclude. NexusForever and the earlier port ignored the columns (136 of the 427
+  quests the Exile 1-15 path offers have one), so both alternatives could be taken and paid.
+
+  A work order of an earlier quest day shuts nothing out (`past_order?/2`).
+  """
+  @spec shut_out_by(t(), Info.t(), DateTime.t()) :: [non_neg_integer()]
+  def shut_out_by(log, info, now \\ BezgelorCore.WallClock.now()) do
+    for other <- Info.exclusions(info),
+        %{state: state} = quest <- [Map.get(log.quests, other)],
+        state in [@accepted, @achieved, @completed],
+        not past_order?(quest, now),
+        do: other
   end
+
+  # A daily work order handed in on an earlier quest day. The same order of two towns names the other town's
+  # as its exclusion, and three name themselves (10308, 10368, 10378): held for ever, the first hand-in would
+  # end the order for good (docs/design/designed-values.md, "Work orders").
+  defp past_order?(%{state: @completed} = quest, now) do
+    with false <- completed_today?(quest, now),
+         {:ok, info} <- Info.get(quest.id) do
+      WorkOrders.order?(info)
+    else
+      _ -> false
+    end
+  end
+
+  defp past_order?(_quest, _now), do: false
+
+  defp completed_today?(quest, now),
+    do: quest.reset != nil and DateTime.compare(now, quest.reset) == :lt
 
   defp level_and_previous_met?(log, info, ctx) do
     if level_or_previous_quests?(info),
@@ -1749,18 +1769,21 @@ defmodule BezgelorWorld.Quest.QuestLog do
   def seed(%__MODULE__{seed: seed}, _now) when is_integer(seed), do: seed
   def seed(%__MODULE__{}, now), do: daily_seed(now)
 
-  @doc "The ServerQuestInit (0x035F) packet for the log."
+  @doc """
+  The ServerQuestInit (0x035F) packet for the log.
+
+  A work order of an earlier quest day is left out. The client keeps every quest of `completed` as Completed,
+  whatever `completed_today` says (0x1405fb350), and its own check of the exclusions (0x140552c80) then hides
+  the same order of the other town, and an order that names itself.
+  """
   @spec init_packet(t(), DateTime.t()) :: ServerQuestList.t()
   def init_packet(%__MODULE__{quests: quests} = log, now \\ BezgelorCore.WallClock.now()) do
     sorted = quests |> Map.values() |> Enum.sort_by(& &1.id)
 
     %ServerQuestList{
       completed:
-        for q <- sorted, q.state == @completed do
-          %{
-            quest_id: q.id,
-            completed_today: q.reset != nil and DateTime.compare(now, q.reset) == :lt
-          }
+        for q <- sorted, q.state == @completed, not past_order?(q, now) do
+          %{quest_id: q.id, completed_today: completed_today?(q, now)}
         end,
       inactive:
         for(q <- sorted, q.state in @inactive_states, do: %{quest_id: q.id, state: q.state}),

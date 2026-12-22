@@ -487,7 +487,7 @@ defmodule BezgelorWorld.Quest.Info do
   (Accepted or Achieved) or Completed: FUN_1405fbc40's state is not 0 (the quest is known to the client)
   and the quest is not in the manager's map of inactive quests (+0x28, Botched, Mentioned, Abandoned and
   Ignored). An alternative only set aside that way does not shut the quest out, which is
-  `BezgelorWorld.Quest.QuestLog.excluded?/2`'s rule for the accept as well.
+  `BezgelorWorld.Quest.QuestLog.shut_out_by/3`'s rule for the accept as well.
   """
   @spec exclusions(t()) :: [non_neg_integer()]
   def exclusions(info),
