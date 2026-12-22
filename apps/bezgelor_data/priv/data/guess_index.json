@@ -2092,6 +2092,7 @@
   "skullcano": {"name":{"text_id":203508},"kind":"dungeon","world_id":1263,"level":"2"},
   "space-madness": {"name":{"text_id":505797},"kind":"expedition","world_id":2149,"level":"1+"},
   "stormtalons-lair": {"name":{"text_id":46436},"kind":"dungeon","world_id":382,"level":"3","creature_levels":{"breeze_binder":"2","drift_catcher":"2"}},
+  "the-arkship-heist": {"name":{"text_id":570538},"kind":"micro","world_id":3023},
   "the-gauntlet": {"name":{"text_id":441544},"kind":"expedition","world_id":2183,"level":"1"},
   "the-slaughterdome": {"name":{"text_id":313866},"kind":"pvp","world_id":1535},
   "truthbound-exo-lab": {"name":{"text_id":220559},"kind":"micro","world_id":1318},
