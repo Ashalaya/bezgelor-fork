@@ -205,6 +205,22 @@ defmodule BezgelorWorld.Quest.IntoTheFlamesTest do
     end
   end
 
+  # The briefing belongs to the dungeon's event. Its end takes the gate with it, so the client offers the hologram no
+  # more in this instance; a fresh one opens it again (the walks above each start one).
+  test "the hologram's gate shuts when the last boss falls" do
+    {character, state} = player()
+    state = accept(state, character)
+    state = enter_dungeon(state, character, 0)
+    wait_until(fn -> gate_open?(state, character) end)
+
+    Instance.scripts(
+      state.session_data.zone_key,
+      {:signal_maps, "boss_down", %{"boss" => "trogun"}}
+    )
+
+    wait_until(fn -> not gate_open?(state, character) end)
+  end
+
   test "the hologram's gate is shut in Auroria, and no hologram stands there" do
     {character, state} = player()
     state = accept(state, character)
