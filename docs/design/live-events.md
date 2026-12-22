@@ -4,7 +4,8 @@
 
 A live event (a holiday) is a row of `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's LiveEvent
 and PublicEvent rows, the worlds only it opens, and vendor and store tags (none read yet). Its open-world units are
-in `designed_live_event_spawns.json`. `BezgelorWorld.LiveEvents.active?/1` answers whether it is on, and everything of an event
+in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in `designed_live_event_plugs.json` (The city
+plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on, and everything of an event
 asks it.
 
 | Layer | Set by | Lasts |
@@ -13,7 +14,7 @@ asks it.
 | Configuration | `config :bezgelor_world, :live_events`, `LIVE_EVENTS=winterfest` in a release; none by default | the configuration |
 | GM override | `/c holiday <id> on`, `off` or `auto` (permission `events.manage`) | until the server restarts |
 
-A change applies at once. The open worlds put up or take down the event's units; players are sent
+A change applies at once. The open worlds put up or take down the event's units and plugs; players are sent
 ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
 
@@ -146,10 +147,77 @@ A quest given or received by a unit of an event is offered only while the event 
 Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
 places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
-Client-side decoration (props, effects and emote loops the client draws without a unit) is still unknown to us, except where a
-unit's own idle emote is in the client rows. Performance: while Winterfest is on, the capitals hold 249 units in Illium (39
+Effects and emote loops the client draws without a unit are still unknown to us, except where a
+unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: while Winterfest is on, the capitals hold 249 units in Illium (39
 before) and 193 in Thayd (36 before); the zone's creature tick walks every creature unless `CREATURE_TICK_CULL` is set (off by
 default), and we have not measured the tick cost of the added units.
+
+## The city plugs
+
+The client holds the holiday decoration of the two capitals outside the city's maps. `Map\Eastern51Plugs` (Thayd, world 51) and
+`Map\Western22Plugs` (Illium, world 22) are maps of rectangles; each rectangle is a World row of type 4 (a **plug**) and holds one
+district's Winterfest or Shade's Eve props and the ground they stand on. The city has a WorldSocket row (a **socket**) of the
+same size for each district. Neither city map holds a Winterfest prop itself.
+
+The server shows a district's decoration by sending a plug entity: ServerEntityCreate, entity type 15, with the socket (14 bits), the
+plug's World (15 bits) and flags (6 bits). It is the message that puts a housing plug on a plot. ServerEntityDestroy takes it away
+again and the client restores the city.
+
+| Flag | What the client takes from the plug |
+|---|---|
+| 1 | the height of the ground, by the plug's own weights at its edges |
+| 2 | the ground's textures |
+| 8 | the zone bounds |
+| 16 | the props; it also hides the props of the city that are marked for it (about one in seven inside the sockets) |
+
+No reader of 4 and 32 was found. 63 is what a housing plug is sent with; 62 leaves the ground as it is.
+
+| | |
+|---|---|
+| The rows | `designed_live_event_plugs.json`: event, world, socket, plug, flags, the socket's rectangle, provenance and basis. A row that misses a value is refused and logged; there is no default |
+| Who switches them | the live event and nothing else (`LiveEvents.active?/1`). `/c holiday winterfest off` takes them away at once, with no restart |
+| Who gets them | a player in the open world, at its map entry (login, teleport), before the client says it has loaded; one inside when the event goes on; one who comes within 1,536 m, once a second. Never a player of another world or of an instance |
+| How long | until the event ends or the player leaves the world: a player who walks off and back does not load them again |
+| Code | `BezgelorWorld.LiveEvents.Plugs` (rows, packets, map entry), `BezgelorWorld.Zone.LiveEventPlugs` (who has which), `BezgelorWorld.LiveEvents.SafeSpots` |
+
+Two things belong to a plug's row and hold only while the plug is there:
+
+- **`units`**: units of the event's own rows that the plug's props get in the way of, each named by creature and place, with the
+  place it has instead (`to`) or `gone` (`Plugs.place/2`). The rows of `designed_live_event_spawns.json` stay as they are, so a plug's
+  row taken out of the list leaves every unit where it was. The plug of Papa Phineas's plaza in Illium (2293) takes the place of the
+  twelve trial decorations round him.
+- **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the walkable places of the plain city that the plug fills, snow
+  beds above all, each with the nearest free place. Who logs in on one, or arrives there from elsewhere, comes in at the free place;
+  who stands on one when the event begins is moved there behind a loading screen, before the plug comes
+  (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. Somebody dead or on a
+  taxi cannot be moved: a dead player is once it lives again there.
+
+Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
+
+| Socket | In the way |
+|---|---|
+| 1972 (Thayd) | quest units 19197, 19199, 19201, 52611 |
+| 1973 (Thayd) | quest giver 44963 |
+| 1975 (Thayd) | quest and mission units, inside snow rocks |
+| 1977 (Thayd) | realm bank 75889, event units 67660 and 72257, Snowtron's snowmen |
+| 2294 (Illium) | pet vendor 71166 and its pet 71167 |
+| 2297 (Illium) | personal bank 59243, guild bank 59250 |
+| 2299 (Illium) | guild bank 59250, realm bank 75889, event units 72379 and 72389 |
+| 2302 (Illium) | 71196, event unit 72231 (twice) |
+| 2303 (Illium) | quest and mission units, inside snow rocks |
+
+Thayd's 1976 (Shindig Hollow) is not in yet either: its plug fits only with its own ground (63), which raises the floor under players
+and units.
+
+A plug lies on its socket by the two rows: city x = plug x + (socket `bounds0` - plug `chunkBounds00`) * 32, z alike with `bounds1`,
+and y = plug y + (socket `averageHeight` - plug `plugAverageHeight`) / 8. The capture of the Shade's Eve Effigy in Thayd (creature
+65980, socket 1976, prop 6165219) stands where this rule puts that prop of plug 3114, to the centimetre, so retail used the
+plugs. Of the captured units of that socket, 16 stand in the air of the plain city and on a prop of plug 3114, and six more only
+when the plug's ground is taken as well: without it the hill covers them. So the Shade's Eve plug came with flags 1 and
+16 at least. No capture says which flags the Winterfest plugs came with.
+
+The client looks both rows up. A socket or plug it does not know is logged and the entity is not made; a second plug for a
+socket that has one is ignored. ServerChangeWorld drops every unit, and so every plug.
 
 ## Virtual item objectives (types 22, 28 and 2)
 

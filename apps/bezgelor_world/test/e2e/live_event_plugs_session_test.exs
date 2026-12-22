@@ -1,0 +1,325 @@
+defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
+  @moduledoc """
+  A live event's plugs over real TCP sessions (docs/design/live-events.md, "The city plugs"): they
+  come with the map entry of a login and of a teleport, before the client says it has loaded; a GM's
+  `/c holiday winterfest off` takes them away from everybody in the city and `on` brings them back;
+  another capital has its own; a relog gets them again; an instance has none.
+  """
+  use BezgelorDb.DataCase
+
+  import BezgelorWorld.GroupRun, only: [change_world: 1, chat: 2, player: 6]
+  import BezgelorWorld.LivePlugWire
+
+  alias BezgelorCore.EntityId
+  alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.{Instances, LiveEvents, TestClient}
+  alias BezgelorWorld.Zone.InstanceSupervisor
+
+  @moduletag timeout: 900_000
+
+  @capitals [51, 22]
+  @thayd {51, 4408, {3717.6, -837.912, -1638.79}}
+  @illium "!teleport coordinates -3485 -884 -991 22"
+  @back "!teleport coordinates 3717 -837 -1638 51"
+
+  # The place a snow bed takes, and the free one beside the road (docs/design/live-events.md).
+  @bed {3700.5, -843.0, -1690.5}
+  @beside {3702.5, -843.0, -1690.5}
+  @free {3718.5, -843.03, -1685.5}
+  @spots %{
+    "cell" => 2,
+    "sockets" => %{
+      "1976" => %{
+        "flags" => 63,
+        "targets" => [Tuple.to_list(@free)],
+        "places" => [[-846, 1850, 1850, -844.0, -842.5, 0]]
+      }
+    }
+  }
+
+  @thayd_rows [{1970, 3242, 62}, {1976, 3245, 63}]
+  @illium_rows [{2293, 3244, 62}]
+
+  setup_all do
+    {:ok, _} =
+      TcpListener.start_link(
+        port: 0,
+        handler: BezgelorProtocol.Connection,
+        handler_opts: [connection_type: :world],
+        name: :e2e_live_plugs_listener
+      )
+
+    on_exit(fn -> TcpListener.stop(:e2e_live_plugs_listener) end)
+    {:ok, port: TcpListener.get_port(:e2e_live_plugs_listener)}
+  end
+
+  setup do
+    quiet_events()
+    old = Application.fetch_env(:bezgelor_world, :gm_commands_for_all)
+    Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
+
+    on_exit(fn ->
+      case old do
+        {:ok, v} -> Application.put_env(:bezgelor_world, :gm_commands_for_all, v)
+        :error -> Application.delete_env(:bezgelor_world, :gm_commands_for_all)
+      end
+
+      for i <- Instances.list(), do: Instances.force_reset(i.key)
+      for world <- @capitals, do: InstanceSupervisor.stop_instance(world, 1)
+    end)
+
+    # A capital holds thousands of units: on a busy machine its load outlasts the call the first
+    # login makes into it, so both stand before anybody comes.
+    for world <- @capitals do
+      {:ok, pid} = InstanceSupervisor.get_or_start_instance(world, 1)
+      :sys.get_state(pid, 300_000)
+    end
+
+    put_rows(
+      %{
+        "winterfest" => [
+          row(51, 1976, 3245, 63, {3520, -1760, 3776, -1568}),
+          row(51, 1970, 3242, 62, {3776, -1728, 4000, -1504}),
+          row(22, 2293, 3244, 62, {-3552, -1088, -3392, -896})
+        ]
+      },
+      @spots
+    )
+
+    :ok = LiveEvents.override("winterfest", :on)
+  end
+
+  defp row(world, socket, plug, flags, area),
+    do: %{world_id: world, socket_id: socket, plug_id: plug, flags: flags, area: area, units: []}
+
+  # Log in up to the last packet of the map entry; the client has not said it is loaded yet.
+  defp login(port, p) do
+    client =
+      port
+      |> TestClient.connect()
+      |> TestClient.skip_oracle([:server_entity_command, :server_item_add])
+      |> TestClient.hello_realm(p.account.id, p.session_key, p.email)
+      |> TestClient.send_packet(:client_character_list, <<>>)
+      |> TestClient.expect(:server_character_list)
+      |> elem(0)
+      |> TestClient.clear()
+
+    select =
+      PacketWriter.new() |> PacketWriter.write_uint64(p.character.id) |> PacketWriter.to_binary()
+
+    TestClient.send_packet(client, :client_character_select, select)
+  end
+
+  # The plugs that came with the map entry, and those that came between it and a second and a half
+  # after the client's ClientEnteredWorld.
+  defp entry(client) do
+    {client, with_entry} = map_entry(client)
+
+    client =
+      client
+      |> TestClient.clear()
+      |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
+
+    {client, _} = TestClient.expect(client, :server_player_entered_world, 120_000)
+    {client, inbox} = TestClient.collect(client, 1_500)
+    {TestClient.clear(client), with_entry, plugs(inbox, guids(with_entry))}
+  end
+
+  # The plugs of the map entry on its way (one burst; ServerInstanceSettings is in the middle of it).
+  defp map_entry(client) do
+    {client, _} = TestClient.expect(client, :server_instance_settings, 120_000)
+    {client, inbox} = TestClient.collect(client, 2_000)
+    {client, plugs(inbox)}
+  end
+
+  defp seen(client, known) do
+    {client, inbox} = TestClient.collect(client, 1_500)
+    {TestClient.clear(client), plugs(inbox, known)}
+  end
+
+  # A GM's move within the city, up to its loading screen.
+  defp go(client, {x, y, z}) do
+    client = client |> TestClient.clear() |> chat("!teleport coordinates #{x} #{y} #{z} 51")
+    {client, _} = TestClient.expect(client, :server_loading_screen, 30_000)
+    {client, _} = TestClient.collect(client, 1_000)
+    TestClient.clear(client)
+  end
+
+  # Mount up: a mount unlocked by a GM command, cast from its Ability slot (256).
+  defp mount(client) do
+    client = chat(client, "!mount unlock 2823")
+    {client, _} = TestClient.expect(client, :server_unlock_mount, 30_000)
+
+    cast =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(1)
+      |> PacketWriter.write_uint16(256)
+      |> PacketWriter.write_uint32(0)
+      |> PacketWriter.write_bits(1, 1)
+      |> PacketWriter.to_binary()
+
+    client = client |> TestClient.clear() |> TestClient.send_packet(:client_cast_spell, cast)
+    {client, _} = TestClient.expect(client, :server_vehicle_passenger_add, 30_000)
+    {client, _} = TestClient.collect(client, 500)
+    TestClient.clear(client)
+  end
+
+  # Where the city's zone has the player.
+  defp standing(p) do
+    {:ok, pid} = InstanceSupervisor.get_or_start_instance(51, 1)
+    :sys.get_state(pid, 60_000).entities[EntityId.player(p.character.id)].position
+  end
+
+  # ServerChangeWorld: world 15 bits, then x, y, z.
+  defp change_position(data) do
+    bits = data |> :binary.decode_unsigned(:little) |> Bitwise.bsr(15)
+
+    for i <- 0..2 do
+      <<value::float-32>> = <<Bitwise.bsr(bits, 32 * i)::32>>
+      value
+    end
+    |> List.to_tuple()
+  end
+
+  defp near?({ax, ay, az}, {bx, by, bz}),
+    do: abs(ax - bx) < 0.1 and abs(ay - by) < 0.1 and abs(az - bz) < 0.1
+
+  defp ups(plugs), do: Enum.sort(for {:up, _guid, row} <- plugs, do: row)
+  defp guids(plugs), do: Enum.sort(for {:up, guid, _row} <- plugs, do: guid)
+  defp downs(plugs), do: Enum.sort(for {:down, guid} <- plugs, do: guid)
+
+  test "login, off and on by command, the other capital, back, an instance, a relog; two players",
+       %{
+         port: port
+       } do
+    one = player("plug", 1, 1, 50, 167, at: @thayd)
+    two = player("plug", 2, 1, 50, 167, at: @thayd)
+
+    # A login: with the map entry, once.
+    {a, with_entry, later} = port |> login(one) |> entry()
+    assert ups(with_entry) == @thayd_rows
+    assert later == []
+    thayd = guids(with_entry)
+
+    {b, with_entry, later} = port |> login(two) |> entry()
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+    # The first player gets nothing more for the second's coming.
+    assert {a, []} = seen(a, thayd)
+
+    # The off switch, by one of them, for both; and on again.
+    a = chat(a, "!holiday winterfest off")
+    {a, gone} = seen(a, thayd)
+    assert {ups(gone), downs(gone)} == {[], thayd}
+    {b, gone} = seen(b, thayd)
+    assert {ups(gone), downs(gone)} == {[], thayd}
+
+    a = chat(a, "!holiday winterfest on")
+    {a, back} = seen(a, thayd)
+    assert ups(back) == @thayd_rows
+    {b, back} = seen(b, thayd)
+    assert ups(back) == @thayd_rows
+
+    # Illium has its own, and none of Thayd's.
+    {a, world} = a |> chat(@illium) |> change_world()
+    assert world == 22
+    {a, with_entry, later} = entry(a)
+    assert {ups(with_entry), later} == {@illium_rows, []}
+
+    # The event ends while the player loads its way back: the plugs its map entry sent go.
+    {a, world} = a |> chat(@back) |> change_world()
+    assert world == 51
+    {a, with_entry} = map_entry(a)
+    assert ups(with_entry) == @thayd_rows
+    :ok = LiveEvents.override("winterfest", :off)
+    a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
+    {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
+    {a, gone} = seen(a, thayd)
+    assert {ups(gone), downs(gone)} == {[], thayd}
+
+    # It begins again; the mall (an instance) has none; back in the city they are there again.
+    :ok = LiveEvents.override("winterfest", :on)
+    {a, back} = seen(a, thayd)
+    assert ups(back) == @thayd_rows
+    {a, world} = a |> chat("!house") |> change_world()
+    assert world not in [22, 51]
+    {a, with_entry, later} = entry(a)
+    refute Enum.any?(ups(with_entry) ++ ups(later), &(&1 in @thayd_rows or &1 in @illium_rows))
+    {a, world} = a |> chat(@back) |> change_world()
+    assert world == 51
+    {a, with_entry, later} = entry(a)
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+
+    # A new login of the second player.
+    TestClient.close(b)
+    Process.sleep(1_000)
+    {b, with_entry, later} = port |> login(two) |> entry()
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+
+    # A login whose saved place a snow bed has taken: the map entry itself is at the free place.
+    three = player("plug", 3, 1, 50, 167, at: {51, 4408, @bed})
+    client = login(port, three)
+    {client, change} = TestClient.expect(client, :server_change_world, 60_000)
+    assert near?(change_position(change), @free)
+    {c, with_entry, later} = entry(client)
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+    assert near?(standing(three), @free)
+
+    # The event begins with one player on that place and one beside it: the one is taken off it
+    # behind the loading screen of a move within the world, and has its plugs; the other stays.
+    :ok = LiveEvents.override("winterfest", :off)
+    c = go(c, @bed)
+    b = go(b, @beside)
+    assert near?(standing(three), @bed)
+    assert near?(standing(two), @beside)
+
+    :ok = LiveEvents.override("winterfest", :on)
+    {c, inbox} = TestClient.collect(c, 2_000)
+    assert Enum.count(inbox, &match?({:server_loading_screen, _}, &1)) == 1
+    # The loading screen first, then the plugs.
+    assert plugs(Enum.take_while(inbox, &(not match?({:server_loading_screen, _}, &1)))) == []
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(three), @free)
+
+    {b, inbox} = TestClient.collect(b, 500)
+    refute Enum.any?(inbox, &match?({:server_loading_screen, _}, &1))
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(two), @beside)
+    # It sees the other one go.
+    unit = EntityId.player(three.character.id)
+
+    assert Enum.any?(
+             inbox,
+             &match?({:server_entity_command, <<^unit::little-32, _::binary>>}, &1)
+           )
+
+    # On a mount the way off is a whole world change, and the plugs come with it.
+    :ok = LiveEvents.override("winterfest", :off)
+    c = c |> go(@bed) |> mount()
+    assert near?(standing(three), @bed)
+    :ok = LiveEvents.override("winterfest", :on)
+    {c, change} = TestClient.expect(c, :server_change_world, 60_000)
+    assert near?(change_position(change), @free)
+    {c, with_entry, later} = entry(c)
+    assert {Enum.uniq(ups(with_entry)), later} == {@thayd_rows, []}
+    assert near?(standing(three), @free)
+
+    # The event begins behind the loading screen of a player on its way to that place.
+    {a, 22} = a |> chat(@illium) |> change_world()
+    {a, _, _} = entry(a)
+    :ok = LiveEvents.override("winterfest", :off)
+    {x, y, z} = @bed
+
+    {a, 51} =
+      a |> TestClient.clear() |> chat("!teleport coordinates #{x} #{y} #{z} 51") |> change_world()
+
+    {a, []} = map_entry(a)
+    :ok = LiveEvents.override("winterfest", :on)
+    a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
+    {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
+    {a, inbox} = TestClient.collect(a, 2_000)
+    assert ups(plugs(inbox)) == @thayd_rows
+    assert near?(standing(one), @free)
+
+    for client <- [a, b, c], do: TestClient.close(client)
+  end
+end

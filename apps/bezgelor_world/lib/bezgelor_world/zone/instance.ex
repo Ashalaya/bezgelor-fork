@@ -120,6 +120,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.LoreHooks
   alias BezgelorWorld.Zone.TeleporterHooks
   alias BezgelorWorld.Zone.LiveEventHooks
+  alias BezgelorWorld.Zone.LiveEventPlugs
   alias BezgelorWorld.Zone.PortalPads
   alias BezgelorWorld.Zone.SubdueHooks
   alias BezgelorWorld.Zone.TetherAnchors
@@ -1816,7 +1817,7 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast(:live_events_changed, state) do
     {state, added} = LiveEventHooks.sync(state)
     Enum.each(added, &introduce_creature(state, &1))
-    {:noreply, state}
+    {:noreply, LiveEventPlugs.sync(state)}
   end
 
   @impl true
@@ -3175,6 +3176,8 @@ defmodule BezgelorWorld.Zone.Instance do
     GroupHooks.entered({state.zone_id, state.instance_id}, entity, character, connection)
     SocialHooks.entered({state.zone_id, state.instance_id}, entity, character, connection)
     state = BezgelorWorld.Zone.HousingHooks.entered(state, entity.guid, connection)
+    # The live events' plugs its map entry did not send (Zone.LiveEventPlugs).
+    state = LiveEventPlugs.entered(state, entity.guid)
     # Entitlement buffs (the 2-Step Verification reward) and the XP bonus they give.
     state = BezgelorWorld.Zone.EntitlementHooks.entered(state, entity.guid)
     # A Provisionary mount licence's buff with time left goes back on (Zone.RentalMountHooks).
@@ -6096,6 +6099,8 @@ defmodule BezgelorWorld.Zone.Instance do
     # Who has whom, once a second (Zone.PlayerViews).
     state = if rem(n, @idle_ticks) == 0, do: sync_all_player_views(state), else: state
     t8 = TickPhases.now_us()
+    # The live events' plugs for whoever came near, once a second (Zone.LiveEventPlugs).
+    state = if rem(n, @idle_ticks) == 0, do: LiveEventPlugs.sync(state), else: state
     # Whether the zone is empty and quiet, looked at once a second (Zone.EmptyZone); the slow-tick
     # threshold read again (Zone.TickPhases).
     state =
