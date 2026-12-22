@@ -1655,7 +1655,7 @@
   },
   {
    "world_id": 1421,
-   "creature_id": 32280,
+   "creature_id": 32281,
    "position": [
     4014.0,
     -722.5,
@@ -4234,24 +4234,24 @@
    "basis": "Jabbithole sighting (whole metres) 1.00 m from the map prop 1627491 (PRP_Imperium_Cannon_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   },
   {
-   "world_id": 2979,
-   "creature_id": 58769,
+   "world_id": 1658,
+   "creature_id": 34251,
    "position": [
-    24.0,
-    -1080.5,
-    258.0
+    -28632.0,
+    -687.5,
+    -28813.0
    ],
-   "active_prop_id": 5567886,
-   "prop": 5567886,
-   "prop_model": "PRP_ControlPanel_MetalTechMonitor_Yellow_000.m3",
+   "active_prop_id": 1691173,
+   "prop": 1691173,
+   "prop_model": "PRP_DefianceMilitary_Table_001.m3",
    "move_to": [
-    24.786,
-    -1080.845,
-    258.905
+    -28632.186,
+    -687.211,
+    -28813.943
    ],
-   "yaw": -1.6753,
+   "yaw": -3.1416,
    "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 1.25 m from the map prop 5567886 (PRP_ControlPanel_MetalTechMonitor_Yellow_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+   "basis": "Jabbithole sighting (whole metres) 1.00 m from the map prop 1691173 (PRP_DefianceMilitary_Table_001.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   },
   {
    "world_id": 2979,
@@ -4292,6 +4292,26 @@
    "yaw": -2.4619,
    "provenance": "derived",
    "basis": "Jabbithole sighting (whole metres) 0.78 m from the map prop 4660451 (PRP_Monitor_Marauder_008.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 2979,
+   "creature_id": 64949,
+   "position": [
+    24.0,
+    -1080.5,
+    258.0
+   ],
+   "active_prop_id": 5567886,
+   "prop": 5567886,
+   "prop_model": "PRP_ControlPanel_MetalTechMonitor_Yellow_000.m3",
+   "move_to": [
+    24.786,
+    -1080.845,
+    258.905
+   ],
+   "yaw": -1.6753,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 1.25 m from the map prop 5567886 (PRP_ControlPanel_MetalTechMonitor_Yellow_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   },
   {
    "world_id": 2997,
@@ -4435,46 +4455,6 @@
   },
   {
    "world_id": 2997,
-   "creature_id": 36549,
-   "position": [
-    -22631.0,
-    -944.5,
-    -27530.0
-   ],
-   "active_prop_id": 5100130,
-   "prop": 5100130,
-   "prop_model": "PRP_DefianceMilitary_LargeGenerator_000.m3",
-   "move_to": [
-    -22631.285,
-    -944.966,
-    -27530.078
-   ],
-   "yaw": 1.1595,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 0.55 m from the map prop 5100130 (PRP_DefianceMilitary_LargeGenerator_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 2997,
-   "creature_id": 36549,
-   "position": [
-    -22546.0,
-    -947.5,
-    -27479.0
-   ],
-   "active_prop_id": 5101046,
-   "prop": 5101046,
-   "prop_model": "PRP_DefianceMilitary_LargeGenerator_000.m3",
-   "move_to": [
-    -22546.004,
-    -947.966,
-    -27479.461
-   ],
-   "yaw": 1.7563,
-   "provenance": "derived",
-   "basis": "Jabbithole sighting (whole metres) 0.66 m from the map prop 5101046 (PRP_DefianceMilitary_LargeGenerator_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
-  },
-  {
-   "world_id": 2997,
    "creature_id": 36904,
    "position": [
     -22033.0,
@@ -4532,6 +4512,46 @@
    "yaw": -0.065,
    "provenance": "derived",
    "basis": "Jabbithole sighting (whole metres) 0.60 m from the map prop 5426341 (PRP_Machinery_ChuaDrill_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56608,
+   "position": [
+    -22546.0,
+    -947.5,
+    -27479.0
+   ],
+   "active_prop_id": 5101046,
+   "prop": 5101046,
+   "prop_model": "PRP_DefianceMilitary_LargeGenerator_000.m3",
+   "move_to": [
+    -22546.004,
+    -947.966,
+    -27479.461
+   ],
+   "yaw": 1.7563,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 0.66 m from the map prop 5101046 (PRP_DefianceMilitary_LargeGenerator_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
+  },
+  {
+   "world_id": 2997,
+   "creature_id": 56609,
+   "position": [
+    -22631.0,
+    -944.5,
+    -27530.0
+   ],
+   "active_prop_id": 5100130,
+   "prop": 5100130,
+   "prop_model": "PRP_DefianceMilitary_LargeGenerator_000.m3",
+   "move_to": [
+    -22631.285,
+    -944.966,
+    -27530.078
+   ],
+   "yaw": 1.1595,
+   "provenance": "derived",
+   "basis": "Jabbithole sighting (whole metres) 0.55 m from the map prop 5100130 (PRP_DefianceMilitary_LargeGenerator_000.m3), the model the unit is drawn with: bound to it and moved onto it, as 2033 of the 2053 captured units that stand on a map prop of their own model are bound to theirs"
   }
  ],
  "designed_units": [
