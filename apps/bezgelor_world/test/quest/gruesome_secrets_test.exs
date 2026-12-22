@@ -203,8 +203,9 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     assert_action(zone, {:despawn, ^body}, @patience)
 
     assert_action(zone, {:spawn, @guard, _, %{only_for: ^guid, faction: 219}}, @patience)
-    assert_action(zone, {:say, {:creature_id, @guard}, {:text_id, 120_400}}, @patience)
-    assert_action(zone, {:say, {:creature_id, @prisoner}, {:text_id, 219_352}}, @patience)
+    # (their player's own copies say it)
+    assert_action(zone, {:say, [{:spawned, {:leaver, @step, @guard, ^guid}}], {:text_id, 120_400}}, @patience)
+    assert_action(zone, {:say, [{:spawned, {:leaver, @step, @prisoner, ^guid}}], {:text_id, 219_352}}, @patience)
 
     for who <- [@prisoner, @guard] do
       assert eventually(fn -> creatures_of(zone, who, place(), 60.0) == [] end, @patience),
@@ -216,7 +217,7 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
 
     for {who, text} <- [{@guard, 120_400}, {@prisoner, 219_352}] do
       came = Enum.find_index(log, &match?({:spawn, ^who, _, %{only_for: _}}, &1))
-      said = Enum.find_index(log, &match?({:say, {:creature_id, ^who}, {:text_id, ^text}}, &1))
+      said = Enum.find_index(log, &match?({:say, [{:spawned, {:leaver, @step, ^who, ^guid}}], {:text_id, ^text}}, &1))
       assert came < said, "#{who}"
     end
 

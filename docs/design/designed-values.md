@@ -3948,7 +3948,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   objective progress types 22, 23, 33-36, and nested prerequisites of those); a gate with any other condition
   (a level, a faction, a public event) is not, and its unit stays in view as before. In the levelling worlds
   that is 2,186 captured spawns of 473 creatures and 180 designed spawns of 148. Units spawned after the zone
-  loads (scripts) are not gated unless their creature has a spawn at load. Basis: the client table (derived);
+  loads (scripts) are not gated unless their creature has a spawn at load; a unit spawned for one player alone
+  (`only_for`) is not hidden from them by these gates (2026-12-22, #1441). Basis: the client table (derived);
   that the server, not the client, hides them is inferred from the report. Designed (2026-12-10, report 1343): the earlier
   copy, 26072, is hidden once 50949's gate (19189) is met, the gate `{:not, 19189}`
   (`Zone.VisibilityGates`, `@designed`). Its gate is not 5861 completed, as one might expect: 26072 is also the giver of
@@ -6190,8 +6191,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the victory gets their own, shown to them alone (`only_for`): derived. Designed, for every script: a unit's say and
     yell do not reach a player it is kept from (`Zone.ScriptHooks`). Her scan bot, which flies with her in the recording,
     is left out: its row (53030, "Personal") is an object, and the client did not move it.
-  - Swordmaiden Demetra's dying words (306327) are not said: a record's lines are said by creature id, which finds
-    living units only.
+  - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
 - **Quest holdout "Striking Morale" (2026-12-17, #1741):** the defence at the top of the Focus of Air Control Site (4805,
@@ -6518,6 +6518,57 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     marker to its farthest point), not at 80 m.
   Where: `designed_quest_holdouts.json`, the rest as above. Status: designed (the last point), the rest from the client and
   the recording.
+- **Quest holdout "Artemis Pinned" (2026-12-22, #1441):** "Recover Artemis Zin's Datachron" of 6271 (step 9574, event 234,
+  marker WorldLocation2 38473) runs as the quest holdouts above. The marker did the step until then, at once for who
+  took the quest beside Artemis Zin, 12 m from it.
+  - From the client: the kind, the first wave's delay (5 s), the time between waves (45 s), the limit (180 s), the four
+    waves, the Sister's row ("Q6271", "Boss for holdout"; the Fastpaws' is the only one of that name), and the datachron
+    (47595, "Holdout Flag Unit", a captured spawn) shown until the step is done (prerequisite 19435): reference.
+  - From the recording ([FlamingGnats, 2018](https://www.youtube.com/watch?v=KmENzJVhUa0&t=291), 4:51 to 6:35, read at 4
+    frames a second): using the datachron starts it; one attacker a wave, three Torine Fastpaws (27527), then a Torine
+    Sister (29863); 9.1, 8.9 and 9.3 s from a kill to the next wave (9 s here); every line and its time; Dorian Walker
+    (29580) runs up at the victory and off 16.5 s after it, Artemis Zin (27988) and her two cambots (59253, 59254) 24 s
+    after it: reference.
+  - What the Sister shouts as she comes (40 times in 100), dies (50) or kills a player (60) is Creature2ActionText 48,
+    named by her row and by the Exiles' Sister's (27919); the recording has its 253528 at her death: reference.
+  - The attackers come in at WorldLocation2 21459 and 21458 by turns, rows no other table names; on the recording's
+    minimap the first and third come from the north, the second and fourth from the north-east. Where Dorian appears,
+    the way he and Artemis take and the places on the rock are read from the minimap to 5 m and the picture to 2 m; off
+    the rock, Dorian's and Artemis's heights are the terrain's: derived.
+  - Designed: which of the client's equal texts is said in the chat (the Sister's two lines are in the tables three times
+    and twice over); that the datachron speaks only at the start, and always says 437374 of the four texts of its GossipSet
+    1147 (in the recording it says two others before that); 8.5 m/s for who runs, the cambots 1.5 m above the ground;
+    that a lost holdout waits for the datachron to be used again, as for Chronicler Holt; that the attackers turn back
+    105.7 m from where their fight began (80 m and the 25.7 m to the farthest point they come from).
+  - Artemis Zin's own unit and her cambots go from the view of who has done the step (prerequisite 19435, the
+    datachron's; `Zone.VisibilityGates`, `@designed`), and a copy for that player alone speaks and runs off. Their own
+    gate, 16129, holds only while the hidden objective "Artemis Despawned" (14670) is not done, and reads a faction, which
+    the server does not read there: designed. The cambots stand in `designed_scenery.json`, their places read from the
+    recording: derived.
+  - For every quest holdout: who appears at the victory can come running first (a record's `come`), fights nobody,
+    cannot be hurt, and is heard by the winners alone (designed: whether others heard them is not known); its attackers
+    can shout as they come, die or kill a player (a record's `cries`). For every script: a unit spawned for one player
+    alone is not kept from them by its creature's gate.
+  Where: as above. Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Walking into a Trap" (2026-12-22, #1441):** "Recover Dorian Walker's Datachron" of 6227 (step 9498,
+  event 224, marker WorldLocation2 38474), the Exiles' counterpart of "Artemis Pinned", runs as that one. The marker did
+  the step until then.
+  - From the client: the kind, the times (as in event 234), the four waves, the Sister's row ("Q6227", "Holdout
+    Boss"), and the datachron (47594, a captured spawn) shown until the step is done (prerequisite 19434): reference.
+  - From a recording of its own ([Kirsti, 2015](https://www.youtube.com/watch?v=qIj2TrJiHzk&t=1120), 18:40 to 20:32, read
+    at 2 to 4 frames a second): using the datachron starts it; one attacker a wave, three Torine Fastpaws (27527), then a
+    Torine Sister (27919); 8.8 to 9.3 s from a kill to the next wave (9 s here); every line and its time; Artemis Zin
+    (29575) runs up at the victory and off 13 s after it, Dorian Walker (27843) 21 s after it: reference.
+  - The attackers come in at WorldLocation2 21058 (the first two waves, from the south-west) and 21059 (the last two,
+    from the north), and Artemis Zin appears at 21058, rows no other table names; the minimap has them there to about
+    10 m, as the way the two take. She stands on the low end of the rock, beside the plants there, to 1 m from the
+    picture, and comes and goes in front of the bush beyond them; they run at 9.5 m/s, read to 1 m/s: derived.
+  - Designed: which of the client's equal texts is said; that the datachron says none of the four of its GossipSet 1148,
+    as none is seen in the recording; that a lost holdout waits for the datachron to be used again; that the attackers
+    turn back 113.7 m from where their fight began (80 m and the 33.7 m to the farthest point they come from).
+  - Dorian Walker's own unit goes from the view of who has done the step (prerequisite 19434; his row has no gate), and a
+    copy for that player alone speaks and runs off, as the recording shows him go: designed (`Zone.VisibilityGates`).
+  Where: as above. Status: designed (the designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

@@ -54,7 +54,9 @@ defmodule BezgelorData.QuestHoldouts do
       (`body`, a Creature2 id), whose body goes then, `at` standing in when no body is left or it lies more than
       `body_within_m` from the first point of the `path`; of a `faction` other than its row's; and holding the animation
       of an `emote` (an Emotes row that changes the stand state) where it stands. A point of the `path` can be
-      `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there. With
+      `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there. Who comes
+      running first has `come`, the points on the way to `at`: they appear at the first of them (Dorian Walker in
+      "Artemis Pinned"). A line on the victory by one of them is said by the copies, each to its own player. With
       `"on": "start"` they are there from the start instead, one for everybody, whom nobody can hurt and who fights
       nobody, and go off `leave_ms` after the victory; when the holdout is lost they go at once. Without a `path` (and
       `speed`) one goes where it stands. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
@@ -180,6 +182,7 @@ defmodule BezgelorData.QuestHoldouts do
           leavers: [
             %{
               creature_id: pos_integer(),
+              come: [{float(), float(), float()}],
               at: {float(), float(), float()},
               appear_ms: non_neg_integer(),
               body: pos_integer() | nil,
@@ -402,6 +405,7 @@ defmodule BezgelorData.QuestHoldouts do
     %{
       creature_id: l["creature_id"],
       on: on(Map.put_new(l, "on", "won")),
+      come: Enum.map(l["come"] || [], &place/1),
       at: place(l["at"]),
       appear_ms: l["appear_ms"] || 0,
       body: l["body"],

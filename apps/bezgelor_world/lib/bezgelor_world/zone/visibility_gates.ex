@@ -93,6 +93,17 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   The Elder Cube (8826), which needs 5861 completed, so hiding her at 5861 would remove the giver
   before the quest can be taken (report 1343).
 
+  Who runs off once a quest's first step is done (`BezgelorData.QuestHoldouts`, `leavers`) is hidden from then on for
+  who has done it, by the gate of the step's own unit, the datachron they had lost:
+
+    * 27988, Artemis Zin of "Artemis Pinned" (6271), and her cambots 59253 and 59254. Prerequisite 19435 (gate of the
+      datachron 47595): objective 0 of 6271 not complete. Their own (16129) reads a faction as well, beside the hidden
+      objective "Artemis Despawned" (index 1), which the server fills in with the step.
+    * 27843, Dorian Walker of "Walking into a Trap" (6227), whose row has no gate. Prerequisite 19434 (gate of the
+      datachron 47594): objective 0 of 6227 not complete.
+
+  A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
+
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
   placement objective done or quest turned in. The empty pedestal uses the inverse of that gate
   when the museum displays are enabled, so the two units cannot both show on a return visit.
@@ -202,6 +213,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     26_203 => {:not, {:all_completed, [5992, 5993]}},
     26_204 => {:all_completed, [5992, 5993]},
     26_859 => 19_516,
+    # Artemis Zin of Artemis Pinned and her cambots: gone once the holdout is won.
+    27_988 => 19_435,
+    59_253 => 19_435,
+    59_254 => 19_435,
+    # Dorian Walker of Walking into a Trap: the same.
+    27_843 => 19_434,
     13_659 => 3564,
     13_660 => 3564,
     13_661 => 3564,
@@ -677,7 +694,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @doc """
   The units of `zone_creatures` a player with quest log `log` does not see: those of a
   creature in `gates` (`index/1`) whose gate the log does not meet, unless the creature
-  stands in for a copy the zone does not have (`stand_ins/3`).
+  stands in for a copy the zone does not have (`stand_ins/3`) or the unit was spawned for one
+  player alone (`only_for`).
   """
   @spec hidden(map(), map(), struct()) :: MapSet.t()
   def hidden(zone_creatures, %{decontamination_occupants: occupants} = gates, log) do
@@ -754,10 +772,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       for id <- gated_out,
           not MapSet.member?(stay, id),
           {unit_id, _} <- Map.get(units, id, %{}),
+          not own_copy?(zone.creatures[unit_id]),
           into: MapSet.new(),
           do: unit_id
     end
   end
+
+  # (spawned for one player alone: `CreatureView.shown_to?/2` says who sees it)
+  defp own_copy?(%{spawn_def: %{only_for: owner}}), do: owner != nil
+  defp own_copy?(_creature), do: false
 
   @doc """
   The creatures of `hidden_ids` (gated out for quest log `log`) that the player needs now and

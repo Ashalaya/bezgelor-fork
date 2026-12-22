@@ -7,8 +7,9 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Striking Morale" when the Crimson Legion Battle Flag is used, "Terminated!" when the Eldan Power Controller is,
   "Rowsdower at Stake" when the Hitching Post is, "Gruesome Secrets" when the corpse beside Agent Marcus is
   investigated, "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene,
-  "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Darkspur Karaoke"
-  when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
+  "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Artemis Pinned"
+  and "Walking into a Trap" when the lost datachron is used, "Darkspur Karaoke" when the step before it is done (the
+  song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
   when its time is up; the victory takes the auras its record names (`auras_off`) off them ("Rowsdower Rounded Up"), and
@@ -26,7 +27,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Gruesome Secrets": investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang).
   No recording shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was
   used ("Gallow's Departed", "Treacherous Territory", "Trial of Strength", "Yatish's
-  Ultimatum"), only using it again starts one.
+  Ultimatum", the two datachrons), only using it again starts one.
 
   It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
 
@@ -95,7 +96,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @doc """
   The action that says a line of a holdout: in the chat and over the head, or the bubble alone; or, to the players in its
   `to`, the Datachron call of a line that names a CommunicatorMessages row (`message`), or a communicator pop-up with the
-  speaker's portrait (`talking_head`).
+  speaker's portrait (`talking_head`). Every living unit of its creature, or the units it names (`by`: the winners'
+  copies), says it.
   """
   def say(%{message: message} = line) when is_integer(message),
     do: {:talking_head, Map.get(line, :to, []), {:message, message}}
@@ -104,9 +106,11 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     do: {:talking_head, Map.get(line, :to, []), {:text, line.text_id, line.creature_id}}
 
   def say(%{bubble: true} = line),
-    do: {:say, {:creature_id, line.creature_id}, {:line, line.text_id}}
+    do: {:say, speaker(line), {:line, line.text_id}}
 
-  def say(line), do: {:say, {:creature_id, line.creature_id}, {:text_id, line.text_id}}
+  def say(line), do: {:say, speaker(line), {:text_id, line.text_id}}
+
+  defp speaker(line), do: Map.get(line, :by, {:creature_id, line.creature_id})
 
   @impl true
   def on_load(ctx) do
@@ -277,6 +281,19 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:appear, objective_id, _creature_id}, {leaver, players}, ctx),
     do: appear(ctx, objective_id, leaver, Enum.filter(players, &Context.player(ctx, &1)))
 
+  # The next leg of who comes up after a victory; there they turn to their `look`.
+  def on_timer({:comer, objective_id, creature_id, player} = tag, {leaver, from, [to | way]}, _ctx) do
+    who = {:spawned, {:leaver, objective_id, creature_id, player}}
+    ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
+    [{:move_to, who, to, leaver.speed}, {:timer, tag, ms, {leaver, to, way}}]
+  end
+
+  def on_timer({:comer, objective_id, creature_id, player}, {leaver, _from, []}, _ctx) do
+    # (at the height they stand at: `CreatureCombat.script_face/4` tilts a unit to a point higher or lower)
+    for %{look: {x, _, z}, at: {_, y, _}} <- [leaver],
+        do: {:face, {:spawned, {:leaver, objective_id, creature_id, player}}, {x, y, z}}
+  end
+
   # The next leg of who goes off after a victory (`leavers`), from the point the last one ended at, or the end of the way.
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [leg | path]}, _ctx) do
     {to, speed, wait_ms} = leg(leg, leaver)
@@ -347,7 +364,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_signal({:quest_holdout_ended, objective_id}, {result, players}, ctx) do
     state = state(ctx)
     h = QuestHoldouts.get(objective_id)
-    lines = if result == :success, do: lines(h, :won, players), else: []
+    lines = if result == :success, do: h |> by_copies(players) |> lines(:won, players), else: []
 
     rise =
       for pose <- h.poses,
@@ -368,7 +385,24 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # Who appears after a victory, for each of its players alone, and goes off. Creature2 has no prerequisite for who sees
+  # The holdout with the victory's lines of who appears for each winner said by those copies: only their player sees and
+  # hears them. The unit of theirs in the world would say them to everybody else.
+  defp by_copies(h, players) do
+    copied = for %{on: :won} = leaver <- h.leavers, do: leaver.creature_id
+
+    lines =
+      for line <- h.lines do
+        if line.on == :won and line.creature_id in copied,
+          do: Map.put(line, :by, for(p <- players, do: {:spawned, {:leaver, h.objective_id, line.creature_id, p}})),
+          else: line
+      end
+
+    %{h | lines: lines}
+  end
+
+  # Who appears after a victory, for each of its players alone, comes up where they have a way to (`come`), turns to
+  # their `look` and goes off. They fight nobody and cannot be hurt: some are the other faction's (Dorian Walker in
+  # "Artemis Pinned"). Creature2 has no prerequisite for who sees
   # them: without `only_for` everybody there would see every player's copy.
   defp leave(ctx, %{leavers: leavers, objective_id: objective_id}, players) do
     leavers
@@ -387,19 +421,23 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp appear(ctx, objective_id, leaver, players) do
     bodies = if leaver.body, do: Context.bodies(ctx, leaver.body), else: []
     at = appears_at(leaver, List.last(bodies))
+    [from | way] = leaver.come ++ [at]
 
     opts =
       for {key, value} <- [faction: leaver.faction, level: CreatureProperties.level(leaver.creature_id)],
           value != nil,
-          into: facing(at, leaver.look),
+          into: facing(from, List.first(way) || leaver.look),
           do: {key, value}
 
     come =
       for player <- players,
           tag = {:leaver, objective_id, leaver.creature_id, player},
+          comer = {:comer, objective_id, leaver.creature_id, player},
           action <- [
             {:despawn, {:spawned, tag}},
-            {:spawn, leaver.creature_id, at, Map.merge(opts, %{tag: tag, only_for: player})},
+            {:spawn, leaver.creature_id, from, Map.merge(opts, %{tag: tag, only_for: player})},
+            {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+            if(way == [], do: {:cancel_timer, comer}, else: {:timer, comer, 1, {leaver, from, way}}),
             {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, at, leaver.path}}
             | stance(tag, leaver.emote)
           ],

@@ -3223,6 +3223,56 @@
   },
   {
    "world_id": 22,
+   "creature_id": 59253,
+   "entity_type": 0,
+   "position": [
+    1380.7,
+    -772.9,
+    -2630.6
+   ],
+   "rotation": [
+    1.769325,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 28803,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 6271,
+   "role": "scenery",
+   "basis": "Cambot AR-2ms of \"Artemis Pinned\" (quest 6271, GitHub #1441), Creature2 59253 \"Holdout Flavor\", no spawn in any capture: hovers by Artemis Zin (27988) on her rock, turned to her, as a recording of the retail quest shows it from the accept until she leaves (FlamingGnats, WildStar Dominion Playthrough 36, 2018, https://www.youtube.com/watch?v=KmENzJVhUa0&t=291): place read from the picture, to about 2 m. Which hovers where is the recording's: at 4:50 the client names the one nearer to the camera Cambot Z-1n",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 59254,
+   "entity_type": 0,
+   "position": [
+    1380.2,
+    -772.7,
+    -2627.9
+   ],
+   "rotation": [
+    0.751629,
+    0.0,
+    0.0
+   ],
+   "area_id": 1408,
+   "display_info": 28803,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 6271,
+   "role": "scenery",
+   "basis": "Cambot Z-1n of \"Artemis Pinned\" (quest 6271, GitHub #1441), Creature2 59254 \"Holdout Flavor\", no spawn in any capture: hovers by Artemis Zin (27988) on her rock, turned to her, as a recording of the retail quest shows it from the accept until she leaves (FlamingGnats, WildStar Dominion Playthrough 36, 2018, https://www.youtube.com/watch?v=KmENzJVhUa0&t=291): place read from the picture, to about 2 m. Which hovers where is the recording's: at 4:50 the client names the one nearer to the camera Cambot Z-1n",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 48936,
    "entity_type": 10,
    "position": [
