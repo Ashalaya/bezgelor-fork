@@ -581,7 +581,13 @@ TRAINING_ROOM = {70966, 70967, 70968, 70975, 71382, 71386}
 # (5346, 7583). No receiver location in Quest2, so he was guessed beside the callers' givers in worlds 51 and 22, where
 # retail has nobody (a community tester on retail). The instance spawns him (instances/infestation.json).
 EXPEDITION_NPCS = {71764}
-NOT_OPEN_WORLD = TRAINING_ROOM | EXPEDITION_NPCS
+# A dungeon's quest NPCs: the Toric Antevian hologram (47082) takes in "[Dungeon] Into the Flames" (9446) inside the
+# Ruins of Kel Voreth (WorldLocation2 45073, world 1336), where the dungeon's script spawns him. The quest's alternate
+# receiver location, WorldLocation2 45075 in Auroria, 26 m from the dungeon's portal, is the client's marker for a
+# player still outside. A copy the rule stood there looked like the receiver and took nothing in: the client's gate on
+# him, Prerequisite 19203, is the dungeon's own event objective 1695 Active, which is never so out there.
+DUNGEON_NPCS = {47082}
+NOT_OPEN_WORLD = TRAINING_ROOM | EXPEDITION_NPCS | DUNGEON_NPCS
 
 
 def encounter_bosses():

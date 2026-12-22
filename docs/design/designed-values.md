@@ -16375,12 +16375,15 @@ rotation and phases; **the cadence, first casts, geometry and the way a
 mechanic is built are ours.** Every phase, ability and spawn in the JSON carries
 its own label and basis.
 
-- **The receiver of [Dungeon] Into the Flames** (2026-12-13, GitHub #1948, report 2524). Quest 9446 (Dominion) is handed
-  in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00` 9446) at its receiver location, WorldLocation2
-  45073 in this world (`112.0 -873.8 58.2`). The hologram had no spawn here, only the designed one at the alternate
-  location in Auroria (WorldLocation2 45075), and its activate and anim-state prerequisite 19203 is event 161's
-  objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below). `Scripts.RuinsOfKelVoreth` spawns it at 45073 on
-  load (faction 170, no facing). Status: derived (the receiver and its place are the client's; the spawn is ours).
+- **The receiver of [Dungeon] Into the Flames** (2026-12-13, GitHub #1948, report 2524; the outside copy removed
+  2026-12-22). Quest 9446 (Dominion) is handed in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00`
+  9446) at its receiver location, WorldLocation2 45073 in this world (`112.0 -873.8 58.2`). `Scripts.RuinsOfKelVoreth`
+  spawns it at 45073 on load (faction 170, no facing). Its activate and anim-state prerequisite 19203 is event 161's
+  objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below), so it can be
+  used only in here. The quest's alternate receiver location (WorldLocation2 45075, Auroria, 26 m from portal 33528) is
+  the client's marker for a player still outside. A designed copy stood there until 2026-12-22, looked like the receiver
+  and could not be used; `DUNGEON_NPCS` in `tools/designed_spawns/generate.py` keeps it out. Status: derived (the
+  receiver and its place are the client's; the spawn, and nobody standing at 45075, are ours).
 
 - **Medals by points, like the other dungeons (`medal: "points"`): thresholds
   bronze 4250, silver 6750, gold 8350.** Basis: derived points (the objectives'
@@ -16402,7 +16405,7 @@ its own label and basis.
   Where: `Scripts.RuinsOfKelVoreth` (`on_creature_spell`). Status: designed.
 - **Objectives 846 (Osun elimination), 457, 869 (no points) and 5344 are not
   part of the medals.** Basis: guess (no evidence what the medal window asked of
-  them; the hologram NPCs 47082/47083 are not spawned). Status: designed.
+  them; the Exile hologram NPC 47083 is not spawned). Status: designed.
 - **The Comm Call briefing (1695) stays Active on entry; nothing completes it in
   this run.** Basis: derived. Prerequisite 19203 (type 118, objective 1695, equal
   to 1) gates the Toric Antevian hologram's activation (spell 1817) and its
