@@ -117,6 +117,36 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     assert PlayerAuras.shown_bar(info, 7) == 138 and PlayerAuras.shown_bar(info, 0) == nil
   end
 
+  test "Dicey Deliveries' two bars float; every other bar of slot 1 stays there" do
+    # The uniform's bars 1574 and 1575 (76240, 76588): the stock client draws the pet bar slot (1) for an
+    # engineer only (#2937). The other rows of that slot are not changed: a challenge's (44469), Snowblower
+    # Stoppage's (80397, 83529; the first of the two rows each has).
+    for {spell, slot, set} <- [
+          {76_240, 7, 1_574},
+          {76_588, 7, 1_575},
+          {44_469, 1, 409},
+          {80_397, 1, 1_639},
+          {83_529, 1, 1_639}
+        ] do
+      {:ok, spell4} = BezgelorData.Store.get(:spells, spell)
+      effect = Enum.find(BezgelorData.Store.get_spell4_effects(spell), &(&1.effectType == 23))
+      t = %{unit: %{guid: @guid}, effects: []}
+
+      {_, [{:apply_aura, @guid, aura}], _} =
+        BezgelorWorld.Spell.AuraEffects.apply(
+          effect,
+          9,
+          t,
+          0,
+          spell4,
+          %{guid: @guid},
+          {[t], [], []}
+        )
+
+      assert aura.action_bar == %{shortcut_set: slot, set_id: set}, "#{spell}"
+    end
+  end
+
   test "an ActionBarSet aura shows its bar to the holder and hides it when it ends" do
     # "c957 - charge retractor action bar" 44469: ActionBarShortcutSet 409 in the pet bar slot (1).
     {:ok, spell4} = BezgelorData.Store.get(:spells, 44_469)

@@ -19,9 +19,14 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   activate spell, whose four rows are ActionBarSet 23, Activate 7, DisguiseOutfit 112 and
   UnitPropertyModifier 11): the outfit is Creature2OutfitInfo 10465 (head 7921 in slot 3, chest 7922
   in slot 4), worn over the player's gear with ServerEntityVisualUpdate; the delivery bar is
-  ActionBarShortcutSet 1574 (Exile) / 1575 (Dominion), shown by its ActionBarSet in shortcut set 1;
-  and the spell's own ServerSpellGo goes out. All three are checked below. The client has no sound or
-  animation row for these spells: the uniform's look is the outfit, and its cast is instant.
+  ActionBarShortcutSet 1574 (Exile) / 1575 (Dominion), shown by its ActionBarSet in the floating bar
+  (shortcut set 7; #2937); and the spell's own ServerSpellGo goes out. All three are checked below.
+  The client has no sound or animation row for these spells: the uniform's look is the outfit, and its
+  cast is instant.
+
+  The deliveries are made with the bar's buttons, as a player makes them: the recipients have no
+  activate spell, so the client offers nothing to press on them. Each gift has the one recipient its
+  SetBusy effect names (Spell4Effects prerequisiteIdTargetApply, IsCreature).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -30,6 +35,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   alias BezgelorProtocol.Packets.World.ServerEntityVisualUpdate
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Quest.{HolidayDailies, MemoryStore, QuestLog}
+  alias BezgelorWorld.Script.Registry
 
   @exile_quest 9758
   @dominion_quest 9759
@@ -45,8 +51,10 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   @dominion_uniform_spell 76_588
   @exile_bar 1_574
   @dominion_bar 1_575
-  # The bar's slot (ActionSetLib.CodeEnumShortcutSet 1, the delivery vehicle's).
-  @bar_slot 1
+  # The bar's slot: ActionSetLib.CodeEnumShortcutSet 7, the FloatingSpellBar. The row's own word is 1, the
+  # engineer's pet bar, which the stock client draws for no other class (ActionBarShortcut.lua:11,
+  # ClassResources.lua:79), so this test's old 1 was a bar nobody but an engineer saw (#2937).
+  @bar_slot 7
 
   # The delivery clerk who gives and receives both quests (WorldLocation2 48356 Thayd, 48492 Illium).
   @clerk 67_511
@@ -62,7 +70,22 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   # The package recipients of each city (TargetGroup 12220 / 12256), each on one of the objective's
   # markers (worldLocationsIdIndicator00-03; Illium's four share WorldLocation2 48630).
   @thayd_recipients [67_660, 67_671, 67_674, 67_676]
-  @illium_recipients [67_677, 678_67, 67_868, 67_869]
+  @illium_recipients [67_677, 67_867, 67_868, 67_869]
+
+  # The button of each recipient's gift (ActionBarShortcutSet 1574 / 1575, counted from 0) and the last
+  # one, "Remove the Outfit" (76759).
+  @gift_button %{
+    67_660 => 0,
+    67_671 => 1,
+    67_674 => 2,
+    67_676 => 3,
+    67_869 => 0,
+    67_868 => 1,
+    67_867 => 2,
+    67_677 => 3
+  }
+  @remove_button 4
+  @bar_spells [76_260, 76_294, 76_296, 76_297, 76_589, 76_590, 76_591, 76_592, 76_759]
 
   # The deliveries each step counts (QuestObjective 18688 / 18728 count 8).
   @deliveries 8
@@ -132,7 +155,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     # The real open world, instance 1: a live event's units stand on an open world's instance 1
     # (`Zone.LiveEventHooks.sync/1`). `ScriptCase.start_zone/1` stops it when the test ends, and
     # the module is not async, so no other test holds it while this one runs.
-    zone = start_zone(world_id: @thayd, instance_id: 1)
+    zone = start_zone(world_id: @thayd, instance_id: 1, scripts: scripts())
     {id, _} = setup_character(zone)
 
     {x, y, z} = @clerk_at_thayd
@@ -195,7 +218,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     day = offered_day!(@dominion_quest, @dominion)
     assert HolidayDailies.offered?(@dominion_quest, day)
 
-    zone = start_zone(world_id: @illium, instance_id: 1)
+    zone = start_zone(world_id: @illium, instance_id: 1, scripts: scripts())
     {id, _} = setup_character(zone)
 
     {x, y, z} = @clerk_at_illium
@@ -245,9 +268,128 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     assert script_errors(zone) == []
   end
 
+  for {side, quest, world, faction, race, uniform, uniform_at, bar, recipients} <- [
+        {"Exile", @exile_quest, @thayd, @exile, 1, @exile_uniform, @exile_uniform_at, @exile_bar,
+         @thayd_recipients},
+        {"Dominion", @dominion_quest, @illium, @dominion, 35, @dominion_uniform,
+         @dominion_uniform_at, @dominion_bar, @illium_recipients}
+      ] do
+    test "#{side}: the bar comes with the uniform and goes with it, and a holder can put it on again" do
+      quest = unquote(quest)
+      bar = unquote(bar)
+      zone = start_zone(world_id: unquote(world), instance_id: 1, scripts: scripts())
+      {id, _} = setup_character(zone)
+
+      MemoryStore.save_quest(id, %{
+        id: quest,
+        state: 1,
+        flags: 2,
+        objectives: [0, 0, 0],
+        reset: nil
+      })
+
+      player = [
+        id: id,
+        position: unquote(Macro.escape(uniform_at)),
+        character: [level: 12, faction_id: unquote(faction), race: unquote(race)]
+      ]
+
+      wear = fn guid ->
+        Instance.player_moved(zone, guid, unquote(Macro.escape(uniform_at)), nil)
+
+        [unit] = creatures_of(zone, unquote(uniform), unquote(Macro.escape(uniform_at)), 2.0)
+        uniform = unit.entity.guid
+        collect_packets(300)
+        shown = bars(press_with_csi(zone, guid, uniform))
+        # The uniform stays in the player's view, to be put on again.
+        refute_received {:connection_message, {:hide_creature, ^uniform}}
+        shown
+      end
+
+      guid = enter(zone, connection(), player)
+      assert bar_payload(bar, guid) in wear.(guid)
+      assert Enum.at(objectives(id, quest), 0) == 1
+
+      # The wrong gift is cast and counts nothing; the right one counts.
+      first = hd(unquote(recipients))
+      [unit, other | _] = recipients(zone, [first])
+      stand_by(zone, guid, unit)
+      collect_packets(300)
+      wrong = rem(@gift_button[first] + 1, 4)
+      assert press(zone, guid, wrong, unit.entity.guid) == :cast
+      assert Enum.any?(collect_packets(1_000), &match?({:server_spell_go, _}, &1)), "no cast"
+      assert Enum.at(objectives(id, quest), 1) == 0, "the wrong gift counted"
+      give(zone, guid, id, quest, unit, 1)
+
+      # "Remove the Outfit" takes the uniform off, and its bar with it.
+      collect_packets(300)
+      assert press(zone, guid, @remove_button, 0) == :cast
+      assert bar_payload(0, guid) in bars(collect_packets(1_500)), "the bar is not hidden"
+      assert press(zone, guid, @remove_button, 0) == :none
+
+      # Put on again: the bar is back, more than once.
+      assert bar_payload(bar, guid) in wear.(guid)
+      assert press(zone, guid, @remove_button, 0) == :cast
+      assert bar_payload(bar, guid) in wear.(guid)
+
+      # A player who leaves with the uniform on comes back without it (an aura is not carried from a
+      # zone), with the deliveries kept; the uniform puts the bar back without taking the quest again.
+      {:ok, _} = Instance.leave(zone, guid)
+      collect_packets(300)
+      ^guid = enter(zone, connection(), player)
+      assert bars(collect_packets(1_000)) == []
+      assert press(zone, guid, 0, 0) == :none
+      assert Enum.take(objectives(id, quest), 2) == [1, 1]
+      assert bar_payload(bar, guid) in wear.(guid)
+
+      stand_by(zone, guid, other)
+      give(zone, guid, id, quest, other, 2)
+
+      assert script_errors(zone) == []
+    end
+  end
+
+  # The scripts the game binds to the bar's spells, as a running world has them.
+  defp scripts do
+    for spell <- @bar_spells, {module, args} <- Registry.lookup(:spell, spell) do
+      {:spell, [spell], module, args}
+    end
+  end
+
+  defp bars(packets), do: for({:server_show_action_bar, data} <- packets, do: data)
+
+  # ClientGameCommand: the button `index` (from 0) of the delivery bar, aimed at `target`.
+  defp press(zone, guid, index, target) do
+    Instance.bar_button(zone, guid, %{
+      set: @bar_slot,
+      index: index,
+      target: target,
+      position: nil,
+      client_cast_id: System.unique_integer([:positive])
+    })
+  end
+
+  # The right gift for `unit`, pressed again each second until the delivery counts: a gift has a cooldown
+  # of 6 s.
+  defp give(zone, guid, id, quest, unit, count, tries \\ 10) do
+    button = @gift_button[unit.entity.creature_id]
+    assert press(zone, guid, button, unit.entity.guid) == :cast
+
+    cond do
+      eventually(fn -> Enum.at(objectives(id, quest), 1) == count end, 1_000) ->
+        :ok
+
+      tries > 1 ->
+        give(zone, guid, id, quest, unit, count, tries - 1)
+
+      true ->
+        flunk("gift #{button} for #{unit.entity.creature_id}: #{inspect(objectives(id, quest))}")
+    end
+  end
+
   # The uniform's presentation, as the client's own tables give it: the Delivery Worker's outfit
   # over the player's gear (ServerEntityVisualUpdate with the outfit's head and chest visuals), the
-  # delivery bar in the vehicle slot, and the spell's RavelSignal in its ServerSpellGo.
+  # delivery bar in the floating slot, and the spell's RavelSignal in its ServerSpellGo.
   defp assert_worn_as_delivery_worker(packets, guid, spell, bar) do
     visuals =
       for {:server_entity_visual_update, data} <- packets,
@@ -264,7 +406,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     assert Enum.any?(visuals, &({4, 7_922, 0, 0} in &1)),
            "the outfit's chest is not worn: #{inspect(visuals)}"
 
-    bars = for {:server_show_action_bar, data} <- packets, do: data
+    bars = bars(packets)
 
     assert bar_payload(bar, guid) in bars,
            "the delivery bar #{bar} is not shown: #{inspect(bars)}"
@@ -300,9 +442,9 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   end
 
   # The eight deliveries, as a player makes them: stand two metres from each package recipient on
-  # the floor of its marker and use it. Each counts once (a used unit counts once until it
-  # respawns), so the objective's eight need eight units standing: the four the client's TargetGroup
-  # names, twice each, on the four markers (`tools/designed_spawns/live_event_top_ups.py`).
+  # the floor of its marker and press its gift's button. Each counts once (a used unit counts once
+  # until it respawns), so the objective's eight need eight units standing: the four the client's
+  # TargetGroup names, twice each, on the four markers (`tools/designed_spawns/live_event_top_ups.py`).
   #
   # The floor of a marker is where the design placed the first unit of that creature there, not the
   # marker's own height and not the client's terrain: a city district is a storey over its ground
@@ -311,38 +453,57 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   # height) is out of the client's reach from the floor and fails here, which is the failure the
   # top-up rows themselves are checked for (`apps/bezgelor_data/test/live_event_spawns_test.exs`).
   defp deliver(zone, guid, id, quest, creature_ids) do
-    # The recipients standing in the zone, wherever the event put them (the zone is the capital).
-    units =
-      for {_guid, unit} <- :sys.get_state(zone_pid(zone)).zone_creatures.creatures,
-          Map.get(unit.entity, :creature_id) in creature_ids,
-          do: unit
+    units = recipients(zone, creature_ids)
 
     assert length(units) >= @deliveries,
            "#{length(units)} package recipients stand for the eight deliveries"
 
-    for unit <- units do
-      {x, y, z} = unit.entity.position
-      at = {x + 2.0, floor_of(zone, unit.entity.creature_id, {x, y, z}), z}
+    # Every one of them is in reach, not only the eight used below.
+    for unit <- units, do: beside(zone, unit)
 
-      assert :ok =
-               BezgelorWorld.Zone.ReachLog.check(
-                 :activate,
-                 at,
-                 {x, y, z},
-                 unit.entity.creature_id,
-                 nil,
-                 nil
-               ),
-             "the package recipient #{unit.entity.guid} at #{inspect({x, y, z})} is out of reach " <>
-               "from the floor of its marker, #{inspect(at)}"
+    # Two of each recipient, one of each first: a gift is on cooldown for 6 s.
+    pairs =
+      for {_, of_one} <- Enum.group_by(units, & &1.entity.creature_id), do: Enum.take(of_one, 2)
 
-      Instance.player_moved(zone, guid, at, nil)
-      Instance.entity_interact(zone, guid, unit.entity.guid)
-      _ = Instance.info(zone)
+    eight = for n <- 0..1, pair <- pairs, do: Enum.at(pair, n)
+    assert length(eight) == @deliveries and nil not in eight, "two of each recipient"
+
+    for {unit, count} <- Enum.with_index(eight, 1) do
+      stand_by(zone, guid, unit)
+      give(zone, guid, id, quest, unit, count)
     end
 
     assert objectives(id, quest) |> Enum.at(1) == @deliveries,
            "eight deliveries: #{inspect(objectives(id, quest))}"
+  end
+
+  # The recipients standing in the zone, wherever the event put them (the zone is the capital).
+  defp recipients(zone, creature_ids) do
+    for {_guid, unit} <- :sys.get_state(zone_pid(zone)).zone_creatures.creatures,
+        Map.get(unit.entity, :creature_id) in creature_ids,
+        do: unit
+  end
+
+  defp stand_by(zone, guid, unit), do: Instance.player_moved(zone, guid, beside(zone, unit), nil)
+
+  # Two metres from the unit, on the floor it is reached from.
+  defp beside(zone, unit) do
+    {x, y, z} = unit.entity.position
+    at = {x + 2.0, floor_of(zone, unit.entity.creature_id, {x, y, z}), z}
+
+    assert :ok =
+             BezgelorWorld.Zone.ReachLog.check(
+               :activate,
+               at,
+               {x, y, z},
+               unit.entity.creature_id,
+               nil,
+               nil
+             ),
+           "the package recipient #{unit.entity.guid} at #{inspect({x, y, z})} is out of reach " <>
+             "from the floor of its marker, #{inspect(at)}"
+
+    at
   end
 
   # Where the design placed the unit of `creature_id` standing at `position`: the floor a player reaches it
