@@ -25,6 +25,12 @@ defmodule BezgelorWorld.Combat.AmpCastProcsTest do
   # adds 0.04 Armor Pierce (property 122) per stack ("4% per stack. Stacks 3 times").
   @piercing_shots 203
   @piercing_empower 40_903
+  # Holy Roller (AMP 231): augment 61351, row 149373 casts 61352 for group 584 (the Support Abilities), once
+  # per 1000 ms: "Using a Support Ability grants 1 stack of an Empower" (at most 7, 10 s).
+  @holy_roller 231
+  @holy_empower 61_352
+  # Runic Healing: one cast in four phases, 500 ms apart (SpellPhase).
+  @runic_healing 38_507
   # Charged Shot's Surge C2 stage (group 488) and Gate (group 515, not 488).
   @surged_stage 34_765
   @gate 34_355
@@ -111,5 +117,17 @@ defmodule BezgelorWorld.Combat.AmpCastProcsTest do
     assert stacks == 2, "two Spell Surged casts 400 ms apart gave #{inspect(stacks)} stack(s)"
 
     assert_in_delta PlayerResources.effective_properties(info(ctx, player))[122], base + 0.08, 0.0001
+  end
+
+  test "Holy Roller: one Runic Healing, four phases, grants one stack", ctx do
+    player = slinger(ctx, 955, @holy_roller)
+
+    cast_at_self(ctx, player, @runic_healing)
+    assert_aura(ctx, player, @holy_empower)
+
+    eventually(fn -> map_size(info(ctx, player).caster.pending) == 0 end, 5_000, "Runic Healing did not end")
+    Process.sleep(300)
+
+    assert aura(ctx, player, @holy_empower).stacks == 1
   end
 end

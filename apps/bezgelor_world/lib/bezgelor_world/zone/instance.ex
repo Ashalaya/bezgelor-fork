@@ -5017,6 +5017,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state
     |> fire_player_procs(guid, :cast_any, guid, source: source)
     |> fire_player_procs(guid, :spell_used, guid, source: source)
+    |> fire_player_procs(guid, :ability_used, guid, source: source)
   end
 
   defp apply_state_action(state, guid, {:actuators_spent, spell4_id}) do
@@ -7119,7 +7120,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # A player's cast executed (each pulse or phase of it): its procs on casting, which name their spells
   # (Spell.EsperProcs), and, when the cast had an innate cost, its procs on a paid cost (trigger 105,
-  # Spell.Procs). Those that count casts (triggers 4 and 6) come with `:cast_executed`.
+  # Spell.Procs). Those that count casts (triggers 4 and 6, the class AMPs on 10) come with `:cast_executed`.
   defp cast_procs(state, guid, spell4_id) do
     source = %{spell4_id: spell4_id, root_spell4_id: spell4_id}
 
