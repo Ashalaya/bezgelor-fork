@@ -167,7 +167,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
     test "each shopper and frolicker has a respawn time of 30 s" do
       LiveEvents.override("winterfest", :on)
       defs = for w <- [@illium, @thayd], d <- crowd_defs(w), d.creature_id in (@shoppers ++ @frolickers), do: d
-      assert length(defs) == 54
+      assert length(defs) == length(@shoppers) + length(@frolickers) - length(@gone[@illium] ++ @gone[@thayd])
 
       for def <- defs do
         assert def.respawn_time_ms == @respawn_ms,

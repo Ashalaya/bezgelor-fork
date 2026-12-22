@@ -290,7 +290,10 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     :ok = LiveEvents.override("winterfest", :on)
     c = moved_off_once(c, three)
 
-    {b, inbox} = TestClient.collect(b, 500)
+    # Nobody has read this client's socket while the other one changed worlds, and the city's crowd
+    # moves: its plugs are behind all that.
+    b = read_until(b, &(plugs(&1) != []), 60_000)
+    {b, inbox} = TestClient.collect(b, 1_500)
     refute Enum.any?(inbox, &moves?/1)
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(two), @beside)
@@ -441,6 +444,16 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert ups(plugs(inbox)) == @thayd_rows
     assert near?(standing(p), @free)
     TestClient.clear(client)
+  end
+
+  # Reads until the inbox satisfies `done?`, or for `ms`.
+  defp read_until(client, done?, ms) do
+    if ms <= 0 or done?.(client.inbox) do
+      client
+    else
+      {client, _} = TestClient.collect(client, 250)
+      read_until(client, done?, ms - 250)
+    end
   end
 
   defp moves?({op, _}), do: op in [:server_loading_screen, :server_change_world]
