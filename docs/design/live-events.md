@@ -198,6 +198,10 @@ Two things belong to a plug's row and hold only while the plug is there:
   taxi cannot be moved: a dead player is once it lives again there. The in-place move of a teleport within a world is not used: right
   after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
+When a plug with its own ground goes, whoever stands on that ground falls onto the city's. Nobody is moved, and the fall costs no
+health: no fall counts for five seconds after (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who logged out up there and comes
+back after the event falls as from any height: the first 15 m cost nothing (`BezgelorCore.Fall`, `@safe_drop`).
+
 Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
 
 | Socket | In the way |

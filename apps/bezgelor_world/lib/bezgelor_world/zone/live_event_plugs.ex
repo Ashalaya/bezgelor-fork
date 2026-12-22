@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     player who comes near on foot, on a mount or by taxi gets them.
 
   Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
-  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there.
+  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there. Who stands on a plug's
+  own ground when it goes stays where it is and falls, which costs no health.
   """
 
   require Logger
@@ -18,6 +19,7 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
+  alias BezgelorWorld.Zone.FallDamage
 
   # A move that was refused (another teleport was on its way) is asked for again after this.
   @again_ms 3_000
@@ -60,8 +62,14 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
       for {opcode, payload} <- Plugs.change(held, wanted),
           do: Connection.send_packet(info.connection, opcode, payload)
 
-      hold(state, guid, wanted)
+      state |> ground_goes(guid, held -- wanted) |> hold(guid, wanted)
     end
+  end
+
+  # A plug's own ground (flag 1) goes with it, from under who stands on it: up to 19 m of fall that no player
+  # chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`).
+  defp ground_goes(state, guid, going) do
+    if Enum.any?(going, &(rem(&1.flags, 2) == 1)), do: FallDamage.exempt(state, guid), else: state
   end
 
   # Looked at once, as the plugs `coming` come: who is on one of their places then has a move due
