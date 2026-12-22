@@ -47,9 +47,9 @@ unit's position, or record why it is meant to stand there.
 
 `baseline.json` lists the findings that are already known, each by the unit's source file, world, creature,
 position and verdict. A unit that could not be read is a finding with the verdict `unknown`, so a new one fails the
-check; a unit whose scene becomes unreadable loses its old entry and shows as a new `unknown` one. A finding listed there does not fail the check; the report still lists it, and its
-"New findings" section lists only the others. The file holds only our own data and the verdicts, no number
-read from the client's map files.
+check; a unit whose scene becomes unreadable loses its old entry and shows as a new `unknown` one. A finding
+listed there does not fail the check; the report still lists it, and its "New findings" section lists only the
+others. The file holds only our own data and the verdicts, no number read from the client's map files.
 
 After a unit is fixed, or after a reviewed batch of findings is accepted, write the baseline again for the
 worlds concerned. It replaces the entries of those worlds only:

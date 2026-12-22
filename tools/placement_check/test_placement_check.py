@@ -73,6 +73,12 @@ class Verdicts(unittest.TestCase):
             self.assertEqual(v, 'sunk', (y, why))
         self.assertEqual(judge(p, (0.0, -3.0, 0.0))[0], 'no surface', 'deeper than the check looks')
 
+    def test_a_unit_with_no_readable_ground_under_a_surface_a_metre_over_it_is_sunk_though_a_spot_lies_by(self):
+        # the surface a metre up is also the nearest standing spot, so the "ground not readable" exception must not
+        # excuse a unit that is buried under it
+        v, why = judge(patch(square(1.0)), (0.0, 0.0, 0.0))
+        self.assertEqual(v, 'sunk', why)
+
     def test_a_unit_inside_a_crate_is_inside_a_prop_and_gets_a_spot_beside_it(self):
         p = patch(square(0.0), box((-1, 0, -1), (1, 1.5, 1), 7))
         v, why = judge(p, (0.0, 0.0, 0.0))

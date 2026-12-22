@@ -320,8 +320,8 @@ def main(argv=None):
     if args.write_baseline:
         # a world whose control points failed is not trusted: it has no judged units, and keeps its entries
         write_baseline(args.baseline, results, mapped - {w for w, (ok, _) in control_runs.items() if not ok})
-    print('%d units in %d worlds, %d wrong (%d new), %d unknown; control points %s; %.0f s; %s' % (
-        len(results), len(worlds), wrong, new, sum(r['verdict'] == 'unknown' for r in results),
+    print('%d units in %d worlds, %d wrong, %d unknown, %d new findings; control points %s; %.0f s; %s' % (
+        len(results), len(worlds), wrong, sum(r['verdict'] == 'unknown' for r in results), new,
         'failed' if failed else 'passed' if control_runs else 'none', seconds, os.path.join(args.out, 'report.md')))
     return 2 if failed else 1 if new and not args.write_baseline else 0
 
