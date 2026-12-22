@@ -191,7 +191,7 @@ defmodule BezgelorPortalWeb.Admin.CharacterProgressTest do
       assert html =~ "35529 (32000 to 32000)"
       assert view |> element("#reputation-260 progress") |> render() =~ ~s(value="100")
 
-      assert change.("add", "100") =~ "Refused"
+      assert change.("add", "100") =~ "Refused: reputation is only gained up to 32000 (Beloved); use Set for more"
       assert Reputations.amounts(character.id) == %{260 => 35_529.0}
     end
 

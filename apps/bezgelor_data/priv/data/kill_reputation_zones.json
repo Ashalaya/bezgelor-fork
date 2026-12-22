@@ -176,7 +176,7 @@
    "world_ids": [1318],
    "factions": [905, 919],
    "provenance": "derived",
-   "basis": "The adventure is set in Whitevale: its MapZone names WorldZone 137.",
+   "basis": "The mission is set in Whitevale: its WorldZone 1288 lies in Whitevale (137).",
    "without": {}
   },
   {
@@ -436,7 +436,7 @@
    "world_ids": [2161],
    "factions": [],
    "provenance": "derived",
-   "basis": "Its MapZone names WorldZone 37, Ellevar.",
+   "basis": "Its WorldZone 1979 lies in Ellevar (37).",
    "without": {
     "exile": "Set in Ellevar, whose one settlement reputation, The Ellevar Sanction (915), counts none of its creatures as an enemy."
    }
