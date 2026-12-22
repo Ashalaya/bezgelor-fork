@@ -456,8 +456,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
 
     Enum.reduce(MapSet.to_list(s.live), {[], s}, fn event, {acc, s} ->
       kills = if cid in Stage.kill_ids(event), do: ["killed:#{cid}"], else: []
-      cleared = for g <- Stage.groups(event), cleared?(ctx, g, guid), do: "cleared:#{g}"
-      {more, s} = fire(s, event, kills ++ cleared, ctx, nil) |> normalize(s)
+      groups = Stage.groups(event)
+      fell = for g <- groups, guid in Context.spawned(ctx, Stage.tag(g)), do: "fell:#{g}"
+      cleared = for g <- groups, cleared?(ctx, g, guid), do: "cleared:#{g}"
+      {more, s} = fire(s, event, kills ++ fell ++ cleared, ctx, nil) |> normalize(s)
       {acc ++ more, s}
     end)
   end

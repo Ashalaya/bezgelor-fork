@@ -790,7 +790,11 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
         assert eventually(fn -> status_of(zone, 430, attack) == :active end, 3_000)
         near = fn -> for id <- [18_516, 18_517, 17_949, 49_118], c <- live(zone, id), distance(c.entity.position, Stage.anchor(place)) < 8.0, do: {id, c.entity.guid} end
         assert eventually(fn -> near.() |> Enum.map(&elem(&1, 0)) |> Enum.frequencies() == kinds end, 3_000), inspect(near.())
-        for {_, guid} <- near.(), do: damage(zone, guid, player, @sturdy)
+        [{_, last} | others] = near.()
+        for {_, guid} <- others, do: damage(zone, guid, player, @sturdy)
+        assert eventually(fn -> length(near.()) == 1 end, 3_000)
+        assert status_of(zone, 430, attack) == :active, "each counts once"
+        damage(zone, last, player, @sturdy)
         assert eventually(fn -> status_of(zone, 430, attack) == :succeeded end, 3_000)
       end
 
