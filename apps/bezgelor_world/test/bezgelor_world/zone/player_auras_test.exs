@@ -220,6 +220,19 @@ defmodule BezgelorWorld.Zone.PlayerAurasTest do
     end
   end
 
+  test "a ride's bar stays in the vehicle slot when a suit's aura comes and goes" do
+    # The rocket bike (22404) shows set 320 there: how its pilot acts.
+    bar = %{action_bar: %{shortcut_set: 0, set_id: 409}}
+
+    for ride <- [:mount, :taxi] do
+      riding = Map.put(info(), ride, %{creature_id: 22_404})
+      {info, out, _} = PlayerAuras.apply(riding, @guid, aura(44_469, 1, bar), 0)
+      assert bars(out) == [{0, 320, @guid}]
+      {_, out, _} = PlayerAuras.remove(info, @guid, {:spell4, 44_469}, :removed)
+      assert bars(out) == [{0, 320, @guid}]
+    end
+  end
+
   defp bars(outbound),
     do: for({:to_player, :server_show_action_bar, bin} <- outbound, do: bits(bin))
 

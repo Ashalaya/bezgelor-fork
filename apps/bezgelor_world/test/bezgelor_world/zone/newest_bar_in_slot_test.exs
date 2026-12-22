@@ -44,6 +44,10 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   @pet_slot 1
   # The suit's slot, the VehicleBar: its row's slot word is 1. The uniform's bar floats (7) all the same.
   @vehicle_slot 0
+  # Thayd's own Snowblower Power Suit (72523), and "Storm the Gates"' rocket bike with its one button.
+  @thayd_suit 83_529
+  @rocket_bike 39_310
+  @bike_bar 320
 
   defp aura(spell4_id, id, set, extra \\ %{}) do
     Map.merge(
@@ -213,7 +217,45 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
     assert Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar
     assert press(zone, guid, @pet_slot, @fourth) == :cast
     assert press(zone, guid, slot, @fourth) == :none
+    # (its first button is a jet boost)
+    assert press(zone, guid, slot, 0) == :cast
   end
+
+  test "an Exile takes off either power suit with the bar's last button" do
+    # Thayd has both suits (70902 and 72523), and both show an Exile set 1646, whose third button is "Remove
+    # Power Suit" (83760). The action bar is away until the suit is off.
+    for suit <- [@suit, @thayd_suit] do
+      zone = start_zone()
+      guid = enter(zone, connection())
+      collect_packets(300)
+      assert {@vehicle_slot, @suit_bar} = put_on(zone, guid, suit)
+      assert press(zone, guid, @vehicle_slot, 2) == :cast
+      assert eventually(fn -> not wears?(zone, guid, suit) end, 3_000), "#{suit} is still on"
+      assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) == 0
+    end
+  end
+
+  test "a ride's bar covers the power suit's, answers while it lasts, and gives the slot back" do
+    zone = start_zone()
+    guid = enter(zone, connection())
+    collect_packets(300)
+    assert {@vehicle_slot, @suit_bar} = put_on(zone, guid, @suit)
+    # The second button: set 1646 has one, the rocket bike's set 320 has only a first.
+    assert press(zone, guid, @vehicle_slot, 1) == :cast
+
+    cast(zone, guid, @rocket_bike)
+    assert eventually(fn -> info(zone, guid).mount != nil end, 5_000), "mounted"
+    assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) == @bike_bar
+    assert press(zone, guid, @vehicle_slot, 1) == :none
+
+    Instance.dismount(zone, guid)
+    assert eventually(fn -> info(zone, guid).mount == nil end, 5_000), "dismounted"
+    assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) == @suit_bar
+    assert press(zone, guid, @vehicle_slot, 1) == :cast
+  end
+
+  defp wears?(zone, guid, spell4_id),
+    do: Enum.any?(Map.values(info(zone, guid)[:auras] || %{}), &(&1.spell4_id == spell4_id))
 
   # Put on a suit: its spell is a ClientSideInteraction, whose window the client answers yes. The slot and set
   # of its bar, as sent.

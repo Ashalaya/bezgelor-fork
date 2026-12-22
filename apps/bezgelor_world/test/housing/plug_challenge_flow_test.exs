@@ -2968,6 +2968,35 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert wait_until(fn -> alive_units(key, foes) == [] end, 2_000)
   end
 
+  test "Blasted Landscape Onslaught!: a player off the plot for a moment comes back to the same wave", %{
+    owner: owner,
+    state: state
+  } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "313", "2"], state)
+    [mine, _] = BlastedLandscape.beacons()
+    assert wait_until(fn -> length(units(key, mine)) == 1 end, 5_000)
+    %{1 => %{area: area}} = HousingPlugs.challenge_plots(zone_state(key))
+    [beacon] = units(key, mine)
+    {x, y, z} = position(beacon)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @onslaught) end, 3_000)
+    use_unit(key, guid, beacon)
+    assert wait_until(fn -> script_state(key, "BlastedLandscapeBeacon") != nil end, 5_000)
+    script_states(key, beacon.entity.guid, &%{&1 | beaten: 4, at: System.monotonic_time(:millisecond)})
+    foes = BlastedLandscape.invaders(mine)
+    assert wait_until(fn -> length(alive_units(key, foes)) == 3 end, 4_000)
+    wave = Enum.sort(guids(alive_units(key, foes)))
+
+    # Off the plot, within the 10 s the challenge gives to come back.
+    Instance.player_moved(key, guid, {area.x_max + 6.0, y, z}, nil)
+    Process.sleep(4 * BlastedLandscape.watch_ms())
+    assert running(key, guid, @onslaught) != nil
+    assert Enum.sort(guids(alive_units(key, foes))) == wave
+    assert script_state(key, "BlastedLandscapeBeacon").beaten == 4
+  end
+
   @control 42_357
 
   # Trench Battlefield started at its Start Control on plot 1: `{key, guid, area, the control's unit}`.
@@ -3275,6 +3304,22 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert wait_until(fn -> last not in guids(trench_foes(key)) end, 2_000)
     # The turret is down again, and free to use.
     assert in_use?(turret, false, 1_000)
+  end
+
+  test "the Trench Battlefield: stepping off the plot for a moment forgets no invader through and no turret", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, control} = trench(state, owner)
+    raise_turret(key, guid, area, 3)
+    script_states(key, control, &%{&1 | passed: 4})
+    {_, y, z} = zone_state(key).entities[guid].position
+
+    # Off the plot, within the 10 s the challenge gives to come back.
+    Instance.player_moved(key, guid, {area.x_max + 6.0, y, z}, nil)
+    Process.sleep(4 * TrenchBattlefield.watch_ms())
+    assert running(key, guid, @trench) != nil
+    assert %{passed: 4, up: [3]} = script_state(key, "TrenchControl")
   end
 
   test "the Trench Battlefield: an explosive disarmed is no invader through, one left to blow is", %{
