@@ -11999,31 +11999,6 @@
   },
   {
    "world_id": 22,
-   "creature_id": 47082,
-   "entity_type": 0,
-   "position": [
-    -739.917,
-    -811.962,
-    -425.219
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 850,
-   "display_info": 24957,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 23,
-   "respawn_time_ms": 0,
-   "quest_id": 9446,
-   "role": "receiver",
-   "basis": "quest 9446 receiver location (WorldLocation2 45075)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 22,
    "creature_id": 44961,
    "entity_type": 10,
    "position": [
