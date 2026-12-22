@@ -14,7 +14,20 @@ defmodule BezgelorWorld.PublicEvent.RetryTest do
 
   defp event(extra) do
     definition =
-      %{"events" => [Map.merge(%{"id" => 425, "anchor" => [0.0, 0.0, 0.0], "radius" => 60, "sequence" => [[208]], "may_fail" => [@overload]}, extra)]}
+      %{
+        "events" => [
+          Map.merge(
+            %{
+              "id" => 425,
+              "anchor" => [0.0, 0.0, 0.0],
+              "radius" => 60,
+              "sequence" => [[208]],
+              "may_fail" => [@overload]
+            },
+            extra
+          )
+        ]
+      }
       |> Definitions.parse()
       |> Map.get(425)
 
