@@ -687,6 +687,27 @@ Within each area the most gameplay-relevant entries come first.
   ability casts. Ours: they are cast on the Engineer when the ability executes, hit or not (both rows give only in
   combat). Where: `BezgelorWorld.Spell.DesignedLinks`. Status: client (spells and amounts), designed (the link and its moment).
 
+- **Arcane Missiles, Rapid Fire and True Shot put their Tier 4 and Tier 8 passives on with each press** (2026-12-21).
+  The client has a spell for each passive, with a Proc row for the ability's own damage, and no Spell4Effects row
+  casts them: Arcane Missiles 77184 (Tier 4: a hit casts 77180, 5 Spell Power) and 77186 (Tier 8: a hit casts 77181,
+  an Empower); Rapid Fire 77240 (Tier 4: a critical casts 70316, an Empower); True Shot 77226 (Tier 4: a hit casts
+  77172, which stacks True Power 77171 and then gives 77173, 15 Spell Power). Ours: a player's own press of the
+  ability, normal or surged, casts its passives on the player, from tier index 5 (Tier 4) or 9 (Tier 8) up: Rapid
+  Fire's and True Shot's when the cast starts, Arcane Missiles' with its first launch; a later tap takes the tier of
+  the first press. Basis for the moment: the passives last 2000, 2000, 1000 and 8000 ms, about the ability's own
+  length, so put on once with the action set they would lapse. Arcane Missiles is Multiphase (its channel columns
+  are not read): three SpellPhase steps of 500 ms launch a missile at 500, 1000 and 1500 ms, and a missile flies at
+  50 m/s (Spell4ClientMissile 5865 and 5904) for up to 25 m, so the third lands at up to about 2000 ms. Put on with
+  the press, its 2000 ms passives ended at that moment and the third hit at long range often gave nothing; put on
+  with the first launch they last until 2500 ms. Each passive's own 400 ms window leaves 100 ms between two hits
+  500 ms apart, so a launch the server runs later than that can cost a hit its grant. True Shot casts for 2000 ms and
+  its tap window is 4000 ms (Tier 8: 6000 ms). A loadout change takes off at once a running passive the new loadout
+  does not give (a lower tier, the ability off the bar, another action set), so a hit of an earlier press still on
+  its way no longer sets it off. What it gave already (an Empower, True Power's stacks) runs out by itself. Where:
+  `BezgelorWorld.Spell.DesignedLinks` `on_start/1` and `tier_passives/2`, `Spell.Caster` `tier_passives/5` and
+  `launch_passives/4`, `Zone.SpecHooks` `press_passives/1`. Status: client (spells, procs, amounts, durations),
+  designed (the link, its moment and its end with a loadout change), not checked in a client.
+
 - **A renewed damage or heal over time keeps the tick that is waiting** (2026-12-08). When the same caster renews
   the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
   tick from now; duration and stacks follow the renewal as before. Basis: Nullifier's tooltip (text 574032) has its

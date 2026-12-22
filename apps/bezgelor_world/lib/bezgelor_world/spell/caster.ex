@@ -594,9 +594,11 @@ defmodule BezgelorWorld.Spell.Caster do
         end
 
       {caster, threshold_actions} = advance_threshold(caster, threshold, cast_id, unit, now)
+      {caster, passive_actions} = tier_passives(caster, spell4, cast_request, unit, now)
 
       {caster,
-       cancel_actions ++ channel_actions ++ actions ++ charge_actions ++ threshold_actions}
+       cancel_actions ++
+         channel_actions ++ actions ++ charge_actions ++ threshold_actions ++ passive_actions}
     else
       # A delayed Proxy whose caster prerequisite no longer holds when it goes off casts
       # nothing (`deferred_caster_prerequisite/3`); the cast that proxied it can finish.
@@ -663,6 +665,39 @@ defmodule BezgelorWorld.Spell.Caster do
         release_parents(caster, [request], [cast_result(client_cast_id, spell4_id, result)])
     end
   end
+
+  # The passives an ability's tier gives (`DesignedLinks.on_start/1`), put on a player with its
+  # own press of the ability. A tap's tier is that of the ability's first press, its root spell.
+  # A Multiphase ability's wait for its first execution (`launch_passives/4`).
+  defp tier_passives(caster, spell4, request, %{type: :player} = unit, now) do
+    if user_initiated?(request) and CastMethod.of(spell4) != CastMethod.multiphase() do
+      root =
+        case Store.get(:spells, Map.get(request, :root_spell4_id) || spell4.id) do
+          {:ok, root} -> root
+          _ -> spell4
+        end
+
+      root
+      |> DesignedLinks.on_start()
+      |> Enum.reduce({caster, []}, fn holder, {caster, acc} ->
+        passive = %{spell4_id: holder, target_id: unit.guid, user_initiated: false}
+        {caster, actions} = cast(caster, passive, unit, now)
+        {caster, acc ++ actions}
+      end)
+    else
+      {caster, []}
+    end
+  end
+
+  defp tier_passives(caster, _spell4, _request, _unit, _now), do: {caster, []}
+
+  # The passives a Multiphase press puts on as its first phase runs, ahead of what that phase casts.
+  # Arcane Missiles launches at 500, 1000 and 1500 ms and its last missile lands up to 500 ms later:
+  # its 2000 ms passives, put on with the press, ended as that missile landed.
+  defp launch_passives(%{user_initiated: true, kind: :multiphase}, spell4, 0, %{type: :player} = unit),
+    do: for(id <- DesignedLinks.on_start(spell4), do: %{spell4_id: id, target_id: unit.guid})
+
+  defp launch_passives(_cast, _spell4, _index, _unit), do: []
 
   defp deferred_prerequisite(request, unit) do
     case Map.get(request, :caster_prerequisite, 0) do
@@ -2116,7 +2151,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # by the effect, which runs through the same loop (not
         # user-initiated, parented to this spell).
         {caster, proxy_actions, children} =
-          (proxies ++ designed)
+          (launch_passives(cast, spell4, index, unit) ++ proxies ++ designed)
           # An Illusion's Removal that a later cast of Illusionary Blades has overtaken.
           |> Enum.reject(
             &BezgelorWorld.Spell.Illusion.early_removal?(Map.get(&1, :spell4_id), unit, now)
