@@ -390,12 +390,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
   # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
-  # BezgelorWorld.Scripts.ExplorerSurfaceDoors), and the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
-  # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor).
+  # BezgelorWorld.Scripts.ExplorerSurfaceDoors), the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
+  # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), and eight kinds of doors a
+  # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,
+  # BezgelorWorld.Scripts.PanelDoors).
   @scripted_doors [
     10_772,
     11_276,
     16_799,
+    16_927,
     17_462,
     18_671,
     20_359,
@@ -403,13 +406,20 @@ defmodule BezgelorWorld.Zone.Creatures do
     23_715,
     23_716,
     23_717,
+    28_556,
+    30_039,
+    31_244,
+    31_746,
     31_974,
     33_410,
     33_455,
     36_236,
+    36_981,
+    39_765,
     48_216,
     54_035,
-    59_086
+    59_086,
+    65_769
   ]
   # A door nothing opens but a quest: no activate spell, no script, and a Creature2 AnimState
   # prerequisite that reads the quest log only (`VisibilityGates.quest_gate?/1`). The client's data
