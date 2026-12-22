@@ -250,7 +250,8 @@ TEXT_TARGETS = {6779: (31716, 10594, 'the target of the four Veggie Cannon steps
 # the centre: it stands at the nearest, beside a captured Ship Debris (37981, 5.6 m), 0.5 m under the stored height.
 BARREL_SEEN = "where Jabbithole's users saw the Big Bored Barrel at the Radiant Beta Down (#2082)"
 FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)"
-CAGE_SEEN = "where Jabbithole's users saw a Snowshadow Energy Cage in the Snowshadow cave compound (#2597)"
+CAGE_SEEN = ("on the origin of a cage prop of the client's map in the Snowshadow cave compound, where Jabbithole's users "
+             "saw a Snowshadow Energy Cage (#2597)")
 SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's "
                   "height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the "
                   "floor, and ran through the console platform (GitHub #2261)")
