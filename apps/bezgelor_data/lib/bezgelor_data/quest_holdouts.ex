@@ -30,7 +30,8 @@ defmodule BezgelorData.QuestHoldouts do
       after the end;
     * `cries` lists what its attackers shout, in a bubble only: when they come (`fight`), at their own death (`death`) or
       when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
-      the chances are the client's Creature2ActionText rows, which the extracted tables do not have.
+      the chances are the client's Creature2ActionText rows, which the extracted tables do not have. With `distinct`,
+      those who come together shout different ones while there are any left.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -86,7 +87,8 @@ defmodule BezgelorData.QuestHoldouts do
               on: :fight | :death | :kill,
               creature_ids: [pos_integer()],
               text_ids: [pos_integer()],
-              chance: 0..100
+              chance: 0..100,
+              distinct: boolean()
             }
           ],
           provenance: String.t(),
@@ -205,8 +207,8 @@ defmodule BezgelorData.QuestHoldouts do
     {x / 1, z / 1}
   end
 
-  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance}),
-    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance}
+  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance} = c),
+    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance, distinct: c["distinct"] == true}
 
   defp moment("fight"), do: :fight
   defp moment("death"), do: :death

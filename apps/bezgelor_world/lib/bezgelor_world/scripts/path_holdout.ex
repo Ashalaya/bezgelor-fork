@@ -207,7 +207,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_timer(:cries, _data, ctx) do
     s = state(ctx)
     new = Context.spawned(ctx, :wave) -- s.cried
-    cries = for guid <- new, %{alive?: true} = c <- [Context.creature(ctx, guid)], a <- cry(s, :fight, c), do: a
+
+    cries =
+      for guid <- new, %{alive?: true} = c <- [Context.creature(ctx, guid)], reduce: [] do
+        said -> said ++ cry(s, :fight, c, for({:say, _, {:line, text}} <- said, do: text))
+      end
+
     {cries, %{s | cried: new ++ s.cried}}
   end
 
@@ -399,15 +404,21 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     end
   end
 
-  # What an attacker shouts at a moment of its record's (`QuestHoldouts`, `cries`), as a bubble over it.
-  defp cry(%{plan: %{cries: cries}}, on, %{guid: guid, creature_id: creature}) do
+  # What an attacker shouts at a moment of its record's (`QuestHoldouts`, `cries`), as a bubble over it. `said` is what
+  # those who came with it have shouted.
+  defp cry(s, on, unit, said \\ [])
+
+  defp cry(%{plan: %{cries: cries}}, on, %{guid: guid, creature_id: creature}, said) do
     for %{on: ^on} = c <- cries,
         creature in c.creature_ids,
         :rand.uniform(100) <= c.chance,
-        do: {:say, guid, {:line, Enum.random(c.text_ids)}}
+        do: {:say, guid, {:line, Enum.random(texts(c, said))}}
   end
 
-  defp cry(_s, _on, _creature), do: []
+  defp cry(_s, _on, _creature, _said), do: []
+
+  defp texts(%{distinct: true, text_ids: texts}, said), do: if(texts -- said == [], do: texts, else: texts -- said)
+  defp texts(%{text_ids: texts}, _said), do: texts
 
   defp killers_cry(s, killer, ctx) do
     with true <- killer in Context.spawned(ctx, :wave), %{} = c <- Context.creature(ctx, killer) do
