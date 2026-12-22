@@ -253,6 +253,86 @@ defmodule BezgelorWorld.InventoryTest do
       assert model.bags[1].slots == 16
     end
 
+    # GitHub #3000 (report 3510): right-clicking an equipped bag sent it to the first slot, and an item
+    # of the removed slots went there too. The two shared the slot, and the item was gone.
+    test "unequipping a bag to the slot an item of the removed slots would take keeps both" do
+      model = tester([stored(20, @bag4, :equipped, 17), stored(21, @other_chest, :bag, 18)])
+      assert {:ok, model} = move(model, {0, 17}, {1, 0})
+
+      assert model.packets == [
+               %ServerItemMove{guid: 21, location: 1, bag_index: 1},
+               %ServerItemMove{guid: 20, location: 1, bag_index: 0}
+             ]
+
+      assert %{id: 20} = Inventory.get_item(model, 1, 0)
+      assert %{id: 21} = Inventory.get_item(model, 1, 1)
+      refute Enum.any?(Inventory.changes(model), &match?({:delete, _}, &1))
+    end
+
+    test "unequipping a bag loses nothing, whichever free slot it goes to" do
+      items = for i <- [1, 3, 4, 16, 17, 19], do: stored(100 + i, @other_chest, :bag, i)
+      model = tester([stored(20, @bag4, :equipped, 17) | items])
+      ids = Enum.sort([20 | Enum.map(items, & &1.id)])
+
+      for slot <- 0..19, Inventory.get_item(model, 1, slot) == nil do
+        assert {:ok, after_move} = move(model, {0, 17}, {1, slot})
+        held = after_move.bags[1].items
+        assert held |> Map.values() |> Enum.map(& &1.id) |> Enum.sort() == ids, "slot #{slot}"
+        assert Enum.all?(Map.keys(held), &(&1 in 0..15)), "slot #{slot}"
+        assert after_move.bags[1].slots == 16
+        # What the client is told is where each item is.
+        for %ServerItemMove{guid: id, location: 1, bag_index: index} <-
+              Enum.take(after_move.packets, -1),
+            do: assert(%{id: ^id} = held[index])
+      end
+    end
+
+    test "unequipping a bag needs a slot for the bag too" do
+      # 16 + 4 slots, 16 items: the items fit in what is left, the bag does not.
+      items = for i <- 0..15, do: stored(100 + i, @other_chest, :bag, i)
+      model = tester([stored(20, @bag4, :equipped, 17) | items])
+
+      for slot <- 16..19 do
+        assert {:error, %{item_guid: 20, error_code: :item_bag_must_be_empty}} =
+                 move(model, {0, 17}, {1, slot})
+      end
+
+      # In the bank it takes none of them.
+      assert {:ok, moved} = move(model, {0, 17}, {2, 0})
+      assert moved.bags[1].slots == 16
+    end
+
+    test "an equipped bag goes to the bank only when the inventory's items still fit" do
+      items = for i <- 0..16, do: stored(100 + i, @other_chest, :bag, i)
+      model = tester([stored(20, @bag4, :equipped, 17) | items])
+
+      assert {:error, %{error_code: :item_bag_must_be_empty}} = move(model, {0, 17}, {2, 0})
+    end
+
+    test "an equipped bag put in a bank bag slot takes its slots along" do
+      model = tester([stored(20, @bag4, :equipped, 17), stored(21, @other_chest, :bag, 18)])
+      bank = model.bags[2].slots
+      assert {:ok, model} = move(model, {0, 17}, {0, 21})
+      assert model.bags[1].slots == 16
+      assert model.bags[2].slots == bank + 4
+      assert %{id: 21} = Inventory.get_item(model, 1, 0)
+    end
+
+    test "a bag of the inventory and one of the bank that change places take their slots along" do
+      model =
+        tester([
+          stored(20, @bag6, :equipped, 17),
+          stored(22, @bag4, :equipped, 21),
+          stored(21, @other_chest, :bag, 21)
+        ])
+
+      bank = model.bags[2].slots
+      assert {:ok, model} = move(model, {0, 17}, {0, 21})
+      assert model.bags[1].slots == 20
+      assert model.bags[2].slots == bank + 2
+      assert %{id: 21} = Inventory.get_item(model, 1, 0)
+    end
+
     test "swapping an equipped bag for a bigger one resizes by the difference" do
       model = tester([stored(20, @bag4, :equipped, 17), stored(22, @bag6, :bag, 3)])
       assert {:ok, model} = move(model, {1, 3}, {0, 17})
