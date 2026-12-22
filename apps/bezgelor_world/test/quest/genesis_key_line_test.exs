@@ -257,6 +257,21 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
     Instance.items_changed(zone, guid, [key])
   end
 
+  # Where a key is kept: the bags (where it was given), the bank or the key's own equipment slot.
+  defp keep(_id, _item, :bag), do: :ok
+
+  defp keep(id, item, place) do
+    [row] = held(id, item)
+
+    {:ok, _} =
+      BezgelorDb.Inventory.move_item(
+        row,
+        place,
+        0,
+        if(place == :equipped, do: @key_slot, else: 0)
+      )
+  end
+
   defp drusera(zone, side) do
     assert [%{entity: entity}] = creatures_of(zone, side.drusera, marker(side.spot), 3.0)
     entity
@@ -388,15 +403,24 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
       end
     end
 
-    for {who, line_done?, item, level} <- [
-          {"with the Exile key", true, 83_766, 50},
-          {"with the Dominion key", true, 83_765, 50},
-          {"of level 49", false, nil, 49}
+    for {who, line_done?, item, place, level} <- [
+          {"with the Exile key", true, 83_766, :bag, 50},
+          {"with the Dominion key", true, 83_765, :bag, 50},
+          {"who wears the Exile key", true, 83_766, :equipped, 50},
+          {"who wears the Dominion key", true, 83_765, :equipped, 50},
+          {"with the Exile key in the bank", true, 83_766, :bank, 50},
+          {"with the Dominion key in the bank", true, 83_765, :bank, 50},
+          {"of level 49", false, nil, :bag, 49}
         ] do
       @tag side: side
       test "#{side}: her daily quest is not for a player #{who}", %{id: id, side: side} do
         if unquote(line_done?), do: hold(id, Enum.at(side.quests, 3), @completed, 1)
-        if unquote(item), do: give(id, unquote(item))
+
+        if unquote(item) do
+          give(id, unquote(item))
+          keep(id, unquote(item), unquote(place))
+        end
+
         {home, guid} = beside_her(id, side, unquote(level))
         Instance.quest_accept(home, guid, side.again)
 

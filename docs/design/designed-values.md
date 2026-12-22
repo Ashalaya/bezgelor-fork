@@ -7778,7 +7778,8 @@ and no capture has her there, so the key could not be received.
   have its yaw). Basis: the QuestDirections 2150 and 2151, the units' names and their quest columns. Status: derived.
 - **Her height is the floor's, not the marker's.** In Thayd the marker lies 1.2 m under the deck; the captured units
   beside it stand on the deck, and so does she (-1108.40). In Illium the marker is 0.1 m above the platform (-1026.83).
-  Status: derived.
+  Both heights are the upper side of the client's own collision there. On the same geometry a player reaches her on foot
+  from where the lever or the elevator sets them down (45985 and 45975). Status: derived.
 - **Everybody in the room sees her.** The client's visibility prerequisites (40398 in Thayd, 40397 in Illium) ask for
   level 50 and one of: A Thirst for Adventure completed and Attuning the Key neither achieved nor completed; her daily
   quest completed; no Genesis Key in the bags, in the bank or worn. The zone reads such a gate from the quest log alone
