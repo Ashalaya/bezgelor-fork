@@ -11,9 +11,9 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
       it on entry turned the hand-in off (designed-values.md, Ruins of Kel Voreth);
     * the hand-in of the Dominion quest [Dungeon] Into the Flames (9446): its receiver, the Toric Antevian
       hologram (Creature2 47082, `questIdReceive00` 9446), stands at the quest's receiver location
-      (WorldLocation2 45073, in this world). It had no spawn here, only one at the alternate location in
-      Auroria (`designed_spawns.json`), where it cannot be used: its activate and anim-state prerequisite
-      19203 is this event's objective 1695 Active (GitHub #1948);
+      (WorldLocation2 45073, in this world) and nowhere else: its activate and anim-state prerequisite 19203
+      is this event's objective 1695 Active, so a copy at the alternate location in Auroria could not be
+      used (GitHub #1948);
     * the doors (`doors` of the instance data): the Act 2 gate, bound to the
       map's door prop it stands for (`active_prop_id`), opens when Grond is
       down, the Drokk door closes behind the group while Drokk is engaged, the
