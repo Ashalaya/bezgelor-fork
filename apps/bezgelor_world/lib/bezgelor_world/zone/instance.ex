@@ -6639,6 +6639,10 @@ defmodule BezgelorWorld.Zone.Instance do
             {:consume_shield, _target, _amount} = action, state ->
               aura_action(state, aura.caster_guid, action)
 
+            # A tick on a player's absorb: its procs, before the pool is spent (triggers 130 and 131).
+            {:absorb_hit, _target, _amount, _source} = action, state ->
+              apply_state_action(state, attacker, action)
+
             {:consume_absorb, target, amount}, state ->
               apply_state_action(state, attacker, {:consume_absorb, target, {:at, now, amount}})
 
