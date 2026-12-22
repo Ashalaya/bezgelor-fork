@@ -63,7 +63,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDataTest do
   end
 
   # Not in this release: their units must move first (docs/design/live-events.md, "The city plugs").
-  @undecorated [1972, 1973, 1977, 2294, 2297, 2299, 2302]
+  @undecorated [1972, 1973, 1975, 1977, 2294, 2297, 2299, 2302, 2303]
 
   test "no committed row is for a district whose people the plug would bury" do
     sockets =

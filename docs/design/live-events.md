@@ -192,17 +192,19 @@ Two things belong to a plug's row and hold only while the plug is there:
   (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. Somebody dead or on a
   taxi cannot be moved: a dead player is once it lives again there.
 
-Seven districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
+Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
 
 | Socket | In the way |
 |---|---|
 | 1972 (Thayd) | quest units 19197, 19199, 19201, 52611 |
 | 1973 (Thayd) | quest giver 44963 |
+| 1975 (Thayd) | quest and mission units, inside snow rocks |
 | 1977 (Thayd) | realm bank 75889, event units 67660 and 72257, Snowtron's snowmen |
 | 2294 (Illium) | pet vendor 71166 and its pet 71167 |
 | 2297 (Illium) | personal bank 59243, guild bank 59250 |
 | 2299 (Illium) | guild bank 59250, realm bank 75889, event units 72379 and 72389 |
 | 2302 (Illium) | 71196, event unit 72231 (twice) |
+| 2303 (Illium) | quest and mission units, inside snow rocks |
 
 Thayd's 1976 (Shindig Hollow) is not in yet either: its plug fits only with its own ground (63), which raises the floor under players
 and units.
