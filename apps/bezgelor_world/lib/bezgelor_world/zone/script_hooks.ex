@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Scripts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Platforms, Scripts}
 
   @max_depth 8
   # NF WorldEntity.NpcSay / NpcYell ranges; ChatChannelType NPCSay, NPCYell, NPCWhisper
@@ -1300,6 +1300,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:despawn, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &despawn(&2, &1, effect))
 
+  # A platform sent off with the spawn's `rail:` stops where it is.
+  defp apply_action(state, key, {:halt_platform, who}, _e) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      {commands, state} = Platforms.halt(state, guid, now())
+      data = BezgelorProtocol.CreatureMovement.encode(guid, commands)
+      if commands != [], do: Enum.each(CreatureViewers.viewers(guid), &Connection.send_packet(&1, :server_entity_command, data))
+      state
+    end)
+  end
+
   defp apply_action(state, key, {:cast, who, spell4_id, target}, effect),
     do: apply_action(state, key, {:cast, who, spell4_id, target, []}, effect)
 
@@ -2293,8 +2303,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp spawn(state, key, creature_id, where, opts, effect) do
     count = Map.get(opts, :count, 1)
     positions = spawn_positions(state, key, where, count)
+    # (`aboard:` a platform the script sent off with `rail:`; the positions are then relative to it)
+    carrier = opts[:aboard] && state |> units(key, opts[:aboard]) |> List.first()
 
     Enum.reduce(positions, state, fn position, state ->
+      relative = position
+      position = if carrier, do: on_carrier(state, carrier, position), else: position
       {x, y, z} = if opts[:ground], do: stand_on_ground(state, position), else: position
 
       level =
@@ -2356,6 +2370,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
         {{:ok, guid}, cs} ->
           state = %{state | zone_creatures: cs}
+          state = if carrier, do: Platforms.board(state, guid, carrier, relative, Map.get(opts, :yaw, 0.0) / 1), else: state
+          state = send_off(state, guid, opts[:rail])
 
           state =
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
@@ -2382,6 +2398,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state
       end
     end)
+  end
+
+  # `rail:` the spawned unit runs that spline of the client's once (`Zone.Platforms.start/4`).
+  defp send_off(state, _guid, nil), do: state
+
+  defp send_off(state, guid, spline_id) do
+    case Platforms.start(state, guid, spline_id, now()) do
+      {:ok, state} ->
+        state
+
+      :error ->
+        Logger.warning("[Script] No spline #{spline_id} for the platform #{guid}", zone_id: state.zone_id)
+        state
+    end
+  end
+
+  defp on_carrier(state, carrier, relative) do
+    case Platforms.get(state, carrier) do
+      nil -> relative
+      platform -> Platforms.to_world(platform, now(), relative)
+    end
   end
 
   # A unit a boss spawns without a rank of its own (Creature2 difficulty 0, or a hazard caster)

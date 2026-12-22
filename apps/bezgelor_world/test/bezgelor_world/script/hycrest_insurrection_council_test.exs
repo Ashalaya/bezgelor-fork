@@ -184,7 +184,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionCouncilTest do
     for ev <- [432, 433, 434] do
       standing = for {:spawn, id, _, _} <- Council.ending(ev), do: id
 
-      for %{"by" => by} <- Council.data()["ends"][to_string(ev)]["say"],
+      # a line on the communicator needs nobody there
+      for %{"by" => by} = v <- Council.data()["ends"][to_string(ev)]["say"],
+          !v["head"],
           id <- List.wrap(by),
           do: assert(id in standing, "#{ev}: #{id} speaks and is not there")
     end
