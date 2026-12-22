@@ -346,7 +346,11 @@ BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful"
 # 427 The Thresher Initiative -----------------------------------------------------------------------------------------------------------------
 # The four Basement Entrances: WorldLocation2 row and the yaw of its facing (derived: 2 atan2(y, w) of the quaternion).
 BASEMENT_DOORS = [(38789, 128.0), (38790, -47.1), (38791, 0.0), (38792, 74.4)]
-BASEMENT_EXIT = [-2505.0, -922.0, -1781.0]   # where the archived Jabbithole database saw it, 8 m from its anchor WL38793, where one arrives (reference)
+# The archived Jabbithole database saw the Basement Exit at (-2505, -922, -1781), 8 m from its anchor WL38793, where one arrives (reference). It
+# keeps whole metres, cut off towards zero (the four Basement Entrances and the Cellar Door against their anchors), so the door stood up to
+# 1 m further into the cellar. The cellar has a door of its own there (prop 1196 of its dressing, at -2505.62, -922.91, -1781.36, yaw 0: derived);
+# this one stands in front of it, so that it is seen and not inside the other one's frame.
+BASEMENT_EXIT = [-2505.62, -922.95, -1781.8]
 STAGES[427] = {
     'name': 'The Thresher Initiative', 'rally': 1776,
     'triggers': [
@@ -356,7 +360,7 @@ STAGES[427] = {
             npc(48397, 's427_daggers', 38787),
         ]),
         tr('door', 'done:1771', [npc(48383, 's427_door', wl, yaw=yaw) for wl, yaw in BASEMENT_DOORS]
-           + [sp(51080, 's427_exit', at=BASEMENT_EXIT, yaw=-2.9, stays=True, no_attack=True, **PROP)]),
+           + [sp(51080, 's427_exit', at=BASEMENT_EXIT, yaw=0.0, stays=True, no_attack=True, **PROP)]),
         tr('descend', 'activated:48383', [{'push': 'actor', 'wl': 38793}], repeat=True),
         tr('ascend', 'activated:51080', [{'push': 'actor', 'wl': 38789, 'dx': -2.4, 'dz': 1.8}], repeat=True, after_stage=True),
         tr('farmer', 'done:1962', [npc(48399, 's427_farmer', 38797, dx=0, dz=0)]),
@@ -448,15 +452,16 @@ BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to 
 
 # 431 The Underground ---------------------------------------------------------------------------------------------------------------------------
 BUNKER, DISK = 40635, 13112   # the two ends of the tunnel: the Bunker Door and the Datadisk
-# The Cellar Door: WL40634's place at the height the archived Jabbithole database saw it (reference); it faces the way of WL38816,
-# the place in front of it where one comes up again (derived facing; that the two belong together, guess).
+# The Cellar Door: WL40634's place at the height the archived Jabbithole database saw it (-930.0 to -931.0: reference). Its model is a pair of
+# planks that rise from 0.45 to 3.4 m above its origin towards its front (derived): the low end lies in the ground (terrain -929.9), the high
+# end leans towards the barn, and WL38816, where one comes up again, is before the low end (guess: the way round, the exact height).
 # The Bunker Door faces the end of the tunnel where one arrives (WL38785, WL38835: guess).
-CELLAR = [-2377.23, -930.1, -1539.92]
+CELLAR, CELLAR_YAW = [-2377.23, -930.9, -1539.92], 142.7
 STAGES[431] = {
     'name': 'The Underground', 'rally': 1776,
     'hazards': {'rocks': {'spell': 46833, 'wl': DISK, 'radius': 200.0, 'count': 2, 'every_ms': 6000, 'first_ms': 5000, 'jitter_ms': 1500, 'linger_ms': 2800}},
     'triggers': [
-        tr('cellar', 'start', [sp(48462, 's431_cellar', at=CELLAR, yaw=-37.3, no_attack=True, **PROP), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
+        tr('cellar', 'start', [sp(48462, 's431_cellar', at=CELLAR, yaw=CELLAR_YAW, no_attack=True, **PROP), npc(21647, 's431_lysion', 39000, dx=-4, dz=5)]),
         tr('down', 'activated:48462', [
             {'hazard': 'rocks', 'on': True},
             sp(49464, 's431_mines', at=[-1821.9, -1048.9, -2106.9], passive=True, stationary=True),
@@ -536,14 +541,27 @@ BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assas
 
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
 CONTROLS, SQUARE, FIND, FERAAKH = 38945, 38946, 38947, 39437
+# Lysion's way from the farmhouse through the town gate to the Warblimp controls: through the places where the archived Jabbithole database saw
+# him (reference; their order is ours), on the client's terrain under it (derived), in stretches of 13 to 57 m. He waits for the group at the
+# end of each.
+LYSIONS_WAY = [
+    [[-2505.8, -919.0, -1677.2], [-2500.5, -918.8, -1677.5], [-2496.2, -918.7, -1694.6], [-2495.5, -918.1, -1697.5]],
+    [[-2501.0, -916.1, -1700.0], [-2506.5, -914.2, -1702.5], [-2517.5, -911.6, -1705.5], [-2520.0, -910.8, -1707.0], [-2527.5, -909.7, -1711.5], [-2533.5, -908.5, -1719.0], [-2535.5, -908.3, -1721.5]],
+    [[-2538.5, -908.0, -1727.5], [-2540.3, -908.0, -1737.1], [-2541.5, -907.2, -1743.5], [-2542.8, -906.6, -1746.0], [-2546.5, -903.9, -1753.5]],
+    [[-2547.5, -901.7, -1759.5], [-2547.5, -900.5, -1763.0], [-2547.5, -899.6, -1766.5], [-2549.5, -896.8, -1776.5], [-2556.3, -893.4, -1786.9], [-2561.4, -890.0, -1794.7], [-2566.5, -886.5, -1802.5]],
+    [[-2574.5, -883.3, -1808.8], [-2579.5, -881.3, -1814.5], [-2582.5, -880.7, -1815.3], [-2585.5, -880.3, -1816.1], [-2591.5, -879.1, -1817.6], [-2600.5, -878.3, -1820.0]],
+    [[-2601.6, -878.4, -1817.3], [-2605.0, -877.9, -1809.2], [-2608.4, -878.2, -1801.2], [-2609.5, -878.6, -1798.5], [-2611.5, -879.7, -1792.5]],
+    [[-2607.5, -879.6, -1787.5], [-2603.5, -879.6, -1782.5]],
+]
 STAGES[434] = {
     'name': 'Coup de Grace', 'rally': None,
     'triggers': [
         tr('lysion', 'start', [npc(17777, 's434_lysion', 39000, dx=-4, dz=5)]),
         tr('escort', 'done:1841', [
-            {'walk': 's434_lysion', 'id': 's434_lysion', 'path': [P(49629, -30, -10), P(CONTROLS, 4, 4)], 'speed': 3.6, 'wait': 30},
+            {'walk': 's434_lysion', 'id': 's434_lysion', 'path': LYSIONS_WAY, 'speed': 3.6, 'wait': 30},
             {'flags': 's434_lysion', 'set': {'stationary': False}},
-            sp([17857, 17858, 17859], 's434_road1', wl=49629, dx=-40, dz=-30, n=2, ring=6, aggro=True),
+            sp([17857, 17858, 17859], 's434_road1', spots=[[-2562.5, -887.3, -1802.5], [-2564.5, -888.1, -1799.0], [-2568.5, -887.3, -1799.0],
+                                                       [-2570.5, -885.8, -1802.5], [-2568.5, -885.0, -1806.0], [-2564.5, -885.7, -1806.0]], aggro=True),
             sp([17858, 17857], 's434_road2', spots=ring(CONTROLS, 4, 6, 14, -10), aggro=True),
         ]),
         tr('panels', 'walked:s434_lysion', [npc(48597, 's434_panels', CONTROLS, dx=0, dz=0)]),

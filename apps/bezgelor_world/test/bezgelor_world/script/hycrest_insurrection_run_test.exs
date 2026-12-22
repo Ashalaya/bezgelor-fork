@@ -334,8 +334,9 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       other = join(zone, @barn, id: 2)
       stage(zone, 431)
       assert eventually(fn -> live(zone, 48_462) != [] end, 3_000)
+      # (the planks of its model begin 0.45 m above its origin and rise 3 m from there)
       [{_, cellar_y, _}] = positions_of(zone, 48_462)
-      assert_in_delta cellar_y, elem(Stage.anchor(38_816), 1), 0.5, "the cellar door hangs over the ground"
+      assert cellar_y + 0.45 < elem(Stage.anchor(38_816), 1), "the cellar door hangs over the ground"
 
       activated(zone, player, 48_462)
       assert [{^player, entry}] = pushes(zone)
@@ -516,9 +517,20 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> live(zone, 17_777) != [] end, 3_000)
       adv(zone, 434, 1841)
       assert eventually(fn -> Map.has_key?(state_of(zone).walkers, "s434_lysion") end, 3_000)
-      timer(zone, {:walk, "s434_lysion"})
-      timer(zone, {:walk, "s434_lysion"})
+      # He goes stretch by stretch and waits at the end of each for a player.
+      stretches = state_of(zone).walkers["s434_lysion"].path
       go_to(zone, player, Stage.anchor(38_945))
+      timer(zone, {:walk, "s434_lysion"})
+      assert state_of(zone).walkers["s434_lysion"].leg == 0, "he goes on without the group"
+
+      for stretch <- stretches do
+        assert [%{move: %{points: [_ | points]}} = lysion] = live(zone, 17_777)
+        assert points == stretch
+        # (the timer comes early here: he has only set out)
+        go_to(zone, player, lysion.entity.position)
+        timer(zone, {:walk, "s434_lysion"})
+      end
+
       assert eventually(fn -> live(zone, 48_597) != [] end, 4_000), "the panel stands once he has arrived: #{inspect(state_of(zone).walkers)}"
       adv(zone, 434, 1823)
       assert eventually(fn -> status_of(zone, 434, 1824) == :active end, 3_000)
