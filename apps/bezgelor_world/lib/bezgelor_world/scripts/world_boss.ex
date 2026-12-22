@@ -20,8 +20,8 @@ defmodule BezgelorWorld.Scripts.WorldBoss do
     * the kill: the kill objective advances, the public event completes
       (success), and the natural respawn timer starts again.
 
-  A boss stands "until defeated or 1 week has passed at which time he will reset" (reference: the patch notes of
-  2014-07-01, about Kraggar; the same for the others is derived). The public event stays with it from the arrival
+  A boss stands "until defeated or 1 week has passed at which time he will reset" (reference: the 1.0.9 patch notes of
+  2014-06-26, about Kraggar; the same for the others is derived). The public event stays with it from the arrival
   on, however long nobody is near (other events end after three minutes without players), so whoever comes finds
   the event running. It ends with the kill, or quietly when the boss goes without one: after the week, on the
   `:despawn` signal, when anything else takes it off the map, or when this script unloads.
