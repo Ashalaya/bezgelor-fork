@@ -12,6 +12,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
   alias BezgelorCore.EntityId
   alias BezgelorProtocol.{PacketWriter, TcpListener}
+  alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{Instances, LiveEvents, TestClient}
   alias BezgelorWorld.Zone.InstanceSupervisor
 
@@ -335,4 +336,36 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
 
     for client <- [a, b, c], do: TestClient.close(client)
   end
+
+  test "dead on such a place when the event begins: after Wake Here a whole world change, with the plugs",
+       %{port: port} do
+    one = player("plug", 1, 1, 50, 167, at: @thayd)
+    BezgelorWorld.Ability.Wallet.set_memory(one.character.id, 1_000_000)
+    {a, with_entry, _} = port |> login(one) |> entry()
+    assert ups(with_entry) == @thayd_rows
+    thayd = guids(with_entry)
+
+    :ok = LiveEvents.override("winterfest", :off)
+    a = a |> go(@bed) |> chat("!death kill")
+    {a, _} = TestClient.expect(a, :server_resurrection_show, 10_000)
+    a = TestClient.clear(a)
+    :ok = LiveEvents.override("winterfest", :on)
+    {a, inbox} = TestClient.collect(a, 2_500)
+    assert ups(plugs(inbox, thayd)) == @thayd_rows
+    refute Enum.any?(inbox, &moves?/1)
+    assert near?(standing(one), @bed)
+
+    accept = Wire.resurrect_accept(EntityId.player(one.character.id), 1)
+    a = a |> TestClient.clear() |> TestClient.send_packet(:client_resurrect_accept, accept)
+    {a, change} = TestClient.expect(a, :server_change_world, 10_000)
+    assert near?(change_position(change), @free)
+    # In place first would be the crash: no loading screen of that move before it or after it.
+    refute Enum.any?(a.inbox, &match?({:server_loading_screen, _}, &1))
+    {a, with_entry, later} = entry(a)
+    assert {ups(with_entry), later} == {@thayd_rows, []}
+    assert near?(standing(one), @free)
+    TestClient.close(a)
+  end
+
+  defp moves?({op, _}), do: op in [:server_loading_screen, :server_change_world]
 end
