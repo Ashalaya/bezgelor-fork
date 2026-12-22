@@ -605,14 +605,14 @@ defmodule BezgelorWorld.Why.Objective do
     end
   end
 
-  # The unit that has to be used before the attackers come, where the holdout is the quest's first step. ("Ravenous
-  # Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one starts again for who stands at the
-  # place.)
+  # The unit that has to be used or talked to before the attackers come, where the holdout is the quest's first step.
+  # ("Ravenous Dusk" and "The Lifeblood Pool" have a step of their own for it, and a lost one starts again for who
+  # stands at the place.)
   defp holdout_start(objective_id) do
-    with %{start: {:use, creature_id}, quest_id: quest_id} <-
+    with %{start: {how, creature_id}, quest_id: quest_id} when how in [:use, :talk] <-
            BezgelorData.QuestHoldouts.get(objective_id),
          {:ok, %{objectives: [%{id: ^objective_id} | _]}} <- Info.get(quest_id) do
-      " Using #{creature_name(creature_id)} starts them."
+      " #{if how == :talk, do: "Talking to", else: "Using"} #{creature_name(creature_id)} starts them."
     else
       _ -> ""
     end
