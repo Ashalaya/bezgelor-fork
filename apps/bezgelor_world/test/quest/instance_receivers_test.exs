@@ -80,6 +80,16 @@ defmodule BezgelorWorld.Quest.InstanceReceiversTest do
     end
   end
 
+  test "the Bounty Board 24285 stands in veteran Skullcano too, at the same place" do
+    skullcano = Instances.for_world(1263)
+    assert [normal] = boards(skullcano, :normal)
+    assert [veteran] = boards(skullcano, :veteran)
+    assert veteran.position == normal.position
+  end
+
+  defp boards(instance, difficulty),
+    do: instance |> Instances.spawns(difficulty) |> Enum.filter(&(&1.creature_id == 24_285))
+
   defp location(id) do
     {:ok, wl} = Store.get(:world_locations, id)
     {wl.position0, wl.position1, wl.position2}

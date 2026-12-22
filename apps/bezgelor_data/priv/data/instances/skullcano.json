@@ -3199,7 +3199,8 @@
   {
    "id": "sk-bounty-board",
    "creature_id": {
-    "normal": 24285
+    "normal": 24285,
+    "veteran": 24285
    },
    "name": "Bounty Board",
    "position": [

@@ -803,7 +803,7 @@ def main():
                        'Creature2 32419 "Leave Skullcano - Exit Unit Boat" (InstancePortal 27): the boat at the landing, 5 m from the start WL17870, so that a group can leave before the first pull (guess). '
                        'Entity type 14 (portal) with the display of the entrance portal of the Ruins of Kel Voreth (guess).',
                        role='portal', entity_type=14, display_info=22237)
-    board = spawn_entry('sk-bounty-board', {N: 24285}, 'Bounty Board', list(START), 167.7,
+    board = spawn_entry('sk-bounty-board', {N: 24285, V: 24285}, 'Bounty Board', list(START), 167.7,
                         'Creature2 24285 "[SK] Hazardous Jobs Terminal", the only receiver of Inspecting Skullcano Island (Quest2 7598: "Check the Bounty Board on Skullcano Island"), at the quest\'s receiver location WorldLocation2 17870 (derived)',
                         source='derived', role='object')
     spawns = keep + [boat, board] + trash_spawns() + object_spawns() + path_spawns()
