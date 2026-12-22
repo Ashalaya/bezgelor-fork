@@ -567,9 +567,9 @@
      "creature_id": 70816,
      "entity_type": 0,
      "position": [
-      -3049.234375,
-      -907.90625,
-      -704.574219
+      -3063.23,
+      -908.0,
+      -704.57
      ],
      "rotation": [
       1.58,
@@ -580,7 +580,7 @@
      "level": 50,
      "world_location_id": 50116,
      "provenance": "guess",
-     "basis": "the Snowtron Smash's ring, at the event's WorldLocation2 50116: the client row 70816 'Snowtron Ice Field - Winterfest Public Event' has no captured spawn, so the field stands on the event's own anchor (guess, docs/design/designed-values.md, Public events)"
+     "basis": "the Snowtron Smash's ring, at the event's WorldLocation2 50116: the client row 70816 'Snowtron Ice Field - Winterfest Public Event' has no captured spawn, so the field lies under the Snowtron, at a place of our choice in the ring, 14 m west of its middle: the client's Winterfest decoration of this district (designed_live_event_plugs.json, socket 2300) has a 25 m tree at the middle, and one place for the whole festival is simpler than one with and one without the decoration (guess, docs/design/designed-values.md, Public events)"
     },
     {
      "world_id": 51,
@@ -607,9 +607,9 @@
      "creature_id": 70852,
      "entity_type": 0,
      "position": [
-      -3049.234375,
-      -907.90625,
-      -704.574219
+      -3063.23,
+      -908.0,
+      -704.57
      ],
      "rotation": [
       1.58,
@@ -620,7 +620,7 @@
      "level": 50,
      "world_location_id": 50116,
      "provenance": "guess",
-     "basis": "the Snowtron of Illium's Snowtron Smash (event 733), at the middle of the event's ring WorldLocation2 50116: the client row 70852 'Winterfest Public Event - Protostar Snowtron 9000 - Illium' has no captured spawn (guess); the event spawns its own copy from public_event_definitions.json when it starts, and this one stands there while Winterfest is on and no event runs"
+     "basis": "the Snowtron of Illium's Snowtron Smash (event 733), in the event's ring WorldLocation2 50116: the client row 70852 'Winterfest Public Event - Protostar Snowtron 9000 - Illium' has no captured spawn, so it stands at a place of our choice in the ring, 14 m west of its middle: the client's Winterfest decoration of this district (designed_live_event_plugs.json, socket 2300) has a 25 m tree at the middle, and one place for the whole festival is simpler than one with and one without the decoration (guess); the event spawns its own copy from public_event_definitions.json when it starts, and this one stands there while Winterfest is on and no event runs"
     },
     {
      "world_id": 51,
