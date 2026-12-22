@@ -389,7 +389,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
   # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
-  # BezgelorWorld.Scripts.ExplorerSurfaceDoors).
+  # BezgelorWorld.Scripts.ExplorerSurfaceDoors), and the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
+  # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor).
   @scripted_doors [
     10_772,
     11_276,
@@ -406,6 +407,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     33_455,
     36_236,
     48_216,
+    54_035,
     59_086
   ]
   # A door nothing opens but a quest: no activate spell, no script, and a Creature2 AnimState
