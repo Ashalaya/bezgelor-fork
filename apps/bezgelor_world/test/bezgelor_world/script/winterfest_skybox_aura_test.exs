@@ -11,6 +11,9 @@ defmodule BezgelorWorld.Script.WinterfestSkyboxAuraTest do
 
   @thayd_spell 83_708
   @illium_spell 83_709
+  # Anomaly Jump's aura, which gm_aura_test puts on a player in any zone. A control: the zone runs the
+  # requests it is sent in order, so once this aura is on, every earlier `/c script aura` has been run.
+  @control 24_881
   @thayd 122
   @illium 2191
 
@@ -33,49 +36,50 @@ defmodule BezgelorWorld.Script.WinterfestSkyboxAuraTest do
     {zone, player}
   end
 
+  # Asks for the spell's aura, then for the control, and waits for the control. The spell's answer is
+  # settled once the control is on.
+  defp ask(zone, player, spell) do
+    assert Commands.run(["aura", "#{spell}"], zone, player) =~ "on you"
+    assert Commands.run(["aura", "#{@control}"], zone, player) =~ "on you"
+
+    assert eventually(fn -> aura_on?(zone, player, @control) end, 3_000),
+           "the control aura did not arrive"
+  end
+
   test "Thayd's skybox aura comes on in Thayd while Winterfest is on" do
     winterfest(:on)
     {zone, player} = player_in(@thayd, 9_301)
-    refute aura_on?(zone, player, @thayd_spell)
-
-    assert Commands.run(["aura", "#{@thayd_spell}"], zone, player) =~ "on you"
-
-    assert eventually(fn -> aura_on?(zone, player, @thayd_spell) end, 3_000),
-           "the Thayd skybox aura did not arrive in Thayd with Winterfest on"
+    ask(zone, player, @thayd_spell)
+    assert aura_on?(zone, player, @thayd_spell), "the Thayd skybox aura did not arrive in Thayd"
   end
 
   test "Thayd's skybox aura does not come on while Winterfest is off" do
     winterfest(:off)
     {zone, player} = player_in(@thayd, 9_302)
-
-    assert Commands.run(["aura", "#{@thayd_spell}"], zone, player) =~ "on you"
+    ask(zone, player, @thayd_spell)
     refute aura_on?(zone, player, @thayd_spell)
   end
 
   test "Thayd's skybox aura does not come on outside Thayd" do
     winterfest(:on)
     {zone, player} = player_in(@illium, 9_303)
-
-    assert Commands.run(["aura", "#{@thayd_spell}"], zone, player) =~ "on you"
+    ask(zone, player, @thayd_spell)
     refute aura_on?(zone, player, @thayd_spell)
   end
 
   test "Illium's skybox aura comes on in Illium while Winterfest is on" do
     winterfest(:on)
     {zone, player} = player_in(@illium, 9_304)
-    refute aura_on?(zone, player, @illium_spell)
+    ask(zone, player, @illium_spell)
 
-    assert Commands.run(["aura", "#{@illium_spell}"], zone, player) =~ "on you"
-
-    assert eventually(fn -> aura_on?(zone, player, @illium_spell) end, 3_000),
-           "the Illium skybox aura did not arrive in Illium with Winterfest on"
+    assert aura_on?(zone, player, @illium_spell),
+           "the Illium skybox aura did not arrive in Illium"
   end
 
   test "Illium's skybox aura does not come on while Winterfest is off" do
     winterfest(:off)
     {zone, player} = player_in(@illium, 9_305)
-
-    assert Commands.run(["aura", "#{@illium_spell}"], zone, player) =~ "on you"
+    ask(zone, player, @illium_spell)
     refute aura_on?(zone, player, @illium_spell)
   end
 end
