@@ -14,6 +14,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{Instances, LiveEvents, TestClient}
+  alias BezgelorWorld.LiveEvents.Plugs
   alias BezgelorWorld.Zone.InstanceSupervisor
 
   @moduletag timeout: 900_000
@@ -37,6 +38,12 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
       }
     }
   }
+
+  # In the raised arrival plaza of Illium, by the committed rows and list: on the plug's hill, 6 m over the city's
+  # ground; under it, 18 m deep; and the free place for who is there.
+  @on_the_hill {-3521.49, -876.41, -1065.49}
+  @under_it {-3509.49, -885.0, -926.49}
+  @free_of_it {-3500.49, -885.0, -901.49}
 
   @thayd_rows [{1970, 3242, 62}, {1976, 3245, 63}]
   @illium_rows [{2293, 3244, 62}]
@@ -139,8 +146,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   end
 
   # A GM's move within the city, up to its loading screen.
-  defp go(client, {x, y, z}) do
-    client = client |> TestClient.clear() |> chat("!teleport coordinates #{x} #{y} #{z} 51")
+  defp go(client, {x, y, z}, world \\ 51) do
+    client = client |> TestClient.clear() |> chat("!teleport coordinates #{x} #{y} #{z} #{world}")
     {client, _} = TestClient.expect(client, :server_loading_screen, 30_000)
     {client, _} = TestClient.collect(client, 1_000)
     TestClient.clear(client)
@@ -165,12 +172,14 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     TestClient.clear(client)
   end
 
-  # Where Thayd's zone has the player, and what it knows of it.
-  defp standing(p), do: thayd().entities[EntityId.player(p.character.id)].position
-  defp info(p), do: thayd().player_info[EntityId.player(p.character.id)]
+  # Where the capital's zone has the player, and what it knows of it.
+  defp standing(p, world \\ 51),
+    do: capital(world).entities[EntityId.player(p.character.id)].position
 
-  defp thayd do
-    {:ok, pid} = InstanceSupervisor.get_or_start_instance(51, 1)
+  defp info(p, world \\ 51), do: capital(world).player_info[EntityId.player(p.character.id)]
+
+  defp capital(world) do
+    {:ok, pid} = InstanceSupervisor.get_or_start_instance(world, 1)
     :sys.get_state(pid, 60_000)
   end
 
@@ -326,6 +335,75 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     TestClient.close(a)
   end
 
+  # The rows and the list that ship, instead of the stand-in: the arrival plaza comes with its own ground (flags 63).
+  defp committed do
+    {%{"winterfest" => by_world}, []} = Plugs.parse(file("designed_live_event_plugs.json"))
+
+    put_rows(
+      %{"winterfest" => Enum.concat(Map.values(by_world))},
+      file("designed_live_event_safe_spots.json")
+    )
+
+    rows = Enum.sort(for row <- by_world[22], do: {row.socket_id, row.plug_id, row.flags})
+    assert {2293, 3244, 63} in rows
+    rows
+  end
+
+  defp file(name) do
+    :bezgelor_data
+    |> :code.priv_dir()
+    |> Path.join("data/" <> name)
+    |> File.read!()
+    |> Jason.decode!()
+  end
+
+  test "a district with its own ground: who stands on it stays as it goes, who stands under it is taken off as it comes",
+       %{port: port} do
+    rows = committed()
+    one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_the_hill})
+    {a, with_entry, later} = port |> login(one) |> entry()
+    assert {ups(with_entry), later} == {rows, []}
+    assert near?(standing(one, 22), @on_the_hill)
+
+    # The ground goes: the plugs, and no move; the client lets its player fall.
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, inbox} = TestClient.collect(a, 2_500)
+    assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
+    refute Enum.any?(inbox, &moves?/1)
+    assert near?(standing(one, 22), @on_the_hill)
+
+    # On the city's ground now, where the hill will stand.
+    a = go(a, @under_it, 22)
+    assert near?(standing(one, 22), @under_it)
+    :ok = LiveEvents.override("winterfest", :on)
+    a = moved_off_once(a, one, 22, @free_of_it, rows)
+    TestClient.close(a)
+  end
+
+  test "a district with its own ground, mounted: the same, and on foot after the move", %{
+    port: port
+  } do
+    rows = committed()
+    one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_the_hill})
+    {a, with_entry, _later} = port |> login(one) |> entry()
+    a = mount(a)
+    assert %{mount: %{}} = info(one, 22)
+
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, inbox} = TestClient.collect(a, 2_500)
+    assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
+    refute Enum.any?(inbox, &moves?/1)
+    assert %{mount: %{}} = info(one, 22)
+
+    a = go(a, @under_it, 22)
+    a = if match?(%{mount: %{}}, info(one, 22)), do: a, else: mount(a)
+    assert near?(standing(one, 22), @under_it)
+    :ok = LiveEvents.override("winterfest", :on)
+    a = moved_off_once(a, one, 22, @free_of_it, rows)
+    assert %{mount: nil} = info(one, 22)
+    TestClient.close(a)
+  end
+
   test "the event begins behind the loading screen of a player on its way to such a place: moved at its world entry, once",
        %{port: port} do
     :ok = LiveEvents.override("winterfest", :off)
@@ -428,21 +506,21 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   end
 
   defp thayd_guids,
-    do: Enum.sort(for {socket, _, _} <- @thayd_rows, do: LiveEvents.Plugs.guid(socket))
+    do: Enum.sort(for {socket, _, _} <- @thayd_rows, do: Plugs.guid(socket))
 
   # The world change to the free place, up to well past the zone's next asking (3 s): there is one, with each plug
   # once, no move in place before or after it, and the player stands on the free place.
-  defp moved_off_once(client, p) do
+  defp moved_off_once(client, p, world \\ 51, free \\ @free, rows \\ @thayd_rows) do
     {client, change} = TestClient.expect(client, :server_change_world, 60_000)
-    assert near?(change_position(change), @free)
+    assert near?(change_position(change), free)
     {client, _} = TestClient.expect(client, :server_instance_settings, 120_000)
     {client, _} = TestClient.collect(client, 2_000)
     client = TestClient.send_packet(client, :client_entered_world, <<0::little-16>>)
     {client, _} = TestClient.expect(client, :server_player_entered_world, 120_000)
     {client, inbox} = TestClient.collect(client, 4_500)
     assert Enum.filter(inbox, &moves?/1) == []
-    assert ups(plugs(inbox)) == @thayd_rows
-    assert near?(standing(p), @free)
+    assert ups(plugs(inbox)) == rows
+    assert near?(standing(p, world), free)
     TestClient.clear(client)
   end
 
