@@ -20139,6 +20139,15 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   crowd's places were chosen to pass those rules; the trial's places are unchanged.
 - **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
   capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
+- **Killed.** A shopper or frolicker that a player kills stands again in its place after 30 s (`respawn_time_ms` 30000 on
+  the 54 rows; without it the unit stayed gone until Winterfest ended). Status: designed. Basis: guess; no client row,
+  capture or recording gives a time. It is the time the event's other killable units have in the same file. The Snowman and
+  its pet have none.
+- **Known gap: the Snowman gives no pet.** A player can click the Snowman (Creature2 72265) and its cast bar runs out, but no
+  pet appears. The client's row has the click cast Spell4 83256 ("Discovery - Create Winterfest Snowman - Activate", 2 s),
+  whose one effect (219866, type 98 SummonPet, targetFlags 2 = the target) summons the Winterfest Snowman Pet (72266) for 30
+  minutes. The server runs a SummonPet row only on the caster (`Spell.AuraEffects`), and here the target is the Snowman, so
+  the row does nothing. Missing: a SummonPet row on a clicked unit that gives the pet to the player who clicked. Not built.
 - **Not settled.** Which capital the Snowman and its pet stand in: their rows name none, so each capital has one of
   each. The flavour creatures' races are not limited to a faction (Human and Granok occur in both flavours); the capital
   is the flavour's.
