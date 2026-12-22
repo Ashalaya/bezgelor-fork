@@ -23,6 +23,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * its attackers can come from points of their own, and a while after their wave is announced;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
+    * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
@@ -458,10 +459,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       guid in Context.spawned(ctx, :wave) ->
         s = %{s | killed: MapSet.put(s.killed, guid)}
         cleared? = wave_cleared?(s, ctx)
-        last? = s.wave >= Holdout.wave_count(s.plan)
+        last? = s.wave >= Holdout.wave_count(s.plan) and not Holdout.repeats?(s.plan)
 
         cond do
-          not cleared? or Holdout.timed?(s.plan) ->
+          # (a timed holdout is won by its time; a quest's brings its next wave on a clear, `Holdout.repeats?/1`)
+          not cleared? or (Holdout.timed?(s.plan) and not Holdout.repeats?(s.plan)) ->
             {[], s}
 
           last? ->
@@ -488,29 +490,30 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp release_wave(s, ctx) do
     count = Holdout.wave_count(s.plan)
 
-    if s.wave >= count do
-      # Timed kinds keep the last wave's pressure until the time is up.
+    if s.wave >= count and not Holdout.repeats?(s.plan) do
+      # A Soldier's timed kind keeps the last wave's pressure until the time is up (a quest's runs its rows again).
       :ok
     else
       now = now(ctx)
-      attackers = for {c, _} = a <- Holdout.attackers(s.plan, s.wave), attackable?(c, s, ctx), do: a
+      row = Holdout.row(s.plan, s.wave)
+      attackers = for {c, _} = a <- Holdout.attackers(s.plan, row), attackable?(c, s, ctx), do: a
       ring = Holdout.positions(s.position, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
       spawns =
         for {{creature, point}, place} <- Enum.zip(Holdout.abreast(attackers, s.position), ring),
             do: spawn_attacker(s, creature, point, place)
 
-      delay = if attackers == [], do: 0, else: Holdout.wave_delay_ms(s.plan, s.wave)
+      delay = if attackers == [], do: 0, else: Holdout.wave_delay_ms(s.plan, row)
 
       come =
         if delay > 0,
           do: [{:timer, :attackers, delay, spawns}],
           else: come(s, spawns, ctx)
 
-      boss = Holdout.boss_wave?(s.plan, s.wave)
+      boss = Holdout.boss_wave?(s.plan, row)
       scene = poses(s) ++ lines(s.plan, {:wave, s.wave})
       s = %{s | wave: s.wave + 1, mode: :active, wave_at: now, coming: delay > 0}
-      more? = s.wave < count
+      more? = s.wave < count or Holdout.repeats?(s.plan)
       between = Holdout.between_waves_ms(s.plan)
       s = %{s | next_wave_at: if(more?, do: now + between, else: 0)}
 
@@ -675,7 +678,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       path_soldier_event_id: s.plan.event,
       units: for(g <- Context.spawned(ctx, :defend), do: %{unit_id: g, value: 0}),
       unit_id: Map.get(args(ctx), :beacon) || 0,
-      is_boss: if(Holdout.boss_wave?(s.plan, max(s.wave - 1, 0)) and s.wave > 0, do: 1, else: 0),
+      is_boss: if(Holdout.boss_wave?(s.plan, Holdout.row(s.plan, max(s.wave - 1, 0))) and s.wave > 0, do: 1, else: 0),
       mode: Holdout.mode(s.mode),
       delay_time: elapsed_ms(s, now),
       wave_index: wave_index(s),

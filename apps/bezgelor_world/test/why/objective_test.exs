@@ -66,7 +66,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
         Objective.explain(holdout.quest_id, step, snap(%{log: in_progress(holdout.quest_id)}))
 
       assert result.answer == :nothing_wrong, holdout.name
-      assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
+      # (a timed one is won when its time is up, not when its waves are dead)
+      counts_on =
+        if BezgelorWorld.Path.Holdout.timed?(holdout),
+          do: "the time is up in the fight against the waves of attackers",
+          else: "defeat the waves of attackers"
+
+      assert inspect(first_step(result)) =~ counts_on, holdout.name
 
       # (standing at the memorial starts nothing: the text names who does)
       counts = inspect(first_step(result), printable_limit: :infinity)

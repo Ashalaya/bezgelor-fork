@@ -27,9 +27,9 @@ defmodule BezgelorData.QuestHoldouts do
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
-      wave comes (a timed holdout says none); `bubble` keeps it out of the chat. A line can name a CommunicatorMessages
-      row (`message`) instead of a creature's text: the Datachron plays it to the players who take part (to those near,
-      for an `approach` line), after the row's own delay, which the client keeps;
+      wave comes; `bubble` keeps it out of the chat. A line can name a CommunicatorMessages row (`message`) instead of a
+      creature's text: the Datachron plays it to the players who take part (to those near, for an `approach` line), after
+      the row's own delay, which the client keeps;
     * `poses` lists the people who cower, weep or kneel from the first wave to the end, `[creature, spell, ms]`: the
       Spell4 is a pose ("Cower Pose" 38184, "Cry Pose" 38181, "Cry Kneeling Pose" 38182, "Kneel Pose" 38185), and each
       stands up again `ms` after the end; a fourth number is how long after the start they take it, where that is not
