@@ -147,7 +147,7 @@ defmodule BezgelorDb.GenesisKeysTest do
     refute run =~ c.exile.name
 
     # The line as it is printed is a whole shell command.
-    [_, undo] = Regex.run(~r/^bin\/bezgelor eval '([^']*)'$/m, run)
+    [_, undo] = Regex.run(~r/^bezgelor-release eval '([^']*)'$/m, run)
     capture_io(fn -> assert {:ok, []} = Code.eval_string(undo) end)
     assert row(c.bag).item_id == 42_223
     assert row(c.other_side).item_id == 42_222

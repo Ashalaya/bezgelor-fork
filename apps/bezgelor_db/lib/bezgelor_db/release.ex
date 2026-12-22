@@ -215,8 +215,12 @@ defmodule BezgelorDb.Release do
   of their owner's side (`BezgelorDb.GenesisKeys`). Once, for a server that sold them. Without
   `:run` it only prints what it would do.
 
-      bin/bezgelor eval "BezgelorDb.Release.swap_genesis_keys()"
-      bin/bezgelor eval "BezgelorDb.Release.swap_genesis_keys(:run)"
+      bezgelor-release eval 'BezgelorDb.Release.swap_genesis_keys()'
+      bezgelor-release eval 'BezgelorDb.Release.swap_genesis_keys(:run)'
+
+  `bezgelor-release` (deploy/bin) runs it in the current release with the instance's settings;
+  `bin/bezgelor` alone does not have them. So, in a shell on the server: activate the release that
+  has this function, stop the game, run it without `:run`, then with it, start the game.
 
   Run it while the game is stopped: `eval` is a process of its own, and a running game keeps the bags
   of the characters who are online in memory. It prints each row it changed (no names) and the
@@ -269,7 +273,7 @@ defmodule BezgelorDb.Release do
     if mode == :run and changes != [] do
       rows = inspect(Enum.map(changes, &{&1.id, &1.from, &1.to}), limit: :infinity)
       IO.puts("To undo, while the game is stopped:")
-      IO.puts("bin/bezgelor eval 'BezgelorDb.Release.undo_genesis_keys(#{rows})'")
+      IO.puts("bezgelor-release eval 'BezgelorDb.Release.undo_genesis_keys(#{rows})'")
     end
 
     :ok
