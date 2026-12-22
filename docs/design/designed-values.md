@@ -13772,11 +13772,68 @@ Nexus Survival Kit, had been salvaged into materials).
   it. It was refused and kept before. Where: `Crafting.LootBags.level_bag/1` and
   `for_level/2`, `Crafting.Salvage`. Status: items reference (a pre-launch PTR
   report); the step by the opener's level a designed guess.
+- **The Assorted Runecrafting Bag (83667) rolls as the challenge Runecrafting
+  Bag of the opener's rune tier.** A Daily Rewards bag (DailyLoginReward
+  through AccountItem 245) on login day 14 and every ten days after. Its
+  tooltip ("Contains a random assortment of runecrafting supplies.") names no
+  item, and no archived page or report gives its contents. It rolls as the
+  Runecrafting Bag of the highest rune tier the opener can use (above, Lesser
+  83755 to Superb 83760). The client's runes of each tier require levels 0, 10,
+  20, 30, 40 and 50 (Item2, for example the Fire Rune: Critical Hit of each
+  tier, 78240 to 78320), so the bag rolls as the Lesser bag below level 10, the
+  Refined bag at 30-39 and the Superb bag from 50. It was refused and kept
+  before (report 3374). Where: `Crafting.LootBags.level_bag/1` and
+  `for_level/2`, `Crafting.Salvage`. Status: designed guess (the tier levels
+  derived); retail contents unknown.
+- **The other runecrafting bags open by their tier.** No quest, reward track,
+  vendor, loot table or login reward hands out the Pure (83761), Divine (83762)
+  and Gladiator's Superb (85146) Runecrafting Bags, the Runecrafting Starter Bag
+  (29663) or the Runecrafting Bag (85262); they are in Item2 and
+  SalvageException only, and their tooltips name no item. The four of Item2Type
+  212 were salvaged into crafting materials before, and the Runecrafting Bag
+  (Item2Type 449) was refused. The Pure and Divine bags give 8-10 Pure and 9-12
+  Divine Rune Fragments (78102, 78103) and 10-15 and 12-18 signs drawn as in
+  the Superb bag (78089-78095). That is the Superb bag's share of one basic rune
+  of the tier: a basic Superb, Pure and Divine rune takes 8, 10 and 12 fragments
+  and 16, 20 and 24 signs (TradeskillSchematic2), and the Superb bag gives 3/4
+  to all of its fragments and 1/2 to 3/4 of its signs. Pure and Divine runes
+  require level 50 like Superb ones, at power levels 100 and 120 against 80.
+  The Gladiator's Superb bag ("random PvP Runecrafting resources") rolls as the
+  Superb bag, since Item2 holds no PvP runecrafting material. The Runecrafting
+  Starter Bag comes from the first runecrafting system, whose signs and
+  fragments are retired (flag 0x4000), and rolls as the Lesser bag. The
+  Runecrafting Bag ("an assortment of Runecrafting components") rolls as the
+  Assorted Runecrafting Bag, by the opener's rune tier. Where:
+  `BezgelorCore.ChallengeBags`, `Crafting.LootBags.level_bag/1`. Status:
+  designed guess (the recipe costs and tiers derived); retail contents unknown.
+- **The path Upgrade Kits (49993-50000) give their path's upgrade and a second
+  item.** They are the PathReward items of path levels 15 (49993-49996) and 30
+  (49997-50000), one per path in PathType order (Soldier, Settler, Scientist,
+  Explorer), with empty tooltips. The archived Jabbithole pages of the
+  Soldier's, Scientist's and Explorer's kits (snapshots of 17 March 2015:
+  [49993](https://web.archive.org/web/20150317173020/http://www.jabbithole.com/items/soldiers-upgrade-kit-49993),
+  [49997](https://web.archive.org/web/20150317182454/http://www.jabbithole.com/items/soldiers-upgrade-kit-49997),
+  [49995](https://web.archive.org/web/20150317162324/http://www.jabbithole.com/items/scientists-upgrade-kit-49995),
+  [49999](https://web.archive.org/web/20150317151858/http://www.jabbithole.com/items/scientists-upgrade-kit-49999),
+  [49996](https://web.archive.org/web/20150317202537/http://www.jabbithole.com/items/explorers-upgrade-kit-49996),
+  [50000](https://web.archive.org/web/20150317200002/http://www.jabbithole.com/items/explorers-upgrade-kit-50000))
+  record two items per kit, each in half of the kit's recorded openings (from
+  17 of 34 to 57 of 114), so every open gives both. At level 15 they are the
+  path's AMP Power Upgrade (49985-49988) and a Festival Tier 3 FABkit (20587);
+  at level 30 the path's Ability Tier Point Unlock (49989-49992) and its 14-slot
+  bag (The Colonel's Satchel 19274, The Doctor's Baggage 19276, The Founder's
+  Suitcase 19277). The Settler's two kits have no archived page. They give the
+  Settler's items of the same Item2 blocks: the Settler's AMP Power Upgrade
+  (49986) with the FABkit, and the Settler's Ability Tier Point Unlock (49990)
+  with The Mayor's Briefcase (19275). They were refused and kept before (report
+  3374). Where: `Crafting.LootBags.path_kit/1`, `Crafting.Salvage`. Status:
+  reference (archived Jabbithole pages); the Settler's kits derived.
 - **Not designed, so refused:** the other loot bags of the login days
   (Crafting Vouchers, Elder Gem
-  Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Assorted
-  Runecrafting Bag, Crafting Material Bag, Phageform Mount
-  Customization; the Housing Decor Bag now opens, below; the Plump Purse and the Nexus Survival Kit now open, above).
+  Voucher, Renown Certificate, Medal of Glory, Common Dye Bag, Crafting
+  Material Bag, Phageform Mount Customization; the Housing Decor Bag now opens, below; the Plump
+  Purse, the Nexus Survival Kit and the Assorted Runecrafting Bag now open,
+  above).
   Their tooltips name what they hold, but
   no amount or item list is in the client. Owner's call. (Two exceptions now
   open, below: a box whose tooltip states an amount, and a dye box.)
@@ -13802,6 +13859,16 @@ Nexus Survival Kit, had been salvaged into materials).
   than one amount or a random result stays shut. Where:
   `Crafting.LootBags.voucher/1`. Status: derived (the amounts are the client's
   text).
+- **An Expedition Merit's "bit of money" is its Renown times the opener's level
+  in copper.** The three Expedition Merits (71833, 71834 and the Prime
+  Expedition Merit 55179) "can be redeemed for 20 (80, 320) Renown and a bit of
+  money"; the Renown was given, the money was not. No source names the sum:
+  their archived Jabbithole pages (as Shiphand Merits) list only the quests that
+  reward them, and Item2VendorPrice gives them no price. A voucher whose
+  tooltip adds "a bit of money" pays its amount times the opener's level in
+  copper: at level 50, 10 silver, 40 silver and 1 gold 60 silver. Where:
+  `Crafting.LootBags.voucher/1` and `for_level/2`, `Crafting.Salvage`. Status:
+  designed guess; retail amount unknown.
 
 - **A dye box rolls one dye, weighted by rarity, and may land on one the
   account knows.** The owner's call (2026-12-09): a dye box rolls like creature

@@ -389,10 +389,13 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end)
   end
 
-  # A Daily Rewards bag whose contents follow the opener's level (LootBags.for_level/2).
+  # A Daily Rewards bag whose contents follow the opener's level (LootBags.for_level/2): its items and credits,
+  # or the challenge roll it opens as (the Assorted Runecrafting Bag).
   defp level_contents(%{by_level: kind} = bag, character) do
-    {items, credits} = LootBags.for_level(kind, level(character))
-    %{bag | items: items, credits: credits}
+    case LootBags.for_level(kind, level(character)) do
+      {:challenge, rule} -> Map.put(bag, :challenge, rule)
+      {items, credits} -> %{bag | items: items, credits: credits}
+    end
   end
 
   defp level_contents(bag, _character), do: bag
