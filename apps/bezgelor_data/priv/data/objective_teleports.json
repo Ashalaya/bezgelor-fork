@@ -602,17 +602,6 @@
    "derived": "WorldLocation2 46314 (world 22, zone 2193 Spaceport Alpha), the level marker 6 m from the spot of the way in (46316, Creature2 62464): the pair of 46311, where the way in lands. The unit's activate spell (Spell4 72252 'To Spaceport Alpha - Illium - Yes/No CSI') has an Activate effect only. The unit has no captured spawn; where it stands is a designed value (switch museum_spawns)."
   },
   {
-   "objective": 8051,
-   "quest": 5398,
-   "label": "The Ascendant Champion: 'Use the Eldan Teleporter in the Truthbound Encampment to find Settler Cyros - Q5478 Flavor - Whitevale Tract 2.5 - BB1 and the Truthbound Harbinger'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 59861 (Q5398 - PE105 - W1318 - Instance Portal (Map Marker) - Truthbound Ascendancy - Whitevale Tract 2.5) is an instance portal (InstancePortal 136) the server knows no destination for."
-  },
-  {
    "objective": 9621,
    "quest": 6273,
    "label": "Deadman's Landing: 'Take the teleporter from High Stakes to Deadman's Landing'",
@@ -672,28 +661,6 @@
    "derived": "the quest's next objective 13950 'Return to Darkwhisper Enclave' (EnterZone 304) has the map marker WorldLocation2 26686 (world 51, zone 304); the step leads there, and arriving credits it."
   },
   {
-   "objective": 15771,
-   "quest": 8793,
-   "label": "Expedition: The Starchaser: 'Use the transport ship in Sovereign's Landing to reach Space Station Venture'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
-   "objective": 15773,
-   "quest": 8794,
-   "label": "Expedition: The Starchaser: 'Use the transport ship at Touchdown Site Bravo to reach Space Station Venture'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: ."
-  },
-  {
    "objective": 16347,
    "quest": 9068,
    "label": "Occasionally, Power Uncorrupts: 'Enter the Harmonious Portal to get to the Keeper's Sanctuary'",
@@ -749,17 +716,6 @@
    "rule": "unknown",
    "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
-  },
-  {
-   "objective": 18150,
-   "quest": 9229,
-   "label": "Scorched Wings [GROUP 20+]: 'Use the teleporter in the Nursery Tower'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 45553 in zone 0, WorldLocation2 43477 in zone 0."
   },
   {
    "objective": 18219,
@@ -1318,6 +1274,14 @@
    "by": "objective_teleports"
   },
   {
+   "objective": 8051,
+   "quest": 5398,
+   "by": "unit",
+   "creatures": [
+    59861
+   ]
+  },
+  {
    "objective": 8366,
    "quest": 5594,
    "by": "objective_teleports"
@@ -1526,6 +1490,22 @@
    ]
   },
   {
+   "objective": 15771,
+   "quest": 8793,
+   "by": "unit",
+   "creatures": [
+    51705
+   ]
+  },
+  {
+   "objective": 15773,
+   "quest": 8794,
+   "by": "unit",
+   "creatures": [
+    46003
+   ]
+  },
+  {
    "objective": 15935,
    "quest": 8869,
    "by": "unit",
@@ -1625,6 +1605,14 @@
    "objective": 16579,
    "quest": 9122,
    "by": "objective_teleports"
+  },
+  {
+   "objective": 18150,
+   "quest": 9229,
+   "by": "eldan",
+   "ids": [
+    "nursery-tower:in"
+   ]
   },
   {
    "objective": 19137,

@@ -511,6 +511,20 @@ defmodule BezgelorWorld.Housing do
   """
   @spec add_item_to_crate(map(), non_neg_integer()) :: {:ok, list()} | {:error, term()}
   def add_item_to_crate(session, item_guid) do
+    case add_item_to_crate_packets(session, item_guid) do
+      {:error, reason, _packets} -> {:error, reason}
+      other -> other
+    end
+  end
+
+  @doc """
+  `add_item_to_crate/2`, but a refusal after the item was taken comes with the packets that tell the client
+  what happened to it (the item deleted, then given back, possibly under a new guid):
+  `{:error, reason, packets}`. A refusal before the item was touched is `{:error, reason}`.
+  """
+  @spec add_item_to_crate_packets(map(), non_neg_integer()) ::
+          {:ok, list()} | {:error, term()} | {:error, term(), list()}
+  def add_item_to_crate_packets(session, item_guid) do
     character = session[:character]
     model = BezgelorWorld.Inventory.load(character.id)
 
@@ -535,18 +549,27 @@ defmodule BezgelorWorld.Housing do
 
           case BezgelorWorld.Inventory.add(model, item.item_id, 1, :housing) do
             {:ok, model} ->
-              _ = BezgelorWorld.Inventory.commit(model)
+              case BezgelorWorld.Inventory.commit(model) do
+                {:ok, refund} ->
+                  {:error, error_reason(error), packets ++ refund}
+
+                _ ->
+                  {:error, error_reason(error), packets}
+              end
 
             refund ->
               Logger.error(
                 "[Housing] could not give #{character.name} item #{item.item_id} back: #{inspect(refund)}"
               )
-          end
 
-          error
+              {:error, error_reason(error), packets}
+          end
       end
     end
   end
+
+  defp error_reason({:error, reason}), do: reason
+  defp error_reason(other), do: other
 
   # One of the stack (NexusForever Inventory.ItemUse consumes a charge or one).
   defp consume_one(model, %{quantity: q} = item) when q > 1,

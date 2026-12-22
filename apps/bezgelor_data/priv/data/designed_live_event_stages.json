@@ -1,0 +1,174 @@
+{
+  "schema": "bezgelor.live_event_stages.v1",
+  "generated_by": "written by hand for the SuperMall's Main Event (world 3094, public event 679); see docs/design/live-events.md",
+  "events": {
+    "679": {
+      "world_id": 3094,
+      "basis": "The Main Event's stages are the client's own: objective 4577 (kill cluster, three) completes the run, and the units it counts are the three stages - the Proto-Turrets (Creature2 72396), the Holiday Hyper-Defense and Hyper-Hammer Bots (68469, 68472) and the Patent Pending Proto-Probe (68468). The turrets stand in the showroom from the start (PR #408 placed four); the bots and the probe are spawned by this file when their stage opens, so each stage's units appear when the one before it is cleared. The client has their Creature2 rows, and no capture of the mall places them.",
+      "gather": {
+        "objective": 4578,
+        "line": 637565,
+        "provenance": "derived",
+        "basis": "The client has the announcement the showroom gather makes as it opens (LocalizedText 637565, \"Attention SuperMall shoppers: This year's main event extravaganza is about to begin! Hurry to the showroom!\"), and it is the gather's: objective 4578 is \"Everyone gather inside the uphill Main Event Showroom\" (WorldLocation2 49113). The server sends it as the gather opens, with ServerStoryTextUnit as the stages' lines are sent"
+      },
+      "stages": [
+        {
+          "objective": 5060,
+          "label": "Proto-Turrets",
+          "line": 637568,
+          "creatures": [
+            72396
+          ],
+          "spawns": [
+            {
+              "creature_id": 72396,
+              "position": [
+                312.786,
+                -862.363,
+                281.29
+              ],
+              "yaw": -45.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            },
+            {
+              "creature_id": 72396,
+              "position": [
+                312.789,
+                -862.367,
+                264.109
+              ],
+              "yaw": -135.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            },
+            {
+              "creature_id": 72396,
+              "position": [
+                327.597,
+                -862.367,
+                280.908
+              ],
+              "yaw": 45.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            },
+            {
+              "creature_id": 72396,
+              "position": [
+                327.628,
+                -862.367,
+                264.424
+              ],
+              "yaw": 135.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38089,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "reference",
+              "basis": "Placed by the instance document too (PR #408, spawns u1354 to u1357, contributed by Quantica, accepted on the contributor's account, values not checked by us). The stage places the four again, at the same positions, so a run that finds none standing gets them: the instance's own units do not come back once killed, and a second run in the same mall would otherwise have nothing to kill. A turret that still stands at its place is the stage's own unit instead of a second copy of it"
+            }
+          ],
+          "provenance": "derived",
+          "basis": "The four Proto-Turrets stand in the instance document (PR #408, spawns u1354 to u1357, round the showroom gather marker WorldLocation2 49113 at 319.97 -862.49 272.65); the stage's objective is the client's [DEV] Kill first group (5060), and the completing objective 4577 counts one of its three for it"
+        },
+        {
+          "objective": 5061,
+          "label": "Holiday Hyper-Bots",
+          "line": 637567,
+          "creatures": [
+            68469,
+            68472
+          ],
+          "spawns": [
+            {
+              "creature_id": 68469,
+              "position": [
+                312.5,
+                -862.49,
+                272.65
+              ],
+              "yaw": 90.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 23475,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "guess",
+              "basis": "The Holiday Hyper-Defense Bot spawns when the second stage opens (the client's [DEV] Kill second group, 5061), west of the showroom gather marker (WorldLocation2 49113); the client has its Creature2 row and no capture of the mall places it, and PR #408's instance document placed it from the start, which showed it before the turrets were cleared. Faction 218 (Hates Player), level 50 (the client's: the Controller read it from the client rows; the creature row itself does not carry the level, so this change did not re-read it), display 23475 (its own Creature2 group 26062)"
+            },
+            {
+              "creature_id": 68472,
+              "position": [
+                327.5,
+                -862.49,
+                272.65
+              ],
+              "yaw": -90.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 23476,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "guess",
+              "basis": "The Holiday Hyper-Hammer Bot spawns when 5061 opens, east of the gather marker facing the Defense Bot across it; the spot is ours as its twin's (68469). Faction 218 (Hates Player), level 50 (the client's: the Controller read it from the client rows; the creature row itself does not carry the level, so this change did not re-read it), display 23476 (its own Creature2 group 26063)"
+            }
+          ],
+          "provenance": "derived",
+          "basis": "The client's [DEV] Kill second group (5061) wants two kills, and the completing objective 4577 counts one more: the two units are the stage's two Hyper Bots, spawned here when the stage opens"
+        },
+        {
+          "objective": 5062,
+          "label": "Patent Pending Proto-Probe",
+          "line": 637566,
+          "creatures": [
+            68468
+          ],
+          "spawns": [
+            {
+              "creature_id": 68468,
+              "position": [
+                319.97,
+                -862.49,
+                272.65
+              ],
+              "yaw": 180.0,
+              "level": 50,
+              "entity_type": 0,
+              "display_info": 38099,
+              "outfit_info": 0,
+              "faction1": 218,
+              "faction2": 218,
+              "provenance": "guess",
+              "basis": "The Patent Pending Proto-Probe spawns on the showroom gather marker (WorldLocation2 49113, 319.97 -862.49 272.65) when the last stage opens (the client's [DEV] Kill third group, 5062); its death ends the run. Faction 218 (Hates Player), level 50 (the client's: the Controller read it from the client rows; the creature row itself does not carry the level, so this change did not re-read it), display 38099 (its own Creature2 group 39298)"
+            }
+          ],
+          "provenance": "derived",
+          "basis": "The client's [DEV] Kill third group (5062) wants one kill: the last stage, whose death ends the run (the completing objective's third count); the Proto-Probe is spawned here when the stage opens"
+        }
+      ]
+    }
+  }
+}

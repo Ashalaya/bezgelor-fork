@@ -124,12 +124,13 @@ defmodule BezgelorData.Instances do
 
   @doc """
   Every open-world portal leading in that has a position (its world and position), in the
-  document's order. An instance may have one per faction, on each faction's continent.
+  document's order. An instance may have one per faction, on each faction's continent, or both on
+  one world, each naming its faction (`faction`, the entry's `faction_id` here; nil for either).
   """
   @spec open_world_entrances(instance() | nil) :: [map()]
   def open_world_entrances(instance) do
     for e <- entrances(instance, "open_world_portal"), is_list(e["position"]) do
-      e |> location() |> Map.put(:world_id, e["world_id"])
+      e |> location() |> Map.put(:world_id, e["world_id"]) |> Map.put(:faction_id, e["faction"])
     end
   end
 
@@ -200,7 +201,13 @@ defmodule BezgelorData.Instances do
         # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
         quest_checklist_idx: s["quest_checklist_idx"],
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
-        keep_height: s["keep_height"] == true
+        keep_height: s["keep_height"] == true,
+        # (drawn larger or smaller: ServerEntityCreate's SetScale on top of the Creature2 modelScale; a unit set in a map
+        # prop drawn at a scale of its own, Kel Voreth's forges in their frames)
+        scale: s["scale"],
+        # (a staged fight the instance places: such spawns square off and trade blows while idle,
+        # `Zone.Sparring`, whatever their factions)
+        spar: s["spar"] == true
       }
     end
   end

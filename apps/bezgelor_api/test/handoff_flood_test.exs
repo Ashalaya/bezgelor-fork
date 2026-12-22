@@ -98,14 +98,39 @@ defmodule BezgelorApi.HandoffFloodTest do
     conn.status
   end
 
-  test "live: a flood of entries from the test world's address leaves the sweep and the way back their own budget",
-       %{ip: ip} do
-    live()
-    statuses = for _ <- 1..60, do: call(ip, "GET", "hello", nil)
-    assert 429 in statuses
+  # `fun` with a fresh address and number, again until it ran within one second of the clock: live counts
+  # per clock second (Hammer's windows), so a run across two of them has two budgets and says nothing about
+  # one. A run within one second is the answer, whatever it is.
+  defp within_a_second(fun, tries \\ 200)
+  defp within_a_second(_fun, 0), do: flunk("never done within one second of the clock")
 
+  defp within_a_second(fun, tries) do
+    n = System.unique_integer([:positive])
+    ip = {13, rem(div(n, 65_536), 256), rem(div(n, 256), 256), rem(n, 256)}
+    second = System.system_time(:second)
+    result = fun.(ip, n)
+    if System.system_time(:second) == second, do: result, else: within_a_second(fun, tries - 1)
+  end
+
+  test "live: a flood of entries from the test world's address leaves the sweep and the way back their own budget" do
+    live()
     account = create_account("swept")
-    assert call(ip, "POST", "standing", %{account_ids: [account.id]}) == 200
-    refute call(ip, "POST", "return", %{account_id: account.id, return_ticket: "x"}) == 429
+
+    {entries, standing, return, entry} =
+      within_a_second(fn ip, n ->
+        {
+          for(_ <- 1..60, do: call(ip, "GET", "hello", nil)),
+          call(ip, "POST", "standing", %{account_ids: [account.id, n]}),
+          call(ip, "POST", "return", %{account_id: account.id, return_ticket: "x#{n}"}),
+          call(ip, "GET", "hello", nil)
+        }
+      end)
+
+    # 50 a second, and not one more.
+    assert entries == List.duplicate(200, 50) ++ List.duplicate(429, 10)
+    # Asked while entries are still turned away.
+    assert standing == 200
+    refute return == 429
+    assert entry == 429
   end
 end

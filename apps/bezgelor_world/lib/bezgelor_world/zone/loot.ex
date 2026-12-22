@@ -158,24 +158,50 @@ defmodule BezgelorWorld.Zone.Loot do
   # ---------------------------------------------------------------------------
 
   @doc """
-  A creature died: roll its loot for each looting party and drop the pinatas.
+  A creature died: roll its loot for each looting party and drop the pinatas, and drop the virtual
+  items a running public event yields for it, one per credited player (`virtual_dropped/4`).
   `killer` and `guids` are the killer and the creature's threat list.
   """
   @spec killed(map(), non_neg_integer(), [non_neg_integer()], Entity.t()) :: map()
-  def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature) when is_integer(creature_id) do
-    if no_loot?(state, creature.guid),
-      do: forget(state, creature.guid),
-      else: roll(state, killer, guids, creature)
+  def killed(state, killer, guids, %Entity{creature_id: creature_id} = creature)
+      when is_integer(creature_id) do
+    state =
+      if no_loot?(state, creature.guid),
+        do: forget(state, creature.guid),
+        else: roll(state, killer, guids, creature)
+
+    if flagged?(state, creature.guid, :no_gift),
+      do: state,
+      else: event_virtual_dropped(state, guids, creature)
   end
 
   def killed(state, _killer, _guids, _creature), do: state
+
+  # A public event objective's item (types 22 and 28) comes off the unit as a pinata of the credited
+  # players' own (`Zone.PublicEvents.virtual_yields/3`): looting it is the progress, nothing goes in the
+  # bags.
+  defp event_virtual_dropped(state, guids, %Entity{} = creature) do
+    case BezgelorWorld.Zone.PublicEvents.virtual_yields(state, creature.creature_id) do
+      [] ->
+        state
+
+      items ->
+        Enum.reduce(Enum.uniq(List.wrap(guids)), state, fn guid, state ->
+          virtual_dropped(state, guid, creature, items, :event)
+        end)
+    end
+  end
 
   # Designed: a script marks a creature whose death is the mechanic's, not a fight's, with the flag `no_loot`
   # (`{:set_flags, who, %{no_loot: true}}`): Infestation's Contaminated Shiphands die of the medicine that heals them
   # (Scripts.InfestationShip marks them when they are contaminated, before the medicine can reach them) and drop
   # nothing. docs/design/designed-values.md ("Loot").
-  defp no_loot?(state, guid),
-    do: match?(%{script_flags: %{no_loot: true}}, Map.get(state.zone_creatures.creatures, guid))
+  defp no_loot?(state, guid), do: flagged?(state, guid, :no_loot)
+
+  # The flag `no_gift` is the same for a public event's item: a unit the objective's TargetGroup lists but
+  # that does not hold the item (the Doorbuster's store doors, listed beside the presents).
+  defp flagged?(state, guid, flag),
+    do: match?(%{script_flags: %{^flag => true}}, Map.get(state.zone_creatures.creatures, guid))
 
   defp forget(state, guid) do
     l = loot(state)
@@ -417,8 +443,22 @@ defmodule BezgelorWorld.Zone.Loot do
   """
   @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()]) :: map()
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids) do
+    virtual_dropped(state, guid, unit, virtual_ids, :quest)
+  end
+
+  @doc """
+  As `virtual_dropped/4`, with the drop's `source`: `:quest` for a quest unit's
+  (`PlayerQuests.virtual_drops/2`) and `:event` for a public event objective's
+  (`Zone.PublicEvents.virtual_yields/3`). `deliver/4` counts a pickup for the event either way.
+  Only a quest unit's item waits for the one before it: an event's unit leaves its own each time, so
+  ten units broken before a pick-up leave ten.
+  """
+  @spec virtual_dropped(map(), non_neg_integer(), Entity.t(), [non_neg_integer()], atom()) ::
+          map()
+  def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
+          source != :event,
           do: id
 
     case Enum.uniq(virtual_ids) -- waiting do
@@ -427,7 +467,9 @@ defmodule BezgelorWorld.Zone.Loot do
 
       ids ->
         party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops = for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: :quest}
+        drops =
+          for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
+
         profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
         place_drops(state, party, drops, unit, Config.get(), profile)
     end
@@ -897,8 +939,14 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
-  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it progresses.
-  defp deliver(state, %{drop: %{kind: :virtual, item_id: virtual_id}}, recipient, how) do
+  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it and the
+  # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
+  defp deliver(
+         state,
+         %{drop: %{kind: :virtual, item_id: virtual_id, count: count}},
+         recipient,
+         how
+       ) do
     case state.player_info[recipient] do
       %{character: character} ->
         Logger.info("[Loot] #{character.name} looted virtual item #{virtual_id} (#{how})",
@@ -907,6 +955,16 @@ defmodule BezgelorWorld.Zone.Loot do
         )
 
         GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
+
+        state =
+          BezgelorWorld.Zone.PublicEvents.virtual_picked_up(
+            state,
+            recipient,
+            virtual_id,
+            count || 1,
+            &BezgelorWorld.Zone.Instance.script_effects/2
+          )
+
         {:ok, state}
 
       _ ->
