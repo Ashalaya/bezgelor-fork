@@ -181,8 +181,11 @@ Four districts are decorated:
 |---|---|---|
 | 1968 (Thayd) | 62 | on the city's ground one prop hangs in sight, a nutcracker, by 0.4 m |
 | 2293 (Illium, the arrival plaza) | 63 | on the city's ground 51 props would hang in sight, up to 19 m; on the plug's one does, by 1.1 m |
-| 2296 (Illium) | 63 | on the city's ground 41 would, up to 5.6 m; on the plug's none does |
-| 2298 (Illium) | 63 | on the city's ground 7 would, up to 4.5 m; on the plug's none does |
+| 2296 (Illium) | 63 | on the city's ground 41 would, up to 5.6 m; on the plug's none that should stand does |
+| 2298 (Illium) | 63 | on the city's ground 7 would, up to 4.5 m; on the plug's none that should stand does |
+
+Some props hang in the client's own map, with 62 as with 63: in 2296 a ring of string lights, a wreath 12.6 m over the plaza and a
+snowblower, in 2298 a harvester with presents over a wall pillar, which a film of retail shows at that place.
 
 At the edges of a raised district the plug's ground meets the city's to the centimetre. Inside, it lies up to 18.7 m over it. **The
 server keeps the city's heights.** Players and mounts are placed by their own client, so they walk on the raised ground; what the
