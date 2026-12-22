@@ -5373,9 +5373,12 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_state_action(state, _guid, {:dealt_heal, healer, target, source}),
     do: attacker_procs(state, healer, :dealt_heal, target, source)
 
-  # A Multi-Hit: the attacker's procs on a Multi-Hit (Spell.Procs).
-  defp apply_state_action(state, _guid, {:dealt_multi_hit, attacker, victim, source}),
-    do: attacker_procs(state, attacker, :dealt_multi_hit, victim, source)
+  # A Multi-Hit: the attacker's procs on it (Spell.Procs trigger 251) and the victim's (252).
+  defp apply_state_action(state, _guid, {:dealt_multi_hit, attacker, victim, source}) do
+    state
+    |> attacker_procs(attacker, :dealt_multi_hit, victim, source)
+    |> multi_hit_taken_procs(attacker, victim, source)
+  end
 
   defp apply_state_action(state, _guid, {:dealt_multi_heal, healer, target, source}),
     do: attacker_procs(state, healer, :dealt_multi_heal, target, source)
@@ -7196,6 +7199,19 @@ defmodule BezgelorWorld.Zone.Instance do
             _ -> false
           end
 
+        # Critical Priority: not under effect 221103, the Empower's 1 s Fluff. `Spell.Prerequisite` reads
+        # type 102 as "under the effect's Spell4", which the 8 s Empower of the same Spell4 would also meet.
+        39_937, guid, _other ->
+          case state.player_info[guid] do
+            %{} = info ->
+              not Enum.any?(Map.get(info, :auras) || %{}, fn {_id, aura} ->
+                aura.effect_id == 221_103 and not Auras.expired?(aura, now)
+              end)
+
+            nil ->
+              false
+          end
+
         prerequisite, guid, other ->
           case proc_unit(state, guid, now) do
             nil ->
@@ -7277,6 +7293,27 @@ defmodule BezgelorWorld.Zone.Instance do
         state
         |> fire_unit_procs(attacker, trigger, victim, source: source)
         |> esper_hit_procs(attacker, trigger, victim, source)
+  end
+
+  # The victim's procs on a Multi-Hit it took. Critical Priority's mark answers a Multi-Hit by its owner
+  # or a party member (GitHub #2911): the attacker is the owner or a player in the owner's group.
+  defp multi_hit_taken_procs(state, attacker, victim, source) do
+    owner_group? = fn owner -> owner == attacker or same_group?(state, owner, attacker) end
+
+    if hit_from_proc?(state, attacker, source),
+      do: state,
+      else: fire_unit_procs(state, victim, :took_multi_hit, attacker, source: source, owner_group?: owner_group?)
+  end
+
+  defp same_group?(state, a, b) do
+    case {state.player_info[a], state.player_info[b]} do
+      {%{character: one}, %{character: other}} ->
+        group = GroupHooks.group_id(one)
+        group != 0 and group == GroupHooks.group_id(other)
+
+      _ ->
+        false
+    end
   end
 
   defp avoidance_procs(state, victim, attacker, source) do

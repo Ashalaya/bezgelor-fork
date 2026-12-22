@@ -54,6 +54,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 105 | the holder paid a cast's innate cost (fired with the cast, `Zone.Instance`; the two verified rows only) | the Stalker AMPs that act on spending Suit Power: Battle Mastery (60842, row 147518), "Dropping below 30% Suit Power grants an Empower", and 59416 (row 148208), "Dropping below 25% Suit Power grants a chance to regenerate Suit Power"; their conditions read the Suit Power left (Prerequisite type 71). The other rows (Spell Surge's "consume" listeners) are deprecated |
+  | 252 | the holder took a Multi-Hit (target 12: the attacker) | one row, 210907 on Critical Priority's mark 79899 (the Medic AMP 718, on the foe its damage hits): it casts the Empower 79900 at the attacker, the Medic or a party member by its tooltip (GitHub #2911; `fire/6`, `:owner_group?`), who must not have the Empower's 1 s Fluff 221103 (prerequisite 39937) |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
   | 6 | the holder cast a spell, once a cast whatever its phases (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
@@ -113,6 +114,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @vital_changed 87
   @dealt_crit 145
   @dealt_multi_hit 251
+  @took_multi_hit 252
   @glanced 249
   @dealt_multi_heal 253
   @entered_stealth 217
@@ -212,6 +214,7 @@ defmodule BezgelorWorld.Spell.Procs do
       dealt_crit: @dealt_crit,
       dealt_periodic_crit: @dealt_crit,
       dealt_multi_hit: @dealt_multi_hit,
+      took_multi_hit: @took_multi_hit,
       glanced: @glanced,
       dealt_multi_heal: @dealt_multi_heal,
       entered_stealth: @entered_stealth,
@@ -263,6 +266,10 @@ defmodule BezgelorWorld.Spell.Procs do
   For player death, pass `opts[:player_death_caster_alive?]` as a predicate on
   the mark owner's GUID. This permits only active Analyze Weakness death rows
   from a living owner other than the dying player.
+
+  For a Multi-Hit taken, `opts[:owner_group?]` is a predicate on the mark
+  owner's GUID: is the attacker the owner or in the owner's group? Without it
+  no mark answers.
   """
   @spec fire(Auras.t(), atom(), non_neg_integer(), non_neg_integer() | nil, integer(), keyword()) ::
           {Auras.t(), [Auras.event()], [{non_neg_integer(), map()}]}
@@ -275,6 +282,7 @@ defmodule BezgelorWorld.Spell.Procs do
     auras
     |> Auras.procs(id)
     |> filter_player_death(id, holder, now, Keyword.get(opts, :player_death_caster_alive?))
+    |> filter_owner_group(id, Keyword.get(opts, :owner_group?, fn _owner -> false end))
     |> Enum.filter(
       &(trigger != :dealt_periodic_crit or Map.get(&1, :effect_id) == @storm_crit_proc_row)
     )
@@ -367,6 +375,12 @@ defmodule BezgelorWorld.Spell.Procs do
   end
 
   defp filter_player_death(listeners, _trigger, _holder, _now, _caster_alive?), do: listeners
+
+  # Critical Priority's mark answers its owner and the owner's group only.
+  defp filter_owner_group(listeners, @took_multi_hit, owner_group?),
+    do: Enum.filter(listeners, &owner_group?.(&1.caster_guid))
+
+  defp filter_owner_group(listeners, _trigger, _owner_group?), do: listeners
 
   # A late beam can arrive after the 500 ms window. Only a new cast may refund again.
   defp remember_refund(aura, %{cast_root: root}) when is_integer(root) do
