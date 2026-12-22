@@ -36,9 +36,8 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
   @completed 3
   # EquippedItem 9 (ArmorAugment)
   @key_slot 9
-  # What her daily quest (Prerequisites 40409 and 40410, through 40392) reads as "has a key": the newer keys.
-  # The two keys of the first attunement are not in it.
-  @newer_keys [83_765, 83_766]
+  # Her daily quest asks for no newer key (Prerequisites 40409 and 40410, through 40392: 83765 and 83766 among
+  # them). The two keys of the first attunement, 42222 and 42223, are not in that condition.
   @first_key 42_223
 
   @exile %{
@@ -110,12 +109,12 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
         [world_id: world, instance_id: 880_000 + System.unique_integer([:positive])] ++ opts
       )
 
-  defp arrive(zone, id, side, position) do
+  defp arrive(zone, id, side, position, level \\ 50) do
     guid =
       enter(zone, connection(),
         id: id,
         position: position,
-        character: [level: 50, race: side.race, faction_id: side.faction, class: 1],
+        character: [level: level, race: side.race, faction_id: side.faction, class: 1],
         health: 100_000
       )
 
@@ -250,6 +249,13 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
     entity
   end
 
+  # In her room, two metres from her.
+  defp beside_her(id, side, level \\ 50) do
+    home = open_world(side.world)
+    {x, y, z} = drusera(home, side).position
+    {home, arrive(home, id, side, {x + 2.0, y, z}, level)}
+  end
+
   # -- the line ------------------------------------------------------------------------
 
   for side <- [:exile, :dominion] do
@@ -336,40 +342,50 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
       assert script_errors(home) == []
     end
 
-    @tag side: side
-    test "#{side}: \"if you ever lose it, you can return here to recover it\", for a player with no key only",
-         %{
-           id: id,
-           side: side
-         } do
-      [_, _, _, key, _] = side.quests
-      hold(id, key, @completed, 1)
-      home = open_world(side.world)
-      her = drusera(home, side)
-      {x, y, z} = her.position
-      guid = arrive(home, id, side, {x + 2.0, y, z})
-
-      Instance.quest_accept(home, guid, side.again)
-      _ = Instance.info(home)
-
-      if quest(id, side.again)[:state] != @completed,
-        do: hand_in(home, guid, id, side.again, false)
-
-      assert eventually(fn -> match?([_], held(id, side.key)) end, 3_000)
-    end
-
-    for item <- @newer_keys do
+    # Her daily quest, The Key to Nexus: the shortest way to a key. {who, quests done, item owned, level}
+    for {who, line_done?, item} <- [
+          {"a player who never did her quests", false, nil},
+          {"a player who lost the key", true, nil},
+          {"a player who has only a key of the first attunement", false, @first_key}
+        ] do
       @tag side: side
-      test "#{side}: no second key for a player with #{item}", %{id: id, side: side} do
-        [_, _, _, key, _] = side.quests
-        hold(id, key, @completed, 1)
-        give(id, unquote(item))
-        home = open_world(side.world)
-        her = drusera(home, side)
-        {x, y, z} = her.position
-        guid = arrive(home, id, side, {x + 2.0, y, z})
+      test "#{side}: #{who} gets a key from her daily quest", %{id: id, side: side} do
+        if unquote(line_done?), do: hold(id, Enum.at(side.quests, 3), @completed, 1)
+        if unquote(item), do: give(id, unquote(item))
+        {home, guid} = beside_her(id, side)
+
+        Instance.quest_accept(home, guid, side.again)
+
+        assert eventually(
+                 fn -> quest(id, side.again)[:state] in [@achieved, @completed] end,
+                 3_000
+               )
+
+        if quest(id, side.again).state == @achieved,
+          do: hand_in(home, guid, id, side.again, false)
+
+        assert eventually(fn -> match?([_], held(id, side.key)) end, 3_000)
+
+        # Once a day, and not again while the key is there.
         Instance.quest_accept(home, guid, side.again)
         _ = Instance.info(home)
+        Process.sleep(500)
+        assert quest(id, side.again).state == @completed
+        assert [_] = held(id, side.key)
+      end
+    end
+
+    for {who, line_done?, item, level} <- [
+          {"with the Exile key", true, 83_766, 50},
+          {"with the Dominion key", true, 83_765, 50},
+          {"of level 49", false, nil, 49}
+        ] do
+      @tag side: side
+      test "#{side}: her daily quest is not for a player #{who}", %{id: id, side: side} do
+        if unquote(line_done?), do: hold(id, Enum.at(side.quests, 3), @completed, 1)
+        if unquote(item), do: give(id, unquote(item))
+        {home, guid} = beside_her(id, side, unquote(level))
+        Instance.quest_accept(home, guid, side.again)
 
         refute eventually(
                  fn -> quest(id, side.again)[:state] in [@accepted, @achieved, @completed] end,
@@ -379,22 +395,15 @@ defmodule BezgelorWorld.Quest.GenesisKeyLineTest do
     end
 
     @tag side: side
-    test "#{side}: a player who has only a key of the first attunement can take one from her", %{
-      id: id,
-      side: side
-    } do
-      give(id, @first_key)
-      home = open_world(side.world)
-      her = drusera(home, side)
-      {x, y, z} = her.position
-      guid = arrive(home, id, side, {x + 2.0, y, z})
+    test "#{side}: her daily quest is not for a player on the way to her", %{id: id, side: side} do
+      hold(id, Enum.at(side.quests, 3), @accepted)
+      {home, guid} = beside_her(id, side)
       Instance.quest_accept(home, guid, side.again)
-      _ = Instance.info(home)
 
-      if quest(id, side.again)[:state] != @completed,
-        do: hand_in(home, guid, id, side.again, false)
-
-      assert eventually(fn -> match?([_], held(id, side.key)) end, 3_000)
+      refute eventually(
+               fn -> quest(id, side.again)[:state] in [@accepted, @achieved, @completed] end,
+               1_000
+             )
     end
   end
 end
