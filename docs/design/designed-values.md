@@ -399,12 +399,14 @@ Within each area the most gameplay-relevant entries come first.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
-- **A player's pull brings in the group members it reaches** (GitHub #2618; the group limit 2026-12-22): a
-  ForcedMove of kind 8, 9, 10 or 13 cast by a player moves a target player of the caster's own group (a raid is one
-  group) who is not hostile and whom the caster could heal (not a duel opponent) to 1.5 m short of the caster, as it
-  does a hostile creature. Basis: Extricate's tooltip, "Restore ... health and Pull N party members" (row 95667,
-  kind 9 on its telegraph's targets); the heal still reaches allies outside the group. Other units are still only
-  pushed or pulled when hostile. Where: `spell/support_effects.ex` `ally_pull?/3`. Status: designed.
+- **A player's pull brings in the group members it reaches** (GitHub #2618; the group limit 2026-12-22): a ForcedMove
+  of kind 8, 9, 10 or 13 cast by a player moves a target player of the caster's own group (a raid is one group), or of
+  the caster's team in a battleground or an arena (a match makes no group), who is not hostile and whom the caster
+  could heal (not a duel opponent) to 1.5 m short of the caster, as it does a hostile creature. Basis: Extricate's
+  tooltip, "Restore ... health and Pull N party members" (row 95667, kind 9 on its telegraph's targets); the heal
+  still reaches allies outside the group. The spell takes its closest 2 targets (3 from tier 5) whoever they are, so
+  others standing nearer can take a group member's place. Other units are still only pushed or pulled when hostile.
+  Where: `spell/support_effects.ex` `ally_pull?/3`. Status: designed.
 - **ForcedMove kind 8 on the caster goes to its target** (2026-12-07): as kind 9, stopping 1.5 m
   short of the primary target; without one nothing moves. Basis: Envelop's first tier (2566) is
   kind 8 where its other tiers are kind 9, and the 167 such rows are blinks and lunges to a target

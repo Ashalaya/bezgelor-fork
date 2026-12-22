@@ -3,7 +3,7 @@ defmodule BezgelorWorld.Spell.ExtricatePullTest do
   GitHub #2618: the Medic's Extricate (Spell4 42241), "Restore ... health and Pull N party members". Its
   ForcedMove row 95667 (kind 9, a target pulled to the caster) hits the telegraph's targets, but
   `Spell.SupportEffects` moved other units only when hostile to the caster, so no ally was pulled. It pulls
-  the Medic's own group, a raid included, and nobody else.
+  the Medic's own group, a raid included, or its team in a match, and nobody else.
   """
   use BezgelorDb.DataCase
 
@@ -65,8 +65,19 @@ defmodule BezgelorWorld.Spell.ExtricatePullTest do
     ctx = medic_mate_stranger()
     Manager.request(:set_flags, [ctx.medic_id, ctx.group, BezgelorWorld.Group.Core.flag(:raid)])
     Manager.sync()
-    assert length(Manager.members(ctx.medic_id)) == 2
+    assert Bitwise.band(Manager.state().groups[ctx.group].flags, BezgelorWorld.Group.Core.flag(:raid)) != 0
 
     assert_pulls_only_the_mate(ctx)
+  end
+
+  test "Extricate pulls a teammate in a battleground, where a match makes no group" do
+    %{zone: {world_id, instance} = zone, medic: medic, stranger: teammate} = medic_mate_stranger()
+
+    :sys.replace_state(GenServer.whereis(BezgelorWorld.Zone.Instance.via_tuple(world_id, instance)), fn state ->
+      Enum.reduce([medic, teammate], state, &put_in(&2.player_info[&1][:pvp_team], 0))
+    end)
+
+    cast(zone, medic, {:spell4, 42_241}, medic, 1)
+    eventually(fn -> distance(position(zone, teammate), @pos) < 2.0 end, 3_000, "the teammate was not pulled in")
   end
 end

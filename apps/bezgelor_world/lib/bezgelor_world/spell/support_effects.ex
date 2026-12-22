@@ -779,16 +779,19 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp ally_pull?(mode, target, caster) do
     (mode in @move_to or mode in @move_pull) and Map.get(caster, :type) == :player and
-      Map.get(target, :type) == :player and same_group?(caster, target) and
+      Map.get(target, :type) == :player and same_side?(caster, target) and
       not Faction.units_hostile?(caster, target) and healable?(target, caster)
   end
 
-  # Two players of one group (a raid is one group too).
-  defp same_group?(%{character_id: caster_id}, %{character_id: target_id})
+  # Two players of one group (a raid is one group too), or of one team in a battleground or an arena: a match
+  # puts its teams in no group (`Matching.Manager.match_group/2`).
+  defp same_side?(%{pvp_team: team}, %{pvp_team: team}) when team != nil, do: true
+
+  defp same_side?(%{character_id: caster_id}, %{character_id: target_id})
        when is_integer(caster_id) and is_integer(target_id),
        do: target_id in GroupManager.members(caster_id)
 
-  defp same_group?(_caster, _target), do: false
+  defp same_side?(_caster, _target), do: false
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do
