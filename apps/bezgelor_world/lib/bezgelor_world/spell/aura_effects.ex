@@ -625,10 +625,22 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Bone Pit's Spirit Zapper, the Galeras rocket launchers).
   defp run(@effect_disguise_outfit, effect, effect_id, t, index, spell4, caster, acc),
     do:
-      lasting(effect, effect_id, t, index, spell4, caster, acc, %{
-        outfit_info: Map.get(effect, :dataBits00, 0),
-        weapon_display: Map.get(effect, :dataBits01, 0)
-      })
+      lasting(
+        effect,
+        effect_id,
+        t,
+        index,
+        spell4,
+        caster,
+        acc,
+        Map.merge(
+          %{
+            outfit_info: Map.get(effect, :dataBits00, 0),
+            weapon_display: Map.get(effect, :dataBits01, 0)
+          },
+          weapon_bar(spell4.id)
+        )
+      )
 
   # ChangePlane (133): the planes its holder is seen in and sees while it lasts (the moduledoc).
   # Into the Void (dataBits00 4) for a time: Void Slip ("Transition into the Void for
@@ -650,9 +662,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     end
   end
 
+  # (These Kicks 72268, a Fluff row alone, brings a bar: `weapon_bar/1`)
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
-       do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
+       do: lasting(effect, effect_id, t, index, spell4, caster, acc, weapon_bar(spell4.id))
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
   # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the
@@ -1045,16 +1058,23 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp own_cc?(t, effect, spell4, caster),
     do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
 
-  # A Snare that lasts until removed, aimed at the primary target (targetFlags 2) of a spell for
-  # "yourself or an ally" (Spell4TargetMechanics 4), lands on the player who casts it: such a spell
+  # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
+  # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell
   # slows its own caster. Two spells have such a row, both a quest's: 37625 "Slowed - Q6597" ("You're
   # slowed by the trailing Ravenok!") and 38060 "Webwood Larvae - Q6893". Only the Snare: the same
   # shape with Disable (12) would hold the player until something removed it.
+  #
+  # Nine spells have a timed one. Only the Webbed Wood's two land so (`@timed_own_slows`): the entrails'
+  # 45479 "Slowed by sticky spider entrails!" (8 s, Scripts.Housing.SpiderEntrails; a recording shows it
+  # slow the player) and 46021, its 12 s twin. The others (Raid Key 69898, Short-Term Fortune 55245,
+  # Holding a Spirit Bomb 80449, the Cupcake Disguises 88661 to 88664) are left out: no source we have
+  # shows them slow their caster.
   @self_or_ally 4
+  @timed_own_slows [45_479, 46_021]
   defp own_slow?(t, effect, spell4, caster) do
     t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
       Map.get(effect, :dataBits00) == 21 and Map.get(effect, :targetFlags) == 2 and
-      (Map.get(effect, :durationTime) || 0) == 0 and
+      ((Map.get(effect, :durationTime) || 0) == 0 or Map.get(spell4, :id) in @timed_own_slows) and
       match?(
         {:ok, %{spell4TargetMechanicId: @self_or_ally}},
         BezgelorData.Store.get_spell4_base(Map.get(spell4, :base_spell_id))
@@ -1173,4 +1193,38 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   @floating_spell_bar 7
   defp bar_slot(0), do: @floating_spell_bar
   defp bar_slot(slot), do: slot
+
+  # A weapon worn with a DisguiseOutfit whose ability no row of the client names a bar for: its
+  # aura shows the ActionBarShortcutSet that holds the ability, as an ActionBarSet row's does.
+  # Rocket Launcher Equipped (47730), the Anti-Air Defense Tower's launcher, holds Steamglider
+  # Flurry's ability, Target Painting (77109), the one button of set 448; retail cast it from the
+  # challenge tracker's button, which this server does not show (`Zone.PlayerChallenges`). Designed
+  # (docs/design/designed-values.md, "Steamglider Flurry").
+  # (shown in the FloatingSpellBar slot, as an ActionBarSet row whose slot word is 0)
+  # These Kicks (72268), the Strain Maw's, hold Give 'Em the Boot's kick (72335), which no set of the
+  # client holds: set 1532, one button with another kick (71680, "Cosmic Kick"), stands in for it, and
+  # its button casts the Strain Maw's (`bar_spell/2`). Designed (docs/design/designed-values.md, "Give
+  # 'Em the Boot").
+  @weapon_bars %{47_730 => 448, 72_268 => 1532}
+  defp weapon_bar(spell4_id) do
+    case Map.get(@weapon_bars, spell4_id) do
+      nil -> %{}
+      set_id -> %{action_bar: %{shortcut_set: bar_slot(0), set_id: set_id}}
+    end
+  end
+
+  # Aura => the spells its bar's buttons cast in place of the ones the client's set names.
+  @bar_stand_ins %{72_268 => %{71_680 => 72_335}}
+
+  @doc """
+  The spell a bar button that names `spell4_id` casts for a player with these auras
+  (`%{key => aura}`): the one an aura's stand-in bar is for (These Kicks: the Strain Maw's kick), else
+  `spell4_id` itself.
+  """
+  @spec bar_spell(map() | nil, non_neg_integer()) :: non_neg_integer()
+  def bar_spell(auras, spell4_id) do
+    Enum.find_value(auras || %{}, spell4_id, fn {_key, aura} ->
+      get_in(@bar_stand_ins, [Map.get(aura, :spell4_id), spell4_id])
+    end)
+  end
 end

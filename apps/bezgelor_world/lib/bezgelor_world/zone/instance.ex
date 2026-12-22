@@ -2856,11 +2856,22 @@ defmodule BezgelorWorld.Zone.Instance do
     # Read the cast's unit before the update runs it (an instant cast leaves
     # the pending table when it executes).
     unit_id = if answer == :succeeded, do: pending_activation_unit(state, guid, cast_id)
+    failed = if answer == :failed, do: pending_interaction(state, guid, cast_id)
 
     state =
       update_caster(state, guid, fn caster, unit ->
         Caster.client_side_interaction(caster, cast_id, answer, unit, now(), spell_world(state))
       end)
+
+    # A failed window: the unit's scripts hear it (`on_interaction_failed`), once the cast is gone.
+    state =
+      case failed do
+        {target, spell4_id} when is_integer(target) ->
+          ScriptHooks.interaction_failed(state, guid, target, spell4_id, &script_effect/2)
+
+        _ ->
+          state
+      end
 
     # A yes to a unit's window is followed by the unit's OTHER activate spell's
     # cast - the Bramble Trap's break (56669, a 4 s cast whose property-modifier
@@ -2924,6 +2935,19 @@ defmodule BezgelorWorld.Zone.Instance do
          cast when is_map(cast) <- Map.get(caster.pending, cast_id),
          unit_id when is_integer(unit_id) <- Map.get(cast, :activate_unit) do
       unit_id
+    else
+      _ -> nil
+    end
+  end
+
+  # The unit a pending ClientSideInteraction cast is on (the unit it activates, else its target)
+  # and its spell, while it still waits for the client's answer; nil otherwise.
+  defp pending_interaction(state, guid, cast_id) do
+    with %{caster: caster} <- Map.get(state.player_info, guid),
+         %{csi: :waiting, spell4: %{id: spell4_id}} = cast <- Map.get(caster.pending, cast_id),
+         unit_id when is_integer(unit_id) <-
+           Map.get(cast, :activate_unit) || Map.get(cast, :target_id) do
+      {unit_id, spell4_id}
     else
       _ -> nil
     end
@@ -3281,7 +3305,7 @@ defmodule BezgelorWorld.Zone.Instance do
          {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
            BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
       request = %{
-        spell4_id: spell4_id,
+        spell4_id: BezgelorWorld.Spell.AuraEffects.bar_spell(info[:auras], spell4_id),
         target_id: b.target,
         ground_position: b.position,
         client_cast_id: b.client_cast_id
@@ -5578,13 +5602,17 @@ defmodule BezgelorWorld.Zone.Instance do
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
       # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
-      if node? or guid not in credited or Loot.rewardless?(state, creature_id),
+      if node? or guid not in credited or Loot.rewardless?(state, creature_id) or experienceless?(state, creature.guid),
         do: state,
         else: grant_kill_experience(state, guid, creature)
     end)
   end
 
   defp credit_kill(state, _guids, _creature), do: state
+
+  # A script's spawn that says `experience: false` (Script.Actions): a Steamglider of Steamglider Flurry.
+  defp experienceless?(state, guid),
+    do: match?(%{spawn_def: %{experience: false}}, Map.get(state.zone_creatures.creatures, guid))
 
   # A boosted player (LevelScaling.boost_level/2) earns no kill experience: the mall's units are
   # level 50 and would otherwise be a levelling shortcut. Quest and event rewards are unchanged.
@@ -6304,6 +6332,10 @@ defmodule BezgelorWorld.Zone.Instance do
       # Encounter scripts and the simulator: which units a creature's spell hit.
       {:spell_success, spell4_id, hit}, state ->
         ScriptHooks.creature_spell(state, guid, spell4_id, hit, &script_effect/2)
+
+      # Its RavelSignal rows reached units (`Spell.Caster`): the creature's scripts' on_ravel_signal.
+      {:ravel_signal, spell4_id, signals}, state ->
+        ScriptHooks.ravel_signal(state, guid, spell4_id, signals, &script_effect/2)
 
       # The cast ran to its end, not interrupted: the creature's scripts' on_cast_completed.
       {:spell_completed, spell4_id, hit}, state ->
@@ -12120,6 +12152,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:forced_move, guid, position}),
     do: forced_move(state, guid, position)
+
+  # A script takes a player out of the world vehicle it sits in (`{:leave_vehicle, who}`).
+  defp script_effect(state, {:leave_vehicle, guid}), do: leave_vehicle(state, guid)
 
   # A script stops a creature's casts (`{:stop_casting, who}`): as when it leaves combat, its viewers are told.
   defp script_effect(state, {:stop_casting, guid}), do: cancel_creature_casts(state, guid)

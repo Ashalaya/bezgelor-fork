@@ -2193,7 +2193,15 @@
         "apps/bezgelor_world/test/spell/auras_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@timed_own_slows",
+          "ids": [45479, 46021],
+          "issue": "#1020",
+          "reason": "Of the nine spells for yourself or an ally with a timed Snare on their primary target, only the Webbed Wood's two entrails spells slow their caster: a recording shows it for the entrails. No source we have shows it for the others (Raid Key 69898, Short-Term Fortune 55245, Holding a Spirit Bomb 80449, the Cupcake Disguises 88661 to 88664). Evidence for those would replace the list with the rule."
+        }
+      ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
       "columns": {
         "dataBits00": {
@@ -15693,7 +15701,22 @@
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@weapon_bars",
+          "ids": [47730, 448, 72268, 1532],
+          "issue": "#1020",
+          "reason": "Rocket Launcher Equipped shows ActionBarShortcutSet 448, the one set that holds Target Painting (77109): no row names a bar for it, and the challenge tracker's own ability button is not shown. These Kicks (72268, a Fluff row) shows set 1532, one button with a kick (71680), as no set holds the Strain Maw's kick (72335)."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@bar_stand_ins",
+          "ids": [72268, 71680, 72335],
+          "issue": "#1020",
+          "reason": "Under These Kicks (72268), the button of the stand-in bar (71680) casts the challenge's own kick (72335), which no set of the client holds."
+        }
+      ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 304 spells.",
       "columns": {
         "dataBits00": {

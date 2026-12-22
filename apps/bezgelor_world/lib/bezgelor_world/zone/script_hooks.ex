@@ -804,6 +804,34 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc """
+  A player's ClientSideInteraction cast on creature unit `unit_id` failed: the client answered that
+  its window failed (CSIResponse 0: a missed tap or timing, the time limit; `Zone.ClientSideInteractions`).
+  `on_interaction_failed(player, unit, spell4_id, ctx)` of the unit's own scripts: a minigame whose
+  failure does something (Dump Diving's garbage piles). A success is the spell's own execution
+  (its Activate effect: `on_activate`; or a spell script's `on_cast`).
+  """
+  def interaction_failed(state, guid, unit_id, spell4_id, effect) do
+    s = scripts(state)
+
+    keys =
+      for {:creature, ^unit_id, module} = key <- Map.keys(s.instances),
+          function_exported?(module, :on_interaction_failed, 4),
+          do: key
+
+    with [_ | _] <- keys,
+         %{} = player <- player_view(state, guid),
+         %{} = unit <- player_view_of_creature(state, unit_id) do
+      Enum.reduce(
+        keys,
+        state,
+        &fire(&2, &1, :on_interaction_failed, [player, unit, spell4_id], effect)
+      )
+    else
+      _ -> state
+    end
+  end
+
+  @doc """
   A creature's spell executed (`{:spell_success, spell4_id, hit}` from its
   caster, proxies included): telemetry `[:bezgelor, :script, :creature_spell]`
   (`%{hits: n}`; zone, caster, creature id, spell and the units hit: the
@@ -846,6 +874,22 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         _ ->
           state
       end
+    end
+  end
+
+  @doc """
+  A creature's execution reached units with RavelSignal rows (`{:ravel_signal, spell4_id, signals}` from its
+  caster, proxies included: `signals` are `{unit_guid, signal}`, the row's `dataBits01`): the caster's scripts'
+  `on_ravel_signal(spell4_id, signals, ctx)`. A row runs in the phases it names, so a signal tells which execution
+  did what the row marks (a hazard's hit, not its telegraph).
+  """
+  def ravel_signal(state, guid, spell4_id, signals, effect) do
+    case Scripts.creature_keys(scripts(state), guid) do
+      [] ->
+        state
+
+      keys ->
+        Enum.reduce(keys, state, &fire(&2, &1, :on_ravel_signal, [spell4_id, signals], effect))
     end
   end
 
@@ -1380,6 +1424,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :track,
           :follow_target,
           :max_height,
+          :turning,
           :around,
           :around_players,
           :all_players,
@@ -2315,6 +2360,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  # Players get out of the world vehicle they sit in, where it stands (Dump Diving's garbage piles
+  # throw their diver out): `{:leave_vehicle, who}`. A player in none is left as it is.
+  defp apply_action(state, key, {:leave_vehicle, who}, effect) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      if Map.has_key?(state.player_info, guid),
+        do: effect.(state, {:leave_vehicle, guid}),
+        else: state
+    end)
+  end
+
   # A path mission step for a player (BezgelorWorld.Zone.PlayerPaths.advance/3).
   defp apply_action(state, _key, {:path_mission, player, mission_id, step}, effect),
     do: effect.(state, {:path_mission, player, mission_id, step})
@@ -2459,7 +2514,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.

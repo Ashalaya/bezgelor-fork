@@ -48,8 +48,9 @@ defmodule BezgelorWorld.Script.Actions do
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `loot: true` (a creature script's spawn is its owner's add
-      and drops no loot without it; a map script's always drops). The
-      creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      and drops no loot without it; a map script's always drops),
+      `experience: false` (its kill gives no experience; quests, challenges and
+      achievements still count it). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
@@ -76,6 +77,9 @@ defmodule BezgelorWorld.Script.Actions do
       placed again at each execution where the target then stands: a channel at a unit that moves),
       `max_height: metres` (only units within that height of a telegraph are its targets: the Ruins of Kel Voreth's
       Phase Blast spares a player high up in its beam),
+      `turning: true` (its telegraphs are placed again at each execution from the facing its caster then has:
+      a script that turns it between executions with `{:turn, ...}` sweeps them round, the Protostar Hazard Training
+      Course's crosses),
       `around: radius` (a cast with no telegraph takes every foe within the radius of its caster as its
       area's targets: Wrathbone's Ground and Pound)
     * `{:apply_aura, who, spell4_id}` - `who` (creature or player) casts the
@@ -186,6 +190,9 @@ defmodule BezgelorWorld.Script.Actions do
       `{:world_location, id}` (WorldLocation2)
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
       queued per player (NF `CinematicManager.QueueCinematic`)
+    * `{:leave_vehicle, who}` - players get out of the world vehicle they sit in, where it
+      stands, and have their movement back (`Zone.VehicleSeats.leave/4`): Dump Diving's garbage
+      piles throw their diver out
 
   ## Public events and phases
 
