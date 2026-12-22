@@ -12838,6 +12838,30 @@ are not listed.
   without a socket row still gets that arc. Where: `Housing.Plugs.anchor/3`,
   `housing_plot_sockets.json` (`tools/housing/generate_plot_sockets.py`).
   Status: derived; client check.
+- **The Crafting Kiosk (plug 92) stands a crafting station on its table, the BBQ Pit
+  (93, and its internal Tier One, 5) a Cooking Grill on its grill** (#1020, report 1862).
+  The client opens its crafting windows near a station unit (a Creature2 with a
+  `tradeSkillIdStation`; the schematics window polls `CraftingLib.IsAtCraftingStation`),
+  and the server's craft check wants that unit within reach (`BezgelorWorld.Crafting`);
+  the plug world's cell draws only the props, so before, nothing on the plot was a
+  station. A finished plug of these has, at the prop's place in its cell (World 1366:
+  PRP_Tradeskill_GenericTable_000 2.09 m and 2.71 m from the cell's centre along x and
+  z, yaw 0.491; World 589: PRP_Marauder_BBQ_000 at 0.89 m and 2.73 m, yaw 1.842)
+  measured from the plot's socket centre and on its ground, Creature2 23172 "Crafting
+  Station - Non-Hub - PHC" (tradeSkillIdStation any) or 6999 "Cooking Grill"
+  (tradeSkillIdStation 2, Cooking; its description is "crafting hobby TSCooking
+  Workbench (Housing) BBQ Pit"): a Simple object (entity type 10, as the cities'
+  stations), no AI, drawn as the invisible man (21780) because the cell draws the prop.
+  The offsets are not turned: both plugs draw the same world at every facing. Recordings
+  of the kiosk show a green "Crafting Station" nameplate over the table. **Designed:**
+  the kiosk's creature (no Creature2 row names the kiosk; 23172 is the crafting station
+  row for places outside the capitals, 21793 the Exile hub's; both serve every
+  tradeskill), the invisible model and the unit's height (the plot's ground). The Large
+  Crafting Station (228) is internal and names only the build-animation and sign worlds
+  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_unit/2`, `prop_unit_spawns/5`,
+  `Zone.HousingPlugs.sync/1`. Status: designed (the kiosk's creature, the model, the
+  height); derived (the grill, the places); crafting at the kiosk and cooking at the
+  grill checked in a client.
 - **The house door is a pair of Activate units the zone spawns from the client's report.**
   The client sends ClientHousingPlaceDecor for the door decor it attached (outside and
   inside, 100 m apart). The zone spawns, at each reported place, Creature2 47115
