@@ -14,6 +14,8 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
   @step 10_425
   @event 289
   @provisions 30_662
+  # "Soldier Holdout Ring"
+  @ring 16_585
 
   @creepling 31_023
   @widow 31_024
@@ -47,13 +49,15 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
                max_time_between_waves: 25_000,
                max_event_time: 150_000,
                clear_pause_ms: 5_000,
+               ring: @ring,
+               levels: {6, 7},
                lines: [%{on: :start, panel: @scent}, %{on: :won, message: @call}]
              } = QuestHoldouts.get(@step)
 
       assert {:ok, "The delicious scent of the provisions" <> _} = BezgelorData.get_text(@scent)
     end
 
-    test "each wave comes from another of the client's places round the Provisions, on the ground" do
+    test "each wave comes from another of the client's places round the Provisions" do
       for {{who, place}, w} <- Enum.zip(@waves, QuestHoldouts.get(@step).waves) do
         {:ok, at} = Store.get_world_location(place)
 
@@ -62,9 +66,10 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
 
         assert length(Enum.uniq(w.from)) == length(w.from), "two in one place"
 
-        for {x, z} <- w.from do
+        for from <- w.from do
+          assert is_tuple(from), "an attacker without a point"
+          {x, z} = {elem(from, 0), elem(from, tuple_size(from) - 1)}
           assert :math.sqrt((x - at.position0) ** 2 + (z - at.position2) ** 2) < 12.5
-          assert_in_delta BezgelorData.Terrain.height_at(22, x, z), at.position1, 6.0
         end
       end
     end
@@ -73,8 +78,8 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
   describe "the holdout" do
     setup do
       id = 97_000 + 10 * System.unique_integer([:positive])
-      MemoryStore.reset(id)
-      on_exit(fn -> MemoryStore.reset(id) end)
+      for i <- 0..2, do: MemoryStore.reset(id + i)
+      on_exit(fn -> for i <- 0..2, do: MemoryStore.reset(id + i) end)
       scripts = for {module, args} <- Registry.lookup(:map, 22), do: {:map, :all, module, args}
 
       zone =
@@ -93,15 +98,7 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
     } do
       guid = at_provisions(zone, id)
 
-      # (nor the clock that looks for who stands there, every 2 s: collecting them starts it; Toric's call is due at once)
-      hold_timers(zone, script(zone, "QuestHoldouts").id, 1_000)
-      [sacks] = creatures_of(zone, @provisions, place(), 5.0)
-      Instance.activate_unit(zone, guid, sacks.entity.guid)
-      run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
-      assert run, "no holdout runs"
-
-      # (the first wave comes by itself, 2.5 s later; the others when the test says so, however slow the machine)
-      hold_timers(zone, run.id, 3_000)
+      sacks = start(zone, guid)
 
       {:ok, text, _} =
         PacketReader.read_bits(
@@ -117,7 +114,7 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
         units = living(zone, wave)
         assert Enum.at(objectives(id), 1) == 0
         # (the Provisions stay all through the fight)
-        refute sacks.entity.guid in Instance.hidden_units(zone, guid)
+        refute sacks in Instance.hidden_units(zone, guid)
         for c <- units, do: damage(zone, c.entity.guid, guid, 10_000_000)
       end
 
@@ -126,7 +123,7 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
 
       # (they are gone from the view of who won, as in the recording)
       assert eventually(
-               fn -> sacks.entity.guid in Instance.hidden_units(zone, guid) end,
+               fn -> sacks in Instance.hidden_units(zone, guid) end,
                @patience
              )
 
@@ -143,6 +140,59 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
       assert script_errors(zone) == []
     end
 
+    @tag :terrain
+    test "every attacker comes in on the ground, at level 6 or 7", %{id: id, zone: zone} do
+      guid = at_provisions(zone, id)
+      start(zone, guid)
+
+      for {{wave, _place}, i} <- Enum.with_index(@waves) do
+        if i > 0, do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+
+        for c <- living(zone, wave) do
+          {x, y, z} = c.spawn_position
+          assert_in_delta y, BezgelorData.Terrain.height_at(22, x, z), 1.0
+          assert c.entity.level in 6..7
+          damage(zone, c.entity.guid, guid, 10_000_000)
+        end
+      end
+    end
+
+    test "the Provisions go for each who collected them, stay for who did not, and Toric calls all",
+         %{
+           id: id,
+           zone: zone
+         } do
+      [first, second, without] = guids = for i <- 0..2, do: at_provisions(zone, id + i)
+      sacks = start(zone, first)
+      # (one collects them at a time: the spell keeps them busy for the others, 33 s)
+      {world, instance} = zone
+      [%{incarnation: life}] = creatures_of(zone, @provisions, place(), 5.0)
+      send(GenServer.whereis(Instance.via_tuple(world, instance)), {:clear_busy, sacks, life})
+      Instance.activate_unit(zone, second, sacks)
+      assert eventually(fn -> match?([1 | _], objectives(id + 1)) end, @patience)
+
+      for {{wave, _place}, i} <- Enum.with_index(@waves) do
+        if i > 0, do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+        for c <- living(zone, wave), do: damage(zone, c.entity.guid, first, 10_000_000)
+      end
+
+      assert eventually(fn -> match?([0, 1 | _], objectives(id + 2)) end, @patience)
+
+      for guid <- [first, second],
+          do: assert(eventually(fn -> sacks in Instance.hidden_units(zone, guid) end, @patience))
+
+      called = fn ->
+        Enum.find_value(actions(zone), fn
+          {_, {:talking_head, to, {:message, @call}}} -> Enum.sort(to)
+          _ -> nil
+        end)
+      end
+
+      assert eventually(called, @patience) == Enum.sort(guids)
+      refute sacks in Instance.hidden_units(zone, without)
+      assert script_errors(zone) == []
+    end
+
     test "standing at the Provisions does not do the step, nor start it", %{id: id, zone: zone} do
       at_provisions(zone, id)
       {:ok, %{objectives: objectives}} = Info.get(@quest)
@@ -152,6 +202,19 @@ defmodule BezgelorWorld.Quest.RecognitionOfFaithTest do
       assert Enum.all?(objectives(id), &(&1 == 0))
       assert script(zone, "PathHoldout") == nil
     end
+  end
+
+  # The Provisions collected, and the run begun: its first wave comes by itself, 2.5 s later, the others when the test
+  # says so, however slow the machine. The clock that looks for who stands there (every 2 s) is held too: collecting
+  # them starts it. Toric's call is due at once.
+  defp start(zone, guid) do
+    hold_timers(zone, script(zone, "QuestHoldouts").id, 1_000)
+    [sacks] = creatures_of(zone, @provisions, place(), 5.0)
+    Instance.activate_unit(zone, guid, sacks.entity.guid)
+    run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+    assert run, "no holdout runs"
+    hold_timers(zone, run.id, 3_000)
+    sacks.entity.guid
   end
 
   defp place, do: QuestHoldouts.get(@step).position

@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and, for some quests, the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -433,11 +433,12 @@
    },
    "ring": 16585,
    "clear_pause_ms": 5000,
+   "levels": [6, 7],
    "points": {
     "northwest 1": [-2655.5, -4020.5],
     "northwest 2": [-2653.3, -4022.6],
     "northwest 3": [-2651.2, -4024.7],
-    "northwest behind": [-2661.8, -4031.1],
+    "northwest behind": [-2661.8, -744.8, -4031.1],
     "west 1": [-2661.1, -3978.8],
     "west 2": [-2662.4, -3981.5],
     "west 3": [-2663.8, -3984.2],
@@ -462,13 +463,14 @@
    "field_provenance": {
     "start": "reference",
     "waves": "reference",
-    "points": "derived",
+    "points": "guess",
     "clear_pause_ms": "reference",
+    "levels": "reference",
     "ring": "derived",
     "lines": "reference"
    },
-   "provenance": "derived",
-   "basis": "Recording of the retail quest, BezScemy, Wildstar F2P MMO - Chua Medic Gameplay Part 8 - Ellevar (2016), https://www.youtube.com/watch?v=04CA009SyCA&t=1350 (22:48 to 23:47): collecting the Provisions (30662) starts it, with the story panel (text 281168, 5 s, nobody's name on it); four Tunnelweb Weavers (31025), a Tunnelweb Widow (31024) with a Weaver and a Tunnelweb Creepling (31023), then Limbripper the Lumbering (45878, whose row reads \"Ellevar 1 - Holdout\"), told apart by the names and the health on their plates; the next wave 4.9 and 5.1 s after the last kill; Toric's call (CommunicatorMessages 5105) as it is won, after the row's own 2 s. The attackers' points are rows of WorldLocation2 that no other table names, 23474, 23473 and 23471, each on the side the recording's minimap shows its wave come from; the fourth of them, 23472, is not used there. Several stand 3 m apart across their point, and the Weaver that comes about 2 s after the other three stands 12 m behind them: our choice. A second recording, Ghost Ravenstorm (2018), https://www.youtube.com/watch?v=jI__2rhHVUw&t=1770 (29:35 to 30:18), shows the same panel, waves (by the names over them), pauses and end. The rows described \"Q6606 Holdout\" (the Famished 31250, 31251 and 31252) are not in the recording."
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, BezScemy, Wildstar F2P MMO - Chua Medic Gameplay Part 8 - Ellevar (2016), https://www.youtube.com/watch?v=04CA009SyCA&t=1350 (22:48 to 23:47): collecting the Provisions (30662) starts it, with the story panel (text 281168, 5 s, nobody's name on it); four Tunnelweb Weavers (31025), a Tunnelweb Widow (31024) with a Weaver and a Tunnelweb Creepling (31023), then Limbripper the Lumbering (45878, whose row reads \"Ellevar 1 - Holdout\"), told apart by the names and the health on their plates; the next wave 4.9 and 5.1 s after the last kill; Toric's call (CommunicatorMessages 5105) as it is won, after the row's own 2 s. The attackers' points are rows of WorldLocation2 that no other table names, 23474, 23473 and 23471, each on the side the recording's minimap shows its wave come from; the fourth of them, 23472, is not used there. Several stand 3 m apart across their point, and the Weaver that comes about 2 s after the other three stands 12 m behind them: our choice. A second recording, Ghost Ravenstorm (2018), https://www.youtube.com/watch?v=jI__2rhHVUw&t=1770 (29:35 to 30:18), shows the same panel, waves (by the names over them) and end. The attackers are of level 6 and 7 by the health on the first recording's plates, as are the captured spawns of the Creepling and the Widow in Ellevar; their rows go to 9. The rows described \"Q6606 Holdout\" (the Famished 31250, 31251 and 31252) are in neither recording."
   }
  ]
 }

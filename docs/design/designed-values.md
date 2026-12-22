@@ -4268,7 +4268,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   kill objective that counts it (`Quest.Foes.targets/1`, bez-wcfo: the confrontation
   of 6591 spends Pyrius Octavian 51440 by an activation, and his kill is the next
   step, so he stays in view). It is shown again when that changes (accept, abandon,
-  complete) or its next life begins.
+  complete) or its next life begins. The victory of a quest holdout whose record has `goes`
+  can hide a unit in the same way.
   Relog or a
   zone change shows it again until it is pressed. A unit whose checklist bit
   is set in the player's progress is not hidden: the client shows it done by
@@ -5830,18 +5831,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   289) runs as the quest holdouts above. Walking up to the Provisions did the step until then.
   - From the client: the kind, the first wave's delay (2.5 s), the time between waves (25 s), the limit (150 s), the
     three waves, the texts and Toric's call (CommunicatorMessages 5105, with its delay of 2 s): reference.
-  - From a recording ([BezScemy, 2016](https://www.youtube.com/watch?v=04CA009SyCA&t=1350), 22:48 to 23:47, read at 4
-    frames a second): collecting the Provisions (30662) starts it and shows the story panel (text 281168); four
+  - From a recording ([BezScemy, 2016](https://www.youtube.com/watch?v=04CA009SyCA&t=1350), 22:48 to 23:47, read at 2
+    to 4 frames a second): collecting the Provisions (30662) starts it and shows the story panel (text 281168); four
     Tunnelweb Weavers (31025); a Tunnelweb Widow (31024), a Weaver and a Tunnelweb Creepling (31023); Limbripper the
     Lumbering (45878); the next wave 5 s after a wave is dead (4.9 and 5.1 s); Toric's call after the victory; that the
     Provisions stay until the victory and go with it (the record's `goes`; the other holdouts' units stay): reference.
     [A second one](https://www.youtube.com/watch?v=jI__2rhHVUw&t=1770) (Ghost Ravenstorm, 2018, 29:35 to 30:18) shows
-    the same.
+    the same panel, waves and end.
+  - The attackers are of level 6 and 7, by the health on the first recording's plates and as the captured spawns of the Creepling and the
+    Widow in Ellevar; their rows go to 9 (the record's `levels`): reference; which of the two each is, is random.
+  - The rows described "Q6606 Holdout" (the Famished 31250, 31251 and 31252) are in neither recording and are left out.
   - The waves come from WorldLocation2 23474, 23473 and 23471, rows no other table names, 33 to 37 m from the
     Provisions: derived (each on the side the recording's minimap shows its wave come from).
   - Designed: that several stand 3 m apart across their point; that the fourth Weaver stands 12 m behind the others (it
     comes about 2 s after them in the recording); that a lost one starts again when a player whose "Collect the
-    Provisions" (10424) is done stands there, as for the charge of "Ravenous Dusk".
+    Provisions" (10424) is done stands there, as for the charge of "Ravenous Dusk"; that the attackers turn back 127 m
+    from where their fight began (80 m and the 47 m from the Provisions to the farthest point they come from), not at
+    80 m.
   - Not done: a yellow swirl at the Provisions, from the start on and after the victory, whose source was not found in
     the client's tables.
   Where: `designed_quest_holdouts.json`, the rest as above. Status: the client and the recording, designed (as listed).
@@ -6129,7 +6135,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   with a marker in the open world; their objective texts describe open-world
   tasks at the marker ("Protect the Provisions from enraged wildlife", "HOLDOUT:
   Stolen Supplies"), and 9 of them are 9 to 34 levels below the entry level of
-  the instance whose event they name (Recognition of Faith 6, Lost In The Woods 9;
+  the instance whose event they name (Recognition of Faith 6, now a quest holdout; Lost In The Woods 9;
   Dark Moodie Magic now uses the local fight below). Since 2026-12-13 (GitHub #2020) the level no longer
   matters for an instance's event: a CompleteEvent naming an event of an adventure, dungeon, arena or
   battleground in a world that is none of the quest's is stood in for by its marker at any level, since the
@@ -6147,8 +6153,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   holdouts' (PathSoldierEvent has rows 100, 163, 548 and 593, with 3, 2, 3 and 7 waves), so the step waited for an event
   its players never meet. The level rule stays for open-world events of the quest's own world. Where: `quest/objective_rules.ex` `unserved?/1`, `quest/info.ex`
   (`quest_level`), mirrored in `tools/community/event_quests.py`. Status:
-  designed (client check: does a level 6 Dominion character complete Recognition
-  of Faith at the marker?).
+  designed (client check: does a level 9 Dominion character complete Lost In The
+  Woods, 6890, at the marker?).
 
 - **An EnterArea or data-less ActivateEntity objective with no marker of its own is placed by its
   QuestDirection** (#342). `questDirectionId` names a list of QuestDirectionEntry rows, each a
