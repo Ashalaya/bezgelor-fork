@@ -101,6 +101,11 @@ defmodule BezgelorWorld.ObjectiveTeleports do
     end
   end
 
+  @doc "The quests Creature2 `creature_id` is an exit unit of (not its entry for anyone)."
+  @spec exit_quests(non_neg_integer(), map()) :: [non_neg_integer()]
+  def exit_quests(creature_id, table \\ all()),
+    do: for({{^creature_id, quest}, _entry} <- table.units, quest != nil, do: quest)
+
   # Spell4Effects effectType of Teleport (`dataBits00` the WorldLocation2).
   @teleport_effect 65
 

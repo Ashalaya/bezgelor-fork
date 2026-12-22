@@ -219,7 +219,9 @@ defmodule BezgelorData.InstancesTest do
   test "Evil from the Ether: phased spawns, entrance, portals" do
     efte = Instances.get("evil-from-the-ether")
     refute Instances.world_spawns?(efte)
-    assert length(Instances.spawns(efte, :normal)) == 236
+    # The 236 NexusForever entities and the 15 Tethered Organisms round the portals (designed).
+    assert length(Instances.spawns(efte, :normal)) == 251
+    assert length(Enum.filter(Instances.spawns(efte, :normal), &(&1.creature_id == 71_133))) == 15
     assert length(Instances.phase_spawns(efte, :normal, 0)) == 5
     assert 24 in Instances.phases(efte)
     assert [%{creature_id: 71_287, phase: 7, entity_type: 0}] = Enum.filter(Instances.spawns(efte, :normal), &(&1.creature_id == 71_287))

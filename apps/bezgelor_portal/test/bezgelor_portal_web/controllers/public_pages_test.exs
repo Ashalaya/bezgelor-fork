@@ -369,7 +369,12 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       {html, text} = page_text(conn, "/privacy")
       assert html =~ ~s(id="draft-banner")
       assert html =~ "Draft, pending legal review"
-      assert text =~ "Draft of December 15, 2026."
+      assert text =~ "Draft of December 19, 2026."
+
+      # what bezgelor.com keeps of the chat: 30 days in the game, and an archive with no end date
+      assert text =~ "chat lines 30 days in the game. A copy of each day's lines, whispers included, also goes to an archive"
+      assert text =~ "Chat lines: 30 days in the game; no fixed limit in the chat archive."
+      refute text =~ "Chat lines: 7 days"
 
       for phrase <- ["event stream", "Bug reports", "7 days", "30 days", "14 days", "trusted", "SRP6",
                      "Mail", "friends", "None has been published so far", "local storage", "under 13",
@@ -483,6 +488,22 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
 
       assert text =~ "sends your password to the website over an encrypted connection"
       assert text =~ "no automatic anonymisation or deletion"
+    end
+
+    # GitHub #2499. The days and the number are the ones the server uses.
+    test "the privacy policy says what a crash report holds, that it comes unencrypted, and how long it is kept", %{
+      conn: conn
+    } do
+      {html, text} = page_text(conn, "/privacy")
+      assert html =~ ~s(id="crash-reports")
+
+      for phrase <- ["your Windows user name", "the command line the game was started with",
+                     "sign-in data such as your password", "over an unencrypted connection",
+                     "delete each report after #{BezgelorPortal.CrashReportRetention.days()} days and keep at most 1,000",
+                     "It holds no name, account, character or IP address",
+                     "except for the game client's crash reports, which the client can only send unencrypted"] do
+        assert text =~ phrase, "privacy policy does not mention #{phrase}"
+      end
     end
 
     test "the privacy policy says what gameplay data is for, that it is not commercial, and what is not built", %{conn: conn} do

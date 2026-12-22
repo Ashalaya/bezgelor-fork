@@ -83,6 +83,9 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   the test starts. Do not call `Sandbox.checkout/allow/mode` yourself. Fixtures: `create_account/1`,
   `create_character!/2`, `account_with_character/1`, `ensure_realm/0`. A character needs a realm and a valid
   `{race, faction_id}` pair (`Characters.valid_race_faction?/2` lists them).
+* **Moving a player in a session test.** A client is shown a creature, and sent its casts, only once the client itself has
+  reported a position near it. A test that places a player with `Instance.player_moved/4` (the zone alone) leaves the
+  client shown nothing there; let the client walk (`GroupRun.move/2`).
 * **Ports.** Tests that start servers listen on port `0` and read the port back (`TcpListener.get_port/1`).
   Never hard-code a port.
 * **Global state.** Tests that look at all running zone instances clean up with
@@ -92,6 +95,11 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   on one database block each other's sandbox transactions.
 * **Timing.** Every app except `bezgelor_world` finishes in about a minute. The world suite takes minutes (many
   more with the oracle); give it time and do not fix a timeout by sleeping.
+* **Telling a run's failures from main's.** `python3 -I tools/test_compare.py --main <main-run logs> --run <run logs>`
+  reads the `mix test` output of a run and of reference runs of main and prints three groups: new, also on main (n of m
+  runs) and gone (red in every main run, green now). A failure is told by its name and its message, so a test that
+  fails on main now and then cannot hide a different failure of the same test. Its tests: `python3 -I
+  tools/test_test_compare.py`.
 * **Test-only time scale.** `BezgelorCore.TimeScale.scale_ms(:respawn, ms)` shortens creature respawn delays (and
   the period a used quest unit stays used, and a harvest node's respawn) by a factor. It is off by default, it can
   only be above 1 in a `MIX_ENV=test` build, and nothing else is scaled: cast times, combat, cooldowns and
@@ -168,9 +176,15 @@ so, or skip.
   (`/community/release-notes`), the News tab and `/c news` read the same file.
 * **One mechanism over many special cases.** Prefer a general rule that explains many quests, spells or bosses
   to a fix for one.
-* **Generated documents.** Pages under `docs/community` are partly generated. Change the generator in `tools/`
-  and regenerate; each generator has a `--check` mode that fails when its output is stale. Run it before you
-  commit.
+* **Generated documents.** Pages under `docs/community` are partly generated. Change the generator in `tools/`,
+  not the page; each generator has a `--check` mode that fails when its output is stale. There is no need to
+  regenerate or commit the pages that list everything (`docs/community/wildstar-delta.md` and
+  `semantic-registry.md`) in a pull request: they are regenerated once a day, when the day's
+  pull requests are merged, so two pull requests never conflict in them. The two tests that compare those pages
+  with their generators (`provenance_test.exs`, "the committed delta document states the same totals", and
+  `semantics_test.exs`, "the page is current") run on `main`, on `batch/*` branches and on tags, and with
+  `BEZGELOR_CHECK_PAGES=1`; elsewhere they are reported as skipped. The checks of entries and special cases run
+  everywhere. For the other generated pages, run the generator's `--check` before you commit.
 * **Test reports are published** under `docs/community/test-reports` as JSON plus Markdown with the command that
   reproduces them. They come from synthetic runs (test characters on a test server).
 * **Code.** `mix format`; no new compiler warnings. Pure logic goes in `bezgelor_core`; processes in

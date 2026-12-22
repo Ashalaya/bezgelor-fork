@@ -162,8 +162,17 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   defp run(%{kind: :objective, entry: e} = c, %{type: @activate_entity} = o, index, id),
     do: use_and_expect(o.data, o, id, c, index, e.to)
 
-  defp run(%{kind: :exit_unit, entry: e} = c, o, index, id),
-    do: use_and_expect(e.creature, o, id, c, index, e.to)
+  # A quest's door with no press (`PortalPads.walk_in_quest_door?/1`) is walked into, any other unit used.
+  defp run(%{kind: :exit_unit, entry: e} = c, o, index, id) do
+    if BezgelorWorld.Zone.PortalPads.walk_in_quest_door?(e.creature) do
+      case unit_spots(e.creature, o) do
+        [{world, place} | _] -> walk_and_expect(world, place, id, c, index, e.to)
+        [] -> {:error, "no spawn of Creature2 #{e.creature}"}
+      end
+    else
+      use_and_expect(e.creature, o, id, c, index, e.to)
+    end
+  end
 
   defp run(%{kind: :own_unit} = c, o, index, id),
     do: use_and_expect(o.data, o, id, c, index, :any)

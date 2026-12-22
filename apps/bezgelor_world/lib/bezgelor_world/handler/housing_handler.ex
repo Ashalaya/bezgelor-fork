@@ -113,15 +113,18 @@ defmodule BezgelorWorld.Handler.HousingHandler do
     do: zone(state, {:decor_update, op, decor})
 
   defp run(:client_housing_add_item_to_crate, %{item_guid: guid}, state) do
-    case Housing.add_item_to_crate(state.session_data, guid) do
+    case Housing.add_item_to_crate_packets(state.session_data, guid) do
       {:ok, packets} ->
         reply(packets, state)
 
-      {:error, reason} ->
-        Logger.warning(
-          "[Housing] #{state.session_data[:character_name]} add item #{guid} to crate refused: #{inspect(reason)}"
-        )
+      # Refused after the item was taken: it was given back, maybe under a new guid. The client is told of
+      # the delete and of the item it gets back, so its bags match the server's and the item can be used.
+      {:error, reason, packets} ->
+        refused(guid, reason, state)
+        reply(packets, state)
 
+      {:error, reason} ->
+        refused(guid, reason, state)
         {:ok, state}
     end
   end
@@ -182,6 +185,12 @@ defmodule BezgelorWorld.Handler.HousingHandler do
 
   # The player used the door: to the other side (`Zone.HousingDoors`).
   defp run(:client_housing_door_interaction, request, state), do: zone(state, {:door, request})
+
+  defp refused(guid, reason, state) do
+    Logger.warning(
+      "[Housing] #{state.session_data[:character_name]} add item #{guid} to crate refused: #{inspect(reason)}"
+    )
+  end
 
   # Packet structs and already encoded `{opcode, payload}` (a teleport's).
   defp reply([], state), do: {:ok, state}

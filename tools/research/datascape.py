@@ -470,7 +470,8 @@ def minibosses(h):
         'abstract_augmentation_algorithm': mini('abstract_augmentation_algorithm', h['abstract_augmentation_algorithm'], [
             sp('Data Deconstruction', 72559, 8000, 20000, 'random_player', 'reference / ' + CADENCE, 'Spell4 72559 (7.8 s beam)'),
             sp('Quantum Scramble', 61215, 16000, 30000, 'self', 'reference (threat wipe) / ' + CADENCE, 'Spell4 61215 (cast 2.5 s)'),
-            sp('Amplification', 61203, 26000, 40000, 'self', 'reference / ' + CADENCE, 'Spell4 61203'),
+            # No Amplification (61203): retail's boss casts it on a Quantum Processing Unit (54748), which is not in our room yet.
+            # On itself it would be a full heal (docs/raids/datascape.md, "Minibosses and wings").
         ]),
         'hyper_accelerated_skeledroid': mini('hyper_accelerated_skeledroid', h['hyper_accelerated_skeledroid'], [
             sp('Devastating Smash', 46366, 6000, 14000, 'target', 'reference / ' + CADENCE, 'Spell4 46366 (cast 1 s)'),

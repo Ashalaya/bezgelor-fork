@@ -31,6 +31,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugPayment, Plugs, Residence, Rules}
+  alias BezgelorWorld.Spell.Unit, as: Spell
   alias BezgelorWorld.Zone.{HousingBuffs, HousingDoors, HousingPlugs, HousingProps}
 
   require Logger
@@ -364,7 +365,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp handle(state, r, ctx, {:remodel, request}) do
     with true <- target(request.residence) == r.id || {:error, 38},
          true <- Rules.may_manage?(ctx.relation) || {:error, 14},
-         {:ok, attrs, prices} <- Rules.remodel(r, request) |> remodel_error(),
+         {:ok, attrs, prices} <- Rules.remodel(r, request, facts(ctx)) |> remodel_error(),
          :ok <- pay(ctx, prices, fn -> with({:ok, _} <- Db.update(r.id, attrs), do: :ok) end) do
       r = Residence.update(r, attrs)
       broadcast(state, [%P.ServerHousingResidences{residences: [Residence.packet_residence(r)]}])
@@ -577,7 +578,11 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   defp remodel_error({:error, :invalid_option}), do: {:error, 1}
+  defp remodel_error({:error, :locked}), do: {:error, 1}
   defp remodel_error(other), do: other
+
+  # The remodelling player's prerequisite facts (achievements, titles), which lock an option.
+  defp facts(ctx), do: Spell.player_facts(ctx.character)
 
   defp op_name(@op_create), do: :create
   defp op_name(@op_change), do: :change

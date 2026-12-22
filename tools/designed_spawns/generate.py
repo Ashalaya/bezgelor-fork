@@ -53,6 +53,8 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
+    (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
     its scan targets topped up on that area to the checklist's count (Eldan Enigma 1365);
   * a creature none of these places, where Jabbithole's users saw it for that quest
@@ -150,6 +152,12 @@ _zone_family = lambda zid: None   # set in main() once the zone tables are read
 # 9318 and 9323 "Assemble Your Crew" (Exile and Dominion, level 50, The Defile; GitHub #1210): the Defile is no levelling
 # zone; the objective markers of both (WorldLocation2 44019-44022, Havoc's Threshold) are in world 1061.
 EXTRA_QUESTS = {8873: 22, 9645: 51, 9318: 1061, 9323: 1061}
+# Receivers that get a spawn at their quest's receiver location although `place_far_receivers` leaves the quest out (a
+# level 50 daily the player can also hand in over the datachron): quest -> (receiver, why).
+# GitHub #2770: "Every Defiler Has Its Day" is a pair of twins, 9955 (Exile) and 9954 (Dominion), with one receiver,
+# Drusera 68209. The capture has her on 9955's receiver location (WorldLocation2 48860, the Exile camp at Hope's Dare);
+# 9954's is 48861, in the Dominion camp 134 m away, where nobody stood.
+CAMP_RECEIVERS = {9954: (68209, 'the capture has her on the Exile twin 9955\'s location 48860 only')}
 # Objectives at or below BAND_1_1_LEVEL with no map marker whose unit stands at the first location of the
 # objective's QuestDirection (the client's direction arrow), as above the band, instead of guessed round the quest
 # giver. Each is named after a review, since the rule for the whole band would move ten more 1.1 placements
@@ -223,6 +231,12 @@ ON_UNIT_OBJECTIVES = {
     # "Invalid Target" (Spell4CastResult 89, 0x1403b44b0 through 0x1403b4a20; #954). 24571 was never captured.
     8393: (25165, "A Frosty Request (5588): the Snowlopp's spell target goes on Avanti's Snow Mound (#954)"),
 }
+# Targets an objective's text speaks of and no column of it names, so no rule above finds them: quest -> (unit, objective,
+# why). One goes on the objective's marker.
+# "No Refunds" (6779, Ellevar; #2807), objectives 10594-10597: "Use Prototype Veggie Cannon N.0 to shoot veggies at the
+# target near Glitterfur Caravan". The rows have no `data` and no TargetGroup; the target is 31716 ("Veggie Cannon Marker -
+# Personal Phase - Q6779" in its description), never captured. All four mark WorldLocation2 24474 (radius 1).
+TEXT_TARGETS = {6779: (31716, 10594, 'the target of the four Veggie Cannon steps (#2807)')}
 # Designed spawns that the rules place where no player can use them, each stood by hand on the spot the client data and
 # the capture give, after every rule has run (`correct_places`), so nothing else the rules place moves with them and the
 # 1 m rule between spawns does not apply. (world, creature, quest) -> (position, why), or (list of positions, why) for
@@ -239,7 +253,20 @@ FUSE_SEEN = "where Jabbithole's users saw a Fuse in the Redmoon Dockyard (#2077)
 SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and the Transimulator Interface, at the floor's "
                   "height in the client's collision mesh; the rule's ring kept the marker's height, 1.3 to 2.3 m over the "
                   "floor, and ran through the console platform (GitHub #2261)")
+TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
+                  "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
 CORRECTED_PLACES = {
+    # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
+    # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
+    # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
+    # as the Dominion's 46001, so the Exiles' stands 2 m beside that unit and the transport on the marker.
+    (1421, 46027, 8794): ((4426.0, -708.5, -5597.0),
+                          "2 m beside where Jabbithole's users saw Captain Tero at Touchdown Site Bravo, (4424, -5597) ("
+                          "https://web.archive.org/web/20170915171254/http://www.jabbithole.com/npcs/captain-tero-28); "
+                          "the marker is the transport's place"),
+    # The Dominion's transport (51705) is the page's other sighting, (3968, -5125), on the marker of 8793 (WorldLocation2 41069).
+    (1421, 46003, 8794): ((4424.82, -708.33, -5587.08), TRANSPORT_SEEN, 'reference'),
+    (1421, 51705, 8793): ((3968.68, -721.66, -5125.59), TRANSPORT_SEEN, 'reference'),
     # The Sim Core holograms (8833, 8834): three on an arc of 12 to 14 m round the marker, on its entrance side.
     (22, 47368, 8833): ((-2739.55, -955.07, -1173.18), SIM_CORE_FLOOR),
     (22, 47371, 8833): ((-2746.55, -954.88, -1171.3), SIM_CORE_FLOOR),
@@ -458,6 +485,9 @@ def spawn_target(o, count):
     if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
         return count
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
+# Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
+# and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
+SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
 RESPAWN_MS = 60_000              # kill targets and objects to use
 NEARBY = 40.0                    # the same creature isn't placed twice this close
 POINT_MARKER_RADIUS = 5.0        # a marker no wider than this marks one unit's place (`named_markers`)
@@ -553,7 +583,8 @@ def instance_units():
     object inside a quest map ("Boss Xagg's Due", 4516: Boss Xagg 16707, the Bridge Controls 16733 and the exit
     panel 23758 of the Dust Stalker, world 1138). Their objectives have no marker in the open world, and the guess
     round the quest giver put a second Boss Xagg, level 19, in the Camp Dustdevil settlement (report 2052) while the
-    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it."""
+    instance had its own. Such a unit is never guessed into the open world; an objective marker there still places it,
+    unless the objective has one in an instance's map as well (`target_markers`: then the one outside is the way in)."""
     ids = set()
     for f in sorted(os.listdir(DATA + 'instances')):
         if not f.endswith('.json'):
@@ -602,6 +633,23 @@ ACTIVATE_GROUP = (14, 23)
 # "The Game's Afoot" (9185, GitHub #2742): "Locate Stephanus the Traitor in the Exanite Resonance Tower" (17874) has `data`
 # 8701, the placeholder "[PH] Warmaster Vek"; the step is done in the tower (designed_quest_areas.json).
 NOT_UNIT_DATA = {16585, 16586, 16587, 17874}
+
+# The same for ActivateEntity and type 10 objectives whose `data` is the number of a nameless "[PH]" creature or a test unit:
+# objective -> the TargetGroup of its units, or None when nothing is to be placed.
+#  * "Escape the blast" (12933 of The Reaper's Harvest, 6901; `data` 4024, a "[PH]" citizen of Gallow) is a place to
+#    come to, at the end of the ride.
+#  * "Kill Whistlewind Canimid" (7121 of The Canimid Problem, 4985; `data` 1922, a "[PH]" pile of mill parts as a
+#    creature) is hidden and optional; as a TargetGroup the number is the canimids, 26 of them captured in that cave.
+#  * "Apply Shock Collars to Prisoners" (7942 of Due Process, 5386; `data` 2363, Alyosh, a world event's quest giver) has
+#    the four Exile Captives in its reward-pane group.
+#  * "Follow the Golden Jabbit" (16257 of Clean Room, 8993; `data` 1, the test unit "Generic Creature") has the jabbit's
+#    group there, which is the `data` of the same step in the Dominion's quest (16514 of Science Without Bounds, 9003).
+PLACEHOLDER_DATA = {12933: None, 7121: None, 7942: 2420, 16257: 8312}
+
+# Activation steps whose units are counted on their own markers, not all over the world: the Exile and the Dominion quest
+# above share one creature, the Golden Jabbit, in the Gilded Fields and the Auric Gardens, 550 m apart. Counted together,
+# the five of one quest left the other with none.
+OWN_AREA_COUNT = {16257, 16514}
 
 
 def display_entries(client_db):
@@ -803,6 +851,8 @@ def main():
         t, data, tg = o['type'], o['data'], o.get('targetGroupIdRewardPane', 0)
         if o['ID'] in NOT_UNIT_DATA:
             return None, []
+        if o['ID'] in PLACEHOLDER_DATA:
+            return 'activate', members(PLACEHOLDER_DATA[o['ID']])
         if t in KILL:
             return 'kill', [data]
         if t in KILL_GROUP:
@@ -832,7 +882,10 @@ def main():
         if t in ACTIVATE_GROUP:
             return 'activate', members(data)
         if t == 10:
-            return 'activate', [data] if data in creatures else members(data if data else tg)
+            # `data` is a TargetGroup (ObjectiveRules, Unknown10); a creature of the same number is another unit. "Activate
+            # the Holographic Recording" (16300 of From Genesis to Revelations, 9014): group 7933 is the recording panel
+            # 52589, creature 7933 a nameless "[PH]" undertaker of Malgrave.
+            return 'activate', members(data if data else tg) or ([data] if data in creatures else [])
         if t == 21:
             return 'activate', [data]
         if t == 28 and tg != 0:
@@ -1030,6 +1083,11 @@ def main():
             inside = way_in_markers(o, worlds)
             if inside:
                 return inside
+        if ids and all(i in instance_spawned for i in ids) and any(m['worldId'] in instance_worlds for m in markers(o)):
+            # The instance spawns the target, and the objective has a marker in an instance's map: its marker out here is
+            # the way in ("The Ascendant Champion", 5398: the Truthbound Harbinger 23419 inside world 1318, and the
+            # portal to it in the Truthbound Encampment).
+            return []
         mk = [m for m in markers(o) if m['worldId'] in worlds]
         if mk or role != 'activate' or not units_short(o, ids):
             return mk
@@ -1981,6 +2039,13 @@ def main():
 
     place_far_receivers()
 
+    # CAMP_RECEIVERS: one named receiver each, on the quest's own receiver location.
+    for qid, (cid, why) in sorted(CAMP_RECEIVERS.items()):
+        w = wl[quests[qid]['WorldLocation2IdReceiver']]
+        if cid in receivers[qid] and not receiver_in_view([cid], w, MARKER_RANGE):
+            place_on(w['worldId'], cid, [w], 0, 1, qid, 'receiver',
+                     'quest %d receiver location (WorldLocation2 %d): %s' % (qid, w['ID'], why), 0)
+
     # A quest with a receiver location of its own and an alternate one under a prerequisite: the client marks the
     # alternate while its prerequisiteIdAltReceiver0N holds, so the receiver has moved there for that part of the
     # story, and a receiver at the quest's own location does not stand in for it. When no receiver of the quest
@@ -2017,6 +2082,13 @@ def main():
         return len(out) - before
 
     place_gated_alternate_receivers()
+
+    # TEXT_TARGETS: one unit each, on its objective's marker.
+    for qid, (cid, oid, why) in sorted(TEXT_TARGETS.items()):
+        w = wl[objectives[oid]['worldLocationsIdIndicator00']]
+        if cid not in spawned_ids[w['worldId']]:
+            place_on(w['worldId'], cid, [w], 0, 1, qid, 'cast',
+                     'objective %d marker (WorldLocation2 %d): %s' % (oid, w['ID'], why), 0)
 
     # A quest handed in where its last step is done, deep inside a place whose way in is the receiver location. The
     # quest's completion direction (Quest2 questDirectionIdCompletion, the client's arrow to the hand-in) is the
@@ -2446,6 +2518,27 @@ def main():
         place_on(w['worldId'], beacons[0], [w], 0, 1, 0, 'beacon',
                  'path mission %s beacon at the mission location (WorldLocation2 %d)' % (mid, w['ID']), 0)
 
+    # Settler hubs whose depot (the unit a Settler builds at) the captures lack: the depot stands at the display point
+    # of its improvement groups (PathSettlerImprovementGroup worldLocation2IdDisplayPoint), where the captured ones do
+    # (282 of 295 kinds within 1 m), and faces as the point says, turned half round (146 of 282 captured ones).
+    # Only the hub missions of SETTLER_DEPOT_MISSIONS.
+    improvement_groups = load('PathSettlerImprovementGroup.json')
+    for mid in SETTLER_DEPOT_MISSIONS:
+        hub = path_mission_rows[mid]['objectId']
+        depots = sorted({(g['creature2IdDepot'], g['worldLocation2IdDisplayPoint'])
+                         for g in improvement_groups if g['pathSettlerHubId'] == hub})
+        for cid, loc_id in depots:
+            w = wl[loc_id]
+            if cid not in creatures or w['worldId'] not in spawn_worlds or cid in spawned_ids[w['worldId']]:
+                continue
+            before = len(out)
+            place_on(w['worldId'], cid, [w], 0, 1, 0, 'activate',
+                     'depot of Settler hub mission %d at the display point of its improvements (WorldLocation2 %d)'
+                     % (mid, loc_id), 0)
+            for e in out[before:]:
+                yaw = 2 * math.atan2(w['facing1'], w['facing3']) + math.pi
+                e['rotation'] = [round(math.atan2(math.sin(yaw), math.cos(yaw)), 6), 0.0, 0.0]
+
     # Activation objectives need `count` distinct units (a unit counts once until it
     # respawns). The capture and the rules above may leave fewer live units than count;
     # top the objective up on its own markers until it has count of them (at most
@@ -2581,6 +2674,10 @@ def main():
                     if any(in_marker_area(p, mk) for p in captured_creatures[world]):
                         continue
                     needed = target - sum(1 for i in ids for p in placed[(world, i)] if in_marker_area(p, mk))
+                elif o['ID'] in OWN_AREA_COUNT:
+                    world = mk[0]['worldId']
+                    needed = target - sum(1 for i in ids for p in live_in_world[world].get(i, []) + placed[(world, i)]
+                                          if in_marker_area(p, mk))
                 else:
                     needed = target - sum(live_count(i) for i in ids)
                 if needed <= 0:
@@ -2671,6 +2768,8 @@ def main():
     # the client's own arrow sends the player: the teleporter stands there, one for each quest, as
     # the sibling stands at both M.A.C. givers (about 9 units from the arrow).
     # The Drusera micro instances' portals are placed the same way: each is shown on its two quests only.
+    # An entrance whose definition has both a quest and a place (the transports to Space Station Venture, which Jabbithole's
+    # users saw on the marker of each faction's step) stands at that place.
     def place_training_entrances():
         for f in sorted(os.listdir(DATA + 'instances')):
             if not f.endswith('.json'):
@@ -2678,9 +2777,16 @@ def main():
             doc = json.load(open(DATA + 'instances/' + f))
             for e in [e for i in doc.get('instances', [doc]) for e in i.get('entrances', [])]:
                 cid, world = e.get('creature_id'), e.get('world_id')
-                if (e.get('kind') != 'open_world_portal' or e.get('position') or cid not in creatures
+                if (e.get('kind') != 'open_world_portal' or (e.get('position') and not e.get('quest_id')) or cid not in creatures
                         or creatures[cid].get('CreationTypeEnum') != INSTANCE_PORTAL or in_world[world].get(cid)):
                     continue
+                # An entrance whose definition names its quest and its place stands there.
+                if e.get('position'):
+                    point = point_marker(e['position'], 0.0, (wl.get(e.get('world_location_id') or 0) or {}).get('worldZoneId', 0))
+                    if place_on(world, cid, [point], 0, 1, e['quest_id'], 'entrance',
+                                'the instance entrance of quest %d, at the place its definition gives, with its source (instances/%s, WorldLocation2 %d)'
+                                % (e['quest_id'], f, e.get('world_location_id') or 0), 0):
+                        continue
                 noun = 'training room entrance' if cid in TRAINING_ENTRANCES else 'instance entrance'
                 prereq = prerequisites.get(creatures[cid].get('prerequisiteIdVisibility') or 0) or {}
                 shown_by = sorted(prereq['objectId%d' % i] for i in range(3)
@@ -2988,6 +3094,41 @@ def main():
                  and math.dist(s['position'], e['position']) <= 0.5]
         if sizes and max(sizes) > 0.0:
             e['hit_radius'] = max(sizes)
+
+    # Scenery of the client's own map that counts as its quest's target: objective -> (creature, hit radius, what it is,
+    # [(map prop id, position)]). The huts players see in Mudraker Roost (Storm the Gates 4670, objective 6540 "Use the
+    # rockets to destroy murgh huts in Mudraker Roost", GitHub #1735) are props of the map, PRP_Hut_MurgHutSmall_000, the
+    # model of the quest's own hut 17332: ten stand inside the objective's area (WorldLocation2 12818, radius 170), 69 m
+    # and more from its marker, where the four script units 17333 stand, and a rocket at one counted nothing. Each gets a
+    # script unit 17333 with the hut's hit radius (Creature2DisplayInfo 23634, 8 m). No 17332 goes with it: the map draws
+    # the hut, and 17333 is drawn with Art/NPC/InvisibleMan. Any four of the fourteen do the objective. That the map's
+    # huts count is our choice; which huts counted in retail is not in the data. The positions are the PROp records of
+    # Map/Eastern's area files (tools/research/npe/prop_bindings.py, area_records). A hut's origin is up to 4.6 m under
+    # the slope it is sunk into, so its unit stands on the terrain there, where a rocket lands.
+    MAP_PROP_TARGETS = {
+        6540: (17333, 8.0, 'a Murgh hut of the map (PRP_Hut_MurgHutSmall_000)', [
+            (44678, (6353.160, -917.618, -2599.077)),
+            (44679, (6372.202, -921.135, -2601.104)),
+            (44641, (6352.072, -923.257, -2587.075)),
+            (49123, (6439.105, -890.580, -2725.419)),
+            (45474, (6365.981, -891.679, -2804.773)),
+            (44911, (6318.499, -927.186, -2521.316)),
+            (49971, (6426.744, -891.125, -2785.640)),
+            (44987, (6378.763, -891.164, -2816.269)),
+            (44914, (6320.055, -924.935, -2509.365)),
+            (44889, (6423.756, -928.320, -2527.521)),
+        ]),
+    }
+    for oid, (cid, radius, what, props_of) in sorted(MAP_PROP_TARGETS.items()):
+        qid, o = next((qid, o) for qid, q in quests.items() for o in quest_objectives(q) if o['ID'] == oid)
+        m = objective_markers(o)[0]
+        for prop, pos in props_of:
+            ground = ground_height(m['worldId'], pos[0], pos[2])
+            pos = pos if ground is None else (pos[0], ground, pos[2])
+            if place(m['worldId'], cid, pos, m.get('worldZoneId', 0), qid, 'activate',
+                     'objective %d: on map prop %d, %s inside the area of WorldLocation2 %d; that it counts is our choice, '
+                     'not retail data: guess' % (oid, prop, what, m['ID']), RESPAWN_MS, repeat=True):
+                out[-1]['hit_radius'] = radius
 
     # The relic displays (#1544). A "Relic Quest End" unit (Creature2, "... - Relic Quest End Qnnnn - ...") is the object a
     # relic stands as in the museum once its quest is handed in. It is shown by its own quest gate

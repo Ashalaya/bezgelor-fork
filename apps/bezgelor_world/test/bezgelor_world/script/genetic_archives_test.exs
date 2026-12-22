@@ -76,6 +76,18 @@ defmodule BezgelorWorld.Script.GeneticArchivesTest do
       for id <- Enum.uniq(spells ++ module_spells), do: assert({:ok, _} = BezgelorData.Store.get(:spells, id), "Spell4 #{id}")
     end
 
+    # Symbiotic Reconstruction revives a fallen Symbiote (not modelled); of the "Four Horsemen" the guides
+    # give Repulsive Recharge to the Wartorn Phageborn and the Plaguebearer only.
+    test "in the trash packs only the Wartorn Phageborn and the Plaguebearer cast their heal" do
+      casters = for t <- doc()["trash"], a <- t["script"]["encounter"]["abilities"], a["spell4_id"] in [56_619, 61_471], do: {t["creature_id"]["normal"], a["spell4_id"]}
+      assert Enum.sort(casters) == [{55_041, 61_471}, {55_042, 61_471}]
+
+      for id <- [53_020, 55_040, 55_043] do
+        assert %{} = kit = Enum.find(doc()["trash"], &(&1["creature_id"]["normal"] == id))
+        assert [%{"provenance" => "guess"}] = kit["script"]["encounter"]["abilities"], "creature #{id} keeps its other ability"
+      end
+    end
+
     test "the creatures the scripts spawn exist" do
       for id <- [53_031, 53_535, 54_029, 54_030, 54_031, 58_500, 58_502, 54_055, 54_056, 53_102, 53_173, 54_289, 52_963, 52_964, 52_968, 52_970, 52_971,
                  53_324, 53_307, 53_617, 49_695, 49_503, 50_841, 54_609, 62_881, 59_792, 54_969, 53_579] do

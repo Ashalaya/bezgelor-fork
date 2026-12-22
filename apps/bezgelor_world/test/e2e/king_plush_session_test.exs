@@ -233,7 +233,8 @@ defmodule BezgelorWorld.E2E.KingPlushSessionTest do
     abilities = BezgelorWorld.Script.Registry.world_bosses()["king-plush"].encounter.abilities
     index = Enum.find_index(abilities, &(&1.spell4_id == 82_568))
     Instance.scripts(@zone, {:trigger, id, :on_timer, [{:ability, index}, nil]})
-    until(fn -> Enum.any?(Map.get(boss() || %{}, :auras) || %{}, fn {_, a} -> a.spell4_id == 82_453 end) end, "Windbreak's cone")
+    # (The boss's auras from the zone itself: a view of the creatures in range carries none, #2551.)
+    until(fn -> Enum.any?(Map.get(Instance.get_creature(@zone, guid) || %{}, :auras) || %{}, fn {_, a} -> a.spell4_id == 82_453 end) end, "Windbreak's cone")
 
     # -- 70% left, then the rest: the group takes him down.
     leader = damage(leader, guid, 30)

@@ -23,11 +23,14 @@ defmodule BezgelorWorld.Path.Settler do
       when it has none; activating one gives one resource item (any path, as
       the items are ordinary items; only Settlers see the missions); it comes
       back after #{60} s;
-    * building a tier takes its resource costs from the bags; it lasts
+    * building a tier costs what the depot window shows (`price/5`): the tier
+      and the lower ones not standing yet, from the supply satchel and the
+      bags together, as the client counts them; it lasts
       durationPerBundleMs, and building it again while it stands adds a bundle
       (up to maxBundleCount); its spell4IdDisplay is cast on players near the
       depot (within #{30} units) when built and every #{30} s while it stands
-      (buff stations), as live improvements buffed passers-by;
+      (buff stations), as live improvements buffed passers-by; an effect whose
+      row names no duration holds for #{35} s from each cast (`hold_ms/0`);
     * the build credits the builder's hub mission with the group's
       contribution (contributionValue + perTierBonusContributionValue x tier),
       and a civil service task whose place is within #{15} units of the depot;
@@ -52,6 +55,10 @@ defmodule BezgelorWorld.Path.Settler do
   @node_respawn_ms 60_000
   @buff_range 30.0
   @buff_pulse_ms 30_000
+  # A pulse and a margin for a late one: whoever stays near keeps the effect, and it ends after they leave.
+  @hold_ms @buff_pulse_ms + 5_000
+  # Two "single use" button bars: their own button takes them away.
+  @carried_bars [46_020, 46_311]
   @mayor_range 15.0
 
   @ok 0
@@ -64,6 +71,18 @@ defmodule BezgelorWorld.Path.Settler do
   def node_respawn_ms, do: BezgelorCore.TimeScale.scale_ms(:respawn, @node_respawn_ms)
   def buff_range, do: @buff_range
   def buff_pulse_ms, do: @buff_pulse_ms
+
+  @doc """
+  How long an effect holds after each cast of an improvement's spell, where its row names no duration.
+  Designed (docs/design/designed-values.md, "Settler builds").
+  """
+  def hold_ms, do: @hold_ms
+
+  @doc "Is this the spell of an improvement whose effect is only for those who are there (`hold_ms/0`)?"
+  @spec held_spell?(non_neg_integer()) :: boolean()
+  def held_spell?(spell4_id),
+    do: spell4_id not in @carried_bars and PathData.improvement_spell?(spell4_id)
+
   def result_ok, do: @ok
   def result_refused, do: @refused
 
@@ -74,9 +93,9 @@ defmodule BezgelorWorld.Path.Settler do
   def resource_items(_), do: []
 
   @doc """
-  The resource items of a hub that get gatherable nodes in a zone: the first resource item,
-  when a "Common Settler Resource" creature is known for it (`PathData.resource_node/1`), else
-  none. `Zone.PathHooks` places nodes for these items only.
+  The resource items of a hub that get gatherable nodes in a zone: each one a "Common Settler
+  Resource" creature is known for (`PathData.resource_node/1`). `Zone.PathHooks` places nodes for
+  these items only.
   """
   @spec node_items(map()) :: [non_neg_integer()]
   def node_items(hub) do
@@ -142,12 +161,46 @@ defmodule BezgelorWorld.Path.Settler do
 
   def tier(_group, _tier), do: nil
 
-  @doc "Resource costs `[{item_id, count}]` of building a tier in a hub."
-  def costs(hub, improvement) do
+  @typedoc "A tier's two prices: the first one, and the one after the hub's mission is done."
+  @type price_set :: :first | :again
+
+  @doc "Resource costs `[{item_id, count}]` of one tier in a hub, on its own (`price/5` is what a build costs)."
+  @spec costs(map(), map(), price_set()) :: [{non_neg_integer(), pos_integer()}]
+  def costs(hub, improvement, set \\ :first) do
     items = resource_items(hub)
 
     for {item, i} <- Enum.with_index(items),
-        count = Map.get(improvement, :"countResource0#{i}", 0),
+        count = Map.get(improvement, count_field(set, i), 0),
+        count > 0,
+        do: {item, count}
+  end
+
+  defp count_field(:first, i), do: :"countResource0#{i}"
+  defp count_field(:again, i), do: :"countRecontributionResource0#{i}"
+
+  @doc """
+  What building `tier` of a group costs while its tier `standing` stands (nil: none): the chosen
+  tier's costs plus those of every lower tier above the standing one, as the depot window adds them
+  up (SettlerImprovement:GetImprovements, WildStar64.exe 0x140681935, with the sum at 0x140684a40).
+
+  What stands counts per group (one building, not the whole depot) and for the zone, whoever built
+  it; after it has ended nothing stands and the full sum is due again. Building the standing tier
+  again, or a lower one, costs that tier alone. `set` picks the price of every tier in the sum
+  (`:again` once the player is done with the hub's mission, 0x1406848f0).
+  """
+  @spec price(map(), map(), non_neg_integer(), non_neg_integer() | nil, price_set()) ::
+          [{non_neg_integer(), pos_integer()}]
+  def price(hub, group, tier, standing, set \\ :first) do
+    lowest = if standing, do: standing + 1, else: 0
+
+    due =
+      for t <- Enum.concat(lowest..(tier - 1)//1, [tier]),
+          %{} = improvement <- [tier(group, t)],
+          cost <- costs(hub, improvement, set),
+          do: cost
+
+    for item <- resource_items(hub),
+        count = Enum.sum(for {^item, n} <- due, do: n),
         count > 0,
         do: {item, count}
   end

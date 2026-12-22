@@ -267,6 +267,13 @@ defmodule BezgelorWorld.Quest.Communicator do
     end
   end
 
+  @doc "Build the index the calls read, now, not in the first zone to ask (`BezgelorWorld.Warmup`)."
+  @spec warm() :: :ok
+  def warm do
+    index()
+    :ok
+  end
+
   @doc "Drop the cached index (after reloading static data)."
   def reset, do: :persistent_term.erase({__MODULE__, :index})
 
