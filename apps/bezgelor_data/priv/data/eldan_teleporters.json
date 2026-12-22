@@ -4065,7 +4065,7 @@
    "id": "arkship-heist-dominion-museum:exit",
    "name": "The Arkship Heist: out of the Dominion Arkship Museum",
    "one_way": "An exit out of the instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry).",
-   "provenance": "reference",
+   "provenance": "derived",
    "quests": [],
    "rule": "designed",
    "to": null
@@ -4091,7 +4091,7 @@
    "id": "arkship-heist-exile-museum:exit",
    "name": "The Arkship Heist: out of the Exile Arkship Museum",
    "one_way": "An exit out of the instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry).",
-   "provenance": "reference",
+   "provenance": "derived",
    "quests": [],
    "rule": "designed",
    "to": null
