@@ -13,7 +13,7 @@ Of the **28,940** pieces of generated data on this page, **5,341** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,816 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,783 | 33.8% |
 
-Besides the data, 2,722 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 672 of them are guesses or still to be tuned.
+Besides the data, 2,723 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 673 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 4 / 42 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,009 |
-| **All** | 5,341 | 13,816 | 9,783 | 33.8% | 672 / 2,722 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 391 / 1,010 |
+| **All** | 5,341 | 13,816 | 9,783 | 33.8% | 673 / 2,723 |
 
 ## Combat and classes
 
@@ -7721,7 +7721,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,009 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 537 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
+1,010 entries in the [designed-values register](../design/designed-values.md): 391 guess or to tune, 537 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7779,7 +7779,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
 | The Dust Stalker (quest 4516, "Boss Xagg's Due") | 4 | 1 | 3 | 0 | 0 |
 | The Field Kit addon (ICComm requests) | 12 | 4 | 8 | 0 | 0 |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | 34 | 12 | 21 | 0 | 1 |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | 35 | 13 | 21 | 0 | 1 |
 | The Malgrave Trail (adventure, Level 1 and 2) | 27 | 18 | 8 | 0 | 1 |
 | The Siege of Tempest Refuge (adventure, Level 1 and 2) | 26 | 19 | 2 | 0 | 5 |
 | The SuperMall split: its own live event, off in 1.2.7 (2026-12-20) | 7 | 0 | 7 | 0 | 0 |
@@ -8051,6 +8051,7 @@ The guesses and the values still to tune:
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The rally point after each stage | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Pauses: the first vote 4 s after the adventure begins, the next step 3 s after a regroup, a failed stage starts again after 8 s. | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | The stabilizers: four activations of different units within the objective's own 11 s failure time kill the blimp; the client's rapid-tap minigame is not requ... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | A group that walks in the adventure goes in single file, 1.4 m apart. | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Arsenax Severus (ambush) leaves at 20% health and also dies if killed; his objective counts him gone or down; the end boss does not leave and turns hostile a... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Who says what between the stages and in them. | the words derived, speakers, order and pace guess |
 | The Malgrave Trail (adventure, Level 1 and 2) | Cadences: the first cast of an ability 5 to 12 s after the pull, repeating every 14 to 30 s, in the order of the archived list. | guess |

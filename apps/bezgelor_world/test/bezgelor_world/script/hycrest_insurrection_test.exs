@@ -194,6 +194,15 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
   end
 
   describe "the stage data" do
+    test "a way ends short of its end, past corners, and at its start when it is shorter than that" do
+      way = [{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, {10.0, 0.0, 2.0}]
+      assert Stage.way_length(way) == 12.0
+      assert Stage.short_of(way, 0.0) == tl(way)
+      assert Stage.short_of(way, 1.0) == [{10.0, 0.0, 0.0}, {10.0, 0.0, 1.0}]
+      assert Stage.short_of(way, 4.0) == [{8.0, 0.0, 0.0}]
+      assert Stage.short_of(way, 20.0) == [{0.0, 0.0, 0.0}]
+    end
+
     test "`spots` puts the ids out in equal shares, and one more of a unit stands where it stood" do
       assert length(Stage.positions(%{"spawn" => 1, "spots" => [[1, 2, 3], [4, 5, 6]]})) == 2
       verb = Stage.respawn(422, 48_056, {1.0, 2.0, 3.0})

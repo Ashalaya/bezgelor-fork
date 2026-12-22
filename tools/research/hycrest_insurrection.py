@@ -173,7 +173,7 @@ BASIS[418] = ('Objectives 2113 (talk to Vice-Marshal Dawson), 2155 (a 20 s Timed
 
 # 420 The Farmer's Daughter ---------------------------------------------------------------------------------------------------------
 STAGES[420] = {
-    'name': "The Farmer's Daughter", 'rally': 1776,
+    'name': "The Farmer's Daughter", 'rally': 1775,
     'triggers': [
         tr('farmer', 'start', [npc(17773, 's420_farmer', 24811, dx=-5, dz=5)]),
         tr('sites', 'done:1731', [
@@ -224,7 +224,7 @@ GRANARIES = [
 # nothing for it. A trigger on such a unit fires for a player who has come this near (m; guess, the 5 m of the quest steps of the same kind).
 REACH = 5.0
 STAGES[422] = {
-    'name': 'Leveling the Field', 'rally': 1774,
+    'name': 'Leveling the Field', 'rally': 1775,
     'triggers': [
         tr('parts', 'start', [
             sp(PILE, 's422_parts', spots=SHIELD_PARTS, passive=True, stationary=True, invulnerable=True, no_attack=True),
@@ -289,7 +289,7 @@ DEFS[423] = {'sequence': [[203], [2171]], 'counts': {}, 'credit': {}}
 BASIS[423] = ('Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged "PE423 Merciful 2" (Bell 50931-50934, Miller 50935-50938) and "Side Mission #04" (Thatcher 17884-17887), '
               'all faction 762 (derived). "Enter families\' houses and lead them to safe escape ... at the end of each family\'s trip, you have to kill enemies until the objective completes ... the longest" (' + GS + ', ' + ML + '). '
               'The Thatchers live at WL13099, the Bells at WL13100 and the Millers at WL13101; each family goes the way the archived Jabbithole database saw it on, to WL45919, WL45920 and WL45921, where Dominion Soldiers and Techsmiths were seen (reference), at 3.4 m/s while a player is within 30 m; '
-              'they meet a patrol half-way, and the three soldiers of the end come as an ambush (guess).')
+              'they meet a patrol half-way, and the three soldiers of the end come as an ambush (guess). No enemy attacks them: a retail video shows them duck during the fights, without a health bar (reference, https://www.youtube.com/watch?v=njFHvyNcXD8&t=546s).')
 
 # 424 The Keymaster --------------------------------------------------------------------------------------------------------------------------
 STAGES[424] = {
@@ -403,7 +403,7 @@ BASEMENT_DOORS = [([-2510.6, -886.46, -1802.9], -53.0, -11.8), ([-2597.99, -866.
 # this one stands in front of it, so that it is seen and not inside the other one's frame.
 BASEMENT_EXIT = [-2505.62, -922.95, -1781.8]
 STAGES[427] = {
-    'name': 'The Thresher Initiative', 'rally': 1776,
+    'name': 'The Thresher Initiative', 'rally': 1773,
     'triggers': [
         tr('daggers', 'start', [
             npc(48397, 's427_daggers', 38788),
@@ -649,9 +649,12 @@ BASIS[434] = ('Objectives 1841 (escort Lysion Sinnatus, TG6836 = 17777 / 18426 /
 STAGES[445] = {'name': 'Regroup', 'triggers': []}
 DEFS[445] = {'sequence': [], 'counts': {}, 'credit': {}}
 BASIS[445] = ('Five gather objectives (1772 the abandoned barn WL24803, 1773 Ayita\'s Tavern WL24804, 1774 the Bell Farmhouse WL24806, 1775 Sinnatus\'s Barn WL24808, 1776 Arcwulff Farm WL24811), each flag 0x10 (derived). "You will often need to regroup in different places to get rewards and choose the next task" (' + ML + '). '
-              'After a stage the director activates the rally point of that stage (the stage\'s own last objective names it where there is one; the others are the nearest, guess) and the vote follows when the group is there.')
+              'After a stage the director activates the rally point of that stage (the stage\'s own last objective names it where there is one; The Farmer\'s Daughter, Leveling the Field, Breach of Protocol and The Thresher Initiative as retail videos show it, reference; the others are the nearest, guess) and the vote follows when the group is there.')
 
-RALLIES = {420: 1776, 421: 1775, 422: 1774, 423: 1772, 424: 1773, 425: 1776, 426: 1776, 427: 1776, 428: 1772, 429: 1774, 430: 1776, 431: 1776}
+# Retail videos (reference) show Sinnatus's Barn after The Farmer's Daughter (https://www.youtube.com/watch?v=B48tvnxukb0&t=218s) and after Leveling
+# the Field (https://www.youtube.com/watch?v=njFHvyNcXD8&t=390s), Arcwulff Farm after Breach of Protocol (B48tvnxukb0&t=400s) and
+# Ayita's Tavern after The Thresher Initiative (https://www.youtube.com/watch?v=XsdZ2TV0kv4&t=329s).
+RALLIES = {420: 1775, 421: 1775, 422: 1775, 423: 1772, 424: 1773, 425: 1776, 426: 1776, 427: 1773, 428: 1772, 429: 1774, 430: 1776, 431: 1776}
 for k, v in RALLIES.items():
     STAGES[k]['rally'] = v
 

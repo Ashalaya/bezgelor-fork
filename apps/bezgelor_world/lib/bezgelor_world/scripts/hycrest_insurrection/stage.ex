@@ -188,6 +188,31 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Stage do
     for %{"reach" => _, "on" => "activated:" <> id} = t <- (stage(event) || %{})["triggers"] || [], do: {String.to_integer(id), t}
   end
 
+  @doc "The length of a way from its first position to its last."
+  def way_length(way), do: way |> Enum.zip(tl(way)) |> Enum.map(fn {a, b} -> gap(a, b) end) |> Enum.sum()
+
+  @doc "The positions after the first of `way`, ending `short` metres before its end (at its start if it is not that long)."
+  def short_of([_ | points], short) when short <= 0, do: points
+
+  def short_of(way, short) do
+    case Enum.reverse(way) do
+      [b, a | before] ->
+        length = gap(a, b)
+
+        cond do
+          length > short -> tl(Enum.reverse([between(b, a, short / length), a | before]))
+          before == [] -> [a]
+          true -> short_of(Enum.reverse([a | before]), short - length)
+        end
+
+      [only] ->
+        [only]
+    end
+  end
+
+  defp gap({x1, y1, z1}, {x2, y2, z2}), do: :math.sqrt((x1 - x2) ** 2 + (y1 - y2) ** 2 + (z1 - z2) ** 2)
+  defp between({x1, y1, z1}, {x2, y2, z2}, share), do: {x1 + (x2 - x1) * share, y1 + (y2 - y1) * share, z1 + (z2 - z1) * share}
+
   @doc "The seconds a walker needs for `distance` at `speed` (a little more, so that it has arrived)."
   def walk_ms(distance, speed), do: trunc(distance / max(speed, 0.5) * 1000) + 400
 end
