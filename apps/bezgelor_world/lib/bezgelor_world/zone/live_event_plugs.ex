@@ -10,7 +10,7 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     player who comes near on foot, on a mount or by taxi gets them.
 
   Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
-  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there.
+  (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there, by a full world change.
   """
 
   require Logger
@@ -65,9 +65,14 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   end
 
   # Looked at once, as the plugs `coming` come: who is on one of their places then has a move due
-  # (`info[:off_the_plug]`: when it was last asked for).
+  # (`info[:off_the_plug]`: when it was last asked for, and whether the player was dead meanwhile).
   defp stands_in_the_way(state, guid, coming) do
-    if spot(state, guid, coming), do: due(state, guid, nil), else: state
+    if spot(state, guid, coming) do
+      died = match?(%{off_the_plug: %{died: true}}, state.player_info[guid])
+      due(state, guid, %{asked_at: nil, died: died})
+    else
+      state
+    end
   end
 
   # The move, while the player still stands there. The dead and the riders of a taxi cannot be teleported
@@ -75,20 +80,12 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   defp make_way(state, guid, rows) do
     info = state.player_info[guid]
 
-    with %{off_the_plug: asked_at} <- info,
+    with %{off_the_plug: due} <- info,
          {_, _, _} = spot <- spot(state, guid, rows) do
-      if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms) do
-        entity = state.entities[guid]
-
-        Logger.info(
-          "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug takes that place up"
-        )
-
-        location = %{world_id: state.zone_id, position: spot, rotation: entity.rotation}
-        send(info.connection, {:teleport_to, location})
-        due(state, guid, now())
-      else
-        state
+      cond do
+        dead?(state, guid, info) -> due(state, guid, %{due | died: true})
+        info[:taxi] != nil or not ask?(due) -> state
+        true -> move(state, guid, info, spot)
       end
     else
       nil ->
@@ -99,6 +96,22 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     end
   end
 
+  defp move(state, guid, %{off_the_plug: due} = info, spot) do
+    entity = state.entities[guid]
+
+    Logger.info(
+      "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug takes that place up"
+    )
+
+    location = %{world_id: state.zone_id, position: spot, rotation: entity.rotation}
+
+    # Who was dead takes the full world change, as every wake that moves its player does: the in-place move
+    # right after a wake crashed the real client (`BezgelorWorld.Zone.DeathHooks`).
+    location = if due.died, do: Map.put(location, :world_change, true), else: location
+    send(info.connection, {:teleport_to, location})
+    due(state, guid, %{due | asked_at: now()})
+  end
+
   defp spot(state, guid, rows) do
     case state.entities do
       %{^guid => %{position: position}} -> SafeSpots.find(rows, position)
@@ -106,11 +119,13 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     end
   end
 
-  defp free?(state, guid, info),
-    do: info[:ghost] == nil and info[:taxi] == nil and state.entities[guid].health != 0
+  defp dead?(state, guid, info), do: info[:ghost] != nil or state.entities[guid].health == 0
 
-  defp due(state, guid, at),
-    do: put_in(state, [Access.key!(:player_info), guid, :off_the_plug], at)
+  defp ask?(%{asked_at: nil}), do: true
+  defp ask?(%{asked_at: at}), do: now() - at >= @again_ms
+
+  defp due(state, guid, due),
+    do: put_in(state, [Access.key!(:player_info), guid, :off_the_plug], due)
 
   defp now, do: System.monotonic_time(:millisecond)
 
