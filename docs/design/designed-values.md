@@ -1778,6 +1778,16 @@ Within each area the most gameplay-relevant entries come first.
   tier's ability tooltip names that spell's damage row (tier 2: 132866 of 55682). Before, the
   Phantoms swung with their model's attack, Shadow Peep's 4495 (Moxie and Assault Power only),
   and hit for 0. Where: `zone/pets.ex` `pet_attack/1`. Status: designed (link).
+- **The Stalker's Clone has a rotation:** it casts its own tier's Slash - Base every 1.25 s (three
+  slashes, at the Proxy rows' 133, 433 and 733 ms), Precision Strike every 5 s, and Pounce w/ Snare
+  at a target out of the slash's reach and within Pounce's 25 m, once in its 15 s cooldown. Basis: each
+  tier's tooltip names the three spells' effect rows and gives the times; range, cooldown and delays are
+  the spells' own. Before, it swung one model attack. Ours: the strike goes first, at once on reaching
+  the target; one cast a tick, so a slash due with a strike goes on the next tick; an attack up to 500 ms
+  late keeps its beat; and a slash never becomes Shred's second hit (38766), which Slash - Base's
+  Spell4Thresholds row names. The tooltip's Knockdown is not done. Where: `zone/pets.ex`
+  `pet_rotation/1`, `zone/creature_combat.ex` `rotate/3`, `spell/caster.ex` `threshold_step/4`.
+  Status: derived (spells and times), designed (order and beat).
 - **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
   properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
   ability's tooltip prints, which the client computes with the player as the caster. Basis: the

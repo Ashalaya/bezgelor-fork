@@ -1204,6 +1204,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   owner's hostile target) it runs into its auto-attack's reach, faces the
   target and attacks on the attack's own pace, as a creature does, its first
   swing after its share of a swing (`Zone.Pets.swing_phase/2`, `:swing_phase`);
+  a pet with a rotation (`Zone.Pets.pet_rotation/1`, `:pet_rotation`) casts its
+  spells at their own times instead, and leaps at a target out of reach;
   without one it follows the owner (`owner_position`). With `catch_up`
   (`{owner_position, distance}`, report 1344) a pet without a target that is
   more than `distance` m from its owner is placed at `owner_position` at once
@@ -1227,12 +1229,26 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
 
         cond do
           distance(position, target.position) > reach ->
-            if under?(cc, @cc_root),
-              do: {c, []},
-              else: {chase(Map.delete(c, :faced), position, target, velocity, reach - @reach_margin, profile, now), []}
+            cond do
+              under?(cc, @cc_root) ->
+                {c, []}
+
+              pounce_ready?(c, distance(position, target.position), now) and
+                  not under?(cc, @cc_no_attack) ->
+                pounce(c, target.guid, now)
+
+              true ->
+                {chase(Map.delete(c, :faced), position, target, velocity, reach - @reach_margin, profile, now), []}
+            end
 
           under?(cc, @cc_no_attack) or profile.spell4_id == nil ->
             {stop(c, position, target.guid), []}
+
+          Map.has_key?(c, :pet_rotation) ->
+            c
+            |> face_target(position, target.guid)
+            |> first_swing(%{profile | interval: c.pet_rotation.slash_ms}, now)
+            |> rotate(target.guid, now)
 
           true ->
             c
@@ -1322,6 +1338,77 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       _ -> c
     end
   end
+
+  # A pet with a rotation (`Zone.Pets.pet_rotation/1`) leaps at a target out of its reach, once in the
+  # leap's cooldown; otherwise it runs there.
+  defp pounce_ready?(%{pet_rotation: rotation} = c, distance, now),
+    do: distance <= rotation.pounce_range and now >= (Map.get(c, :next_pounce_at) || now)
+
+  defp pounce_ready?(_c, _distance, _now), do: false
+
+  # The spell's own ForcedMove row moves it (Spell.SupportEffects).
+  defp pounce(%{pet_rotation: rotation} = c, target_guid, now) do
+    c =
+      c
+      |> Map.delete(:faced)
+      |> Map.put(:next_pounce_at, now + rotation.pounce_ms)
+      |> touch(target_guid, now)
+
+    {c, [rotation_cast(c, rotation.pounce, target_guid)]}
+  end
+
+  # One tick of a rotation in reach: the strike when it is due, else the slash. One cast a tick: a slash
+  # due with a strike goes off on the next one, and keeps its beat (`next_due/3`).
+  defp rotate(%{pet_rotation: rotation} = c, target_guid, now) do
+    cond do
+      now >= (Map.get(c, :next_strike_at) || now) ->
+        # (a slash that has never been due is due from now)
+        c =
+          c
+          |> Map.update(:next_attack_at, now, &(&1 || now))
+          |> Map.put(
+            :next_strike_at,
+            next_due(Map.get(c, :next_strike_at), rotation.strike_ms, now)
+          )
+
+        {touch(c, target_guid, now), [rotation_cast(c, rotation.strike, target_guid)]}
+
+      attack_ready?(c, now) ->
+        c =
+          Map.put(
+            c,
+            :next_attack_at,
+            next_due(Map.get(c, :next_attack_at), rotation.slash_ms, now)
+          )
+
+        {touch(c, target_guid, now), [rotation_cast(c, rotation.slash, target_guid)]}
+
+      true ->
+        {c, []}
+    end
+  end
+
+  # An attack a moment late (a tick, or the strike before it) keeps its beat: its next one is counted from when
+  # it was due. One long overdue (the pet was running) starts a new beat.
+  @beat_slack_ms 500
+
+  defp next_due(due, interval, now) when is_integer(due) and now - due <= @beat_slack_ms,
+    do: due + interval
+
+  defp next_due(_due, interval, now), do: now + interval
+
+  # `track`: its telegraphs follow its target and it holds no facing for them. `single_press`: each slash is
+  # the whole chain, not the second press of a multi-tap spell (Spell.Caster).
+  defp rotation_cast(c, spell4_id, target_guid),
+    do:
+      {guid(c),
+       %{
+         spell4_id: spell4_id,
+         target_id: target_guid,
+         user_initiated: false,
+         track: true,
+         single_press: true
+       }}
 
   defp retarget(c, target_guid, target) do
     if Map.get(c, :announced_target) == target_guid,

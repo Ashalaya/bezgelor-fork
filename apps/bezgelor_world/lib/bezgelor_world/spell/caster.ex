@@ -408,6 +408,7 @@ defmodule BezgelorWorld.Spell.Caster do
           optional(:default_attack) => non_neg_integer() | nil,
           optional(:check_caster_state) => boolean(),
           optional(:refuse_on_global_cooldown) => boolean(),
+          optional(:single_press) => boolean(),
           optional(:ground_position) => {number(), number(), number()},
           optional(:place_field_unit) => boolean(),
           optional(:origin_unit) => %{
@@ -1034,7 +1035,12 @@ defmodule BezgelorWorld.Spell.Caster do
   # What a press of `spell4` casts: with its threshold window open, the next
   # Spell4Thresholds row's spell (parented to it); otherwise the spell itself,
   # opening a window if it's a threshold spell. Returns the threshold step to
-  # apply once the cast starts.
+  # apply once the cast starts. A `single_press` cast opens no window: the Stalker's
+  # clone's Slash (38984) carries the player's Shred row, whose second press is "Shred -
+  # 2nd hit" (38766); its tooltip gives the clone the slash each time.
+  defp threshold_step(_caster, spell4, %{single_press: true} = request, _now),
+    do: {:ok, spell4, request, nil}
+
   defp threshold_step(caster, spell4, request, now) do
     case Map.get(caster.thresholds, spell4.id) do
       %{kind: :charge} ->
