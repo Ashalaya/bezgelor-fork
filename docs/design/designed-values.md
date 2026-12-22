@@ -21227,7 +21227,7 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
 | Who puts it on | the server, on every player who meets the row and has not got the aura | `guess` | Our choice: the client does not say who casts it (below) |
 | When it is put on | when the player joins the map (login, relog, world change), when the client reports another zone, and when a live event starts | `guess` | Our choice: the moments the row's answer can change. Nothing runs on a tick for it |
 | When it goes | within 250 ms of leaving the zone or of the event's end | `derived` | The row's persistence prerequisite, on the zone's existing aura check |
-| Which spells | every spell whose effect rows are all gated, on applying and on persisting, by one prerequisite that asks for one of our live events and a zone and nothing else | `derived` | In the client's rows that is these two, and Shade's Eve's skies 75744 and 75799 (live event 8, which no event of ours carries) |
+| Which spells | every spell whose effect rows are all gated, on applying and on persisting, by one prerequisite that asks for one of our live events and a zone and nothing else | `derived` | In the client's rows that is these two, and Shade's Eve's skies 75744 and 75799 (live event 8, Prerequisites 34134 and 34166), which come while that event is on |
 
 - **What the client does not say.** Of the 384 client tables no column that names a spell holds 83708 or 83709, and
   none that names a spell base holds 58963 or 58964, apart from the two spells' own rows: no creature, item, zone,

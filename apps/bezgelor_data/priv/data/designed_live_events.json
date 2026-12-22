@@ -48,7 +48,7 @@
     68
    ],
    "provenance": "derived",
-   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". No dates: off unless LIVE_EVENTS or a GM's /c holiday shades_eve on names it. Only its quests follow the switch; it has no units, vendors or stages of its own here."
+   "basis": "LiveEvent 8; PublicEvent 648 \"Shade's Eve!\" (liveEventIdLifetime 8), which Prerequisite 35911 of the event's decorations reads. quest_category_ids: QuestCategory 68 \"Live Events - Holiday - Shade's Eve\". No dates: off unless LIVE_EVENTS or a GM's /c holiday shades_eve on names it. Its quests and the skies of the two cities follow the switch; it has no units, vendors or stages of its own here."
   },
   {
    "id": "starfall",

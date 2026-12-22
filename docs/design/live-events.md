@@ -39,8 +39,8 @@ to it ("After the end"): the 14 Winterfest quests that have a giver here (9758, 
 10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830). `/c quest add` is a tester command and still
 gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
 
-Shade's Eve, Starfall, the zPrix and Residence Renovation are switches for their quests only: they have no dates, and no
-units, vendors or stages of their own.
+Starfall, the zPrix and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
+Thayd and Illium: they have no dates, and no units, vendors or stages of their own.
 
 ## The calendar
 
