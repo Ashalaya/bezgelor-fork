@@ -19,6 +19,7 @@ defmodule BezgelorPortal.Application do
 
     # A ban, suspension or closure disconnects the account's open pages.
     BezgelorPortal.SessionEnd.attach()
+    BezgelorPortal.Oidc.log_unusable()
 
     # See https://hexdocs.pm/elixir/Supervisor.html
     # for other strategies and supported options

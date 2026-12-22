@@ -54,7 +54,11 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'tools' / 'tbl_extractor'))
 from tbl_extractor import TblExtractor  # noqa: E402
 
-DEFAULT_DB = Path.home() / 'Work' / 'wildstar-re' / 'data' / 'DB'
+# The unpacked client tables: $WILDSTAR_DATA/DB, else $XDG_DATA_HOME/bezgelor/client-data/DB (AGENTS.md,
+# "Machine-local configuration"; tools/extract/extract_all.py --keep-unpacked writes them there).
+DATA_HOME = Path(os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share') / 'bezgelor'
+DEFAULT_DB = Path(os.environ['WILDSTAR_DATA']) / 'DB' if os.environ.get('WILDSTAR_DATA') \
+    else DATA_HOME / 'client-data' / 'DB'
 DEFAULT_OUT = ROOT / 'apps' / 'bezgelor_data' / 'priv' / 'data' / 'loot'
 DATA = ROOT / 'apps' / 'bezgelor_data' / 'priv' / 'data'
 TEXTS = DATA / 'texts.json'

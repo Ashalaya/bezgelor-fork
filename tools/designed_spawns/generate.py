@@ -256,6 +256,17 @@ SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and 
 TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
                   "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
 CORRECTED_PLACES = {
+    # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
+    # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
+    # quest's use of it (an 'activate' unit, 5 m reach) is unchanged.
+    # "Q9003", objective 16514: a Golden Jabbit stood 3.26 m over the floor, 0.5 m beside the edge of a surface at its height.
+    (1061, 52465, 9003, (1595.369, -5296.321)): ((1594.87, -970.35, -5296.32),
+                                                 "the ring's unit stood in the air 0.5 m off the edge of the surface at "
+                                                 "its height; the placement check's nearest standing spot"),
+    # "Q9014", objective 16300: a Holographic Recording Panel stood inside a control panel and a floor-circuit cap.
+    (1061, 52589, 9014, (2525.668, -6843.823)): ((2525.67, -1248.36, -6843.82),
+                                                 "the ring's unit stood inside two props; the placement check's "
+                                                 "nearest standing spot, 0.37 m up on the floor"),
     # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
     # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
     # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded
