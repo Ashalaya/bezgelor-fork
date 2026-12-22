@@ -9,7 +9,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
       ("Thayd Flavor" in Thayd, world 51, the Exile capital; "Illium Flavor" in Illium, world 22, the
       Dominion capital). The Snowman and its pet name no capital, so each capital gets one of each;
     * each creature stands once, in its capital and nowhere else, while Winterfest is on, and nowhere
-      while it is off;
+      while it is off; the one whose place a plug takes (`@gone`) stands nowhere;
     * no unit of the crowd stands within 1.5 m of another unit of its world (captured, designed,
       client-object and live-event units alike);
     * each stands in its capital's map area and on the ground under it (the terrain test and the zone
@@ -31,6 +31,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
   @frolickers Enum.to_list(72_690..72_714)
   @neutral [72_265, 72_266]
   @crowd @shoppers ++ @frolickers ++ @neutral
+
+  # Off while Illium's plaza plug is up: its quest teleporter stands on the spot
+  # (`units` of socket 2293 in designed_live_event_plugs.json).
+  @gone %{@illium => [72_687], @thayd => []}
 
   @min_gap 1.5
 
@@ -102,7 +106,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
 
         for world <- [@illium, @thayd] do
           count = Enum.count(crowd_defs(world), &(&1.creature_id == id))
-          want = if world in expected, do: 1, else: 0
+          want = if world in expected and id not in @gone[world], do: 1, else: 0
 
           assert count == want,
                  "creature #{id} stands #{count} time(s) in world #{world}, want #{want}"
@@ -130,7 +134,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
       LiveEvents.override("winterfest", :on)
 
       for world <- [@illium, @thayd] do
-        expected = for id <- @crowd, world in capital(id), do: id
+        expected = for id <- @crowd, world in capital(id), id not in @gone[world], do: id
 
         up = Enum.sort(zone_units(world))
 

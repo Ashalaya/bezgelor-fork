@@ -20165,6 +20165,11 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **The walk lines.** `winterfest_trial_decoration_test.exs` counts every event unit as a giver: the lines from Papa Phineas
   to each unit, and between the units within 60 m, keep the trial decorations 3 m off (Thayd) or 1.5 m off (Illium). The
   crowd's places were chosen to pass those rules; the trial's places are unchanged.
+- **With the plaza's plug (1.2.9).** The plug of socket 2293 puts quest teleporters on three of the Illium places and its side
+  entrance on a fourth. While it is up, 72687 stands nowhere, 72667 and 72688 stand 0.15 m higher, on the teleporter's
+  disc, and 72699 stands 4 m to the west, beside the entrance (`units` of the plug's row). The heights come from the
+  client's collision shapes: derived. Leaving 72687 out and the new place of 72699 are our choice. The holiday vendor
+  72585 keeps its place, 0.14 m deep in the rim of a disc: it stands level with Papa Phineas.
 - **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
   capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
 - **Not settled.** Which capital the Snowman and its pet stand in: their rows name none, so each capital has one of
