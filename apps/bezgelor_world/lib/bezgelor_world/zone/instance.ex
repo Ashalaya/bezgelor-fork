@@ -1816,6 +1816,17 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_cast(:live_events_changed, state) do
     {state, added} = LiveEventHooks.sync(state)
     Enum.each(added, &introduce_creature(state, &1))
+
+    # Everyone here: the calls that come and go with an event, and the givers of its quests that stand
+    # all year (`VisibilityGates`). A giver that goes takes its offer mark with it.
+    state =
+      for guid <- Map.keys(state.player_info), reduce: state do
+        state ->
+          state
+          |> update_quests(guid, &PlayerQuests.live_events_changed/1)
+          |> refresh_gates(guid)
+      end
+
     {:noreply, state}
   end
 

@@ -6557,7 +6557,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   (production: 46 characters held it, none ever finished it). The Facilitator now stands at the quest's receiver
   location, WorldLocation2 47258 (Fortune's Ground, Thayd), which is also the marker of the quest's one objective
   (18500, "Win Two Games", done on arrival there, `ObjectiveRules.location_objective?/1`). Derived from the client's
-  own location; facing it (0) and its standing all year round, not only during Shade's Eve, are ours. The game itself
+  own location; facing it (0) is ours. It stands all year, in view during Shade's Eve and for a player who holds the quest
+  ("A live event's quests are offered only while the event is on", below). The game itself
   (the Poltergeist Party units 65035-65127) has no spawn and is not built: arriving stands in for the two wins. Status:
   designed (spawn), derived (position).
 - **"Mixing Mayhem" (9586) has its Festive Mystery Drink** (2026-12-10, player reports 1307 and 1970, issue #1058). The
@@ -6607,6 +6608,27 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   it (`TERRAIN_MARKERS` 47586, 47186, 47187, 44019, 44021). The quest text ties Assemble Your Crew to the "Siege of
   the Lightspire" public event (528), which the server does not run: its units stand all the time, as the whims do
   outside Shade's Eve. Status: designed (positions on the ring, standing all the time), derived (markers).
+- **A live event's quests are offered only while the event is on** (2026-12-22). Which quests: those an event names
+  (`quest_ids`), those a unit it puts up gives, those of its QuestCategory rows (`quest_category_ids`), and those with a
+  step on a decoration only the event unlocks. The last two are the client's own statements. Quest2 `questCategoryId`
+  files the holiday quests under categories named for the event: 68 "Live Events - Holiday - Shade's Eve" (24 quests), 69
+  Protostar Winterfest (20), 71 Starfall (12), 78 Hoverboard Appreciation 2015 (3), 80 Residence Renovation (14); 70 Party
+  Gras has none. "Trick or Treat" (9772, 9732) is filed under Housing (52), and its Candy Bowl 66088 (TargetGroup 11100) is
+  the prop of HousingDecorInfo 1830 to 1837, unlocked by Prerequisite 35911, PublicEvent 648 "Shade's Eve!"; over all
+  quests that rule finds only these two and "Commercial Caroling" (10459, 10460), which its giver already ties to
+  Winterfest. Status: derived. Ours: that being filed under an event means being offered only during it. The client offers
+  the category's quests at any date, so retail kept them back by not having the givers in the world.
+  - The Shade's Eve givers of Thayd and Illium stand all year here (the capture and our own spawns hold them), and the client
+    draws the mark over a giver by itself. So such a giver is in view only while the event is on, and for a player who holds
+    a quest it gives or takes in (`Quest.LiveEventGivers.giver_gate/1`). A giver whose quests ask for a public event in their
+    own Quest2 prerequisite is left in view: the client shows no offer (9717, 9737, 10115 to 10117). Status: designed.
+  - What is held stays held: only offers stop, and the units of the steps stand all year as before. A quest given up
+    out of season cannot be taken again until the event. A communicator call for one (7277 for 9645, 7616 for 9744) is taken
+    back when the event ends and rings again when it starts. Status: designed.
+  - Shade's Eve, Starfall, the zPrix and Residence Renovation have no dates in `designed_event_calendar.json`: they are off
+    until `LIVE_EVENTS` or `/c holiday` turns them on.
+  Where: `designed_live_events.json`, `BezgelorWorld.Quest.LiveEventGivers`, `BezgelorWorld.Zone.VisibilityGates`. Test:
+  `test/live_events/event_quests_in_season_test.exs`.
 - **The Deathwood Ranch chain is not placed** (2026-11-04, bez-krfn): quests 4626, 4629, 4638-4640, 4645,
   4647-4649, 4651 and 4652 (Mammy and Pappy Yockum 17035/17044, Omah Verris 17036, the Wounded Farmhand 17031 and the
   test creature 17422) have every receiver location and objective marker in World 825,
