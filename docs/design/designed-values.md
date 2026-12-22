@@ -16189,9 +16189,9 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   with an invisible display) is created with the map prop 6589041 (PRP_Trap_DrakkenPitBone_Brown_Door_001, at -15746.06,
   -904.84, -29646.59) as its ActivePropId, so the client plays the prop's open and closed states for the door's. It is open
   from the start and shuts when the last ready circle is filled (a tester on the client). A wipe on Wrathbone opens it
-  again, and it shuts when the group fills the circle once more; after his death it stays shut (guess, 2026-12-08: the dead
-  wake outside the arena). Basis: derived (the creature row; the prop's id, position and rotation from the map's PROp records);
-  guess (that this is the gate's prop: of nine props of this model in the zone it is the one across the way from the arrival
+  again, and it shuts when the group fills the circle once more; it opens when he dies, because the exit portal stands inside
+  the arena and a player left outside could not reach it (GitHub #2281; until then a guess kept it shut). Basis: derived
+  (the creature row; the prop's id, position and rotation from the map's PROp records); guess (that this is the gate's prop: of nine props of this model in the zone it is the one across the way from the arrival
   anchor to the gather volume, 17 m before it and at its height; this world has no capture); a tester on the client (the gate
   stands open on arrival); designed (when it shuts and opens). Where: `doors` of the instance data, `Scripts.ProtogamesAcademy`.
   Status: guess.

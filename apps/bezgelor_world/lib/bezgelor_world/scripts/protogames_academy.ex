@@ -903,8 +903,8 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
 
   # The gate of Wrathbone's arena (`doors` of the data): a Door unit that stands for the gate the client's map draws
   # there (its prop, `active_prop_id`: the client plays the prop's open and closed states for the unit's). Open from the
-  # start; shut from the moment the last ready circle is first filled, for as long as the instance lasts (the Review
-  # Zone's Holo-Crypt stands inside it, and the group leaves by the exit portal).
+  # start; shut for the fight, from the moment the last ready circle is filled; open again on a wipe and when he falls
+  # (GitHub #2281: the exit portal stands inside it, and a player left outside could not reach it).
   defp gate do
     for %{"creature_id" => id, "position" => [x, y, z]} = d <- (Instances.for_world(@world) || %{})["doors"] || [] do
       prop = if is_integer(d["active_prop_id"]), do: [active_prop_id: d["active_prop_id"]], else: []
