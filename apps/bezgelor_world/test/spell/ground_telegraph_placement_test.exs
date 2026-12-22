@@ -165,9 +165,6 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
   # A row that is placed at the point whether it is a reticle or not: the target's flag, the field's, or none.
   defp point_row?(row), do: flags(row) == 0 or Bitwise.band(flags(row), 0xA) != 0
 
-  # A reticle circle at least as wide as the spell's range: it stays at the caster.
-  defp ring?(row, spell), do: row.param00 >= spell.max_range
-
   # The ground spells the reticle rule moves: a reticle row with the caster's flag.
   defp reticle_spells do
     for spell <- Store.list(:spells),
@@ -182,11 +179,8 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
     spells = reticle_spells()
     assert length(spells) == 117
 
-    assert Enum.count(spells, fn s -> Enum.any?(rows(s.id), &(reticle?(&1) and ring?(&1, s))) end) ==
-             9
-
     # Potions, soldier grenades, Voidspring, Tether Mine, Rotten Eggs, the Orbital Laser (39 m circles, range
-    # 100 m) and the Eldan Beacon (a 40 m circle, range 40 m, which stays at the caster).
+    # 100 m) and the Eldan Beacon (a 40 m circle, range 40 m: the client shows it at the aimed point as any other).
     listed = [
       35_169,
       35_177,
@@ -207,8 +201,7 @@ defmodule BezgelorWorld.Spell.GroundTelegraphPlacementTest do
     wrong =
       for spell <- spells,
           {row, t} <- Enum.zip(rows(spell.id), Caster.telegraphs(spell, thrower, point)),
-          at_point? = point_row?(row) or (reticle?(row) and not ring?(row, spell)),
-          expected = if(at_point?, do: point, else: @pos),
+          expected = if(reticle?(row) or point_row?(row), do: point, else: @pos),
           t.position != expected,
           do: {spell.id, row.id, t.position}
 
