@@ -2795,7 +2795,7 @@
    "entity_type": 10,
    "position": [
     4313.405,
-    -967.062,
+    -966.4,
     -4695.061
    ],
    "rotation": [
@@ -2811,7 +2811,7 @@
    "respawn_time_ms": 0,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "The way back into the Resonance Tower's Control Room for The Game's Afoot (9179, 9185) and Endgame (9180, 9186), in the tower's centre (WorldLocation2 43518, the marker of the steps that find Trinette and Stephanus). No capture has a way into the room. Creature2 25454 'Eldan Control Panel' stands in no capture; we chose it for its name and its prompt: guess",
+   "basis": "The way back into the Resonance Tower's Control Room for The Game's Afoot (9179, 9185) and Endgame (9180, 9186), in the tower's centre (WorldLocation2 43518, the marker of the steps that find Trinette and Stephanus), 0.66 m above the marker, on top of the teleporter pod that stands there. No capture has a way into the room. Creature2 25454 'Eldan Control Panel' stands in no capture; we chose it for its name and its prompt: guess",
    "provenance": "guess"
   },
   {

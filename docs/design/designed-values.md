@@ -9276,9 +9276,9 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   tower (WorldZones 4161 and 4160, "Resonance Tower Control Room"), and nothing leads into either. The step that finds
   the target is now done by reaching the tower's centre (WorldLocation2 43518; `designed_quest_areas.json`, `place`
   and `stand_in`) and moves the player to the exit location of their faction's room (44329 Dominion, 43517 Exile), 37 m
-  from the target. Two units we chose stand there too: Creature2 25454 "Eldan Control Panel" in the tower's centre
-  takes a player with one of the four quests back in, and 51123 "Return Teleport Panel" in each room (WorldLocation2
-  46906 and 44439) takes anyone out to the tower's floor (46995). Provenance guess: the rooms, the targets and the
+  from the target. Two units we chose stand there too: Creature2 25454 "Eldan Control Panel" in the tower's centre (on
+  top of the pod there, 0.66 m above the marker) takes a player with one of the four quests back in, and 51123
+  "Return Teleport Panel" in each room (WorldLocation2 46906 and 44439) takes anyone out to the tower's floor (46995). Provenance guess: the rooms, the targets and the
   markers are the client's and the capture's; that arrival moves the player, and both panels, are ours. The force field
   the report remembers is not built. Not seen in a client. Where: `objective_teleports.json`, `designed_scenery.json`.
 - **Objective teleports: the Transits to Palaver Point, "Walk Like a Pirate Day" (10588, 10593)** (2026-12-05, a
