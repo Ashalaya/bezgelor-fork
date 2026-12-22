@@ -114,7 +114,8 @@ defmodule BezgelorWorld.Quest.StarterDropsTest do
 
         assert {quest, item} in Store.quest_starter_drops(creature)
         {:ok, info_q} = Info.get(quest)
-        faction = if Info.field(info_q, :questPlayerFactionEnum) == 2, do: 166, else: 167
+        # 0 Exile, 1 Dominion, 2 both.
+        faction = if Info.field(info_q, :questPlayerFactionEnum) == 1, do: 166, else: 167
         character = create_character!(create_account().id)
         MemoryStore.reset(character.id)
         on_exit(fn -> MemoryStore.reset(character.id) end)
