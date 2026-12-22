@@ -20994,3 +20994,27 @@ unlocks stay. Code: `BezgelorWorld.LevelScaling.boost_level/2`, `level/1`; `Bezg
 - **Status (armour, not capped, no change).** A boosted player's armour (property 42) is above a real level 50 of its class
   at levels 10, 15, 25 and 35 by 0.8% to 1.9% (Esper 4,500 to 4,523 against 4,455; Medic and Stalker 6,000 to 6,065 against
   5,950). Warrior and Engineer are below. Derived from the pure stat run (LV_RUN=1); left as it is by decision.
+
+## Live event world auras: the Winterfest skies (2026-12-22)
+
+Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities their Winterfest sky.
+
+| Value | Ours | Provenance | Basis |
+|---|---|---|---|
+| Where and when a sky may be | in the city's zone or a zone inside it, while live event 14 is on | `reference` | Spell4Effects 221288 and 221289 are each spell's one row: Fluff, no duration, gated on applying and on persisting by Prerequisite 40058 (LiveEvent167 = 14, InSubZone = 122 Thayd) and 40059 (14, 2191 Illium) |
+| Who puts it on | the server, on every player who meets the row and has not got the aura | `guess` | Our choice: the client does not say who casts it (below) |
+| When it is put on | when the player joins the map (login, relog, world change), when the client reports another zone, and when a live event starts | `guess` | Our choice: the moments the row's answer can change. Nothing runs on a tick for it |
+| When it goes | within 250 ms of leaving the zone or of the event's end | `derived` | The row's persistence prerequisite, on the zone's existing aura check |
+| Which spells | every spell whose effect rows are all gated, on applying and on persisting, by one prerequisite that asks for one of our live events and a zone and nothing else | `derived` | In the client's rows that is these two, and Shade's Eve's skies 75744 and 75799 (live event 8, which no event of ours carries) |
+
+- **What the client does not say.** Of the 384 client tables no column that names a spell holds 83708 or 83709, and
+  none that names a spell base holds 58963 or 58964, apart from the two spells' own rows: no creature, item, zone,
+  live event, quest or other spell casts them. The same numbers in other tables are ids of other things (items
+  83708 and 83709 are Candlelit Grimgourds). The interface's Lua does not name them either.
+- **Status.** Ours, not a retail value. How the sky looks and blends in is the client's and has not been compared with
+  a recording.
+- **The SuperMall.** `supermall` carries the same live event 14, so the skies also show while only the SuperMall is on;
+  that is by decision (2026-12-22).
+- **Known limit.** A player who is dead when the event starts and wakes in place sees the sky at the next zone change
+  or login.
+- Code: `BezgelorWorld.Zone.LiveEventAuras`. Tests: `test/live_events/winterfest_skies_test.exs`.

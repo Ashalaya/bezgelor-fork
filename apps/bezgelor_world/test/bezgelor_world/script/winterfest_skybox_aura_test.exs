@@ -4,6 +4,10 @@ defmodule BezgelorWorld.Script.WinterfestSkyboxAuraTest do
   `/c script aura`. Their one Fluff row is gated by prerequisites 40058 and 40059: the player must be in
   the zone and Winterfest (live event 14) must be on. So the aura comes on in its own zone while Winterfest
   is on, and not in the other zone or while it is off.
+
+  The server also puts the aura on by itself when a player enters its zone while Winterfest is on
+  (`BezgelorWorld.Zone.LiveEventAuras`, `winterfest_skies_test.exs`). The two tests where the aura comes on
+  take that one off first, so that what they see is the command's own.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -46,11 +50,25 @@ defmodule BezgelorWorld.Script.WinterfestSkyboxAuraTest do
            "the control aura did not arrive"
   end
 
+  # Takes the aura off that came by itself with the entry.
+  defp without_own(zone, player, spell) do
+    assert eventually(fn -> aura_on?(zone, player, spell) end, 3_000),
+           "the skybox aura did not come by itself on entry"
+
+    assert Commands.run(["aura", "off", "#{spell}"], zone, player) =~ "taken off"
+
+    assert eventually(fn -> not aura_on?(zone, player, spell) end, 3_000),
+           "the skybox aura that came on entry did not go"
+  end
+
   test "Thayd's skybox aura comes on in Thayd while Winterfest is on" do
     winterfest(:on)
     {zone, player} = player_in(@thayd, 9_301)
+    without_own(zone, player, @thayd_spell)
     ask(zone, player, @thayd_spell)
-    assert aura_on?(zone, player, @thayd_spell), "the Thayd skybox aura did not arrive in Thayd"
+
+    assert aura_on?(zone, player, @thayd_spell),
+           "/c script aura did not put the Thayd skybox aura on in Thayd"
   end
 
   test "Thayd's skybox aura does not come on while Winterfest is off" do
@@ -70,10 +88,11 @@ defmodule BezgelorWorld.Script.WinterfestSkyboxAuraTest do
   test "Illium's skybox aura comes on in Illium while Winterfest is on" do
     winterfest(:on)
     {zone, player} = player_in(@illium, 9_304)
+    without_own(zone, player, @illium_spell)
     ask(zone, player, @illium_spell)
 
     assert aura_on?(zone, player, @illium_spell),
-           "the Illium skybox aura did not arrive in Illium"
+           "/c script aura did not put the Illium skybox aura on in Illium"
   end
 
   test "Illium's skybox aura does not come on while Winterfest is off" do
