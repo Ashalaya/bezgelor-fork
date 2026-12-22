@@ -4116,6 +4116,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `zone/instance.ex` (`items_changed`). Audit: docs/design/quest-objective-coverage.md (class `equip`). Status:
   derived from the text; client check: equip the Novice's Laser Pickaxe with Celestion Mining Expedition (9031)
   taken and see the step tick.
+- **An "Equip the $(item=N)" step also counts another item of the same name** (2026-12-21), so any of the four
+  Genesis Keys does "Equip the Genesis Key" of Attuning the Key (10500, 10501). The step's text links Item2 42223.
+  Four items have that name: 42222 and 42223 (the first attunement) and 83765 and 83766, given by quests 10498, 10499,
+  10507 and 10508. Attuning the Key follows 10498 and 10499, so its players hold the later key and the linked item
+  alone would never match. Which of the four retail's check accepted is not in the client data. The other twelve
+  quests with such a step name a tool that is the only item of its name. Where: `quest/objective_rules.ex`
+  `equips?/2`. Status: designed; client check: equip the key that 10498 or 10499 gives with Attuning the Key taken
+  and see the step tick.
 - **A quest foe the player's own side cannot fight turns hostile while its kill objective is active**
   (bez-wcfo, 2026-10-23). While a player has a quest of one side (Quest2 `questPlayerFactionEnum` 0 or 1) whose
   kill objective (types 2, 8, 15, 16, 46) is active (Accepted, unfinished, no sequential step before it
