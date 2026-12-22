@@ -274,6 +274,8 @@ defmodule BezgelorData.Store do
     :spell4_telegraphs,
     :telegraph_damage,
     :spell4_thresholds,
+    # Spell4Modification rows (what a ModifySpell effect changes)
+    :spell4_modifications,
     # Spell4Prerequisites flags (the event kinds of spell prerequisite 92)
     :spell4_prerequisites,
     # Spell innate costs / flags (Spell4Casting.json) and multiphase phases (SpellPhase)
@@ -438,6 +440,8 @@ defmodule BezgelorData.Store do
     :datacubes_by_zone,
     # Spell4Thresholds rows by spell4IdParent
     :spell4_thresholds_by_parent,
+    # Spell4Modification rows by spell4EffectsId
+    :spell4_modifications_by_effect,
     # SpellPhase rows by spell4IdOwner
     :spell_phases_by_owner
   ]
@@ -2277,6 +2281,21 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  The Spell4Modification rows of a ModifySpell (55) effect row, in the client's order
+  (0x1403fcb30): by parameter, then priority, a type 2 row after the others of its priority.
+  """
+  @spec get_spell4_modifications(non_neg_integer()) :: [map()]
+  def get_spell4_modifications(effect_id) do
+    :spell4_modifications_by_effect
+    |> lookup_index(effect_id)
+    |> then(&fetch_by_ids(:spell4_modifications, &1))
+    |> Enum.sort_by(fn row ->
+      {Map.get(row, :modificationParameterEnum, 0), Map.get(row, :priority, 0),
+       Map.get(row, :modificationTypeEnum, 0) == 2, Map.get(row, :id, 0)}
+    end)
+  end
+
+  @doc """
   A Spell4's casting data from `Spell4Casting.json`, or `%{}`.
 
   Linked cast events retain their original slot, condition and target flags,
@@ -3503,6 +3522,9 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:telegraph_damage, "TelegraphDamage.json", "telegraphdamage") end,
       fn ->
         load_client_table(:spell4_thresholds, "Spell4Thresholds.json", "spell4thresholds")
+      end,
+      fn ->
+        load_client_table(:spell4_modifications, "Spell4Modification.json", "spell4modification")
       end,
       fn -> load_client_table(:spell4_casting, "Spell4Casting.json", "spell4casting") end,
       fn ->
@@ -5166,6 +5188,9 @@ defmodule BezgelorData.Store do
         build_index(:faction_relationships, :faction_relationships_by_faction, :factionId0)
       end,
       fn -> build_index(:spell4_thresholds, :spell4_thresholds_by_parent, :spell4IdParent) end,
+      fn ->
+        build_index(:spell4_modifications, :spell4_modifications_by_effect, :spell4EffectsId)
+      end,
       fn -> build_index(:spell_phases, :spell_phases_by_owner, :spell4IdOwner) end
     ]
 

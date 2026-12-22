@@ -588,6 +588,16 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # Spell4Modification: what a ModifySpell (55) effect row changes in the spells it selects
+    'Spell4Modification.tbl': {
+        'output': 'Spell4Modification.json',
+        'key': 'spell4modification',
+        'transform': lambda records: [
+            select_fields(r, ['ID', 'spell4EffectsId', 'modificationParameterEnum', 'priority',
+                              'modificationTypeEnum', 'data00', 'data01', 'data02', 'data03'])
+            for r in records],
+        'compact': True
+    },
     'Spell4Thresholds.tbl': {
         'output': 'Spell4Thresholds.json',
         'key': 'spell4thresholds',

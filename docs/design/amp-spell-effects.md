@@ -75,6 +75,10 @@ casts Atomic Surge and is told 17000; without them 20000).
    gives a reading ("parameter enum 0 to 21; type 0 adds `(d0 - 1) x base + d1`, 1 multiplies, 2 clamps, 3 sets") that is not
    checked against the client. A search of the Ghidra workspace for the evaluator (the manager's maps at `+0x6d8` and `+0x6f8`,
    filled by `FUN_1405666e0` and `FUN_140566810`, keyed by the effect id) did not find the reader; it is still to be found.
+   Update: the evaluator is found (0x1403d4210, each row's delta 0x1403d6d70; `Spell.SpellModification` and
+   `docs/design/designed-values.md`, "ModifySpell"), `Spell4Modification` is extracted, and ModifySpell runs for
+   the rows checked against a tooltip: the Stalker's Utility AMPs 852 to 854 and the Spellslinger's AMP 277 among
+   the AMPs. `Spell4EffectModification` (type 56) is still to do.
    * Extract both tables, find the evaluator in the client and implement the 21 AMP rows (and the roughly 250 + 90 rows of ability
      tiers that use the same tables, which would then change spells for everyone).
    * Leave them: the sentence on the roadmap stays true for these 16 AMPs.
