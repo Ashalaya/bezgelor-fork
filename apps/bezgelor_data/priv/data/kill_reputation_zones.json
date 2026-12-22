@@ -139,7 +139,7 @@
    "world_ids": [3032],
    "factions": [1453],
    "provenance": "reference",
-   "basis": "Patch notes of 16 November 2016 (https://wildstar.fandom.com/wiki/Patch_11/16/2016): 'Base population kills will now contribute towards The Bloodied reputation.' The Bloodied (1453) counts the raid's crew (faction 1454) as an enemy.",
+   "basis": "The patch notes of 16 November 2016 (https://wildstar.fandom.com/wiki/Patch_11/16/2016) say that kills of the raid's ordinary population count towards The Bloodied. The Bloodied (1453) counts the raid's crew (faction 1454) as an enemy.",
    "without": {}
   },
   {
