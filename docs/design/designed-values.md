@@ -19931,6 +19931,21 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   quests out unless `PLACED_REPEATABLES` names them, and these units stand only while the event is on, so they go
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
   Status: designed.
+- **Dicey Deliveries' bar** (2026-12-22, GitHub #2937; 9758, 9759). The uniform's spells 76240 and 76588 show
+  ActionBarShortcutSet 1574 and 1575 with the slot word 1. In the client's slots 1 is the engineer's pet bar, and the
+  stock add-ons draw it for no other class (ActionBarShortcut.lua:11 skips slots 1 to 3, ClassResources.lua:79 makes the
+  pet bar for an engineer). These two sets go to the FloatingSpellBar (7), as the rows with word 0 do. The other 94 rows
+  with word 1 are unchanged. Which slot retail used is not known: 7 is chosen because every class sees it and the
+  action bar stays. Where: `Spell.AuraEffects`. Status: designed.
+  A gift given to its recipient counts one delivery; the same recipient counts again after its spawn's respawn time
+  (30 s), though it never leaves; a wrong gift counts nothing. Which gift is whose is derived (the prerequisite of the
+  gift's SetBusy row names one creature). "Remove the Outfit" (76759)
+  ends the uniform's aura and with it the bar: from its name, its one effect being a signal to retail's server script.
+  Where: `Scripts.DiceyDeliveries`, test/quest/dicey_deliveries_test.exs. Status: designed.
+  The uniforms (67652, 67866) stay in the player's view while the quest is unfinished, as a unit that gives a vehicle
+  does, so that a player who took the uniform off or left the zone (which ends it) can put it on again at once. Basis:
+  the quest's step "Outfit yourself" (18733, 18730) for a uniform that came off. Where: `zone/player_quests.ex`
+  `ride_kept?/4`. Status: designed.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
   creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four

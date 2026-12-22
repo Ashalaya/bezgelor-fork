@@ -5837,7 +5837,11 @@
           ],
           "consumers": [],
           "tests": [],
-          "special_cases": [],
+          "special_cases": [
+            {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex", "match": "@delivery_bars",
+             "ids": [1574, 1575], "issue": "#2937",
+             "reason": "The two bars of Dicey Deliveries go to the floating bar (7), not to the engineer's pet bar (1) that their word names: the stock add-ons draw slot 1 for an engineer only. What word 1 meant on retail is open; the answer would settle all 96 rows."}
+          ],
           "next_experiment": ""
         },
         "dataBits03": {

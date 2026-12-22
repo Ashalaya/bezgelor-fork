@@ -902,6 +902,16 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@delivery_uniforms",
+     "ids": [
+      67652,
+      67866
+     ],
+     "issue": "#2937",
+     "reason": "Designed: the uniforms of Dicey Deliveries stay usable until the quest's steps are done, since one use counts both steps that name them and the gifts are on the uniform's bar. A rule for every unit whose spell shows a bar the quest needs would generalise it."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "18_341 =>",
      "issue": "#1775",
      "reason": "Workaround: the Exo-Lab defense stalled after console use; the step is advanced from the console."

@@ -2833,8 +2833,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # SummonVehicle of 22404) counts for "Get on the bike" (6492) only; the rockets that kill the Murgh
   # (6424) and destroy the huts (6540) are its own, and once spent the bike went out of view for good
   # (#1093, #1735). Designed (docs/design/designed-values.md, "A quest unit that gives a vehicle").
+  #
+  # The Delivery Worker's Uniforms of Dicey Deliveries (9758, 9759) likewise: the gifts are the buttons
+  # of the uniform's bar, and one use counts both of its steps (21177 and 18733 / 21178 and 18730), so a
+  # player who took it off or left the zone had no uniform to put on for five minutes (#2937).
+  @delivery_uniforms [67_652, 67_866]
+
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
-    vehicle_unit?(creature_id) and
+    (creature_id in @delivery_uniforms or vehicle_unit?(creature_id)) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()

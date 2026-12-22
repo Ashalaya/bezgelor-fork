@@ -57,7 +57,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       ActionSetLib.CodeEnumShortcutSet slot from dataBits02: 0 the FloatingSpellBar (7), a
       separate bar above the action bar (the quest bars: "Project Fears" 26722 floats on the retail
       recording of Show and Tell, where the VehicleBar slot would hide the action bar); 1 the pet
-      bar, 2 a pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. 404 of the rows
+      bar, 2 a pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. The stock client
+      draws the pet bar for an engineer only, so the two bars of Dicey Deliveries (1574, 1575), whose
+      word is 1, float too (#2937). 404 of the rows
       last (259 until removed, 145 timed); "Grant Tether" 72904 (Datascape) gives set 420.
     * ChangePlane (133): `planes` {dataBits00, dataBits01}, the plane masks its holder is
       seen in and sees while it lasts, read in the order of ServerPlaneVisibilitySpellSlingerVoid
@@ -621,7 +623,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_action_bar_set, effect, effect_id, t, index, spell4, caster, acc) do
     bar = %{
-      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0)),
+      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0), Map.get(effect, :dataBits00, 0)),
       set_id: Map.get(effect, :dataBits00, 0)
     }
 
@@ -1210,8 +1212,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,
   # FloatingSpellBar 7. An ActionBarSet row's slot word 0 is the floating bar (see the moduledoc).
   @floating_spell_bar 7
-  defp bar_slot(0), do: @floating_spell_bar
-  defp bar_slot(slot), do: slot
+  # The gifts of Dicey Deliveries (uniforms 76240 and 76588). Their word is 1, but the stock add-ons draw
+  # PrimaryPetBar only in the engineer's class bar (ActionBarShortcut.lua:11, ClassResources.lua:79): every
+  # other class had no bar to deliver with (#2937).
+  @delivery_bars [1_574, 1_575]
+
+  defp bar_slot(0, _set_id), do: @floating_spell_bar
+  defp bar_slot(1, set_id) when set_id in @delivery_bars, do: @floating_spell_bar
+  defp bar_slot(slot, _set_id), do: slot
 
   # A weapon worn with a DisguiseOutfit whose ability no row of the client names a bar for: its
   # aura shows the ActionBarShortcutSet that holds the ability, as an ActionBarSet row's does.
@@ -1228,7 +1236,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp weapon_bar(spell4_id) do
     case Map.get(@weapon_bars, spell4_id) do
       nil -> %{}
-      set_id -> %{action_bar: %{shortcut_set: bar_slot(0), set_id: set_id}}
+      set_id -> %{action_bar: %{shortcut_set: bar_slot(0, set_id), set_id: set_id}}
     end
   end
 
