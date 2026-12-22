@@ -6110,6 +6110,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
   concerns the Soldier missions 1336, 1536, 1604 and 2279. Where: `Path.Holdout.wave_number/2`. Status: reference.
+- **Who a quest holdout's players protect (2026-12-21):** a record of `designed_quest_holdouts.json` can name
+  `defenders` for an event of the Defend kind (PathSoldierEventType 1 or 3): one creature at each of its places, which
+  the client's tables do not give (a recording, and WorldLocation2 rows no table names, do). The window lists them, so
+  it shows their health; the death of all of them loses it (`FailDefenceDeath`), as for a Soldier's. Designed: they
+  appear as it starts, turned to the unit that started it (where the record names a spell, they work on it), else to
+  the holdout's place; the window lists them from a second status 1 ms after the start (the first one is made before
+  they are there); a spell the record names is cast by each at the unit that started it from the record's `after_ms`
+  on and again as each cast ends (its Spell4 cast time, or 1 s for a spell without one); they go as it ends, won or
+  lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the place at
+  its speed, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
+  once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
+  a holdout defends can't be hurt by players"). Not done: the attackers do not go for the defenders, only for the
+  players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
+  26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=852, 14:12 to 14:15: an Eldan
+  Repair Construct's plate at 18k, then 17.9k, of 21k in the first wave of "We Built This Sentry"), but here the
+  attackers are sent only at the players (`engage`) and their attacks hit only their target, so in play the defenders
+  are not hurt.
+  Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
+  `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
@@ -8483,6 +8502,8 @@ messages; everything below is ours.
   the aggressive soldier faction 1084 (Farside 2248's Tanglevine Hag). The client may still let the player
   target them: their faction reads neutral. A quest that names one in a kill
   objective never turns it hostile either (3928 and holdout 33's survivors).
+  The same for a quest holdout's defenders (`BezgelorData.QuestHoldouts.defenders/0`), which can be the
+  targets of another quest's step and so be no longer at peace with the player.
   Where: `faction.ex` `protected_defender?/1`, `Quest.Foes.turn?/2`. Status:
   designed.
 - **Holdout result codes** PlayerPathSoldierResult FailTimeOut 1 ... Success 9

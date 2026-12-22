@@ -40,7 +40,17 @@ defmodule BezgelorData.QuestHoldouts do
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
-      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble.
+      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
+    * `defenders` are who its players protect, in an event of a Defend kind (PathSoldierEventType 1 or 3: the window
+      shows their health, and their death loses it): one at each of the places `at` (`[x, y, z]`), turned to the unit it
+      starts with (its place where it starts with none), of `creature_id` (the same at every place) or of `creatures`
+      (one for each place, in order). They appear as it starts. Where `cast` (`spell`, `after_ms`) is given they cast
+      that Spell4 at the unit it starts with from `after_ms` on, and again as each cast ends (every 1 s for a spell
+      without a cast time). They go as it ends, won or lost: at once, or where `leave` (`after_ms`, a `speed` above 0,
+      and `to` `[x, y, z]` or `distance`) is given, they run there (`to`), or that far straight out from the place
+      (`distance`), and go when they are there; meanwhile no new run of it starts, so a record with `leave` has no
+      `poses` or `walks` (one due then would be skipped). A line of the record by one of them is said while they are
+      there.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -79,7 +89,17 @@ defmodule BezgelorData.QuestHoldouts do
               delay_ms: non_neg_integer()
             }
           ],
-          defend: [],
+          defend: [pos_integer()],
+          defend_at: [{float(), float(), float()}],
+          defend_cast: %{spell: pos_integer(), after_ms: non_neg_integer()} | nil,
+          defend_leave:
+            %{
+              after_ms: non_neg_integer(),
+              speed: float(),
+              to: {float(), float(), float()} | nil,
+              distance: float() | nil
+            }
+            | nil,
           lines: [
             %{
               on: :start | :approach | {:wave | :cleared, non_neg_integer()} | :won,
@@ -150,6 +170,10 @@ defmodule BezgelorData.QuestHoldouts do
   @spec in_world(non_neg_integer()) :: [t()]
   def in_world(world_id), do: for(h <- all(), h.world == world_id, do: h)
 
+  @doc "Every creature a quest holdout's players protect (its record's `defenders`)."
+  @spec defenders() :: MapSet.t(pos_integer())
+  def defenders, do: for(h <- all(), creature <- h.defend, into: MapSet.new(), do: creature)
+
   @doc "Every creature a quest holdout sends at the player."
   @spec attackers() :: MapSet.t(pos_integer())
   def attackers,
@@ -187,12 +211,27 @@ defmodule BezgelorData.QuestHoldouts do
     end
   end
 
+  @doc """
+  The plan of one record, a map as in `priv/data/designed_quest_holdouts.json`, or nil when the client's tables lack its
+  step, event or marker (a test's own record).
+  """
+  @spec from_record(map()) :: t() | nil
+  def from_record(record), do: holdout(record)
+
   # nil when the client's tables lack the step, its event or its marker.
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
          {:ok, event} <- Store.get(:path_soldier_events, objective.data),
          {:ok, marker} <- Store.get_world_location(objective.worldLocationsIdIndicator00) do
       [x, y, z] = r["place"] || [marker.position0, marker.position1, marker.position2]
+      defenders = defenders(r["defenders"])
+
+      if defenders.leave && (r["poses"] || r["walks"]),
+        do:
+          raise(
+            ArgumentError,
+            "defenders who run off, with poses or walks: #{inspect(objective_id)}"
+          )
 
       %{
         objective_id: objective_id,
@@ -210,7 +249,10 @@ defmodule BezgelorData.QuestHoldouts do
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),
-        defend: [],
+        defend: defenders.creatures,
+        defend_at: defenders.at,
+        defend_cast: defenders.cast,
+        defend_leave: defenders.leave,
         lines: Enum.map(r["lines"] || [], &line/1),
         poses: Enum.map(r["poses"] || [], &pose/1),
         walks: Enum.map(r["walks"] || [], &walk/1),
@@ -275,6 +317,37 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp look([idle, running]), do: %{idle: idle, running: running}
   defp look(nil), do: nil
+
+  defp defenders(%{"at" => at} = d) do
+    creatures = d["creatures"] || List.duplicate(d["creature_id"], length(at))
+
+    unless length(creatures) == length(at) and Enum.all?(creatures, &is_integer/1),
+      do: raise(ArgumentError, "defenders: one creature for each place, #{inspect(d)}")
+
+    %{
+      creatures: creatures,
+      at: Enum.map(at, &place/1),
+      cast: d["cast"] && %{spell: d["cast"]["spell"], after_ms: d["cast"]["after_ms"] || 0},
+      leave: d["leave"] && leave(d["leave"])
+    }
+  end
+
+  defp defenders(nil), do: %{creatures: [], at: [], cast: nil, leave: nil}
+
+  defp leave(%{"speed" => speed} = l) when is_number(speed) and speed > 0 do
+    case l do
+      %{"to" => [x, y, z]} when is_number(x) and is_number(y) and is_number(z) ->
+        %{after_ms: l["after_ms"] || 0, speed: speed / 1, to: place([x, y, z]), distance: nil}
+
+      %{"distance" => d} when is_number(d) ->
+        %{after_ms: l["after_ms"] || 0, speed: speed / 1, to: nil, distance: d / 1}
+
+      _ ->
+        raise ArgumentError, "defenders' leave: a `to` [x, y, z] or a `distance`, #{inspect(l)}"
+    end
+  end
+
+  defp leave(l), do: raise(ArgumentError, "defenders' leave: a speed above 0, #{inspect(l)}")
 
   defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
     do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}
