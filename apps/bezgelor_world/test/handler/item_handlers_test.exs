@@ -351,8 +351,9 @@ defmodule BezgelorWorld.Handler.ItemHandlersTest do
         before = held(character)
 
         payload = PacketWriter.new() |> location(0, 17) |> location(1, unquote(slot)) |> bytes()
+        # One for the bag and one for each item of the slots that go.
         packets = opcodes(ItemMoveHandler.handle(payload, ctx.state))
-        assert packets != [] and Enum.all?(packets, &(&1 == :server_item_move))
+        assert packets == List.duplicate(:server_item_move, 3)
 
         model = assert_all_kept(character, before)
         assert model.bags[1].slots == 16

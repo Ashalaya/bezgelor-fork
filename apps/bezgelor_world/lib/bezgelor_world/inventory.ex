@@ -290,7 +290,10 @@ defmodule BezgelorWorld.Inventory do
       full bag;
     * when the destination is occupied by an item that would move back to
       `item`'s Equipped slot, that item must fit the slot too (NF doesn't check,
-      so a swap could put a potion in a weapon slot).
+      so a swap could put a potion in a weapon slot);
+    * a bag taken off to a free slot of the container it enlarged needs that slot too, besides room
+      for the items in its slots;
+    * a bag that goes to the bank needs that room as well (NF checks only a move to the inventory).
   """
   @spec can_move_item(%__MODULE__{}, map(), non_neg_integer(), non_neg_integer()) :: atom() | nil
   def can_move_item(model, item, location, index) do
@@ -344,11 +347,8 @@ defmodule BezgelorWorld.Inventory do
   defp slots_needed(item, location, nil),
     do: item.info.max_stack + if(location == holder(item), do: 1, else: 0)
 
-  defp slots_needed(item, _location, {%{info: %{bag?: true, max_stack: slots}}, index}) do
-    if holder(%{location: @equipped, index: index}) == holder(item),
-      do: item.info.max_stack - slots,
-      else: item.info.max_stack
-  end
+  defp slots_needed(item, _location, {%{info: %{bag?: true, max_stack: slots}}, _index}),
+    do: item.info.max_stack - slots
 
   defp slots_needed(item, _location, _incoming), do: item.info.max_stack
 
@@ -452,6 +452,8 @@ defmodule BezgelorWorld.Inventory do
           {%{item | location: dst.location, index: dst.index},
            %{dst | location: item.location, index: item.index}}
 
+        item = %{item | index: kept_index(model, item, dst)}
+        dst = %{dst | index: kept_index(model, dst, item)}
         model = model |> put(item) |> put(dst)
 
         model =
@@ -482,17 +484,38 @@ defmodule BezgelorWorld.Inventory do
 
   # A bag enters or leaves a bag slot. It takes its new place before its old slots go: the items that
   # were in them move to the free slots that are left, so none of them lands where the bag goes (GitHub
-  # #3000: the item and the bag got the same slot, and the item was lost). A bag dropped on one of the
-  # slots that go moves with the rest.
+  # #3000: the item and the bag got the same slot, and the item was lost).
   defp reseat_bag(model, item, location, index) do
     model = drop(model, item)
     moved = %{item | location: location, index: index}
-    model = put(model, moved)
     slots = item.info.max_stack
+
+    moved =
+      if holder(item) == location,
+        do: %{moved | index: kept_index(model, moved, slots)},
+        else: moved
+
+    model = put(model, moved)
 
     model = if from = holder(item), do: resize(model, from, -slots), else: model
     model = if to = holder(moved), do: resize(model, to, slots), else: model
     {model, get_item_by_guid(model, item.id)}
+  end
+
+  # Where a bag that comes to `bag.index` stays when its container loses slots: there, or the first free
+  # slot if that one goes. The client is told each item's place once: told twice, it drops the bag from
+  # its own list, because the second move is to the slot the bag is in (WildStar64.exe 0x1403b7300, clears
+  # the old slot after it sets the new one).
+  defp kept_index(model, bag, %{info: info} = other) do
+    if holder(other) == bag.location,
+      do: kept_index(model, bag, bag.info.max_stack - info.max_stack),
+      else: bag.index
+  end
+
+  defp kept_index(model, bag, gone) do
+    if bag.index >= model.bags[bag.location].slots - max(gone, 0),
+      do: first_available(model, bag.location),
+      else: bag.index
   end
 
   # The location whose slots a bag in this place adds to, or nil.
