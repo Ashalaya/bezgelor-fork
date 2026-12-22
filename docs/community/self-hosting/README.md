@@ -58,6 +58,7 @@ Settings come from environment variables. The ones that matter for a server of y
 | `AUTH_PORT`, `REALM_PORT`, `WORLD_PORT` | 6600, 23115, 24000 | The game servers' ports |
 | `STOREFRONT_MODE` | paid | `free` shows every store price as 0 |
 | `DISCORD_INVITE_URL` | unset | A Discord invite shown on the website; unset hides the Discord links |
+| `OIDC_*` (six settings) | unset | Lets players sign in to one other site with their account on your server; [how to set it up](../../design/openid-provider.md) |
 | `BEZGELOR_SITE_IMAGES_DIR` | `~/.local/share/bezgelor/site-images` | The website's pictures, if you have some, named as `docs/design/site-images.md` says; without them the pages show gradients |
 | `WRITE_BEHIND`, `WRITE_BEHIND_ASYNC_COMMIT` | on, on | How player progress is saved; see [Stopping the server](#stopping-the-server-and-what-a-crash-costs) |
 
