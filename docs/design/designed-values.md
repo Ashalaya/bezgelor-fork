@@ -6131,6 +6131,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     again when a player who has unlocked the pod stands at it; that the attackers turn back 98.1 m from where their fight
     began (80 m and the distance from the pod to the farthest point they come from), not at 80 m.
   Where: as above. Status: designed (the last list), the rest from the client and the recording.
+- **Quest holdout "In Too Deep, Dominion" (2026-12-22, #3022):** the defence of 7670 (step 14409, event 422), the twin of
+  8127, runs as its holdout does, at the Dominion's Locked Cryo Pod (39350). No recording of it was found.
+  - From the client: the same three steps, and an event with the same kind, times and waves; Tinia Pates (39361), who
+    takes the quest in at WorldLocation2 31564. That it is a holdout of three waves is in the patch notes of 2015-05-05:
+    reference.
+  - Taken over from the Exile quest: the attackers, their sides and the pause between waves; that Tinia runs to where she
+    takes the quest in and that her arrival does the last step (14421). The attackers' points are the rows of
+    WorldLocation2 on the same sides of this pod (31443, 31444, 31442), 15 to 19 m from it: guess.
+  - Her line as she runs (362365) is the client's text that says what Samantha's does: guess. Which texts she cries with
+    each wave is not known, so she says none.
+  Where: as above. Status: guess.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -6380,9 +6391,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   waited for such a run (5724, 6919, 7068, 7069, 7095, 7372, 7426, 7464, 7670, 7753, 8075, 8095, 8568, 9493,
   9494) all have a marker in the open world and an objective text that describes an open-world task ("Defend
   the Locked Cryo Pod", "Survive the attacking Probes", "Destroy the Eldan Defense Constructs guarding Stealth
-  Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
-  while its Exile twin 8127 runs as a quest holdout ("In Too Deep" above); the 2015-05-05 patch notes call it an
-  open-world holdout of five, then three, waves. Since 2026-12-20 the same holds for an
+  Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection;
+  the 2015-05-05 patch notes call it an open-world holdout of five, then three, waves, and since 2026-12-22 it runs as
+  one ("In Too Deep, Dominion" above). Since 2026-12-20 the same holds for an
   open-world event of another world: Breaking and Entering (5078, Whitevale) names 100, which is Deradune's Bloodfire
   Arena, the second flare of Here They Come (5655, Whitevale) 163, the Iron Sentry of Levian Bay, Bubble Blockade
   (8889, Isle of Eternity) 548, a Deradune altar, and Overlord - Delta (9487) 593, Grendelus in Celestion. The numbers are

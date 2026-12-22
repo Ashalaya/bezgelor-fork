@@ -60,7 +60,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     # ("[Holdout] ... - Grimvault" names no quest; the recording has the three names in its waves)
     {8127, 38_295} => "[Holdout] Rancid Peep - Holdout Fodder - Grimvault",
     {8127, 38_297} => "[Holdout] Sandrot Slitherer - Holdout Fodder - Grimvault",
-    {8127, 46_576} => "Eyeblight Corruptor - Grimvault"
+    {8127, 46_576} => "Eyeblight Corruptor - Grimvault",
+    # (a guess: the Exile twin's)
+    {7670, 38_295} => "[Holdout] Rancid Peep - Holdout Fodder - Grimvault",
+    {7670, 38_297} => "[Holdout] Sandrot Slitherer - Holdout Fodder - Grimvault",
+    {7670, 46_576} => "Eyeblight Corruptor - Grimvault"
   }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
@@ -69,6 +73,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @polovic_copy 36_253
   @too_deep 8127
   @pod_step 14_700
+  # Its Dominion twin, with Tinia Pates in the pod
+  @dominion_deep 7670
+  @dominion_pod_step 14_409
+  @dominion_pod 39_350
+  @tinia 39_361
   # The Locked Cryo Pod, and Samantha Dustland, who is in it
   @pod 40_945
   @samantha 40_919
@@ -100,6 +109,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                @gate_step,
                @pool_step,
                @dusk_step,
+               @dominion_pod_step,
                @pod_step
              ]
 
@@ -1854,6 +1864,50 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "In Too Deep, Dominion" do
+    setup do
+      zone(1061)
+    end
+
+    test "it is the Exile quest's defence at its own pod" do
+      exile = QuestHoldouts.get(@pod_step)
+      dominion = QuestHoldouts.get(@dominion_pod_step)
+
+      same = [:type, :initial_spawn_time, :max_time_between_waves, :max_event_time, :clear_pause_ms, :ring, :world]
+      assert Map.take(dominion, same) == Map.take(exile, same)
+      assert Enum.map(dominion.waves, & &1.spawns) == Enum.map(exile.waves, & &1.spawns)
+      assert dominion.provenance == "guess"
+    end
+
+    test "unlocking the pod starts it; after three waves Tinia runs to where she takes the quest in, which does the last step",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      %{position: place, leavers: [tinia]} = QuestHoldouts.get(@dominion_pod_step)
+      save(id, @dominion_deep, 1, [0, 0, 0])
+
+      guid =
+        hardy(zone, listener(:winner),
+          id: id,
+          position: place,
+          character: [level: 46, faction_id: 166, race: 1],
+          health: 5_000_000
+        )
+
+      [pod] = creatures_of(zone, @dominion_pod, place, 5.0)
+      Instance.activate_unit(zone, guid, pod.entity.guid)
+      stop_clock(zone, 3_000)
+      for count <- [3, 4, 2], do: kill(zone, grimvault(zone, count, place), guid)
+
+      assert eventually(fn -> objectives(id, @dominion_deep) == [1, 1, 0] end, @patience)
+      assert eventually(fn -> 362_365 in bubbles(:winner) end, @patience)
+      [receiver] = creatures_of(zone, @tinia, List.last(tinia.path), 3.0)
+      assert receiver.spawn_def[:only_for] == nil
+      assert eventually(fn -> objectives(id, @dominion_deep) == [1, 1, 1] end, @patience)
+      assert eventually(fn -> length(creatures_of(zone, @tinia, place, 200.0)) == 1 end, @patience)
+      assert script_errors(zone) == []
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
@@ -1918,13 +1972,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # The living attackers at the pod, once all `count` are there.
-  defp grimvault(zone, count) do
+  defp grimvault(zone, count, place \\ nil) do
     ids = [@peep, @slitherer, @corruptor]
+    place = place || pod()
 
-    assert eventually(fn -> length(alive(zone, ids, pod())) == count end, @patience),
-           "#{length(alive(zone, ids, pod()))} of #{count}"
+    assert eventually(fn -> length(alive(zone, ids, place)) == count end, @patience),
+           "#{length(alive(zone, ids, place))} of #{count}"
 
-    alive(zone, ids, pod())
+    alive(zone, ids, place)
   end
 
   defp pool, do: QuestHoldouts.get(@pool_step).position

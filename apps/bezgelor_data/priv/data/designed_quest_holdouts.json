@@ -504,6 +504,61 @@
    },
    "provenance": "derived",
    "basis": "Recording of the retail quest, Southern Grimvault - Medic - Scientist - Leveling Up #1 (2015-05-27), https://www.youtube.com/watch?v=57ca9JtKAio&t=1390 (23:10 to 24:21), read at 4 to 12 frames a second: unlocking the Locked Cryo Pod starts it; 2 Rancid Peeps and a Cinderskin Slitherer, 2 and 2, then 2 Eyeblight Corruptors; the next wave 8.8 s after the last attacker is dead, twice; Samantha Dustland's lines over the pod, 1.5 to 2 s after each wave; the pod open and empty at the victory, she beside it, running off with her line within a second; \"Chase the stowaway\" done 11 to 12 s after the victory, for a player who had not left the pod. The attackers' names are read from the recording; the rows are the two \"[Holdout]\" rows of Grimvault with these names and the only Eyeblight Corruptor. They come from rows of WorldLocation2, 13 to 18 m round the pod: 32804 (north-west), 32802 (south-west), then 32804 and 32803 (north-east). The sides are read from the recording, against the pod's captured facing and the way Samantha runs; that they start at these rows, and 3 m apart across them, is our choice. The recording's Corruptors are level 50 and its other attackers 45 and 46; here each has a level of its row's range, 45 to 50. She runs to the quest's receiver location (WorldLocation2 39564), 101 m, at 9 m/s, which takes as long as the step took; the end of her run is not in the recording. Her way is a straight line on the terrain. The shared Samantha Dustland who takes the quest in stands there for everybody all the time."
+  },
+  {
+   "objective_id": 14409,
+   "quest_id": 7670,
+   "name": "In Too Deep, Dominion",
+   "start": {
+    "on": "use",
+    "creature_id": 39350
+   },
+   "ring": 16585,
+   "clear_pause_ms": 8800,
+   "points": {
+    "north-west 1": [2340.3, 550.7],
+    "north-west 2": [2342.4, 548.6],
+    "north-west 3": [2338.2, 552.8],
+    "south-west 1": [2338.3, 573.5],
+    "south-west 2": [2340.4, 575.6],
+    "south-west 3": [2336.2, 571.4],
+    "south-west 4": [2342.5, 577.7],
+    "north-east": [2359.0, 547.4]
+   },
+   "waves": [
+    [[38295, 1, "north-west 1"], [38295, 1, "north-west 2"], [38297, 1, "north-west 3"]],
+    [[38295, 1, "south-west 1"], [38295, 1, "south-west 2"], [38297, 1, "south-west 3"], [38297, 1, "south-west 4"]],
+    [[46576, 1, "north-west 1"], [46576, 1, "north-east"]]
+   ],
+   "leavers": [
+    {
+     "creature_id": 39361,
+     "at": [2347.1, -921.56, 560.6],
+     "leave_ms": 700,
+     "path": [
+      [2339.1, -921.01, 552.8],
+      [2332.5, -922.96, 546.3],
+      [2325.8, -926.19, 539.8],
+      [2319.2, -928.19, 533.3],
+      [2302.5, -928.13, 517.1],
+      [2282.573, -928.341, 497.566]
+     ],
+     "speed": 9.0,
+     "look": [2282.573, -928.341, 497.566],
+     "text_id": 362365,
+     "step": 14421
+    }
+   ],
+   "field_provenance": {
+    "start": "derived",
+    "waves": "guess",
+    "points": "guess",
+    "clear_pause_ms": "guess",
+    "ring": "derived",
+    "leavers": "guess"
+   },
+   "provenance": "guess",
+   "basis": "The Dominion twin of \"In Too Deep\" (8127, objective 14700): no recording of it was found. The client's tables give both the same steps and the same event (PathSoldierEvent 422 and 451 are equal: three waves, 2.5 s, 30 s, 180 s), and the patch notes of 2015-05-05 call this one a holdout whose waves went from five to three. The attackers, the sides they come from, the pause and the run of Tinia Pates to where she takes the quest in (WorldLocation2 31564, 93 m) are the Exile quest's. The points are the rows of WorldLocation2 on the same sides of this pod, 15 to 19 m from it: 31443 (north-west), 31444 (south-west) and 31442 (north-east). Her line as she runs (362365) is the client's text that says what Samantha Dustland's does; that it is said here is our choice. Which texts she cries from the pod with each wave is not known, so none is said."
   }
  ]
 }
