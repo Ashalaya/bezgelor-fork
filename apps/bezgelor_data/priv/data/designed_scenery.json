@@ -3143,6 +3143,166 @@
    "role": "scenery",
    "basis": "Primal Life Energy of Sylvan Test of Heart (quest 7025, GitHub #1092): 'Jump through Primal Life Energy to collect it' (QuestObjective 12888, no unit named, marker WorldLocation2 25910, 10 m) and the quest text 'Yaenna must summon life essence'. Creature2 33564 'Q7025 Primal Life Anomaly - Celestion - Tract 2' (display group 24307 -> display 21720) has no spawn in any capture; retail summoned it from a server script the data does not carry. Invented by owner decision: four anomalies on the corners of a 10 m square about the marker, 1 m above it, never dying. The count, the spots and that they stay are guesses that need confirmation (footage or memory of where the energy appeared). How they are collected: BezgelorWorld.Quest.PrimalLifeEnergy: guess",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 62122,
+   "entity_type": 10,
+   "position": [
+    -3251.544,
+    -1028.332,
+    -1848.46
+   ],
+   "rotation": [
+    -3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 30081,
+   "active_prop_id": 5759556882981,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9501,
+   "role": "entrance",
+   "basis": "'Teleporter - Dominion War Room - Illium - Q9501', the way to the Gambler's Ruin (instances/the-arkship-heist.json), on the teleporter of the Enigma Chamber, 0.4 m from WorldLocation2 46038. No capture has this unit; it stands in place of the map's own prop of its model, turned as the captured units on props are (docs/design/designed-values.md, \"The Arkship Heist and the way into the Enigma Chamber\").",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 62186,
+   "entity_type": 10,
+   "position": [
+    -3153.83,
+    -1034.367,
+    -1781.568
+   ],
+   "rotation": [
+    3.001422,
+    0.0,
+    0.0
+   ],
+   "area_id": 4366,
+   "display_info": 24059,
+   "active_prop_id": 11025186787875,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "'Elevator Control - Illium - Enigma Reception to Chamber' (objective_teleports.json), on the control panel beside the elevator door of the Reception, 2.7 m from WorldLocation2 46292. No capture has this unit; it stands in place of the map's own prop of its model, turned as the captured units on props are (docs/design/designed-values.md, \"The Arkship Heist and the way into the Enigma Chamber\").",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 62187,
+   "entity_type": 10,
+   "position": [
+    -3253.91,
+    -1026.505,
+    -1791.011
+   ],
+   "rotation": [
+    -0.14017,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 24059,
+   "active_prop_id": 4608505647653,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "activate",
+   "basis": "'Elevator Control - Illium - Enigma Chamber to Reception' (objective_teleports.json), on the control panel beside the elevator door of the Enigma Chamber, 1.8 m from WorldLocation2 46039. No capture has this unit; it stands in place of the map's own prop of its model, turned as the captured units on props are (docs/design/designed-values.md, \"The Arkship Heist and the way into the Enigma Chamber\").",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 62189,
+   "entity_type": 10,
+   "position": [
+    -3156.048,
+    -1037.313,
+    -1760.541
+   ],
+   "rotation": [
+    -3.141593,
+    0.0,
+    0.0
+   ],
+   "area_id": 4366,
+   "display_info": 29763,
+   "active_prop_id": 10801848488483,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 0,
+   "role": "exit",
+   "basis": "'Enigma Chamber Door - Illium - Exit from Reception' (objective_teleports.json), on the Reception's one outer door, 1 m from WorldLocation2 45974. No capture has this unit; it stands in place of the map's own prop of its model, turned as the captured units on props are (docs/design/designed-values.md, \"The Arkship Heist and the way into the Enigma Chamber\").",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 73126,
+   "entity_type": 0,
+   "position": [
+    3749.153,
+    -1108.4,
+    -1251.007
+   ],
+   "rotation": [
+    -0.848754,
+    0.0,
+    0.0
+   ],
+   "area_id": 4368,
+   "display_info": 29337,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10498,
+   "role": "receiver",
+   "basis": "'Genesis Key Questline - Thayd - Drusera', who takes in The Genesis Key (10498) and hands over the key, at WorldLocation2 45986, the place the quest's direction leads to, turned as that marker is. No capture has her. The marker is 1.2 m under the deck the captured units beside it stand on, so she stands on the deck (docs/design/designed-values.md, \"Drusera and the Genesis Key\").",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 73125,
+   "entity_type": 0,
+   "position": [
+    -3248.215,
+    -1026.83,
+    -1827.337
+   ],
+   "rotation": [
+    2.128622,
+    0.0,
+    0.0
+   ],
+   "area_id": 4367,
+   "display_info": 29337,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 10499,
+   "role": "receiver",
+   "basis": "'Genesis Key Questline - Illium - Drusera', who takes in The Genesis Key (10499) and hands over the key, at WorldLocation2 46200, the place the quest's direction leads to, turned as that marker is. No capture has her. The marker is 0.1 m above the platform, so she stands on the platform (docs/design/designed-values.md, \"Drusera and the Genesis Key\").",
+   "provenance": "derived"
   }
  ]
 }

@@ -95,11 +95,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   end
 
   # An instance portal moves a player only where the server knows where it leads (`Instances.portal/1`):
-  # any other portal row answers "instance not found" (the spaceport's transport terminals).
+  # any other portal row answers "instance not found" (the spaceport's transport terminals). A unit with no
+  # portal row is one when an instance's data lists it (The Arkship Heist's 62121 and 62122, walked onto).
   defp moves?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, c} ->
-        ((Map.get(c, :instancePortalId) || 0) > 0 and
+        (((Map.get(c, :instancePortalId) || 0) > 0 or
+            Map.has_key?(BezgelorData.Instances.portals(), creature_id)) and
            match?({:ok, _}, Instances.portal(creature_id))) or
           Enum.any?(0..3, fn i ->
             spell = Map.get(c, String.to_atom("spell4IdActivate0#{i}")) || 0
@@ -118,10 +120,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp spawns_of(creature_id, worlds) do
     designed =
-      Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
-      |> File.read!()
-      |> Jason.decode!()
-      |> Map.fetch!("spawns")
+      for file <- ["designed_spawns.json", "designed_scenery.json"],
+          spawn <-
+            Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+            |> File.read!()
+            |> Jason.decode!()
+            |> Map.fetch!("spawns"),
+          do: spawn
 
     captured =
       for w <- worlds,
@@ -350,6 +355,12 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   # something the terrain does not hold (Star-Comm Station's surface pad, WorldLocation2 19317, is 40.7
   # above it; Darkwhisper Enclave's marker 26686, 15.8): the client's own markers stand on its own
   # structures. Far under the terrain is inside (a lab or a vault under the hillside).
+  #
+  # One landing is under the terrain map and on the ground: the way out of Shadow Queen's Den, 'Burrow to
+  # Celestion' (Creature2 47691), lands in the pit of the burrow's entrance, which the map does not hold. The
+  # captured entrance (47690) stands in that pit too, 3 m away, and the landing is accepted only beside it.
+  @pit_landings %{47_691 => 47_690}
+
   @tag :terrain
   test "a destination is not under the ground", %{table: table} do
     parsed = ObjectiveTeleports.parse(table)
@@ -359,8 +370,20 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
         ground = BezgelorData.Terrain.height_at(e.to.world_id, x, z),
         is_number(ground),
         y - ground > -20.0 do
-      assert y - ground >= -2.0,
+      assert y - ground >= -2.0 or beside_captured?(@pit_landings[e.creature], e.to),
              "#{e.label} lands #{Float.round(y - ground, 1)} units under the terrain (#{inspect(e.to.position)})"
     end
+  end
+
+  # Does a captured spawn of `creature_id` stand within 5 m of `to`, at most 2 m above or below it?
+  defp beside_captured?(nil, _to), do: false
+
+  defp beside_captured?(creature_id, %{world_id: world, position: {x, y, z}}) do
+    {:ok, %{creature_spawns: spawns}} = Store.get_creature_spawns(world)
+
+    Enum.any?(spawns, fn %{position: [sx, sy, sz]} = spawn ->
+      spawn.creature_id == creature_id and abs(sy - y) <= 2.0 and
+        (sx - x) ** 2 + (sz - z) ** 2 <= 25.0
+    end)
   end
 end
