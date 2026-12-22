@@ -10346,6 +10346,18 @@ stated.
   data. A character that already bought or learned 19183 keeps it and can sell it back. Where:
   `REMOVED_ITEMS` in `tools/vendor_inventory_generator.py`, applied to every record when `vendor_stock.json` is
   generated; the basis of each record that lost the item says so. Status: designed.
+- **No vendor sells the first Genesis Keys** (42222, 42223; 2026-12-21). The archived pages of the four Elder Gem
+  vendors (55030, 55031, 70007, 70008) list them, last seen in Drop 5. Later patch notes replace the key and end the
+  sale: "The Genesis Key will be updated to a new version" (post of 2015-09-28) and "The Genesis Key will no longer be
+  available for purchase from the Elder Gems vendors. The Genesis Key will now be acquired through a quest line"
+  (post of 2016-03-30, Destination Arcterra). The client marks both items as deprecated (Item2 flag 0x4000). No vendor
+  page from after the change was found. Where: `REMOVED_ITEMS` in `tools/vendor_inventory_generator.py`. Status:
+  reference (patch notes).
+- **An owned first Genesis Key becomes the later key of the owner's side** (Exile 83766, Dominion 83765, as quests
+  10498 and 10499 give them), once, by a command the server's operator runs (`BezgelorDb.GenesisKeys`,
+  `Release.swap_genesis_keys/1`). The patch notes only say the key "will be updated to a new version"; that this meant
+  the keys players owned is our reading. A key with steps done, or whose owner has no side or is below level 50 (the
+  later key's required level), stays as it is and is listed. Status: designed.
 - **The U-Craft vendbots also sell the reagents of tiers 1 to 5** (wiring,
   framework, composite and thread of every tier, items 81866-81885, and the
   catalysts 84010-84014), all twenty-five at every U-Craft vendbot (Creature2
@@ -16490,12 +16502,15 @@ rotation and phases; **the cadence, first casts, geometry and the way a
 mechanic is built are ours.** Every phase, ability and spawn in the JSON carries
 its own label and basis.
 
-- **The receiver of [Dungeon] Into the Flames** (2026-12-13, GitHub #1948, report 2524). Quest 9446 (Dominion) is handed
-  in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00` 9446) at its receiver location, WorldLocation2
-  45073 in this world (`112.0 -873.8 58.2`). The hologram had no spawn here, only the designed one at the alternate
-  location in Auroria (WorldLocation2 45075), and its activate and anim-state prerequisite 19203 is event 161's
-  objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below). `Scripts.RuinsOfKelVoreth` spawns it at 45073 on
-  load (faction 170, no facing). Status: derived (the receiver and its place are the client's; the spawn is ours).
+- **The receiver of [Dungeon] Into the Flames** (2026-12-13, GitHub #1948, report 2524; the outside copy removed
+  2026-12-22). Quest 9446 (Dominion) is handed in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00`
+  9446) at its receiver location, WorldLocation2 45073 in this world (`112.0 -873.8 58.2`). `Scripts.RuinsOfKelVoreth`
+  spawns it at 45073 on load (faction 170, no facing). Its activate and anim-state prerequisite 19203 is event 161's
+  objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below), so it can be
+  used only in here. The quest's alternate receiver location (WorldLocation2 45075, Auroria, 26 m from portal 33528) is
+  the client's marker for a player still outside. A designed copy stood there until 2026-12-22, looked like the receiver
+  and could not be used; `DUNGEON_NPCS` in `tools/designed_spawns/generate.py` keeps it out. Status: derived (the
+  receiver and its place are the client's; the spawn, and nobody standing at 45075, are ours).
 
 - **Medals by points, like the other dungeons (`medal: "points"`): thresholds
   bronze 4250, silver 6750, gold 8350.** Basis: derived points (the objectives'
@@ -16517,7 +16532,7 @@ its own label and basis.
   Where: `Scripts.RuinsOfKelVoreth` (`on_creature_spell`). Status: designed.
 - **Objectives 846 (Osun elimination), 457, 869 (no points) and 5344 are not
   part of the medals.** Basis: guess (no evidence what the medal window asked of
-  them; the hologram NPCs 47082/47083 are not spawned). Status: designed.
+  them; the Exile hologram NPC 47083 is not spawned). Status: designed.
 - **The Comm Call briefing (1695) stays Active on entry; nothing completes it in
   this run.** Basis: derived. Prerequisite 19203 (type 118, objective 1695, equal
   to 1) gates the Toric Antevian hologram's activation (spell 1817) and its
