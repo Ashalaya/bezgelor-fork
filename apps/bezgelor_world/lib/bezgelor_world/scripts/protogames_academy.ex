@@ -42,7 +42,7 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
       given for them;
     * **Wrathbone's death** completes his objective, earns the timer bonus 4960 within 23 minutes and completes
       the event; the exit portal (Creature2 69790) appears near where the last ready circle was (nothing stands
-      there before); `instance.completed` is emitted per player when the event ends (medal by points: event 667).
+      there before), and the gate of his arena opens, so a player left outside it can reach the portal (#2281); `instance.completed` is emitted per player when the event ends (medal by points: event 667).
   """
   use BezgelorWorld.Script, map: 3173
 
@@ -1163,7 +1163,10 @@ defmodule BezgelorWorld.Scripts.ProtogamesAcademy do
     actions =
       ensure(ctx, 4346) ++
         if(in_time?, do: [{:public_event, :advance, @event, @timer_bonus, 1}], else: []) ++
-        [{:public_event, :complete, @event, :success}, {:cancel_timers}, {:despawn, {:spawned, :ready_circle}}, {:despawn, {:spawned, :teleporter}}] ++ exit_portal()
+        [{:public_event, :complete, @event, :success}, {:cancel_timers}, {:despawn, {:spawned, :ready_circle}}, {:despawn, {:spawned, :teleporter}}] ++ exit_portal() ++
+        # The gate opens once he is down (GitHub #2281): the exit portal stands inside the arena, and a player left
+        # outside when it shut (a late arrival, or one not in the ready circle) could not reach it.
+        gate(:open)
 
     {actions, %{state | complete: true}}
   end
