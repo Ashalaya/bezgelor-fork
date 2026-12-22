@@ -106,6 +106,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       do not come back (Fragment Zero's three prototypes, which wait from the airlock on while their steps open later, and
       Project "Matron", who spawns with phase 4 before her step): a
       kill made while the objective is still closed is kept and counts when it opens, so the step cannot be lost;
+    * `script_only` - `[objective_id]`: objectives that using or talking to a unit of theirs does not advance, only the script
+      (Hycrest's captives, 201, who stand among their guards and count once those are down);
     * `phase_on` - `[%{"phase" => n, "on" => "start" | "active:<objective>" |
       "succeeded:<objective>"}]`: phases that begin at those moments (the
       script of the event spawns that phase's creatures);
@@ -260,6 +262,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       enter: e["enter"] || [],
       enter_zones: int_map(e["enter_zones"], & &1),
       early_kills: e["early_kills"] || [],
+      script_only: e["script_only"] || [],
       resource_pool: e["resource_pool"] || [],
       counts: int_map(e["counts"], & &1),
       phase_on: Enum.map(e["phase_on"] || [], &phase_on/1),

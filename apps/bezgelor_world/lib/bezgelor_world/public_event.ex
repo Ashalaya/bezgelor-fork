@@ -759,6 +759,7 @@ defmodule BezgelorWorld.PublicEvent do
       for {id, o} <- e.objectives,
           o.status == :active,
           id not in except,
+          not script_only?(e, id, what),
           not entry_done?(o, entry),
           n = credit_amount_for(e, o.def, what, guid),
           n > 0,
@@ -790,6 +791,12 @@ defmodule BezgelorWorld.PublicEvent do
 
   defp mark_entry(e, _id, _entry), do: e
 
+  # A use of a unit doesn't advance an objective the definition leaves to its script (`script_only`).
+  defp script_only?(e, id, {kind, _creature_id, _groups}) when kind in [:activate, :interact],
+    do: id in Map.get(e.definition, :script_only, [])
+
+  defp script_only?(_e, _id, _what), do: false
+
   # An entry already done counts once for the whole group: the second player at a closed vent adds nothing.
   defp entry_done?(o, entry) when is_integer(entry) and entry in 0..31,
     do: (Map.get(o, :entries, 0) &&& 1 <<< entry) != 0
@@ -800,7 +807,7 @@ defmodule BezgelorWorld.PublicEvent do
   @spec crediting(t(), tuple()) :: [non_neg_integer()]
   def crediting(%__MODULE__{status: :active} = e, what),
     do:
-      for({id, o} <- e.objectives, o.status == :active, credit_amount(e, o.def, what) > 0, do: id)
+      for({id, o} <- e.objectives, o.status == :active, not script_only?(e, id, what), credit_amount(e, o.def, what) > 0, do: id)
 
   def crediting(_e, _what), do: []
 
