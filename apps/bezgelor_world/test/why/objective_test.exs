@@ -71,6 +71,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       # (standing at the memorial starts nothing: the text names who does)
       counts = inspect(first_step(result), printable_limit: :infinity)
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
+      assert counts =~ "Using Enemy Ground starts them" == (holdout.quest_id == 7404), holdout.name
 
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
       place =

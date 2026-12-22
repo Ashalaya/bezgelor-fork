@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows whose description names the quest, \"Q<quest>\"; one of 6956 is named by the quest's own text instead); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -422,6 +422,49 @@
    },
    "provenance": "reference",
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  },
+  {
+   "objective_id": 13592,
+   "quest_id": 7404,
+   "name": "Yatish's Ultimatum",
+   "start": {
+    "on": "use",
+    "creature_id": 36126
+   },
+   "ring": 16585,
+   "clear_pause_ms": 10000,
+   "points": {
+    "southeast": [2224.4, 3086.8],
+    "south": [2209.4, 3106.1],
+    "west": [2182.8, 3066.1],
+    "southwest": [2179.3, 3092.0]
+   },
+   "waves": [
+    [[36113, 1, "southwest"]],
+    [[36112, 1, "southeast"], [36112, 1, "south"], [36112, 1, "southwest"]],
+    [[36112, 1, "southeast"], [36112, 1, "south"], [36112, 1, "west"], [36112, 1, "southwest"]],
+    [[36114, 1, "southwest"], [36114, 1, "west"]],
+    [[36115, 1, ["west", "southeast"]]]
+   ],
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 8418,
+     "at": [2205.546, -780.843, 3069.783],
+     "look": [2197.84, -780.843, 3076.16],
+     "leave_ms": 0
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "clear_pause_ms": "reference",
+    "points": "derived",
+    "ring": "derived",
+    "leavers": "guess"
+   },
+   "provenance": "guess",
+   "basis": "A recording of the released game, read at 1 to 4 frames a second: Kirsti, Let's Play WildStar [Part 117] - Revenge on the Falkrin (2015), https://www.youtube.com/watch?v=dMBxk7w4GWU&t=460 (7:40 to 10:14, and another player's holdout there, 13:02 to 14:54). Planting the banner in the Enemy Ground (36126) starts it. Five waves, by their name plates: a Skullthumper (36113); three Mudrunners (36112); four Mudrunners; two Raiders (36114); a Perchmaster (36115); the next wave 10.0 s after a wave's last death, three times. The points are the four unnamed WorldLocation2 rows 28332 to 28335 round the marker, told apart by the direction the attackers come from; the Perchmaster came from the west in the first holdout and from the southeast in the second, so his point is drawn from these two. The banner stands on the mound while the holdout runs; the mound is in view without it 8 s after the last death (10:14). Its model is the Lopp flag post with the carrot (display group 24906); no row of it names this quest: which of them stands here (8418, \"BO Marker\"), its place and its turn, those of the Enemy Ground, are ours (compared in the client, its size and turn are the recording's from both sides), as is when it goes: at once, with the victory or when the holdout is lost. The ring is Creature2 16585, \"Soldier Holdout Ring - Global Soldier Holdout Unit\"."
   }
  ]
 }
