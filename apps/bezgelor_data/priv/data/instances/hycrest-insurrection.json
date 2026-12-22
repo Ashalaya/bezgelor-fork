@@ -9820,7 +9820,7 @@
    },
    "420": {
     "name": "The Farmer's Daughter",
-    "rally": 1776,
+    "rally": 1775,
     "triggers": [
      {
       "id": "farmer",
@@ -10027,7 +10027,7 @@
    },
    "422": {
     "name": "Leveling the Field",
-    "rally": 1774,
+    "rally": 1775,
     "triggers": [
      {
       "id": "parts",
@@ -11795,7 +11795,7 @@
    },
    "427": {
     "name": "The Thresher Initiative",
-    "rally": 1776,
+    "rally": 1773,
     "triggers": [
      {
       "id": "daggers",

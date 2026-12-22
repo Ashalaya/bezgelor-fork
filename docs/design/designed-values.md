@@ -16554,6 +16554,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **The achievements at the end: the medal's and those of the medals below it, the finale's, under 25 minutes, no team deaths, both.** Basis: derived (the
   texts of 3347-3352 and 4684-4686); that a better medal gives the lower ones too is guess, after the public event achievements (type 57), which count
   a medal of at least their tier. The 25 minutes run from the end of the intro, as the gold medal's do. Where: `routes.achievements`.
+- **A group that walks in the adventure goes in single file, 1.4 m apart.** Basis: guess: on one line at one speed the four of a family walked inside each
+  other (client test). Retail's families went as a loose group. Where: `@file_gap` of the director. Status: guess.
 - **Coming near is using, for the units of the stages the client offers no press for: 5 m for the Rebel Farmers (a carrier hands the part over), the
   three fathers and the Fleeing Farmers, 3 m for the citizens of the last fight.** Basis: their Creature2 rows have neither an activate spell nor a
   `prerequisiteIdAnimState`, so the client sends nothing for them (derived); that nearness stands in, and the distances, are guess (5 m as for the

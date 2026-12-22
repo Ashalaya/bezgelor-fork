@@ -200,7 +200,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
 
       assert eventually(fn -> status_of(zone, 422, 1732) == :succeeded end, 3_000), "returned: #{count_of(zone, 422, 1732)}"
       assert eventually(fn -> running?(zone, 445) end, 3_000)
-      assert status_of(zone, 445, 1774) == :active
+      assert status_of(zone, 445, 1775) == :active
     end
 
     # The client offers no press for the Rebel Farmer (no activate spell, no prerequisite): it only plays the farmer's
@@ -438,7 +438,12 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       go_to(zone, player, hd(positions_of(zone, 17_884)))
       assert eventually(fn -> Map.has_key?(state_of(zone).walkers, "s423_thatcher") end, 3_000)
       way = state_of(zone).walkers["s423_thatcher"].path
-      assert_action(zone, {:move_path, {:spawned, :hy_s423_thatcher}, [_ | _], _})
+      # (client test: all four walked inside each other. They go in single file.)
+      family = for id <- 17_884..17_887, do: hd(live(zone, id)).entity.guid
+      assert eventually(fn -> Enum.all?(family, &is_map(Map.get(Instance.get_creature(zone, &1), :move))) end, 4_000)
+      ends = for guid <- family, do: List.last(Instance.get_creature(zone, guid).move.points)
+      assert hd(ends) == List.last(hd(way))
+      for {a, b} <- Enum.zip(ends, tl(ends)), do: assert_in_delta(BezgelorWorld.Script.Context.distance(a, b), 1.4, 0.3)
       assert eventually(fn -> length(live(zone, 17_857)) + length(live(zone, 17_858)) > 0 end, 3_000), "a patrol meets them on the road"
 
       # (the timers come early here: the family has only set out, so the player beside it is near)
