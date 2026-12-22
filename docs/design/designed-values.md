@@ -4775,6 +4775,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     find Hidden Explosives" (Bomb Threat 8896, 15976, 49672). Reach 15 m: ours; the four explosives stand 12 m from
     the step's marker (derived places).
   Status: designed, client check pending.
+- **"Secure the Flank Points" listed** (2026-12-19, issue 963, reports 1539, 1728, 2078, 2079, 2584, 2628, 3036):
+  Gates of Fire, Exile 8054 QuestObjective 14573 and Dominion 7664 QuestObjective 14042, are Unknown10 objectives of
+  count 3 whose TargetGroup (7796 / 7797) holds only the Flank Point (40419 / 38456), a plain unit with no activate
+  spell, prompt or gossip, so the client offers nothing on it and the step never advanced. Its three designed spawns
+  per side stand on the step's markers. Coming up to a Flank Point (the approach reach, 4 m past its hit radius)
+  secures it, once per point. The fifth and sixth entries of the list. Not retail evidence: how retail secured the
+  points is not in the client tables. The tank ride before it ("Call in Flank Tank" 61038, a client-side script) is
+  not part of this. Where: `Quest.ObjectiveRules.approach_unit?/1`. Status: designed, not checked in a client.
 - **The Cleansing Fireball of Encroaching Corruption** (2026-12-12, GitHub #1959, report 2548): Spell4 41170 "Cleansing
   Fireball - Q7782" (0.6 s, 20 m, one Activate on its target 1.9 s later) is granted by no table, and the Surface
   Corruption (39082, TargetGroup 4906) that QuestObjective 13987 names has no activate spell, so the step could not be

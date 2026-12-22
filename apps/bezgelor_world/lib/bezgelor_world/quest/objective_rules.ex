@@ -1265,12 +1265,18 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # done or can't take it yet. The step's text names another creature of his name (20305).
   # "Listen to the priests recite the Litany of Korol" (Trial of Devotion 6342, 15974, level 35): the Vigilant Priests
   # Visello 49414 and Servilia 49415, faction 170, one beside each of the quest's two statues, nothing to press.
+  # "Secure the Flank Points" (Gates of Fire, Exile 8054 QuestObjective 14573, Dominion 7664 14042; issue 963,
+  # reports 1539, 1728, 2078, 2079): Unknown10, count 3, on TargetGroup 7796 / 7797 = the Flank Point 40419 / 38456
+  # alone, a plain unit with no activate spell, prompt or gossip; players reached the points and the step, and the
+  # Monolith Mauler kill behind it, never moved.
   # Designed (docs/design/designed-values.md, Quests).
   @listed_approach_units %{
     6_159 => [16_595],
     7_460 => [19_924],
     7_655 => [21_678],
     9_737 => [28_198],
+    14_042 => [38_456],
+    14_573 => [40_419],
     14_639 => [28_198],
     15_974 => [49_414, 49_415]
   }
