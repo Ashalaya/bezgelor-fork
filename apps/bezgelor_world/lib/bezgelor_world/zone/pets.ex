@@ -661,6 +661,18 @@ defmodule BezgelorWorld.Zone.Pets do
   end
 
   @doc """
+  Hold `owner`'s pet `guid` at `spot` (a point it walks to and stays at), or send it back to
+  its owner's side with nil. The Scientist scanbot goes to the unit it scans this way.
+  """
+  @spec hold_spot(map(), non_neg_integer(), non_neg_integer(), tuple() | nil) :: map()
+  def hold_spot(state, owner, guid, spot) do
+    case get_in(state.player_info, [owner, :pets, guid]) do
+      %{} = pet -> put_in(state.player_info[owner].pets[guid], Map.put(pet, :spot, spot))
+      nil -> state
+    end
+  end
+
+  @doc """
   An order to `owner`'s bots (see the moduledoc): `{:button, slot, index}` (a pet command
   button of a shown bar), `{:command, n}` (to every bot), `{:stance, pet, stance}`
   (ClientPetSetStance, pet 0 for every bot) or `{:go_to, point}`.

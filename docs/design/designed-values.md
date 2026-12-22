@@ -8297,8 +8297,10 @@ messages; everything below is ours.
   (31161), not the Moodie drums, masks and corpses. Where: `path_mission_targets.py`
   (the rule). Status: reference, derived or guess per mission (labelled in the JSON).
 - **Scanning** (which units count: Scan targets above): with the scanbot (a passive pet that follows) out, the
-  player's target is scanned when it is a scan target within the profile's
-  maxSeekDistance (30), taking scanTimeMS (3.2 s), then minCooldownTimeMs
+  player's target is scanned on the Scan key or button (the path action with the bot out,
+  ClientPathScientistDismissScanbotPathAction 0x015F, sent by client function 0x140571200) when
+  it is a scan target within the profile's maxSeekDistance (30; 28.9 m measured in the client),
+  taking scanTimeMS (3.2 s), then minCooldownTimeMs
   (5 s) cooldown; each unit once per player per session; Scan missions +20%
   per scan (five scans), checklist kinds one bit per scan; the scan buff
   (PathScientistCreatureInfo.spell4IdBuff00) is cast on the player. While the
@@ -8307,9 +8309,31 @@ messages; everything below is ours.
   then, at each 1 s tick, any unit the player's client has and was not marked
   since (it came into view, came back, or a mission opened). The client keeps
   the mark only for a unit it has and loses it with the unit (handler
-  0x1403edbae). Units the player has scanned are not marked again. Live
-  needed the path action key, whose message we don't know. Where:
-  `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed.
+  0x1403edbae). Units the player has scanned are not marked again. Targeting
+  a unit alone scans nothing, as live ("Scientist Scan" is a non-combat ability
+  of its own); until 2026-12 the bot scanned the target at its next tick, by
+  itself, because the key's message was not known, and the key did nothing.
+  Where: `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed.
+- **Scientist scanbot scan visual** (#1297, player reports 855, 1127, 1294, 1460): a scan counted
+  but showed nothing, because the server sent nothing when a scan began. Retail screenshots show the
+  scanbot hovering beside the scanned unit and a glow on the unit while it scans. Now, for the scan,
+  the bot holds a spot 3 m from the unit on the player's side, at the higher of the unit's and the
+  player's height (a unit's origin can lie in the ground; inside every
+  profile's scanAOERange: 4, 6 or 20 m), and once it is within scanAOERange (checked at the scan's
+  start and each 1 s tick) it casts Spell4 45403 "Scientist Scanbot Scan" at the unit, sent to the
+  players within 200 m of the bot as a cast with no effect: ServerSpellStart, then at the scan's end
+  ServerSpellGo on the unit and ServerSpellFinish (a dismissed bot's cast gets only the Finish). The
+  bot then returns to its owner's side. 45403 (Spell4Base 29445, "EverstarGrove - Medical Scanbot
+  Scan - Flavor Fluff") is a flavor spell made for a scanbot creature: its visual group 9317 plays
+  VisualEffect 13200 on the caster (the scanbot model's AP_State0_State1, AP_State1_Idle and
+  AP_State1_State0, ModelSequence 1109, 1120, 1112) and VisualEffect 22367 (Decor_FadeIn.m3, 2 s)
+  on the target; Spell4 31469 (Q5697's scanbot) uses the same caster visual. The client's tables
+  name no scan spell for the player's own scanbot (PathScientistScanBotProfile has no spell
+  column; Lua's PlayerPathScientistScanStart is deprecated), so the spell, the 3 m spot and the
+  timing are ours. The scan's time and outcome do not depend on it. Where: `path/scientist.ex`
+  (`scan_visual_spell/0`, `scan_spot/2`, `scan_reach/1`), `zone/path_hooks.ex`
+  (`maybe_start_beam/4`, `end_beam/4`), `zone/pets.ex` (`hold_spot/4`). Status: designed; the
+  look needs a client check against retail footage.
 - **Experimentation:** opening the experiment unit sends a code of four
   pattern ids (ServerPathScientistExperimentationInvoke's 16 bytes, four
   little-endian uint32; client handler 0x140618ed0 keeps them as the answer and
@@ -8332,8 +8356,8 @@ messages; everything below is ours.
   Guardian Totems (31073) and Darkloam Totems (31161) of Celestion are such
   units: they glowed with the scan info but could not be targeted. Retail's
   message for a scan target is not captured; that it is sent is derived from
-  the client code. Live needed the path action key, whose message we don't
-  know. Where: `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed;
+  the client code. The scan itself is on the Scan key (0x015F, see Scanning
+  above). Where: `path/scientist.ex`, `zone/path_hooks.ex`. Status: designed;
   the scannable message derived from the client, needs a client check (the
   totems selectable with the scanbot out).
 - **Experimentation** completes on the first attempt at the experiment unit
