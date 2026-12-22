@@ -559,13 +559,30 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     end
   end
 
-  defp cast(zone, guid, spell4_id),
-    do:
-      Instance.cast_spell(zone, guid, %{
-        spell4_id: spell4_id,
-        target_id: guid,
-        user_initiated: false
-      })
+  # A uniform's spell is a ClientSideInteraction: the client answers its window yes.
+  defp cast(zone, guid, spell4_id)
+       when spell4_id in [@exile_uniform_spell, @dominion_uniform_spell] do
+    cast_at_self(zone, guid, spell4_id)
+    answer_yes(zone, guid)
+  end
+
+  defp cast(zone, guid, spell4_id), do: cast_at_self(zone, guid, spell4_id)
+
+  defp cast_at_self(zone, guid, spell4_id) do
+    Instance.cast_spell(zone, guid, %{
+      spell4_id: spell4_id,
+      target_id: guid,
+      user_initiated: false
+    })
+  end
+
+  defp answer_yes(zone, guid) do
+    <<cast_id::little-32, _::binary>> =
+      await_spell_start([@exile_uniform_spell, @dominion_uniform_spell], 2_000)
+
+    Instance.client_side_interaction(zone, guid, cast_id, 3)
+    Instance.client_side_interaction(zone, guid, cast_id, 1)
+  end
 
   defp info(zone, guid), do: :sys.get_state(zone_pid(zone)).player_info[guid]
 
@@ -798,11 +815,7 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
   defp press_with_csi(zone, guid, unit) do
     Instance.activate_unit(zone, guid, unit, :cast, 1)
 
-    <<cast_id::little-32, _::binary>> =
-      await_spell_start([@exile_uniform_spell, @dominion_uniform_spell], 2_000)
-
-    Instance.client_side_interaction(zone, guid, cast_id, 3)
-    Instance.client_side_interaction(zone, guid, cast_id, 1)
+    answer_yes(zone, guid)
     collect_packets(1_500)
   end
 end
