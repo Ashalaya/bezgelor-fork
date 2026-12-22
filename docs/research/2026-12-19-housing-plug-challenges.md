@@ -311,6 +311,31 @@ Anachronondax's Brood (46812, level 6 to 50) and Squished Spider Entrails (46804
 sticky spider entrails!" (45479) is a Snare for 8 s on the primary target of a spell "for yourself or an ally"; a
 second row of the same name (46021) lasts 12 s. The challenge's row has no target and no reward pane; its goal is 15.
 
+### Top of the World (753), Stomping Grounds (988) and Give 'Em the Boot (1096): the client tables
+
+**Shardspire Canyon (plug 353, 1x2).** Facing 2 draws it (world 1969): stepped rocks and floating loftite climb about
+160 m to a summit at the north end, where the cell has a vind plushie of its own (PRP_Plushie_Vind_000). The units are
+the Plushie (42406) and the Vind Plushie (42407), and six Loftite Platforms (42312, 42315, 42316, 42318, 42319, 42321)
+with no text or spell that says what they did. The Plushie's AnimState prerequisite (16648) holds while 753 is neither
+active nor on its cooldown, the Vind Plushie's (16649) while it is active. The challenge's reward pane (TargetGroup
+5532) is the Vind Plushie, its goal 0 (no count). Altered Gravity (42775), named by a text of the plug's own block,
+raises the jump height, lowers gravity and takes the damage of a fall away, with no end of its own.
+
+**Magma Flow (plug 379, 1x2, world 1968 at every facing).** A lava stream runs the plot's length. The units are the
+Crazed Fire Elemental (49011), ten Fire Patches (49056, 49078 to 49081, 49083 to 49087), ten Fire Spawn Points (49064 to
+49072, 49077) and the Primal Blaze (49180, level 15 to 50, hostile). Light Fire (47227) has no effect row. The
+elemental's lines are texts 444875 to 444878 and 444881. The goal is 25.
+
+**Strain Maw (plug 515, 1x1, world 3036 at every facing).** A pit about 10 m deep with a mouth at its bottom. The units
+are The Maw (62586, invisible), the Box of Sweet Kicks (62670, "Putting On the Kicks", 2 s, 1.5 m), the Slippery Jabbit
+(61614), the Grody Peeper (61615) and the Grody Licker (61616); all but the box are seen while 1096 is active
+(prerequisite 37913). The challenge is an Ability challenge whose target is the kick (72335): a 60 degree cone from
+1.5 to 8.5 m that throws its targets 11 m away in 1.5 s, stuns the two corrupted ones for 1.75 s and takes the full
+health of a Slippery Jabbit. These Kicks (72268) is an aura with no effect of its own. No ActionBarShortcutSet holds
+the kick; set 1532 is one button with another (71680, "Cosmic Kick"). The Maw's channel (72347) pulls the jabbits near it
+down and takes their health, and 5% of a player's every 0.9 s. The goal is 20, and the objective "Kick Corrupted Jabbits
+into the maw without killing all the Slippery Jabbits". Banner texts: 611546 to 611549, 587363 and 587367.
+
 ### Other recordings
 
 Frames of these public recordings were read one to six times a second around each event. Times are video times.
@@ -331,10 +356,16 @@ Frames of these public recordings were read one to six times a second around eac
 | Dump Diving (739) | Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=EHPiBMeXbWU; ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=9dVmcYGi5aw; NERF HOUSING!, 2014-07-27, https://www.youtube.com/watch?v=sxfpnrWXzpg (narrated); a tour: ZaFrostPet, 2014-06-30, https://www.youtube.com/watch?v=HlvTb-bKZmQ | The first dive ("Enter The Pile!"); the clock appears as its minigame opens | 4:10, 50 | The player climbs the mound, enters a pile, passes "Click the key at the precise times" and is thrown out, slimed, onto the grass at the mound's foot, the same spot for every dive from one pile, next to a Slime Covered Treasure; killing it counts: Massive (the chimney's top) +10, Large (the upper piles) +7, Small (the foot) +1. 21 dives, no failure. |
 | Evasive Maneuvers (974) | ZaFrostPet, 2014-07-28, https://www.youtube.com/watch?v=vHkNZORrabw; NERF HOUSING!, 2014-07-13, https://www.youtube.com/watch?v=5UbuACA9x94 (narrated); Kelzam, 2014-12-11, https://www.youtube.com/watch?v=AOHOVccGseA; Mornie, recorded 2014-07-30, https://www.youtube.com/watch?v=N0ng_G0hqaY; Hydra Vaskas, 2014-06-15, https://www.youtube.com/watch?v=-lYjW0kD9DE | The console's use; "Training Sequence initialized. Please proceed to the central platform to begin.", then "... in 10 seconds" and "... in 5 seconds" | 3:20, 6 hits fail it in 2014 | The same hazards in the same order and on the same seconds in every run: plasma under the player, a turning burning cross, a half cross with plasma, gas over the octagon, lightning bars over the end squares (discharges 48 to 76 s after the start), gas over the end squares, random circles, prism lasers, random circles, six orbs spiralling out and back, plasma, random circles; "Complete!" with 10 s left; each hit "You've been hit!". The grav lift throws the player up onto the platform. |
 | Eggbeater (681) | ZaFrostPet, 2014-07-07, https://www.youtube.com/watch?v=6OsHS19R4Ac; Stumbleina, 2014-06-22, https://www.youtube.com/watch?v=lcCdzmchJis (narrated); NERF HOUSING!, 2014-07-23, https://www.youtube.com/watch?v=d10VPLElvtA; Socially Awkward, 2014-06-23, https://www.youtube.com/watch?v=-QcL7qEHJOY | The first Spider Egg broken (the tracker appears at 1/15), or Start in the Codex | 5:00, 15 | Anachronondax (level 6, 1.3k health) waits at the far end of the path and fights with Pinch, Slice and Venomous Mandible (2 s, about every 13 s); while she fights she lays eggs at her feet with no cast: Spider Eggs (one hit, +1) and neutral Tainted Spider Eggs, which count nothing. Her Venomous Mandible broke a Tainted egg and Anachronondax's Brood came out; another left Squished Spider Entrails, which snared the player. She fights on after completion. 15 eggs in 2:24 to 3:32. |
+| Top of the World (753) | Stumbleina, 2014-06-21, https://www.youtube.com/watch?v=MvYhD3p_NAI; https://www.youtube.com/watch?v=c0q1pIr_2PQ; ZaFrostPet, https://www.youtube.com/watch?v=08xcZn-64XM | "Talk to Plushie", at the foot of the rocks at the north end | 1:20, no count | The player, lit by a blue glow, jumps up the rocks in high, slow leaps to the plushie on the summit; "Complete!" there with 0:06 left. Out of time: "You have run out of time to complete this challenge." |
+| Stomping Grounds (988) | https://www.youtube.com/watch?v=wg1PnfMdeTQ | Stepping on the first fire (the tracker appears at 2:59 and 1/25) | 3:00, 25 | Fires on the grass at the lava's edges, by logs, stumps and bushes: a player who steps on one puts it out, +1. The Crazed Fire Elemental over the lava lights them again and speaks ("The flames will ravage this land!", "Be cleansed in eternal fire!"). Primal Blazes attack from the second fire on, about one every 9 s, and count nothing. 8 fires at 2:29, 17 at 1:52, 24 at 1:16. |
+| Give 'Em the Boot (1096) | ZaFrostPet, 2014-07-10, https://www.youtube.com/watch?v=quS5GF0TAUI | Use the Box of Sweet Kicks beside the maw | 2:45, 6 in 2014 | Four banners, about a second apart: "Kick the corrupted jabbits into the maw!", "You know you want to...", "...but not the normal jabbits.", "That would be mean." A bar with three kicks. Six waves, each +1, with the banners "Kick the corrupted jabbits into the maw!", "Kick the chasing jabbits into the maw!" and "Kick all 12 corrupted jabbits into the maw!" twice in turn. |
 
-A recording titled as a challenge of the Strain Maw (Give 'Em the Boot) shows no run, only the Maw (62586) dealing
-periodic damage, "Touch of the Maw", to a player standing on it. No recording was found for Stomping Grounds, Tower Defender,
-Blasted Landscape Onslaught!, Climbing the Pyre, Super Brawl!, Ice-Shaper's Prize or Squirg Run.
+A recording titled as a challenge of the Strain Maw shows no run, only the Maw (62586) dealing periodic damage, "Touch of
+the Maw", to a player standing on it. No recording was found for the two
+Trench Battlefields, Climbing the Pyre, Ice-Shaper's Prize or Squirg Run. Recordings of Tower Defender
+(https://www.youtube.com/watch?v=_PpvJmkbHUY) and Making It Snow (https://www.youtube.com/watch?v=TelxURzP04k) show whole
+runs. Blasted Landscape (https://www.youtube.com/watch?v=IkxpF_gFRaQ) and, on the test server, Super Brawl!
+(https://www.youtube.com/watch?v=BfLi7E_T30g) are played as public events there, not as challenges.
 
 Common to the recordings: the challenge tracker shows the clock and the count ("-/-" when there is none); a run ends
 "Complete!" with "Loot Rewards" and "On Cooldown", or "Failed!" with a reason and "Retry"; the Codex lists the
@@ -440,6 +471,17 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   every 13 s, whose rectangle breaks the eggs in it. The first Spider Egg a player breaks starts the challenge and
   each counts one. A Tainted egg broken gives her Brood, which attacks, or a pool of entrails that snares a player
   in it. Her death fails the runs on the plot, and she is back 30 s later.
+* Top of the World: every player on the plot is under Altered Gravity. The Plushie at the foot of the rocks starts the
+  challenge, the Vind Plushie at the summit completes it for a player who runs it.
+* Stomping Grounds: ten fires burn on the grass beside the lava. A player who steps on one puts it out, which starts
+  the challenge and counts one; the elemental lights a fire that is out again after a few seconds, with a line now and
+  then. From the second fire of a run on a Primal Blaze comes at the player every 9 s, at most four at once; they go
+  when nobody on the plot runs the challenge.
+* Give 'Em the Boot: the box starts it, shows the four banners and gives the player the kicks and a one-button bar with
+  the kick. Five Slippery Jabbits and the corrupted ones come: four Grody Peepers that wander round the maw, then
+  four Grody Lickers that chase the player, then twelve of both, and round again. A corrupted jabbit kicked into the
+  maw is swallowed and counts one for its kicker; a kick that hits a Slippery Jabbit kills it, and the run fails with
+  the last of them. A kick counts nothing by itself. The end of the run takes the kicks, the bar and the jabbits.
 
 ## Tested in the client (2026-12-19)
 
@@ -473,6 +515,17 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
 * Dump Diving: the piles offered "Enter The Pile!" once the challenge ran, and each minigame passed threw the player
   out beside the pile's treasure; killing it counted. The treasure, a flat slime model, is hard to see in the tall
   grass at the mound's foot; its selection ring and nameplate show where it is. A failed minigame was not tried.
+
+## Tested in the client (2026-12-22)
+
+* Top of the World was completed: the Plushie at the foot started it, the rocks can be climbed without the Loftite
+  Platforms, and the Vind Plushie at the summit offered its use and completed the challenge 42 s after the start.
+* Stomping Grounds: the first fire stepped on started it, fires went out as they were stepped on (11 in 41 s, one of
+  them lit again by the elemental and put out twice). The goal was not reached: the test character, poorly equipped,
+  died to the Primal Blazes.
+* Give 'Em the Boot: the box gave the kick's bar and its button kicked; jabbits kicked into the maw were swallowed and
+  the second wave came after the first. A run in which every Slippery Jabbit was kicked ended. The last wave and the
+  goal were not reached.
 
 ## Known differences and open questions
 
@@ -565,6 +618,16 @@ The rules and numbers are in docs/design/designed-values.md, Housing.
   respawn, the egg kinds' shares, the Tainted egg's and the pool's lifetimes and the pool's reach are guesses. That
   her death fails the challenge comes from a player's comment; no recording shows it. A Spider Egg left alone never
   hatches here; no recording shows one left alone.
+* Top of the World: where the six Loftite Platforms stood and what they did is not known; they are not placed. That
+  Altered Gravity is on everyone on the plot, not only on a player who runs the challenge, is ours.
+* Stomping Grounds: the fires' places, how long one stays out, how often the elemental lights one and speaks, and how
+  many Primal Blazes come at once are guesses after the recording.
+* Give 'Em the Boot: the recording of 2014 counts six waves and shows three kicks (Kickin' It, Give 'Em the Boot, Runt
+  Punt); this client has one kick and a goal of 20 with the objective of kicking corrupted jabbits, and the client is
+  followed: each jabbit counts. The waves' sizes (but the last one's 12), the jabbits' places, paces and pause, the five
+  Slippery Jabbits and the failure when all are dead (from the objective) are ours. The bar's button is drawn as
+  "Cosmic Kick", the kick of the client's set it borrows, and its cooldown sweep may not match. The Maw's channel, which
+  would hurt a player in the pit ("Touch of the Maw"), is not cast.
 
 ## Sources
 

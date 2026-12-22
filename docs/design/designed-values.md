@@ -12945,6 +12945,49 @@ are not listed.
   5:00 limit, the start, what each egg gives); derived (the Mandible's pace, the egg's pace); guess (her spot, her and
   the Brood's levels, her respawn, the Tainted share and lifetime, the Brood share, the pool's time and reach, the
   failure at her death).
+- **Top of the World (753, Shardspire Canyon).** The Plushie (42406) stands on the grass at the foot of the rocks at the
+  north end, 4 m west and 22 m north of the cell's centre; its use starts the challenge. The Vind Plushie (42407), drawn
+  as the invisible man, stands on the cell's own vind plushie at the summit, **160.2 m** up; its use completes the
+  challenge for a player who runs it. Every player on the plot, running or not, is under Altered Gravity (42775), looked
+  at every **0.5 s**; it goes when they leave the plot. The six Loftite Platforms are not placed. The challenge runs
+  **1:20**. Basis: retail recordings (the start at the foot, the high slow leaps, the end at the summit);
+  the client's units, their AnimState prerequisites, the reward pane and the cell's props. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.TopOfTheWorld`. Status: reference (the start, the 1:20 limit);
+  derived (both places, which spell the plug's low gravity is, the end at the Vind Plushie); guess (Altered Gravity
+  outside a run).
+- **Stomping Grounds (988, Magma Flow).** The Crazed Fire Elemental (49011) floats over the lava in the middle of the
+  cell. The ten Fire Patches burn on the grass and ash at both sides of the lava (`StompingGrounds.spots/0`), 5 m or more
+  from each other. A player within **1.5 m** of one puts it out: it starts the challenge if it does not run and
+  counts one. A fire out for **8 s** is lit again by the elemental (Light Fire, 47227), one every **3 s**, the one out
+  longest first, with one of its five lines **50%** of the time while someone runs the challenge. From the **2nd** fire of a
+  run on, a Primal Blaze (49180) comes every **9 s**, **6 m** from a running player, at that player's level within its
+  row's 15 to 50, attacking; at most **4** at once; it counts nothing, and they go when nobody on the plot runs the
+  challenge. The challenge runs **3:00**. Basis: a retail recording (the first fire starts it at 1/25, the elemental's
+  lines, the Primal Blazes from the second fire about every 9 s, 24 fires in 1:43); the client's units, spell and texts.
+  Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.StompingGrounds` (`FirePatch`, `PrimalBlaze`). Status:
+  reference (the 25 goal, the 3:00 limit, the start, the Primal Blazes' pace); guess (the fires' places and reach, how
+  long one is out, the lighting's pace, the share of lines, the Primal Blazes' distance and number).
+- **Give 'Em the Boot (1096, Strain Maw).** The Maw (62586) is in the mouth at the pit's bottom; the Box of Sweet Kicks
+  (62670) stands on the grass 11.4 m south of its middle, 3 m outside the rim. The box's use starts the challenge, puts
+  These Kicks (72268) on the player and shows four banners **1 s** apart. The jabbits come in waves: **4** Grody Peepers
+  (61615), **4** Grody Lickers (61616), **6 and 6**, 20 in all, the goal; the next **2 s** after the last of a wave is
+  swallowed, and round again while someone runs the challenge; the second and third with their banners. **5** Slippery
+  Jabbits (61614) are among them. They appear **10.5 to 13 m** from the maw's middle and keep **9.5 m** from it; Peepers
+  and Slippery Jabbits wander at **2.5 m/s**, a new leg every **2 to 5 s**; Lickers go to **2 m** from the nearest running
+  player at **5 m/s** and do not attack. The kick (72335) throws a corrupted jabbit; one that has landed (**1.5 s**
+  after the kick) within **7 m** of the maw's middle is swallowed and counts one for its kicker; one kicked is left alone
+  for **2 s**. A Slippery Jabbit hit by a kick dies; with none left the runs on the plot fail. The corrupted ones are
+  spawned hostile (Faction2 218; their rows' 1078 is at peace with players, and a kick moves only what its caster can
+  fight) and take no damage. No bar of the client holds the kick: the aura shows ActionBarShortcutSet **1532**, one button
+  with another kick (71680, "Cosmic Kick"), whose press casts 72335 for a player under These Kicks. The challenge runs
+  **2:45**. Basis: a retail recording of 2014 (the start, the banners, the kinds of wave and their order; it counts six
+  waves and has three kicks, where this client has one kick and a goal of 20); the client's units, spells, objective and
+  texts; the pit's shape in the cell's terrain. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.GiveEmTheBoot`
+  (`BoxOfSweetKicks`, `JabbitKick`), `Spell.AuraEffects:@weapon_bars` and `bar_spell/2`, `Zone.Instance` (the button),
+  `Challenge` (a kick's cast counts nothing). Status: reference (the 20 goal, the 2:45 limit, the start, the banners, the
+  last wave's 12); derived (the kick's landing time, the maw's and the rim's places); guess (the box's side, the other
+  waves' sizes, the pause, the jabbits' places, paces and number, the reach of the maw, the failure at the last Slippery
+  Jabbit, the bar).
 
 ## Tradeskills, gathering and crafting
 

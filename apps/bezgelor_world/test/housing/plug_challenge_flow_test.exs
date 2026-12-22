@@ -32,7 +32,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   Launcher starts Steamglider Flurry, the gliders come, and one shot down counts, the ability's casts
   nothing. The Webbed Wood on plot 1 keeps Anachronondax for a player on the plot, at their level; a
   Spider Egg broken starts and counts Eggbeater, her Venomous Mandible breaks the eggs before her,
-  and her death fails the run.
+  and her death fails the run. Shardspire Canyon on plot 1 lightens the players on it; its Plushie
+  starts Top of the World and its Vind Plushie at the summit completes it. The Magma Flow on plot 1
+  burns ten fires; one stepped on goes out, starts and counts Stomping Grounds, and is lit again, and
+  Primal Blazes come from the second on. The Strain Maw on plot 2 starts Give 'Em the Boot at its box,
+  with a bar whose button is the kick; a corrupted jabbit kicked into the maw counts, one kicked
+  elsewhere does not, and the run fails once every Slippery Jabbit is dead.
   """
   use BezgelorDb.DataCase
 
@@ -60,9 +65,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     RiderOnTheStorm,
     ShinyVindChase,
     Eggbeater,
+    GiveEmTheBoot,
     HeartAndSouls,
     SteamgliderFlurry,
+    StompingGrounds,
     ThatsTheSpirit,
+    TopOfTheWorld,
     WhenCubigsFly
   }
 
@@ -116,6 +124,9 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @souls 742
   @flurry 989
   @eggbeater 681
+  @top 753
+  @stomping 988
+  @boot 1096
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -2081,5 +2092,260 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     {:ok, :killed, _} = Instance.damage_creature(key, spider.entity.guid, guid, 100_000_000)
     assert wait_until(fn -> running(key, guid, @eggbeater) == nil end, 3_000)
     assert wait_until(fn -> alive_units(key, eggs) == [] end, 2_000)
+  end
+
+  # -- Shardspire Canyon, the Magma Flow and the Strain Maw --------------------------------
+
+  test "Shardspire Canyon: light on the plot, the Plushie starts Top of the World, the Vind Plushie at the summit completes it",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    # (its rocks are drawn at facing 2 alone)
+    {_reply, _state} = Commands.run(["plug", "1", "353", "2"], state)
+
+    assert wait_until(
+             fn ->
+               length(units(key, TopOfTheWorld.plushie())) == 1 and
+                 length(units(key, TopOfTheWorld.vind_plushie())) == 1
+             end,
+             5_000
+           )
+
+    %{1 => %{area: area, challenges: [@top]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [plushie] = units(key, TopOfTheWorld.plushie())
+    [vind] = units(key, TopOfTheWorld.vind_plushie())
+    {_, foot, _} = position(plushie)
+    {_, summit, _} = position(vind)
+    assert summit - foot > 150.0
+
+    # On the plot, before any run: Altered Gravity.
+    Instance.player_moved(key, guid, PlugChallenges.place({0.0, 0.0, 25.0}, area), nil)
+    assert wait_until(fn -> has_aura?(key, guid, TopOfTheWorld.gravity()) end, 3_000)
+    assert wait_until(fn -> unlocked?(key, guid, @top) end, 3_000)
+
+    # The Vind Plushie does nothing before the start.
+    use_unit(key, guid, vind)
+    _ = Instance.info(key)
+    assert running(key, guid, @top) == nil
+
+    use_unit(key, guid, plushie)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @top)) end, 3_000)
+    assert running(key, guid, @top).duration == 80_000
+
+    # The Plushie again changes nothing; the Vind Plushie completes it.
+    use_unit(key, guid, plushie)
+    _ = Instance.info(key)
+    assert match?(%{count: 0}, running(key, guid, @top))
+    use_unit(key, guid, vind)
+    assert wait_until(fn -> running(key, guid, @top) == nil end, 3_000)
+    assert completed?(key, guid, @top)
+
+    # Off the plot the gravity is the world's again.
+    {x, y, z} = PlugChallenges.place({0.0, 0.0, 0.0}, area)
+    Instance.player_moved(key, guid, {x + 200.0, y, z + 200.0}, nil)
+    assert wait_until(fn -> not has_aura?(key, guid, TopOfTheWorld.gravity()) end, 3_000)
+  end
+
+  defp completed?(key, guid, id),
+    do:
+      match?(
+        %{completion_count: n} when n > 0,
+        get_in(challenges(key, guid), [Access.key(:challenges), Access.key(:records), id])
+      )
+
+  defp fires(key), do: alive_units(key, Map.keys(StompingGrounds.spots()))
+
+  defp step_on(key, guid, fire) do
+    {x, y, z} = position(fire)
+    Instance.player_moved(key, guid, {x + 5.0, y, z}, nil)
+    Instance.player_moved(key, guid, {x, y, z}, nil)
+  end
+
+  test "the Magma Flow: a fire stepped on goes out, starts and counts Stomping Grounds, and is lit again; Primal Blazes come from the second on",
+       %{owner: owner, state: state} do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "1", "379"], state)
+    assert wait_until(fn -> length(fires(key)) == 10 end, 5_000)
+
+    %{1 => %{area: area, challenges: [@stomping]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [_elemental] = units(key, StompingGrounds.elemental())
+    for f <- fires(key), do: assert(PlugChallenges.inside?(area, position(f)))
+
+    Instance.player_moved(key, guid, PlugChallenges.place({0.0, 0.0, -28.0}, area), nil)
+    assert wait_until(fn -> unlocked?(key, guid, @stomping) end, 3_000)
+    assert running(key, guid, @stomping) == nil
+
+    [first, second | _] = fires(key)
+    step_on(key, guid, first)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @stomping)) end, 3_000)
+    assert running(key, guid, @stomping).duration == 180_000
+    assert wait_until(fn -> length(fires(key)) == 9 end, 2_000)
+
+    # One fire brings no Primal Blaze, the second does, and it attacks.
+    Process.sleep(2 * StompingGrounds.watch_ms())
+    assert alive_units(key, StompingGrounds.blaze()) == []
+    step_on(key, guid, second)
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @stomping)) end, 3_000)
+    assert wait_until(fn -> length(alive_units(key, StompingGrounds.blaze())) == 1 end, 3_000)
+    [blaze] = alive_units(key, StompingGrounds.blaze())
+    assert blaze.entity.level in StompingGrounds.blaze_levels()
+
+    # Killed, it counts nothing.
+    {:ok, :killed, _} = Instance.damage_creature(key, blaze.entity.guid, guid, 100_000_000)
+    _ = Instance.info(key)
+    assert match?(%{count: 2}, running(key, guid, @stomping))
+
+    # The elemental lights them again.
+    assert wait_until(
+             fn -> length(fires(key)) == 10 end,
+             StompingGrounds.out_ms() + 2 * StompingGrounds.light_ms() + 3_000
+           )
+
+    # The end of the run: no more Primal Blazes on the plot.
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @stomping, 23})
+    assert wait_until(fn -> running(key, guid, @stomping) == nil end, 2_000)
+    assert wait_until(fn -> alive_units(key, StompingGrounds.blaze()) == [] end, 3_000)
+  end
+
+  # Give 'Em the Boot started at its box on plot 2: `{key, guid, area, maw}`.
+  defp boot(state, owner) do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    {_reply, _state} = Commands.run(["plug", "2", "515"], state)
+    assert wait_until(fn -> length(units(key, GiveEmTheBoot.box())) == 1 end, 5_000)
+    %{2 => %{area: area, challenges: [@boot]}} = HousingPlugs.challenge_plots(zone_state(key))
+    [box] = units(key, GiveEmTheBoot.box())
+    [maw] = units(key, GiveEmTheBoot.maw())
+    {x, y, z} = position(box)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @boot) end, 3_000)
+    use_unit(key, guid, box)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @boot)) end, 5_000)
+    {key, guid, area, maw}
+  end
+
+  # Kick `jabbit`, put `at` metres from the maw's middle along +x, `toward` it or `:away` from it.
+  defp kick(key, guid, maw, jabbit, at, way) do
+    {mx, _, mz} = position(maw)
+    y = elem(position(jabbit), 1)
+    spot = {mx + at, y, mz}
+    side = if way == :toward, do: 4.0, else: -4.0
+    {px, _, pz} = me = {mx + at + side, y, mz}
+    # (yaw: forward is -sin, -cos)
+    Instance.player_moved(key, guid, me, {:math.atan2(px - (mx + at), pz - mz), 0.0, 0.0})
+
+    :ok = place(key, jabbit.entity.guid, spot)
+
+    assert :cast ==
+             Instance.bar_button(key, guid, %{
+               set: 7,
+               index: 0,
+               target: 0,
+               position: nil,
+               client_cast_id: System.unique_integer([:positive])
+             })
+  end
+
+  # A creature stands at `spot` from now on.
+  defp place(key, unit, spot) do
+    :sys.replace_state(
+      GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1))),
+      fn state ->
+        now = System.monotonic_time(:millisecond)
+
+        %{
+          state
+          | zone_creatures:
+              BezgelorWorld.Zone.Creatures.forced_move(state.zone_creatures, unit, spot, now)
+        }
+      end
+    )
+
+    :ok
+  end
+
+  test "the Strain Maw: the box gives the kick's bar and brings the jabbits, one kicked into the maw counts, one kicked elsewhere does not",
+       %{owner: owner, state: state} do
+    {key, guid, _area, maw} = boot(state, owner)
+    assert running(key, guid, @boot).duration == 165_000
+    assert wait_until(fn -> has_aura?(key, guid, GiveEmTheBoot.kicks()) end, 2_000)
+    assert action_bar_shown(7, 2_000) == {7, 1532, guid}
+
+    corrupted = fn -> alive_units(key, GiveEmTheBoot.corrupted()) end
+    slippery = fn -> alive_units(key, GiveEmTheBoot.slippery_jabbit()) end
+    assert wait_until(fn -> length(corrupted.()) == 4 end, 2_000)
+    assert length(slippery.()) == GiveEmTheBoot.slippery()
+
+    # Away from the maw: it flies the other way, and nothing counts.
+    [one, two, three, four] = corrupted.()
+    kick(key, guid, maw, one, 9.6, :away)
+    Process.sleep(GiveEmTheBoot.land_ms() + 700)
+    assert match?(%{count: 0}, running(key, guid, @boot))
+    assert one.entity.guid in guids(corrupted.())
+
+    # Toward it: the maw takes it, and it counts one. The kick itself counted nothing.
+    kick(key, guid, maw, two, 11.5, :toward)
+
+    assert wait_until(
+             fn -> match?(%{count: 1}, running(key, guid, @boot)) end,
+             GiveEmTheBoot.land_ms() + 3_000
+           )
+
+    assert wait_until(fn -> two.entity.guid not in guids(corrupted.()) end, 2_000)
+
+    # The rest of the wave: then the four Lickers come.
+    for {j, n} <- [{three, 2}, {four, 3}, {one, 4}] do
+      Process.sleep(1_000)
+      kick(key, guid, maw, j, 11.5, :toward)
+
+      assert wait_until(
+               fn -> match?(%{count: ^n}, running(key, guid, @boot)) end,
+               GiveEmTheBoot.land_ms() + 3_000
+             )
+    end
+
+    [_peeper, licker] = GiveEmTheBoot.corrupted()
+
+    assert wait_until(
+             fn -> length(alive_units(key, licker)) == 4 and length(corrupted.()) == 4 end,
+             GiveEmTheBoot.pause_ms() + 4_000
+           )
+
+    # The end of the run takes the kicks, their bar and the jabbits.
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @boot, 16})
+    assert wait_until(fn -> running(key, guid, @boot) == nil end, 2_000)
+    assert wait_until(fn -> not has_aura?(key, guid, GiveEmTheBoot.kicks()) end, 2_000)
+    assert wait_until(fn -> corrupted.() == [] and slippery.() == [] end, 2_000)
+  end
+
+  test "Give 'Em the Boot: a kick kills a Slippery Jabbit, and the run fails with the last of them",
+       %{owner: owner, state: state} do
+    {key, guid, _area, maw} = boot(state, owner)
+    slippery = fn -> alive_units(key, GiveEmTheBoot.slippery_jabbit()) end
+    assert wait_until(fn -> length(slippery.()) == GiveEmTheBoot.slippery() end, 2_000)
+    [first | rest] = slippery.()
+
+    kick(key, guid, maw, first, 11.5, :toward)
+    assert wait_until(fn -> first.entity.guid not in guids(slippery.()) end, 2_000)
+    assert match?(%{count: 0}, running(key, guid, @boot))
+
+    # (the others fall to the same kick: the maw is told a kick hit them)
+    trigger(key, "StrainMaw", :on_signal, [
+      :kicked,
+      %{player: guid, units: rest |> tl() |> guids()}
+    ])
+
+    Process.sleep(3 * GiveEmTheBoot.watch_ms())
+    assert running(key, guid, @boot) != nil
+
+    trigger(key, "StrainMaw", :on_signal, [
+      :kicked,
+      %{player: guid, units: guids([hd(rest)])}
+    ])
+
+    assert wait_until(fn -> running(key, guid, @boot) == nil end, 3_000)
+    refute completed?(key, guid, @boot)
+    assert wait_until(fn -> not has_aura?(key, guid, GiveEmTheBoot.kicks()) end, 2_000)
   end
 end

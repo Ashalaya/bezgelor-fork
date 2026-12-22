@@ -1148,6 +1148,11 @@ defmodule BezgelorWorld.Challenge do
   # Defense Tower's script counts (Scripts.Housing.SteamgliderFlurry).
   defp counts?(%{id: 989}, {:cast, _spell}), do: false
 
+  # Give 'Em the Boot: its target is the kick (72335), cast whether it hits a jabbit or not; a
+  # corrupted jabbit counts when it lands in the maw, which the Strain Maw's script counts
+  # (Scripts.Housing.GiveEmTheBoot).
+  defp counts?(%{id: 1096}, {:cast, _spell}), do: false
+
   defp counts?(%{type: @type_ability, target: spell}, {:cast, spell}), do: true
   defp counts?(%{type: @type_general, target: t}, {:cast, t}) when t > 0, do: true
 

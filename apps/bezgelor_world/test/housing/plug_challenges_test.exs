@@ -223,6 +223,39 @@ defmodule BezgelorWorld.Housing.PlugChallengesTest do
     end
   end
 
+  describe "Stomping Grounds' and Give 'Em the Boot's client rows" do
+    alias BezgelorData.Store
+    alias BezgelorWorld.Scripts.Housing.{FirePatch, GiveEmTheBoot, StompingGrounds}
+    alias BezgelorWorld.Spell.AuraEffects
+
+    test "one round of the Strain Maw's waves is the challenge's goal" do
+      assert %{tiers: [20 | _]} = Challenge.info(GiveEmTheBoot.challenge())
+      assert GiveEmTheBoot.waves() |> Enum.map(&length(elem(&1, 1))) |> Enum.sum() == 20
+    end
+
+    test "no bar of the client holds the kick; the stand-in's one button casts it for who wears the kicks, and its own spell for others" do
+      kick = GiveEmTheBoot.kick()
+
+      assert {6, 71_680} = Store.action_bar_shortcut(1532, 0)
+      worn = %{1 => %{spell4_id: GiveEmTheBoot.kicks()}}
+      assert AuraEffects.bar_spell(worn, 71_680) == kick
+      assert AuraEffects.bar_spell(worn, 77_109) == 77_109
+      assert AuraEffects.bar_spell(%{1 => %{spell4_id: 47_730}}, 71_680) == 71_680
+      assert AuraEffects.bar_spell(nil, 71_680) == 71_680
+    end
+
+    test "every Fire Patch the elemental lights is one of the client's, and hears a step" do
+      assert %{tiers: [25 | _]} = Challenge.info(StompingGrounds.challenge())
+
+      for id <- Map.keys(StompingGrounds.spots()) do
+        assert {:ok, %{description: "Housing - 1x2 Magma Flow - Fire Patch" <> _}} =
+                 Store.get_creature_full(id)
+
+        assert id in FirePatch.__script__().ids
+      end
+    end
+  end
+
   defp float(bits) do
     <<value::float-32>> = <<bits::32>>
     value
@@ -244,6 +277,7 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     Eggbeater,
     EvasiveManeuvers,
     FlyingCubig,
+    GiveEmTheBoot,
     GroundingTheStorm,
     HeartAndSouls,
     IceAnomalies,
@@ -255,6 +289,7 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     ShinyVind,
     ShinyVindChase,
     SteamgliderFlurry,
+    StompingGrounds,
     ThatsTheSpirit,
     WhenCubigsFly
   }
@@ -1182,6 +1217,95 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert_in_delta abs(a1 - a0) * radius, SteamgliderFlurry.spacing(), 1.0e-9
     end
   end
+
+  describe "Shardspire Canyon, the Magma Flow and the Strain Maw" do
+    test "the ten fires burn on a 1x2 plot, apart from each other and from the lava's middle" do
+      area = PlugChallenges.area(@plot_six_socket)
+      spots = Map.values(StompingGrounds.spots())
+      assert length(spots) == 10
+
+      for {x, _, z} = spot <- spots do
+        assert PlugChallenges.inside?(area, PlugChallenges.place(spot, area))
+        assert abs(x) >= 5.0
+
+        for {ox, _, oz} = other <- spots, other != spot do
+          assert :math.sqrt((x - ox) ** 2 + (z - oz) ** 2) >= 5.0, inspect({spot, other})
+        end
+      end
+    end
+
+    test "the elemental lights the fire that is out longest, not before its time, one at a time" do
+      wait = StompingGrounds.out_ms()
+      gap = StompingGrounds.light_ms()
+      out = %{49_056 => 1_000, 49_078 => 500, 49_079 => 4_000}
+
+      assert StompingGrounds.next_fire(%{}, nil, 100_000) == nil
+      assert StompingGrounds.next_fire(out, nil, 499 + wait) == nil
+      assert StompingGrounds.next_fire(out, nil, 500 + wait) == 49_078
+      assert StompingGrounds.next_fire(out, nil, 60_000) == 49_078
+      assert StompingGrounds.next_fire(out, 60_000 - gap + 1, 60_000) == nil
+      assert StompingGrounds.next_fire(out, 60_000 - gap, 60_000) == 49_078
+      # (the script clock is monotonic and may be below zero)
+      assert StompingGrounds.next_fire(%{49_056 => -90_000}, nil, -90_000 + wait) == 49_056
+    end
+
+    test "a Primal Blaze comes at the player's level, held within its row's 15 to 50" do
+      for {level, held} <- [{1, 15}, {15, 15}, {30, 30}, {50, 50}, {60, 50}, {nil, 15}] do
+        assert StompingGrounds.blaze_level(level) == held
+        assert held in StompingGrounds.blaze_levels()
+      end
+    end
+
+    test "the box stands on the grass outside the maw's rim, on a 1x1 plot with the jabbits' ring" do
+      area = PlugChallenges.area(@one_by_one_socket)
+      units = PlugChallenges.layout(3036)
+      [{mx, my, mz}] = for u <- units, u.creature_id == GiveEmTheBoot.maw(), do: u.offset
+      [{bx, by, bz}] = for u <- units, u.creature_id == GiveEmTheBoot.box(), do: u.offset
+      assert my < -4.0 and by > 0.0
+      assert :math.sqrt((bx - mx) ** 2 + (bz - mz) ** 2) > GiveEmTheBoot.clear_m()
+
+      {near, far} = GiveEmTheBoot.ring()
+
+      assert near > GiveEmTheBoot.clear_m() and
+               GiveEmTheBoot.clear_m() > GiveEmTheBoot.swallow_m()
+
+      for k <- 0..15, a = k * :math.pi() / 8 do
+        at = {mx + far * :math.cos(a), 0.2, mz + far * :math.sin(a)}
+        assert PlugChallenges.inside?(area, PlugChallenges.place(at, area))
+      end
+    end
+
+    test "a jabbit gets to every place round the maw without crossing the pit" do
+      {near, far} = GiveEmTheBoot.ring()
+
+      point = fn k, r ->
+        {r * :math.cos(k * :math.pi() / 8), r * :math.sin(k * :math.pi() / 8)}
+      end
+
+      for a <- 0..15, b <- 0..15, r <- [near, far], to_r <- [near, far] do
+        {from, to} = {point.(a, r), point.(b, to_r)}
+
+        legs =
+          Enum.reduce_while(1..8, [from], fn _, [at | _] = legs ->
+            next = GiveEmTheBoot.step_toward(at, to)
+            if flat(next, to) < 0.01, do: {:halt, [next | legs]}, else: {:cont, [next | legs]}
+          end)
+
+        assert flat(hd(legs), to) < 0.01, "#{inspect({from, to})}: #{inspect(legs)}"
+
+        for [p, q] <- Enum.chunk_every(legs, 2, 1, :discard), t <- 0..10 do
+          {{px, pz}, {qx, qz}} = {p, q}
+          x = px + (qx - px) * t / 10
+          z = pz + (qz - pz) * t / 10
+
+          assert :math.sqrt(x * x + z * z) > GiveEmTheBoot.swallow_m() + 1.5,
+                 "#{inspect({p, q})} crosses the pit"
+        end
+      end
+    end
+  end
+
+  defp flat({ax, az}, {bx, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
 
   defp dist({ax, ay, az}, {bx, by, bz}),
     do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)

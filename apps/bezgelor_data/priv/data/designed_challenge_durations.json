@@ -1597,6 +1597,13 @@
    "basis": "Retail recording: FlamingGnats, 'Wildstar Dominion Playthrough - 35 - Trials of the Radiant Legion', 2018-10-31, https://www.youtube.com/watch?v=zzzW24AIrSA&t=3163. Timer at the start: 3:00; 3:00 on two frames, 0/2. The same time in: Mirta, 'Let's Play Wildstar - 1 to 50 - Dominion - Part 16', 2018-10-30, https://www.youtube.com/watch?v=TCXTdQXSVxU&t=1979."
   },
   {
+   "id": 988,
+   "name": "Stomping Grounds",
+   "duration_ms": 180000,
+   "provenance": "reference",
+   "basis": "Retail recording: https://www.youtube.com/watch?v=wg1PnfMdeTQ&t=10. Timer at the start: 2:59; housing challenge (Magma Flow); the tracker appears with 02:59 and 1/25 as the player steps on the first fire at about 0:10, and reads 02:57 (2/25) at 0:14; the first frame shows the limit minus one second, read as 3:00."
+  },
+  {
    "id": 989,
    "name": "Steamglider Flurry",
    "duration_ms": 180000,

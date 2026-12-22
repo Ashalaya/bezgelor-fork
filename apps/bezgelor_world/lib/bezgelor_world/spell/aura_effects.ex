@@ -662,9 +662,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     end
   end
 
+  # (These Kicks 72268, a Fluff row alone, brings a bar: `weapon_bar/1`)
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
-       do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{})
+       do: lasting(effect, effect_id, t, index, spell4, caster, acc, weapon_bar(spell4.id))
 
   # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
   # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the
@@ -1195,11 +1196,30 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # challenge tracker's button, which this server does not show (`Zone.PlayerChallenges`). Designed
   # (docs/design/designed-values.md, "Steamglider Flurry").
   # (shown in the FloatingSpellBar slot, as an ActionBarSet row whose slot word is 0)
-  @weapon_bars %{47_730 => 448}
+  # These Kicks (72268), the Strain Maw's, hold Give 'Em the Boot's kick (72335), which no set of the
+  # client holds: set 1532, one button with another kick (71680, "Cosmic Kick"), stands in for it, and
+  # its button casts the Strain Maw's (`bar_spell/2`). Designed (docs/design/designed-values.md, "Give
+  # 'Em the Boot").
+  @weapon_bars %{47_730 => 448, 72_268 => 1532}
   defp weapon_bar(spell4_id) do
     case Map.get(@weapon_bars, spell4_id) do
       nil -> %{}
       set_id -> %{action_bar: %{shortcut_set: bar_slot(0), set_id: set_id}}
     end
+  end
+
+  # Aura => the spells its bar's buttons cast in place of the ones the client's set names.
+  @bar_stand_ins %{72_268 => %{71_680 => 72_335}}
+
+  @doc """
+  The spell a bar button that names `spell4_id` casts for a player with these auras
+  (`%{key => aura}`): the one an aura's stand-in bar is for (These Kicks: the Strain Maw's kick), else
+  `spell4_id` itself.
+  """
+  @spec bar_spell(map() | nil, non_neg_integer()) :: non_neg_integer()
+  def bar_spell(auras, spell4_id) do
+    Enum.find_value(auras || %{}, spell4_id, fn {_key, aura} ->
+      get_in(@bar_stand_ins, [Map.get(aura, :spell4_id), spell4_id])
+    end)
   end
 end

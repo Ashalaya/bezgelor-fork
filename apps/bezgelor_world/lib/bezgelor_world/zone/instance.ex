@@ -3305,7 +3305,7 @@ defmodule BezgelorWorld.Zone.Instance do
          {type, spell4_id} when type in [6, 7, 10] and spell4_id > 0 <-
            BezgelorData.Store.action_bar_shortcut(set_id, b.index) do
       request = %{
-        spell4_id: spell4_id,
+        spell4_id: BezgelorWorld.Spell.AuraEffects.bar_spell(info[:auras], spell4_id),
         target_id: b.target,
         ground_position: b.position,
         client_cast_id: b.client_cast_id

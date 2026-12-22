@@ -65,7 +65,10 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   **guess**); the Anti-Air Defense Tower's Rocket Launchers on the launcher props on the rim of its
   platform, its Teleporter in the middle of the tower's base and the Teleporter's destination in
   the middle of the platform; the Webbed Wood's spawn point, where Anachronondax waits, at the far
-  end of its path by the webs and the pumpkins (a **guess**).
+  end of its path by the webs and the pumpkins (a **guess**). Shardspire Canyon's Plushie stands at
+  the foot of its rocks and its Vind Plushie on the cell's own plushie at the summit; the Magma Flow's
+  Crazed Fire Elemental over the lava in the middle; the Strain Maw's Maw in the pit's mouth and its
+  Box of Sweet Kicks outside the rim.
   `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
@@ -419,6 +422,35 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
     # `BezgelorWorld.Scripts.Housing.Eggbeater`.
     1910 => [
       {49_421, {4.0, -0.25, -18.0}, :math.pi()}
+    ],
+    # Shardspire Canyon (plug 353, facing 2): world 1969, cell x -19232..-19200, z -32032..-31968,
+    # ground -1022.5. Rocks and floating loftite climb about 160 m to a summit at the north end. The
+    # cell draws a vind plushie there (PRP_Plushie_Vind_000, 7.0 west, 15.0 north, its collision mesh
+    # 158.8 to 160.7 m up): the Vind Plushie (42407) stands on the top of that mesh, where the client's
+    # sight test reaches it, drawn as the invisible man, as the prop draws the plushie. The Plushie
+    # (42406) that starts the climb stands on the grass at the foot, in front of the small slab at the
+    # north end of the stepped rocks, where a recording shows it; derived from the recording and the
+    # cell's props. `BezgelorWorld.Scripts.Housing.TopOfTheWorld`.
+    1969 => [
+      {42_406, {-4.0, -0.1, -22.0}, 0.0},
+      {42_407, {-7.0, 160.2, -15.0}, 0.0, %{display_info: @invisible_display}}
+    ],
+    # Magma Flow (plug 379, every facing): world 1968, cell x -18720..-18688, z -32544..-32480,
+    # ground -1024.0. A lava stream runs the plot's length, grass and ash beside it. The Crazed Fire
+    # Elemental (49011) floats over the lava in the middle, where a recording shows it. Its fires
+    # and the Primal Blazes: `BezgelorWorld.Scripts.Housing.StompingGrounds`.
+    1968 => [
+      {49_011, {1.0, 0.2, 2.0}, 0.0}
+    ],
+    # Strain Maw (plug 515, every facing): world 3036, cell x -21792..-21760, z -23840..-23808,
+    # ground -1024.0. A pit about 10 m deep with a mouth at its bottom, its rim 7 to 9 m from its middle
+    # (0.8 east, 1.6 south), flat grass round it. The Maw (62586, invisible) is in the mouth and runs
+    # the challenge; the Box of Sweet Kicks (62670) stands on the grass 3 m outside the rim, as a
+    # recording shows it (which side of the maw is a **guess**).
+    # `BezgelorWorld.Scripts.Housing.GiveEmTheBoot`.
+    3036 => [
+      {62_586, {0.8, -6.0, 1.6}, 0.0},
+      {62_670, {0.8, 0.2, 13.0}, 0.0}
     ]
   }
 
