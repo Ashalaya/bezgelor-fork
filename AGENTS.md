@@ -100,6 +100,13 @@ mix test apps/bezgelor_world/test/quest/zone_quest_test.exs:174   # one test
   runs) and gone (red in every main run, green now). A failure is told by its name and its message, so a test that
   fails on main now and then cannot hide a different failure of the same test. Its tests: `python3 -I
   tools/test_test_compare.py`.
+* **Placement of units.** After every merge that adds or moves units (a daily batch, a content pull request), run
+  `python3 -I tools/placement_check/placement_check.py --changed-since <the commit the batch started from>`. It checks
+  every unit we place against the client's floors, walls and props ([tools/placement_check/README.md](tools/placement_check/README.md)).
+  A finding that is not in its baseline (`tools/placement_check/baseline.json`, the known findings) counts as a
+  failing test. It needs your own client files (`WILDSTAR_CLIENT_INDEX`), so it does not run on CircleCI, and the
+  shared test machine has no client archive: the project runs it on a machine that has one, with `--jobs 1` and
+  `nice` (see the README).
 * **Test-only time scale.** `BezgelorCore.TimeScale.scale_ms(:respawn, ms)` shortens creature respawn delays (and
   the period a used quest unit stays used, and a harvest node's respawn) by a factor. It is off by default, it can
   only be above 1 in a `MIX_ENV=test` build, and nothing else is scaled: cast times, combat, cooldowns and
