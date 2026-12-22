@@ -5903,6 +5903,22 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A pickup's owner, when it lives, stands within `radius` of it and meets its prerequisite
+  # (Zone.Traps); else nil. Its reach is measured as a foe's is (`trap_foe/5`).
+  @doc false
+  def trap_collector(state, owner, position, radius, prerequisite) do
+    with true <- living_player?(state, owner),
+         entity = Map.fetch!(state.entities, owner),
+         # Asked four times a second: the owner's unit is built only when it is near.
+         true <- distance(entity.position, position) <= radius + 1.0,
+         unit = spell_unit(state, entity, Map.fetch!(state.player_info, owner)),
+         true <- BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit) do
+      owner
+    else
+      _ -> nil
+    end
+  end
+
   # What a timed hit does as it lands: `landed`, or for a targeted hit (`blocked` not nil,
   # `Spell.Caster.targeted_hit?/2`) whose line from the caster to the target the terrain now
   # covers (BezgelorWorld.Sight.clear?/3, where both stand now), `blocked` instead: the hit
@@ -6040,7 +6056,14 @@ defmodule BezgelorWorld.Zone.Instance do
     {state, pet_casts} = Pets.tick(state, now)
 
     # Players' traps go off (Zone.Traps): their owners cast the traps' spells.
-    {state, trap_casts} = Traps.tick(state, now, &trap_foe(state, &1, &2, &3, &4))
+    {state, trap_casts} =
+      Traps.tick(
+        state,
+        now,
+        &trap_foe(state, &1, &2, &3, &4),
+        &trap_collector(state, &1, &2, &3, &4)
+      )
+
     # Summoned creatures whose time is up, or whose summoner's fight ended, go (Zone.Summons).
     state = Summons.tick(state, now, &summoner_fighting?(state, &1, now))
     # Tether anchors whose unit, caster or player is gone end (Zone.TetherAnchors).
