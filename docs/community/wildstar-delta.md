@@ -13,7 +13,7 @@ Of the **29,079** pieces of generated data on this page, **5,533** (19.0%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,823 | 47.5% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,723 | 33.4% |
 
-Besides the data, 2,810 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 683 of them are guesses or still to be tuned.
+Besides the data, 2,818 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 683 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -123,15 +123,15 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 48 / 342 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 319 | 233 | 27.8% | 44 / 315 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
-| [Open world and spawns](#open-world-and-spawns) | 586 | 2,432 | 941 | 23.8% | 58 / 295 |
+| [Open world and spawns](#open-world-and-spawns) | 586 | 2,432 | 941 | 23.8% | 58 / 297 |
 | [Instances and bosses](#instances-and-bosses) | 1,895 | 10,500 | 6,815 | 35.5% | 46 / 265 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 466 | 41 | 1,587 | 75.8% | 26 / 207 |
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 53 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,037 |
-| **All** | 5,533 | 13,823 | 9,723 | 33.4% | 683 / 2,810 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,043 |
+| **All** | 5,533 | 13,823 | 9,723 | 33.4% | 683 / 2,818 |
 
 ## Combat and classes
 
@@ -1143,13 +1143,13 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-295 entries in the [designed-values register](../design/designed-values.md): 58 guess or to tune, 168 designed with a stated basis, 7 deviations from NexusForever, 62 taken from the client.
+297 entries in the [designed-values register](../design/designed-values.md): 58 guess or to tune, 170 designed with a stated basis, 7 deviations from NexusForever, 62 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Designed spawns (#102) | 92 | 15 | 57 | 0 | 20 |
 | Mounts | 18 | 2 | 10 | 2 | 4 |
-| Public events | 97 | 23 | 51 | 4 | 19 |
+| Public events | 99 | 23 | 53 | 4 | 19 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
 | Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 67 | 15 | 36 | 0 | 16 |
 
@@ -7770,7 +7770,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,037 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 558 designed with a stated basis, 5 deviations from NexusForever, 84 taken from the client.
+1,043 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 564 designed with a stated basis, 5 deviations from NexusForever, 84 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7801,6 +7801,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Hover creatures (2026-12-06) | 1 | 0 | 1 | 0 | 0 |
 | Imbuements | 1 | 0 | 1 | 0 | 0 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
+| Live event world auras: the Winterfest skies (2026-12-22) | 5 | 0 | 5 | 0 | 0 |
 | Logging, testing and tooling | 7 | 5 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
 | Metrics endpoint | 3 | 1 | 2 | 0 | 0 |
@@ -7816,7 +7817,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 70 | 3 | 60 | 0 | 7 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 71 | 3 | 61 | 0 | 7 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Redmoon Terror (raid, Levels 1-3) | 31 | 18 | 13 | 0 | 0 |
