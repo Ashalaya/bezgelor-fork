@@ -32,7 +32,10 @@ the event's (`quest_category_ids`), or when a step needs a decoration that only 
 
 While the event is off its quests are refused by a giver, a share, a communicator call, the client's task list and a push by
 the server. A giver that stands all year is out of view then, because the client draws the offer mark by itself. A player
-who holds a quest keeps it, sees its giver, and can finish it and hand it in. `/c quest add` is a tester command and still
+who holds a quest keeps it. Where the giver stands all year (Shade's Eve), the holder still sees it and can hand the quest
+in. Where the event puts the giver up, it leaves with the event: the 14 Winterfest quests that have a giver here
+(9758, 9759, 10034, 10035, 10414 to 10418, 10432, 10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830) are
+handed in only to units of Winterfest, so they wait in the log until it returns. `/c quest add` is a tester command and still
 gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
 
 Shade's Eve, Starfall, the zPrix and Residence Renovation are switches for their quests only: they have no dates, and no

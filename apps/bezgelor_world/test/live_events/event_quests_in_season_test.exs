@@ -2,23 +2,36 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
   @moduledoc """
   A quest of a live event is offered only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`),
   whichever way it could come: its giver, the client's own task list, a share, a communicator call, a push.
-  A player who holds one keeps it, with the giver and the units it needs, whatever the date.
+  A player who holds one keeps it.
 
   Shade's Eve is the case: its givers stand in Thayd and Illium all year, so its quests were offered at
-  Winterfest. Winterfest's own givers come and go with the event.
+  Winterfest, and a holder finds the giver and the units of the quest whatever the date. Winterfest's own givers
+  come and go with the event.
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorCore.WallClock
   alias BezgelorData.Store
   alias BezgelorWorld.LiveEvents
-  alias BezgelorWorld.Quest.{ClientActivation, LiveEventGivers, MemoryStore, QuestLog}
+
+  alias BezgelorWorld.Quest.{
+    ClientActivation,
+    HolidayDailies,
+    LiveEventGivers,
+    MemoryStore,
+    QuestLog,
+    Relations
+  }
+
   alias BezgelorWorld.Zone.{PlayerQuests, VisibilityGates}
 
   @moduletag timeout: 600_000
 
   @thayd 51
+  @illium 22
   # WorldZone of Thayd, where the Game Facilitator's call (7277, for 9645) rings.
   @thayd_zone 122
+  @dominion 166
   @exile 167
 
   @accepted 1
@@ -80,6 +93,29 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     9744 => 67_347,
     9772 => 67_865
   }
+  # Those a Dominion player can take in Illium. Each giver takes its quest in.
+  @dominion_givers %{9587 => 63_141, 9687 => 65_409}
+  # The Winterfest quests somebody gives here, and who.
+  @winterfest_givers %{
+    @exile => %{
+      9758 => 67_511,
+      10_035 => 70_909,
+      10_415 => 72_417,
+      10_417 => 72_264,
+      10_432 => 72_335,
+      10_448 => 72_518,
+      10_460 => 67_507
+    },
+    @dominion => %{
+      9759 => 67_511,
+      10_034 => 70_909,
+      10_414 => 72_417,
+      10_416 => 72_263,
+      10_418 => 72_334,
+      10_447 => 72_416,
+      10_459 => 67_507
+    }
+  }
   # Doctor Pryzraka's quest (9578) is refused for a reason of its own, but the client still marks him.
   @pryzraka 62_909
   # Another creature takes in what the Flaming Gourd gives.
@@ -88,10 +124,12 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
   # What the steps of a held quest use, and how many of each the step asks for.
   @step_units %{
     9586 => [{[63_430], 1}, {[63_745], 6}, {[63_746], 6}],
+    9587 => [{[63_430], 1}, {[63_745], 6}, {[63_746], 6}],
     9588 => [{[63_228], 15}],
     9590 => [{[62_672], 12}],
     9592 => [{[67_382], 1}, {[63_388, 63_389, 63_390, 63_391], 15}],
     9686 => [{[65_430], 8}],
+    9687 => [{[65_425], 8}],
     9688 => [{[65_411], 1}, {[65_412], 1}, {[65_413], 1}, {[65_415], 1}],
     9705 => [{[66_038], 1}],
     9744 => [{[67_348], 1}]
@@ -112,6 +150,8 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     before = for key <- keys, do: {key, Application.fetch_env(:bezgelor_world, key)}
 
     on_exit(fn ->
+      WallClock.reset!()
+
       for {key, value} <- before do
         case value do
           {:ok, v} -> Application.put_env(:bezgelor_world, key, v)
@@ -184,8 +224,29 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
         assert ClientActivation.dialog(giver, %{}) |> Enum.filter(&match?({:new, _}, &1)) == []
       end
 
-      assert {:ok, _, _} = accept(10_460, [67_507], level: 15)
-      assert {:new, 10_460} in ClientActivation.dialog(67_507, %{})
+      for {faction, quests} <- @winterfest_givers, {quest, giver} <- quests do
+        # Twelve of them rotate: the clock is moved to a day that offers the quest.
+        day = day_offering(quest, faction)
+        WallClock.put_offset!(DateTime.diff(day, DateTime.utc_now(), :millisecond))
+
+        assert {^quest, {:ok, _, _}} =
+                 {quest, accept(quest, [giver], level: 15, faction: faction, now: day)}
+
+        assert {:new, quest} in ClientActivation.dialog(giver, %{}),
+               "#{giver} does not offer #{quest}"
+      end
+    end
+
+    test "those are all the Winterfest quests a unit of the event gives" do
+      standing = for %{creature_id: id} <- LiveEvents.event_spawn_defs("winterfest"), do: id
+
+      given =
+        for quest <- @winterfest, Enum.any?(Relations.givers(quest), &(&1 in standing)), do: quest
+
+      assert given ==
+               @winterfest_givers |> Map.values() |> Enum.flat_map(&Map.keys/1) |> Enum.sort()
+
+      assert length(given) == 14
     end
 
     test "Shade's Eve on, Winterfest off: only Shade's Eve's" do
@@ -361,40 +422,52 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
     end
 
     test "out of season every held quest has its units, and is handed in", %{zone: zone} do
-      for {quest, receiver} <- @receivers do
-        id = character()
-        save(id, quest, @accepted, [0, 0, 0, 0])
-        [%{entity: %{position: {x, y, z}}} | _] = units(zone, receiver)
-        guid = come_in(zone, id, {x + 1.5, y, z}, active_path: 3)
-
-        assert sees?(zone, guid, receiver), "#{quest}: #{receiver} is not there to take it in"
-
-        for {creatures, count} <- Map.get(@step_units, quest, []) do
-          found = for c <- creatures, unit <- seen(zone, guid, c), do: unit
-
-          assert length(found) >= count,
-                 "#{quest}: #{length(found)} of #{count} #{inspect(creatures)}"
-        end
-
-        Instance.leave(zone, guid)
-        save(id, quest, @achieved, done(quest))
-        guid = come_in(zone, id, {x + 1.5, y, z}, active_path: 3)
-        Instance.quest_complete(zone, guid, quest, 0, false)
-
-        assert eventually(fn -> state(id, quest) == @completed end, 5_000),
-               "#{quest} was not handed in to #{receiver}"
-
-        # Then the giver has nothing more for this player until the event.
-        giver = @givers[quest]
-
-        assert eventually(fn -> not sees?(zone, guid, giver) end, 3_000),
-               "#{quest}: #{giver} stayed after the hand-in"
-
-        Instance.leave(zone, guid)
-      end
+      for {quest, receiver} <- @receivers,
+          do: finish_out_of_season(zone, quest, @givers[quest], receiver, active_path: 3)
 
       assert script_errors(zone) == []
     end
+  end
+
+  test "in Illium the two Dominion quests are finished out of season as well" do
+    zone = start_zone(world_id: @illium, load_timeout: 120_000)
+
+    for {quest, giver} <- @dominion_givers,
+        do: finish_out_of_season(zone, quest, giver, giver, faction_id: @dominion)
+
+    assert script_errors(zone) == []
+  end
+
+  # A player who holds the quest off season finds its units and who takes it in, hands it in, and then has no more
+  # of the giver.
+  defp finish_out_of_season(zone, quest, giver, receiver, character) do
+    id = character()
+    save(id, quest, @accepted, [0, 0, 0, 0])
+    [%{entity: %{position: {x, y, z}}} | _] = units(zone, receiver)
+    guid = come_in(zone, id, {x + 1.5, y, z}, character)
+
+    assert sees?(zone, guid, receiver), "#{quest}: #{receiver} is not there to take it in"
+
+    for {creatures, count} <- Map.get(@step_units, quest, []) do
+      found = for c <- creatures, unit <- seen(zone, guid, c), do: unit
+
+      assert length(found) >= count,
+             "#{quest}: #{length(found)} of #{count} #{inspect(creatures)}"
+    end
+
+    Instance.leave(zone, guid)
+    save(id, quest, @achieved, done(quest))
+    guid = come_in(zone, id, {x + 1.5, y, z}, character)
+    Instance.quest_complete(zone, guid, quest, 0, false)
+
+    assert eventually(fn -> state(id, quest) == @completed end, 5_000),
+           "#{quest} was not handed in to #{receiver}"
+
+    # Then the giver has nothing more for this player until the event.
+    assert eventually(fn -> not sees?(zone, guid, giver) end, 3_000),
+           "#{quest}: #{giver} stayed after the hand-in"
+
+    Instance.leave(zone, guid)
   end
 
   # -- the quest log -----------------------------------------------------------------------
@@ -408,12 +481,22 @@ defmodule BezgelorWorld.LiveEvents.EventQuestsInSeasonTest do
       level: opts[:level] || 50,
       race: 1,
       class: 1,
-      faction: @exile,
+      faction: opts[:faction] || @exile,
       meets_prerequisite: fn _ -> true end,
       item: nil,
       shared: opts[:shared] || false,
-      now: DateTime.utc_now()
+      now: opts[:now] || DateTime.utc_now()
     }
+  end
+
+  # Noon of the first day from today on which the quest can be taken; a daily of a rotation comes up within days.
+  defp day_offering(quest, faction) do
+    today = DateTime.to_date(DateTime.utc_now())
+
+    Enum.find_value(0..30, fn n ->
+      noon = today |> Date.add(n) |> DateTime.new!(~T[12:00:00])
+      if HolidayDailies.available?(quest, faction, noon, QuestLog.new()), do: noon
+    end) || flunk("no day of the next month offers #{quest}")
   end
 
   defp done(quest) do
