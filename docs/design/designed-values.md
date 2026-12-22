@@ -16962,7 +16962,8 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   -904.84, -29646.59) as its ActivePropId, so the client plays the prop's open and closed states for the door's. It is open
   from the start and shuts when the last ready circle is filled (a tester on the client). A wipe on Wrathbone opens it
   again, and it shuts when the group fills the circle once more; it opens when he dies, because the exit portal stands inside
-  the arena and a player left outside could not reach it (GitHub #2281; until then a guess kept it shut). Basis: derived
+  the arena and a player left outside could not reach it (GitHub #2281; until then a guess kept it shut). That it opens
+  once he is dead follows a player's report; no recording confirms it. Basis: derived
   (the creature row; the prop's id, position and rotation from the map's PROp records); guess (that this is the gate's prop: of nine props of this model in the zone it is the one across the way from the arrival
   anchor to the gather volume, 17 m before it and at its height; this world has no capture); a tester on the client (the gate
   stands open on arrival); designed (when it shuts and opens). Where: `doors` of the instance data, `Scripts.ProtogamesAcademy`.
