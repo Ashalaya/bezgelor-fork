@@ -1939,10 +1939,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     end
 
     # One shot down counts, and another takes its place.
-    # It gives no experience (ours: they come back in seconds); its spawn says so.
+    # It gives no experience (ours: they come back in seconds), not at the player's own level either.
     xp = zone_state(key).player_info[guid].character.total_xp
     [glider | _] = alive_units(key, SteamgliderFlurry.ivory())
     assert %{spawn_def: %{experience: false}} = glider
+    level = zone_state(key).player_info[guid].character.level
+    Instance.update_creature(key, glider.entity.guid, &put_in(&1.entity.level, level))
     {:ok, :killed, _} = Instance.damage_creature(key, glider.entity.guid, guid, 100_000_000)
     assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @flurry)) end, 2_000)
     assert zone_state(key).player_info[guid].character.total_xp == xp
