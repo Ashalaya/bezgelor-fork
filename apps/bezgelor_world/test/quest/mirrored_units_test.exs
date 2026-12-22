@@ -14,20 +14,21 @@ defmodule BezgelorWorld.Quest.MirroredUnitsTest do
   @exile 171
 
   # {world, objective, unit, how many stand in the objective's marker at least, the event that counts it}
+  # (ActivateEntity, type 5, counts the press; the types that count a use done, 9, 12, 14 and 23, the activation.)
   @steps [
-    {1658, 13_032, 34_152, 4, :interact},
-    {1658, 13_024, 34_251, 1, :interact},
-    {1658, 13_066, 34_205, 1, :interact},
-    {2997, 13_497, 36_216, 1, :interact},
-    {2997, 13_499, 36_152, 8, :interact},
-    {2997, 13_507, 36_152, 8, :interact},
-    {2997, 13_569, 36_373, 1, :interact},
-    {2997, 17_701, 56_608, 1, :interact},
-    {2997, 17_702, 56_609, 1, :interact},
+    {1658, 13_032, 34_152, 4, :activate},
+    {1658, 13_024, 34_251, 1, :activate},
+    {1658, 13_066, 34_205, 1, :activate},
+    {2997, 13_497, 36_216, 1, :activate},
+    {2997, 13_499, 36_152, 8, :activate},
+    {2997, 13_507, 36_152, 8, :activate},
+    {2997, 13_569, 36_373, 1, :activate},
+    {2997, 17_701, 56_608, 1, :activate},
+    {2997, 17_702, 56_609, 1, :activate},
     {1421, 15_756, 45_644, 1, :interact},
     {1421, 15_757, 45_652, 1, :interact},
-    {2979, 18_489, 64_949, 1, :interact},
-    {2979, 18_490, 64_950, 1, :interact},
+    {2979, 18_489, 64_949, 1, :activate},
+    {2979, 18_490, 64_950, 1, :activate},
     {1658, 13_013, 34_102, 10, nil},
     {1658, 12_996, 34_062, 1, nil},
     {1658, 13_031, 34_149, 1, nil},

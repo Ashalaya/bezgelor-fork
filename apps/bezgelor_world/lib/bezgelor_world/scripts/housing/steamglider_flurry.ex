@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Scripts.Housing.SteamgliderFlurry do
   count nothing by themselves (`BezgelorWorld.Challenge`). This server shows no challenge tracker
   button, so the launcher's aura shows the bar that holds Target Painting (ActionBarShortcutSet 448,
   `BezgelorWorld.Spell.AuraEffects`) while the player holds the launcher. A glider's kill gives no
-  experience (`experience: false`): they are level 50 and come back in seconds. The Tornado (49756) of the
+  experience (`experience: false`): they come back in seconds. The Tornado (49756) of the
   client's tables is left out: no source shows what it did.
 
   Logs `[Steamglider]`.

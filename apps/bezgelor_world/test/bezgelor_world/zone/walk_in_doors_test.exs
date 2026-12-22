@@ -197,19 +197,21 @@ defmodule BezgelorWorld.Zone.WalkInDoorsTest do
     # A floor an Explorer opens in place is no door to walk into (Scripts.ExplorerSurfaceDoors).
     for id <- [23_263, 23_715, 23_716, 23_717], do: refute(id in doors)
 
-    # Each has a way back: another exit unit for anyone stands near the place it leads to.
-    for id <- doors do
-      %{to: to} = ObjectiveTeleports.exit_unit(id, nil)
+    # Each has a way back: another exit unit for anyone stands near the place it leads to. One zone a world: loading
+    # a continent's units takes seconds.
+    ways = for id <- doors, do: {id, ObjectiveTeleports.exit_unit(id, nil).to}
 
-      assert Enum.any?(back_doors(to), &(&1 != id)),
-             "door #{id} leads to #{inspect(to.position)}, with no way back"
+    for {world_id, ways} <- Enum.group_by(ways, fn {_, to} -> to.world_id end) do
+      zone = start_zone(world_id: world_id, instance_id: 830_000 + System.unique_integer([:positive]))
+
+      for {id, to} <- ways do
+        assert Enum.any?(back_doors(zone, to), &(&1 != id)),
+               "door #{id} leads to #{inspect(to.position)}, with no way back"
+      end
     end
   end
 
-  defp back_doors(to) do
-    zone =
-      start_zone(world_id: to.world_id, instance_id: 830_000 + System.unique_integer([:positive]))
-
+  defp back_doors(zone, to) do
     for creature <- Instance.creatures_in_range(zone, to.position, 25.0, true),
         id = creature.entity.creature_id,
         ObjectiveTeleports.exit_unit(id, nil) != nil,
