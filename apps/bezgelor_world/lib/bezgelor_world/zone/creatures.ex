@@ -1244,6 +1244,20 @@ defmodule BezgelorWorld.Zone.Creatures do
   # (Hits and kills go on the event stream from the zone, which knows the
   # attacker's character: Zone.EventHooks, combat.damage_dealt and combat.kill.)
 
+  @doc "A living creature dies with nobody to credit (a pet whose life ran out; no-op if dead or unknown)."
+  @spec die(t(), non_neg_integer(), integer()) :: t()
+  def die(%__MODULE__{} = cs, guid, now) do
+    case Map.get(cs.creatures, guid) do
+      %{ai: %{state: state}} = creature_state when state != :dead ->
+        broadcast_to_viewers(guid, health_update(guid, 0))
+        creature_state = put_in(creature_state, [:entity, Access.key(:health)], 0)
+        put(cs, kill(creature_state, cs.world_id, now))
+
+      _ ->
+        cs
+    end
+  end
+
   @doc "Put a creature in combat with `target_guid` (no-op if dead or unknown)."
   @spec enter_combat(t(), non_neg_integer(), non_neg_integer(), integer()) :: t()
   def enter_combat(%__MODULE__{} = cs, guid, target_guid, now) do

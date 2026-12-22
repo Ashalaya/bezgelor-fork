@@ -63,6 +63,10 @@ defmodule BezgelorWorld.Zone.Pets do
       (ServerPetDespawned) and, with the last pet of its cast, loses the summon's
       listed effect (ServerSpellBuffRemove), which it counts the pet active by.
       A bot also goes when its summon leaves the active action set or ability book.
+    * **On-death effects** (`death_effects/1`, `Zone.Instance` `hold_pet_death/3`): a pet that
+      is killed holding a mode 2 DelayDeath casts its spell (Self-Destruct, Spectral Swarm
+      tier 8), and dies after the hold. One that is dismissed, or whose time is up with no
+      `DesignedLinks.life_end_ms/1`, does not die, so it casts nothing.
 
   Pets live in `Zone.Creatures` (spawn definition `:pet`); the owner's player
   info lists them (`:pets`, `%{guid => %{spell4_id, expires_at}}`).
@@ -406,6 +410,31 @@ defmodule BezgelorWorld.Zone.Pets do
     end)
   end
 
+  @pet_cast_spell 111
+  @self_destruct_armed 60_615
+
+  @doc """
+  The on-death effects the pet of `summon_spell4_id` carries while its owner has the AMP for them,
+  as `{spell4_id, prerequisite_id}`: the PetCastSpell rows (Spell4Effects 111: summon, spell) that
+  cast the Engineer's Self-Destruct, 60615 (a mode 2 DelayDeath), on every bot under prerequisite
+  24257 (rows of 58755 to 58804, "... bot - AMP - Tier N", which no row casts). The other rows of
+  those spells are not cast, among them 62745 (a heal on death, another AMP's).
+  """
+  @spec death_effects(non_neg_integer()) :: [{non_neg_integer(), non_neg_integer()}]
+  def death_effects(summon_spell4_id), do: Map.get(all_death_effects(), summon_spell4_id, [])
+
+  defp all_death_effects do
+    cached(:death_effects, fn ->
+      for(
+        %{effectType: @pet_cast_spell, dataBits00: summon, dataBits01: @self_destruct_armed} = row <-
+          BezgelorData.Store.list(:spell4_effects),
+        uniq: true,
+        do: {summon, {@self_destruct_armed, Map.get(row, :prerequisiteIdCasterApply, 0)}}
+      )
+      |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    end)
+  end
+
   # The first spell, in the table's order, whose description (and its spaced form) `fun` accepts.
   defp find_attack(fun) do
     Enum.find_value(attack_descriptions(), fn {description, spaced, id} ->
@@ -441,6 +470,7 @@ defmodule BezgelorWorld.Zone.Pets do
   def warm do
     attack_descriptions()
     proxy_counts()
+    all_death_effects()
     :ok
   end
 
@@ -711,10 +741,12 @@ defmodule BezgelorWorld.Zone.Pets do
     end)
   end
 
+  # A dead pet lies where it fell until it is dismissed.
   defp pet_tick(state, owner, guid, now) do
     with %{} = info <- state.player_info[owner],
          %Entity{position: owner_position} = entity <- state.entities[owner],
-         %{} = c <- Map.get(state.zone_creatures.creatures, guid) do
+         %{ai: %{state: ai_state}} = c when ai_state != :dead <-
+           Map.get(state.zone_creatures.creatures, guid) do
       pet = info.pets[guid]
       {target, pet} = plan(state, info, owner, pet, c, now)
       # It follows its own place beside the owner: two pets on one point would walk one path.

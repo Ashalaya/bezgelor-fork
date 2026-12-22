@@ -191,4 +191,27 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   """
   @spec pulse_links(non_neg_integer()) :: [non_neg_integer()]
   def pulse_links(spell4_id), do: Map.get(@pulse_links, spell4_id, [])
+
+  # -- a pet's death at the end of its life --------------------------------------------------
+
+  # A summon spell => the spell its pet dies by when its life runs out.
+  @life_ends %{55_681 => 77_094}
+
+  @doc """
+  How long after its summon by `spell4_id` a pet dies of its own accord, in ms; nil for a pet
+  that is only dismissed when its time is up. Spectral Swarm tier 8 (55681): its tooltip has the
+  Phantoms explode "on death", and "Esper - Spectral Swarm - Death Explosion - Despawn" (77094),
+  which no row casts, is twice the caster's maximum health in damage to itself after a delay of
+  9 s, so a Phantom dies, with its on-death effect, before its 10 s are over. Designed
+  (docs/design/designed-values.md).
+  """
+  @spec life_end_ms(non_neg_integer()) :: non_neg_integer() | nil
+  def life_end_ms(spell4_id) do
+    with id when is_integer(id) <- Map.get(@life_ends, spell4_id),
+         [row | _] <- Store.get_spell4_effects(id) do
+      Map.get(row, :delayTime, 0)
+    else
+      _ -> nil
+    end
+  end
 end

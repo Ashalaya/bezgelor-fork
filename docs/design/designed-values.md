@@ -18574,6 +18574,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   data names no target; the bots' target finder spells pick their own). No pet, nothing. dataBits03-05 (1, 1, 1 on the
   command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the AMP's prerequisite as their
   CasterApply, so they only cast with the AMP taken.
+- **Pet on-death effects** (2026-12-22). A pet that is killed holding a mode 2 DelayDeath (Spell4Effects 121) casts
+  its spell where it stands, as its owner's, stays at 1 health for the row's hold and then dies by the same blow; more
+  hits in the hold change nothing, and each spell goes off once per death. A dismissed pet does not die and casts
+  nothing, nor does one whose time is up (but see tier 8 below). A dead pet neither attacks nor moves, and lies where
+  it fell until it is dismissed. Where: `Zone.Instance` `hold_pet_death/3`. Two uses:
+  - Self-Destruct (AMP 400, Spell4 57468): 60615 (57470 after 500 ms, 5 foes within 10 m) is a PetCastSpell row of
+    58755 to 58804 for each bot and tier, under prerequisite 24257 (the AMP). No row casts those spells, so the bots
+    cast 60615 on themselves while the owner meets the prerequisite, on the summon and when the AMPs change
+    (`Zone.Pets.death_effects/1`). The other rows of 58755 are not cast, among them 62745 (57469, a heal on death)
+    under 23531, another AMP's. Status: derived (the rows); that the server cast them so is our reading. No attack
+    reaches a class pet yet (`Spell.Unit.attackable?/1`), so no bot or Phantom is killed in play until one does.
+  - Spectral Swarm tier 8: a Phantom's bites (55690, 55698) put the effect (55715, 5 foes within 5 m) on it. A Phantom
+    also dies, 9 s after its summon, when its life runs out: "Esper - Spectral Swarm - Death Explosion - Despawn"
+    (77094) is twice the caster's maximum health in damage to itself after 9,000 ms, and no row casts it
+    (`Spell.DesignedLinks.life_end_ms/1`). That death credits nobody, and a Phantom that has bitten nothing dies
+    without exploding. Status: derived (the row's name, damage and delay); its link to the tier 8 summon (55681) is a
+    guess from the names.
 - **Nooks' Warm Brew** (2026-12-05). The pot by the Northern Wilds wreckage fire (Creature2 51019, activate spell
   1817) is offered by the client once "Wreckage Refuge" (8961) is completed and the player is not under "Feeling Warm"
   (Spell4 50277; `prerequisiteIdAnimState` 20943). Nothing in the client data applies the buff, whose text is "You now
