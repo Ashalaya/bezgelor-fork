@@ -7730,10 +7730,11 @@ Harbinger was placed beside the portal, at the step's outer marker. No capture o
 
 ## The Arkship Heist and the way into the Enigma Chamber (quests 9501 and 9502)
 
-The third step of the Genesis Key sends each side to the museum of the other side's arkship to take a primal pattern
-from a datacube. The museums are a map of their own, World 3023 (`Map/RaidAttunementArkshipLibraries`), which was not
-built. For the Dominion the way there was missing too: the door in Illium moved nobody, and nothing stood in the Enigma
-Chamber. `apps/bezgelor_data/priv/data/instances/the-arkship-heist.json` is the instance (kind micro).
+The third step of the first attunement's Genesis Key (42222, 42223) sends each side to the museum of the other side's
+arkship to take a primal pattern from a datacube. The museums are a map of their own, World 3023
+(`Map/RaidAttunementArkshipLibraries`), which was not built. For the Dominion the way there was missing too: the door in
+Illium moved nobody, and nothing stood in the Enigma Chamber.
+`apps/bezgelor_data/priv/data/instances/the-arkship-heist.json` is the instance (kind micro).
 
 - **The teleporter of the Secret Ops Center (62121) leads an Exile to the Dominion museum (WorldLocation2 45945), the one
   of the Enigma Chamber (62122) leads a Dominion player to the Exile museum (45946).** Basis: the quests' texts, their
@@ -7748,6 +7749,9 @@ Chamber. `apps/bezgelor_data/priv/data/instances/the-arkship-heist.json` is the 
 - **The Infused Datacube (59720) stands in place of the map's own datacube in each museum**, 0.1 to 0.2 m from the step's
   marker. "Collect the Primal Pattern" is credited beside it by the rule for steps with a marker and no unit. Status:
   derived.
+- **The pattern counts only with that key worn, at this step** (its first two done), as for every item imbuement. The
+  server does not offer the key's steps yet (only those that are all kills, "Imbuements"), so no player has the quest
+  today. The key that quests give (83765, 83766) has four other steps and not this one. Status: known gap.
 - **The Enigma Chamber in Illium (world 22).** The door in Illium (62188, captured) leads to the Reception (45974), the
   Reception's elevator control (62186) to the chamber (45975), the chamber's control (62187) back to the Reception
   (46040), and the Reception's door (62189) back to Illium (45976). Basis: the names of the four units and of their
@@ -18835,8 +18839,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   reward's value, for budgeted properties that fit the item's slot (derived: the client's stat code does the same with
   its own item power figure, `FUN_14040ce50`). Our choices, with no source for retail: the quest of an item's next
   imbuement is given while the item is worn (checked on entering a zone and on every inventory change, so an abandoned
-  one comes back); a kill counts only while an item asking for it is worn; one completion counts for every worn item
-  asking for that quest; the progress is kept on the item, and the quest is taken again for another item; the server
+  one comes back); a step counts only while an item asking for that quest next is
+  worn; one completion counts for every worn item asking for that quest; the progress is kept on the item, and the quest is taken again for another item; the server
   completes the quest itself. Only quests whose objectives are all kills are offered; collect, activate, enter,
   dungeon and PvP imbuements, and rewards other than a property (item special, quality, item level, rune slot), are not
   done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path

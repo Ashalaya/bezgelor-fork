@@ -643,10 +643,13 @@ defmodule BezgelorWorld.Zone.ObjectiveTeleportsDrillTest do
   end
 
   defp designed_rows do
-    Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
-    |> File.read!()
-    |> Jason.decode!()
-    |> Map.fetch!("spawns")
+    for file <- ["designed_spawns.json", "designed_scenery.json"],
+        row <-
+          Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+          |> File.read!()
+          |> Jason.decode!()
+          |> Map.fetch!("spawns"),
+        do: row
   end
 
   defp nearest(ps, w, p),

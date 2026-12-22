@@ -48,6 +48,28 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
         reset: nil
       })
 
+  # A character of the zone's own connection (it is made after the zone starts), who wears `key`, a Genesis Key of
+  # the first attunement, with its first two steps done: The Arkship Heist is the third (ItemImbuement 365, 366).
+  defp attuned(faction, key) do
+    race = if faction == 167, do: 1, else: 5
+
+    {_account, %{id: id}} =
+      BezgelorDb.DataCase.account_with_character(%{race: race, faction_id: faction, level: 50})
+
+    BezgelorDb.Repo.insert!(%BezgelorDb.Schema.InventoryItem{
+      character_id: id,
+      item_id: key,
+      container_type: :equipped,
+      slot: 9,
+      imbuement_progress: 2
+    })
+
+    BezgelorDb.WornCache.invalidate(id)
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    id
+  end
+
   defp progress(id, quest), do: get_in(MemoryStore.dump(id), [:quests, quest, :objectives])
 
   defp arrive(zone, id, faction, position) do
@@ -153,11 +175,11 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
   end
 
   for {quest, faction, _pad, _world, _at, arrival, cube, out} <- @sides do
-    test "#{quest}: from the arrival to the datacube, the pattern, and back onto the same teleporter",
-         %{id: id} do
+    test "#{quest}: from the arrival to the datacube, the pattern, and back onto the same teleporter" do
       quest = unquote(quest)
-      accept(id, quest, [1, 0, 0])
       zone = museums()
+      id = attuned(unquote(faction), unquote(if faction == 167, do: 42_223, else: 42_222))
+      accept(id, quest, [1, 0, 0])
       arrival = marker(unquote(arrival))
       {cx, cy, cz} = cube = marker(unquote(cube))
       beside = {cx, cy, cz + 2.0}
@@ -180,6 +202,17 @@ defmodule BezgelorWorld.Zone.ArkshipHeistTest do
       assert %{exit: "instance", world_id: @world} = Teleporters.get(unquote(out))
       assert script_errors(zone) == []
     end
+  end
+
+  test "the pattern counts only with the key worn: nothing for a player without it", %{id: id} do
+    {quest, faction, _pad, _world, _at, _arrival, cube, _out} = hd(@sides)
+    accept(id, quest, [1, 0, 0])
+    zone = museums()
+    {cx, cy, cz} = cube = marker(cube)
+    guid = arrive(zone, id, faction, {cx, cy, cz + 2.0})
+    assert [%{entity: %{guid: datacube}}] = creatures_of(zone, @datacube, cube, 1.0)
+    press(zone, guid, datacube)
+    refute eventually(fn -> progress(id, quest) != [1, 0, 0] end, 4_000)
   end
 
   # {name, unit, where it stands, the prop it stands in place of, where it leads}
