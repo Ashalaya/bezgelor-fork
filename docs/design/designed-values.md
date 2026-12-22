@@ -9858,19 +9858,23 @@ stated.
   the server places 0x8 rows at the point (57 such spells: Concussion Grenade 28562, Dynamite Toss
   28220), and rows with no flag there too (112 spells have only such rows: the Rocket Barrage, the
   Veggie Cannons, Bomber Fire; the client draws them nowhere, the server still hits with them, at the
-  point the cast was aimed at), and so do the ground reticle's rows (telegraphDamageFlags 0x100, with the
-  caster's targetTypeFlags 1, the circle drawn while the player aims: row 11101, a 5 m circle; 117 spells,
-  among them the thrown potions 35169 to 35182, the soldier grenades 60793 and 60832, Rotten Egg Toss 72383
-  and 72636, Voidspring 39134 and Tether Mine 38860). Where: `Spell.Caster.telegraphs/3`. Status: client
-  (the grouping), designed (where a row the client does not place hits; the reticle's rows at the point).
-  The evidence for the reticle rule beyond the potions: the warplot Orbital Laser strikes (40557, 40615,
-  44121 and their tiers, range 100 m) have three 39 m circles, rows 2568 (flags 0x120, target flag 1), 2569
-  and 2570 (target flag 2), so only the reticle row lay at the caster and the strike also covered the 39 m
-  round whoever fired it; "Q6265 throw red ember grenade" 32640 has the same pairing, 11022 (0x100, flag 1)
-  and 11136 (flag 8), both 10 m. Not settled: Eldan Beacon (56441, 56456, 56457, 56460 to 56465) has a
-  single 40 m reticle row and a 40 m range, so its circle could also be a range ring; it follows the general
-  rule here. 242 of the 281 spells with such a row are ground spells (target type 4), and 117 of those
-  change place.
+  point the cast was aimed at), and so are the ground reticle's rows (telegraphDamageFlags 0x100, whatever
+  their targetTypeFlags). The client shows a reticle row at the ground point under the mouse while the
+  player aims (0x14053a210; the loop over the rows at 0x14053a600 gives every row with 0x100 and without
+  0x40 the traced point, kept at +0x6D10, as its place; the row's targetTypeFlags, size and the spell's
+  range do not move it, so a circle as wide as the range is no range ring), sends that point
+  with the cast, and draws the row for no cast afterwards (0x140542d90). 242 ground spells have such a
+  row; in 117 it has the caster's flag 1, so the server had it round the thrower: the grenades 35169 to
+  35182 (row 11101, 5 m), the soldier's grenades 60793 and 60832 (row 11844, 10 m), Rotten Eggs 72383
+  and 72636, Voidspring 39134, Tether Mine 38860, the warplot Orbital Laser and Eldan Beacon, and
+  others. It decides who is hit where it is the spell's only area and an effect takes the telegraph's
+  targets (the grenades: the tooltips of 35169 to 35182 say "foes in the targeted area", and the
+  Spell4AoeTargetConstraints maxRange of both kinds is the circle's radius, 5 m and 10 m). For Voidspring, Tether Mine,
+  the Orbital Laser and the Eldan Beacon it changes only the place sent to the client and the units shown
+  under a visual row. No creature ability in `creature_abilities.json` has a reticle row. Where:
+  `Spell.Caster.telegraphs/3`. Status: client (the grouping); the reticle's place at the aimed point:
+  `reference` (the client's code at the addresses above); that the server hits in that circle: derived;
+  where a row the client does not place hits: designed.
 - **A Provisionary licence's buff survives logout and world changes, for the time it
   had left.** Summoning a rental mount needs the licence's buff (Prerequisite 36100,
   "has Spell4Group 576"; the licence's text says it lasts two hours), and player auras
