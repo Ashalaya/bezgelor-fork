@@ -5306,25 +5306,6 @@
    "faction2": 1452
   },
   {
-   "id": "hyc-map-005",
-   "creature_id": {
-    "normal": 17858
-   },
-   "name": "Dominion Shocktrooper",
-   "position": [
-    -2315,
-    -923.0,
-    -1419
-   ],
-   "yaw": 188.0,
-   "provenance": "guess",
-   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
-   "role": "trash",
-   "phase": 0,
-   "faction1": 1452,
-   "faction2": 1452
-  },
-  {
    "id": "hyc-map-006",
    "creature_id": {
     "normal": 17858
@@ -8808,11 +8789,11 @@
    "creature_id": {
     "normal": 50758
    },
-   "notes": "Suppressionbot Mk. II, Superior, 63,569 health after three waves of Guardbots (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). \"The hardest\": telegraphs all over",
+   "notes": "Suppressionbot Mk. II, Superior, 63,569 health, the third wave of the holdout (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). \"The hardest\": telegraphs all over",
    "role": "boss",
    "script": {
     "provenance": "guess",
-    "basis": "derived (spells) / reference (health, abilities, the mobs) / guess (cadence, thresholds, the lever). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (63569): no tuning. Suppressionbot Mk. II: Smash, Swipe, Rock 'Em, Carpet Bombing, Exterminate and Eradicate on its archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33, Drop 5); the \"T5 Mercy - PE432 Merciful 5\" rows: Anti-Personnel Blast 27539, Suppressing Flames 32258, Punch 50115, Drop-Off 50198, Orbital Strike Cannon 49944 and the Pulling Lever 58497 (derived). Damage scale 0.08 (GitHub #169). Soft enrage after eight minutes (guess)",
+    "basis": "derived (spells) / reference (health, abilities) / guess (cadence). Health: max health is the corrected creature formula (BaseHealth' + 14 x Stamina') and equals the archived Jabbithole figure (63569): no tuning. Suppressionbot Mk. II: Smash, Swipe, Rock 'Em, Carpet Bombing, Exterminate and Eradicate on its archived page (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33, Drop 5); the \"T5 Mercy - PE432 Merciful 5\" rows: Anti-Personnel Blast 27539, Suppressing Flames 32258, Punch 50115, Drop-Off 50198, Orbital Strike Cannon 49944 and the Pulling Lever 58497 (derived). Damage scale 0.08 (GitHub #169). Soft enrage after eight minutes (guess)",
     "encounter": {
      "tuning": {
       "normal": {
@@ -8905,76 +8886,15 @@
        "id": 1,
        "health_below": 100,
        "provenance": "reference",
-       "basis": "reference. telegraphs all over the field (https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/; https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/)"
-      },
-      {
-       "id": 2,
-       "health_below": 66,
-       "provenance": "guess",
-       "basis": "guess (the thresholds are ours; \"defeat mobs that appear during the fight\"). Suppressionbots join and a Forcefield Lever stands in the field: pulling it calls an orbital strike",
-       "on_enter": [
-        {
-         "spawn": 53908,
-         "count": 3,
-         "radius": 12.0,
-         "tag": "adds",
-         "attack": true,
-         "level": 15
-        },
-        {
-         "spawn": 50775,
-         "count": 1,
-         "radius": 6.0,
-         "tag": "lever",
-         "level": 15,
-         "faction": 219
-        }
-       ]
-      },
-      {
-       "id": 3,
-       "health_below": 33,
-       "provenance": "guess",
-       "basis": "guess. a second wave of Suppressionbots and the lever again",
-       "on_enter": [
-        {
-         "spawn": 53908,
-         "count": 3,
-         "radius": 12.0,
-         "tag": "adds",
-         "attack": true,
-         "level": 15
-        },
-        {
-         "spawn": 50775,
-         "count": 1,
-         "radius": 6.0,
-         "tag": "lever",
-         "level": 15,
-         "faction": 219
-        }
-       ]
+       "basis": "reference. telegraphs all over the field, nobody with it and no second phase (https://www.youtube.com/watch?v=B48tvnxukb0, 12:35 to 14:30; https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/)"
       }
      ],
      "on_aggro": [],
-     "on_reset": [
-      {
-       "despawn": "adds"
-      },
-      {
-       "despawn": "lever"
-      }
-     ],
+     "on_reset": [],
      "on_death": [
       {
        "signal": "map",
        "name": "mkii_down"
-      },
-      {
-       "despawn": "adds"
-      },
-      {
-       "despawn": "lever"
       }
      ],
      "enrage": {
@@ -8989,11 +8909,12 @@
    },
    "sources": [
     "https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33",
+    "https://www.youtube.com/watch?v=B48tvnxukb0",
     "https://web.archive.org/web/20260308110901/https://www.gameskinny.com/tips/wildstar-adventure-guide-hycrest-insurrection-exiles/",
     "https://web.archive.org/web/20260411085314/http://wildstar.mmorpg-life.com/guides/wildstar-hycrest-insurrection-adventure-guide/"
    ],
    "provenance": "reference",
-   "basis": "Suppressionbot Mk. II, Superior, 63,569 health after three waves of Guardbots (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). \"The hardest\": telegraphs all over"
+   "basis": "Suppressionbot Mk. II, Superior, 63,569 health, the third wave of the holdout (reference, https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppressionbot-mk-ii-33; Jabbithole is the Drop 4 and 5 era (2015-2017), before the final game; the final-game health agrees (docs/research/2026-10-13-creature-health.md)). \"The hardest\": telegraphs all over"
   }
  ],
  "sources": [
@@ -9423,6 +9344,86 @@
        "basis": "derived. one phase: adds have no thresholds"
       }
      ]
+    }
+   }
+  },
+  {
+   "id": "suppression-specialist",
+   "name": "Suppression Specialist",
+   "role": "trash",
+   "creature_id": {
+    "normal": 17742
+   },
+   "provenance": "derived",
+   "basis": "Creature2 17742 (derived, with the abilities of its archived page)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Cadences are guesses; casts, telegraphs and cooldowns are the spells' own (derived); the ability list is archived Jabbithole (reference)",
+    "encounter": {
+     "leash_range": 60.0,
+     "auto_attack": false,
+     "events": false,
+     "abilities": [
+      {
+       "name": "Suppressing Flames",
+       "spell4_id": 32258,
+       "first_ms": 1500,
+       "every_ms": 6000,
+       "jitter_ms": 1000,
+       "target": "target",
+       "provenance": "guess",
+       "basis": "derived (spell) / reference (the ability is on the archived page) / guess (cadence). Spell4 32258; the page lists the ability (https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppression-specialist-33), the cadence is ours"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "reference",
+       "basis": "derived. one phase: adds have no thresholds"
+      }
+     ],
+     "stationary": true
+    }
+   }
+  },
+  {
+   "id": "suppression-sniper",
+   "name": "Suppression Sniper",
+   "role": "trash",
+   "creature_id": {
+    "normal": 26360
+   },
+   "provenance": "derived",
+   "basis": "Creature2 26360 (derived, with the abilities of its archived page)",
+   "script": {
+    "provenance": "guess",
+    "basis": "Cadences are guesses; casts, telegraphs and cooldowns are the spells' own (derived); the ability list is archived Jabbithole (reference)",
+    "encounter": {
+     "leash_range": 60.0,
+     "auto_attack": false,
+     "events": false,
+     "abilities": [
+      {
+       "name": "Snipe",
+       "spell4_id": 27324,
+       "first_ms": 2500,
+       "every_ms": 8000,
+       "jitter_ms": 1000,
+       "target": "random_player",
+       "provenance": "guess",
+       "basis": "derived (spell) / reference (the ability is on the archived page) / guess (cadence). Spell4 27324; the page lists the ability (https://web.archive.org/web/2017/http://www.jabbithole.com/npcs/suppression-sniper-33), the cadence is ours"
+      }
+     ],
+     "phases": [
+      {
+       "id": 1,
+       "health_below": 100,
+       "provenance": "reference",
+       "basis": "derived. one phase: adds have no thresholds"
+      }
+     ],
+     "stationary": true
     }
    }
   },
@@ -10680,84 +10681,98 @@
       {
        "spawn": 48032,
        "at": [
-        -2312.0,
-        -925.97,
-        -1449.5
+        -2308.5,
+        -924.7,
+        -1428.0
+       ],
+       "yaw": 62.2,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 48434,
+       "at": [
+        -2306.0,
+        -924.83,
+        -1430.0
+       ],
+       "yaw": 76.0,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 50805,
+       "at": [
+        -2306.5,
+        -924.83,
+        -1425.5
+       ],
+       "yaw": 56.9,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 48434,
+       "at": [
+        -2304.0,
+        -924.83,
+        -1428.0
+       ],
+       "yaw": 70.3,
+       "passive": true,
+       "stationary": true,
+       "invulnerable": true,
+       "no_attack": true
+      },
+      {
+       "spawn": 50805,
+       "at": [
+        -2309.5,
+        -924.2,
+        -1424.5
        ],
        "yaw": 45.0,
        "passive": true,
        "stationary": true,
        "invulnerable": true,
        "no_attack": true
-      },
-      {
-       "spawn": 48434,
-       "at": [
-        -2310.0,
-        -926.12,
-        -1452.0
-       ],
-       "yaw": 80.5,
-       "passive": true,
-       "stationary": true,
-       "invulnerable": true,
-       "no_attack": true
-      },
-      {
-       "spawn": 50805,
-       "at": [
-        -2310.5,
-        -925.84,
-        -1447.5
-       ],
-       "yaw": 42.2,
-       "passive": true,
-       "stationary": true,
-       "invulnerable": true,
-       "no_attack": true
-      },
-      {
-       "spawn": 48434,
-       "at": [
-        -2308.0,
-        -925.88,
-        -1450.0
-       ],
-       "yaw": 68.6,
-       "passive": true,
-       "stationary": true,
-       "invulnerable": true,
-       "no_attack": true
-      },
-      {
-       "spawn": 50805,
-       "at": [
-        -2313.5,
-        -925.69,
-        -1446.5
-       ],
-       "yaw": 16.5,
-       "passive": true,
-       "stationary": true,
-       "invulnerable": true,
-       "no_attack": true
       }
      ],
+     "verdict_ms": 38000,
      "say": [
       {
-       "line": 466306,
-       "by": 48434,
-       "ms": 1500
+       "line": 466392,
+       "by": 17928,
+       "ms": 500,
+       "head": true
+      },
+      {
+       "line": 466500,
+       "by": 48613,
+       "ms": 14000,
+       "head": true
       },
       {
        "line": 466307,
-       "by": 50805,
-       "ms": 8500
+       "by": 48032,
+       "ms": 30000,
+       "head": true
+      },
+      {
+       "line": 466306,
+       "by": 48434,
+       "ms": 40000
       },
       {
        "line": 466308,
        "by": 48434,
-       "ms": 15500
+       "ms": 47000
       }
      ]
     },
@@ -14784,6 +14799,31 @@
    "432": {
     "name": "All Aboard",
     "rally": null,
+    "hazards": {
+     "cannon": {
+      "caster": 50761,
+      "spell": 49944,
+      "wl": 13142,
+      "radius": 60.0,
+      "count": 3,
+      "every_ms": 15000,
+      "first_ms": 7000,
+      "jitter_ms": 8000,
+      "linger_ms": 4000
+     },
+     "pulse": {
+      "caster": 50761,
+      "spell": 49969,
+      "wl": 13142,
+      "radius": 60.0,
+      "count": 1,
+      "every_ms": 22000,
+      "first_ms": 16000,
+      "jitter_ms": 8000,
+      "linger_ms": 9000,
+      "turned": true
+     }
+    },
     "triggers": [
      {
       "id": "ayita",
@@ -14803,146 +14843,322 @@
       ]
      },
      {
-      "id": "warbot",
-      "on": "done:1975",
+      "id": "road",
+      "on": "active:1976",
       "do": [
        {
-        "spawn": 25992,
-        "group": "s432_warbot",
-        "no_attack": true,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "spots": [
-         [
-          -2317.2,
-          -924.65,
-          -1436.0
-         ]
-        ]
+        "advance": 1976
        },
        {
-        "spawn": [
-         50931,
-         50932
-        ],
-        "group": "s432_farmers",
-        "no_attack": true,
-        "passive": true,
-        "stationary": true,
-        "invulnerable": true,
-        "spots": [
-         [
-          -2317.2,
-          -924.65,
-          -1436.0
-         ],
-         [
-          -2323.22,
-          -924.19,
-          -1436.04
-         ]
-        ]
+        "line": 444080,
+        "by": 48032,
+        "ms": 500
        }
       ]
      },
      {
-      "id": "trap",
+      "id": "train",
       "on": "active:190",
       "do": [
        {
-        "spawn": [
-         48622
+        "spawn": 17741,
+        "group": "s432_lead",
+        "at": [
+         -2584.8,
+         -916.3,
+         -1633.9
         ],
-        "group": "s432_transport",
+        "rail": 4508,
+        "type": 11,
+        "keep_height": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "no_attack": true,
+        "no_attack": true
+       },
+       {
+        "spawn": 48971,
+        "group": "s432_car1",
+        "at": [
+         -2570.8,
+         -910.3,
+         -1680.3
+        ],
+        "rail": 15012,
+        "type": 11,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "spawn": 48971,
+        "group": "s432_car2",
+        "at": [
+         -2559.6,
+         -908.5,
+         -1731.4
+        ],
+        "rail": 14981,
+        "type": 11,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "spawn": 48972,
+        "group": "s432_cage1",
+        "aboard": "s432_car1",
         "spots": [
          [
-          -2315.4,
-          -925.47,
-          -1444.9
+          0.0,
+          6.3,
+          0.0
          ]
-        ]
+        ],
+        "type": 11,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "spawn": 48972,
+        "group": "s432_cage2",
+        "aboard": "s432_car2",
+        "spots": [
+         [
+          0.0,
+          6.3,
+          0.0
+         ]
+        ],
+        "type": 11,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
        },
        {
         "spawn": [
-         17857,
-         17858,
-         17859
+         17992,
+         17993,
+         17994,
+         17995
         ],
-        "group": "s432_guards",
-        "aggro": false,
+        "group": "s432_captives1",
+        "aboard": "s432_car1",
         "spots": [
          [
-          -2306.42,
-          -926.0,
-          -1452.89
+          -2.0,
+          7.1,
+          -3.0
          ],
          [
-          -2310.92,
-          -925.76,
-          -1445.1
+          2.0,
+          7.1,
+          -1.0
          ],
          [
-          -2319.9,
-          -924.95,
-          -1445.1
+          -1.0,
+          7.1,
+          1.5
          ],
          [
-          -2324.4,
-          -925.66,
-          -1452.9
-         ],
-         [
-          -2319.92,
-          -926.16,
-          -1460.68
-         ],
-         [
-          -2310.92,
-          -926.0,
-          -1460.68
+          1.5,
+          7.1,
+          4.0
          ]
-        ]
+        ],
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
        },
        {
-        "line": 461073,
-        "by": 48032,
-        "ms": 500,
-        "head": true
+        "spawn": [
+         17992,
+         17993,
+         17994,
+         17995
+        ],
+        "group": "s432_captives2",
+        "aboard": "s432_car2",
+        "spots": [
+         [
+          -2.0,
+          7.1,
+          -3.0
+         ],
+         [
+          2.0,
+          7.1,
+          -1.0
+         ],
+         [
+          -1.0,
+          7.1,
+          1.5
+         ],
+         [
+          1.5,
+          7.1,
+          4.0
+         ]
+        ],
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
        },
        {
-        "line": 461071,
-        "by": 48032,
-        "ms": 9000,
-        "head": true
-       }
-      ]
-     },
-     {
-      "id": "guards",
-      "on": "cleared:s432_guards",
-      "do": [
+        "spawn": 17742,
+        "group": "s432_guards",
+        "aboard": "s432_lead",
+        "spots": [
+         [
+          -4.0,
+          6.1,
+          13.0
+         ],
+         [
+          4.0,
+          6.1,
+          13.0
+         ],
+         [
+          -3.5,
+          6.1,
+          16.5
+         ],
+         [
+          3.5,
+          6.1,
+          16.5
+         ]
+        ],
+        "yaw": 180,
+        "type": 13,
+        "keep_height": true
+       },
        {
-        "advance": 2301
+        "spawn": 26360,
+        "group": "s432_guards",
+        "aboard": "s432_lead",
+        "spots": [
+         [
+          -3.0,
+          12.0,
+          3.0
+         ],
+         [
+          3.0,
+          12.0,
+          3.0
+         ]
+        ],
+        "yaw": 180,
+        "type": 13,
+        "keep_height": true
+       },
+       {
+        "spawn": 19110,
+        "group": "s432_gun",
+        "aboard": "s432_lead",
+        "spots": [
+         [
+          0.0,
+          12.0,
+          -9.0
+         ]
+        ],
+        "yaw": 180,
+        "type": 13,
+        "keep_height": true
+       },
+       {
+        "spawn": 50775,
+        "group": "s432_lever",
+        "aboard": "s432_lead",
+        "spots": [
+         [
+          0.0,
+          6.1,
+          10.2
+         ]
+        ],
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
        },
        {
         "spawn": 17939,
         "group": "s432_drive",
-        "no_attack": true,
+        "aboard": "s432_lead",
+        "spots": [
+         [
+          0.0,
+          3.9,
+          -7.0
+         ]
+        ],
+        "keep_height": true,
         "passive": true,
         "stationary": true,
         "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "spawn": 48890,
+        "group": "s432_shields",
+        "aboard": "s432_lead",
         "spots": [
          [
-          -2315.4,
-          -925.48,
-          -1442.9
+          -5.0,
+          3.5,
+          -4.0
+         ],
+         [
+          5.0,
+          3.5,
+          -4.0
          ]
-        ]
+        ],
+        "yaw": 90,
+        "type": 11,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "line": 461071,
+        "by": 48032,
+        "ms": 15000,
+        "head": true
+       }
+      ]
+     },
+     {
+      "id": "lever",
+      "on": "activated:50775",
+      "do": [
+       {
+        "despawn": "s432_shields"
+       },
+       {
+        "timer": "s432_shields_up",
+        "ms": 30000
        },
        {
         "line": 461072,
@@ -14950,56 +15166,194 @@
         "ms": 500,
         "head": true
        }
+      ],
+      "repeat": true
+     },
+     {
+      "id": "shields_up",
+      "on": "timer:s432_shields_up",
+      "do": [
+       {
+        "spawn": 48890,
+        "group": "s432_shields",
+        "aboard": "s432_lead",
+        "spots": [
+         [
+          -5.0,
+          3.5,
+          -4.0
+         ],
+         [
+          5.0,
+          3.5,
+          -4.0
+         ]
+        ],
+        "yaw": 90,
+        "type": 11,
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       }
+      ],
+      "repeat": true
+     },
+     {
+      "id": "planted",
+      "on": "done:190",
+      "do": [
+       {
+        "cancel": "s432_shields_up"
+       },
+       {
+        "despawn": "s432_shields"
+       },
+       {
+        "despawn": "s432_lever"
+       },
+       {
+        "line": 461073,
+        "by": 48032,
+        "ms": 2000,
+        "head": true
+       }
       ]
      },
      {
-      "id": "wave1",
-      "on": "active:2165",
+      "id": "trap",
+      "on": "done:1887",
       "do": [
        {
-        "spawn": 49118,
-        "group": "s432_w1",
-        "aggro": true,
+        "halt": "s432_lead"
+       },
+       {
+        "halt": "s432_car1"
+       },
+       {
+        "halt": "s432_car2"
+       },
+       {
+        "spawn": 18502,
+        "group": "s432_blast",
+        "aboard": "s432_lead",
         "spots": [
          [
-          -2316.42,
-          -926.06,
-          -1458.89
+          0.0,
+          6.0,
+          -6.0
          ],
          [
-          -2325.4,
-          -924.85,
-          -1449.9
-         ],
-         [
-          -2334.4,
-          -924.59,
-          -1458.9
-         ],
-         [
-          -2325.42,
-          -926.29,
-          -1467.89
+          0.0,
+          6.0,
+          12.0
          ]
-        ]
+        ],
+        "keep_height": true,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "visual": "s432_blast",
+        "effect": 912
+       },
+       {
+        "kill": "s432_guards"
+       },
+       {
+        "kill": "s432_gun"
+       },
+       {
+        "advance": 2301,
+        "n": 6
+       },
+       {
+        "despawn": "s432_drive"
+       },
+       {
+        "timer": "s432_ambush",
+        "ms": 30000
+       },
+       {
+        "line": 461076,
+        "by": 48032,
+        "ms": 7000,
+        "head": true
        },
        {
         "line": 461082,
         "by": 17778,
-        "ms": 8000,
+        "ms": 17000,
         "head": true
        },
        {
         "line": 461084,
         "by": 17928,
-        "ms": 16000,
+        "ms": 21000,
         "head": true
        },
        {
         "line": 461092,
         "by": 48032,
-        "ms": 24000,
+        "ms": 27500,
         "head": true
+       }
+      ]
+     },
+     {
+      "id": "wave1",
+      "on": "timer:s432_ambush",
+      "do": [
+       {
+        "spawn": 50900,
+        "group": "s432_dome",
+        "at": [
+         -2320.2,
+         -924.2,
+         -1436.0
+        ],
+        "type": 11,
+        "passive": true,
+        "stationary": true,
+        "invulnerable": true,
+        "no_attack": true
+       },
+       {
+        "spawn": 49118,
+        "group": "s432_w1",
+        "spots": [
+         [
+          -2324.0,
+          -923.2,
+          -1429.0
+         ],
+         [
+          -2333.0,
+          -922.2,
+          -1424.0
+         ]
+        ],
+        "aggro": true
+       },
+       {
+        "spawn": 17858,
+        "group": "s432_w1",
+        "spots": [
+         [
+          -2315.0,
+          -923.0,
+          -1420.0
+         ],
+         [
+          -2308.0,
+          -925.0,
+          -1432.0
+         ]
+        ],
+        "aggro": true
        }
       ]
      },
@@ -15016,80 +15370,31 @@
         "aggro": true,
         "spots": [
          [
-          -2315.42,
-          -926.02,
-          -1458.89
+          -2329.0,
+          -923.2,
+          -1434.0
          ],
          [
-          -2330.4,
-          -924.36,
-          -1450.2
-         ],
-         [
-          -2330.42,
-          -925.89,
-          -1467.55
-         ]
-        ]
-       },
-       {
-        "spawn": 17859,
-        "group": "s432_w2",
-        "wl": 13143,
-        "dx": -10,
-        "dz": -6,
-        "aggro": true
-       }
-      ]
-     },
-     {
-      "id": "wave3",
-      "on": "cleared:s432_w2",
-      "do": [
-       {
-        "advance": 1868
-       },
-       {
-        "spawn": 49118,
-        "group": "s432_w3",
-        "aggro": true,
-        "spots": [
-         [
-          -2314.42,
-          -926.0,
-          -1458.89
-         ],
-         [
-          -2325.4,
-          -924.56,
-          -1447.9
-         ],
-         [
-          -2336.4,
-          -924.38,
-          -1458.9
-         ],
-         [
-          -2325.42,
-          -926.29,
-          -1469.89
+          -2321.0,
+          -923.0,
+          -1424.0
          ]
         ]
        },
        {
         "spawn": 17858,
-        "group": "s432_w3",
+        "group": "s432_w2",
         "aggro": true,
         "spots": [
          [
-          -2313.0,
-          -926.0,
-          -1457.2
+          -2312.0,
+          -923.5,
+          -1424.0
          ],
          [
-          -2335.0,
-          -924.4,
-          -1457.3
+          -2337.0,
+          -923.0,
+          -1436.0
          ]
         ]
        }
@@ -15097,7 +15402,7 @@
      },
      {
       "id": "boss",
-      "on": "cleared:s432_w3",
+      "on": "cleared:s432_w2",
       "do": [
        {
         "advance": 1868
@@ -15105,15 +15410,114 @@
        {
         "spawn": 50758,
         "group": "s432_boss",
-        "wl": 13143,
-        "dx": -14,
-        "dz": -10,
-        "aggro": true
+        "aggro": true,
+        "at": [
+         -2318.0,
+         -924.1,
+         -1433.0
+        ]
+       },
+       {
+        "cast": "s432_boss",
+        "spell": 58826,
+        "target": "self"
+       },
+       {
+        "hazard": "cannon",
+        "on": true
+       },
+       {
+        "hazard": "pulse",
+        "on": true
        },
        {
         "line": 461080,
         "by": 48032,
         "ms": 500,
+        "head": true
+       },
+       {
+        "line": [
+         461056,
+         461057,
+         461058,
+         461059,
+         461060,
+         461061,
+         461062
+        ],
+        "by": 17928,
+        "ms": 7000,
+        "head": true
+       },
+       {
+        "line": [
+         461056,
+         461057,
+         461058,
+         461059,
+         461060,
+         461061,
+         461062
+        ],
+        "by": 17928,
+        "ms": 15000,
+        "head": true
+       },
+       {
+        "line": [
+         461056,
+         461057,
+         461058,
+         461059,
+         461060,
+         461061,
+         461062
+        ],
+        "by": 17928,
+        "ms": 29000,
+        "head": true
+       },
+       {
+        "line": [
+         461056,
+         461057,
+         461058,
+         461059,
+         461060,
+         461061,
+         461062
+        ],
+        "by": 17928,
+        "ms": 55000,
+        "head": true
+       },
+       {
+        "line": [
+         461056,
+         461057,
+         461058,
+         461059,
+         461060,
+         461061,
+         461062
+        ],
+        "by": 17928,
+        "ms": 75000,
+        "head": true
+       },
+       {
+        "line": [
+         461056,
+         461057,
+         461058,
+         461059,
+         461060,
+         461061,
+         461062
+        ],
+        "by": 17928,
+        "ms": 90000,
         "head": true
        }
       ]
@@ -15123,42 +15527,21 @@
       "on": "killed:50758",
       "do": [
        {
+        "hazard": "cannon",
+        "on": false
+       },
+       {
+        "hazard": "pulse",
+        "on": false
+       },
+       {
+        "despawn": "s432_dome"
+       },
+       {
+        "advance": 1868
+       },
+       {
         "advance": 2165
-       },
-       {
-        "despawn_creature": 53908
-       },
-       {
-        "despawn_creature": 50775
-       }
-      ]
-     },
-     {
-      "id": "lever",
-      "on": "activated:50775",
-      "do": [
-       {
-        "hurt_pct": 50758,
-        "pct": 4.0
-       },
-       {
-        "kill_creature": 53908
-       },
-       {
-        "despawn_creature": 50775
-       }
-      ],
-      "repeat": true
-     },
-     {
-      "id": "planted",
-      "on": "done:190",
-      "do": [
-       {
-        "line": 461076,
-        "by": 48032,
-        "ms": 500,
-        "head": true
        }
       ]
      }

@@ -74,6 +74,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Council do
   def closing(path, medal) do
     verdict = data()["verdict"]
     finale = to_string(List.first(path))
+    ending = get_in(data(), ["ends", finale]) || %{}
     third = Enum.find(path, &verdict["third"][to_string(&1)])
 
     words = [
@@ -88,10 +89,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection.Council do
             "line" => line,
             "by" => verdict["by"],
             "head" => true,
-            "ms" => verdict["first_ms"] + i * verdict["gap_ms"]
+            "ms" => (ending["verdict_ms"] || verdict["first_ms"]) + i * verdict["gap_ms"]
           }
 
-    (get_in(data(), ["ends", finale, "say"]) || []) ++ judged
+    (ending["say"] || []) ++ judged
   end
 
   @doc "The action that says a line now (its `ms` is the caller's): one of the texts, by one living unit of the speakers."

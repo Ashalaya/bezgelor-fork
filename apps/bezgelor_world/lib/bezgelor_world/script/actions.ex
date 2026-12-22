@@ -47,8 +47,11 @@ defmodule BezgelorWorld.Script.Actions do
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
       onto terrain), `loot: true` (a creature script's spawn is its owner's add
-      and drops no loot without it; a map script's always drops). The
+      and drops no loot without it; a map script's always drops),
+      `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
+      end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
       creature's own scripts load.
+    * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
@@ -269,7 +272,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn mount dismount)a
+            set_max_health set_damage_scale talking_head use_unit give_item stand_state award touch settle pose face turn mount dismount halt_platform)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

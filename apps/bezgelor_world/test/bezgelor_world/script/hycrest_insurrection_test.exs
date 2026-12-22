@@ -117,7 +117,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
       assert Enum.any?(spec_for(48_617).abilities, &(&1.spell4_id == 49_293 and &1.hazard.creature == 51_200))
       assert Enum.any?(spec_for(17_928).abilities, &(&1.spell4_id == 26_839))
       assert Enum.map(spec_for(48_373).phases, & &1.id) == [1, 2, 3]
-      assert Enum.map(spec_for(50_758).phases, & &1.id) == [1, 2, 3]
+      assert Enum.map(spec_for(50_758).phases, & &1.id) == [1]
     end
 
     test "stages: every trigger, objective, creature and anchor is in the client data; every event is defined" do

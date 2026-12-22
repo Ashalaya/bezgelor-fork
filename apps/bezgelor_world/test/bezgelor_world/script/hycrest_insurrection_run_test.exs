@@ -671,39 +671,84 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       assert eventually(fn -> status_of(zone, 429, 2167) == :active and mount_of(zone, player) == nil end, 3_000)
     end
 
-    test "All Aboard: the guards, the explosives, three waves, then the Suppressionbot; the stage and the adventure end" do
+    test "All Aboard: the train drives with its guards aboard, the explosives stop it, two waves and the Suppressionbot; the stage and the adventure end" do
       zone = adventure_zone([50_758])
       player = join(zone, Stage.anchor(39_450))
       Instance.scripts(zone, {:signal_maps, "stage", %{event: 432, stage_no: 5}})
       assert eventually(fn -> live(zone, 48_032) != [] end, 3_000)
       adv(zone, 432, 1975)
-      assert eventually(fn -> status_of(zone, 432, 1976) == :active end, 3_000)
-      go_to(zone, player, Stage.anchor(13_142))
-      assert eventually(fn -> status_of(zone, 432, 190) == :active and status_of(zone, 432, 1887) == :active end, 4_000), "the trap: #{inspect(script_errors(zone), limit: 2)}"
-      assert eventually(fn -> live(zone, 17_857) != [] end, 3_000)
+      # (the way to the farmers is no task of its own: the train leaves as soon as Ayita has spoken)
+      assert eventually(fn -> status_of(zone, 432, 190) == :active and status_of(zone, 432, 1887) == :active end, 4_000), "the train: #{inspect(script_errors(zone), limit: 2)}"
+      assert eventually(fn -> length(live(zone, 17_742)) == 4 and length(live(zone, 26_360)) == 2 end, 3_000)
+      assert live(zone, 25_992) == [], "an Exile Warbot of Levian Bay"
+      assert length(live(zone, 48_971)) == 2 and length(live(zone, 48_972)) == 2 and live(zone, 19_110) != []
 
-      for id <- [17_857, 17_858, 17_859], do: kill_all(zone, player, id)
-      assert eventually(fn -> status_of(zone, 432, 2301) == :succeeded and live(zone, 17_939) != [] end, 3_000)
-      activated_drive = hd(live(zone, 17_939))
-      assert activated_drive.entity.creature_id == 17_939
+      # The guards stand on the deck and the roof of the lead car, wherever it is.
+      [lead] = live(zone, 17_741)
+      go_to(zone, player, lead.entity.position)
+      for id <- [17_742, 26_360, 50_775, 17_939, 48_890], c <- live(zone, id), do: assert(c.aboard.platform == lead.entity.guid)
+      start = lead.entity.position
+      guard = hd(live(zone, 17_742)).entity.position
+      assert eventually(fn -> distance(hd(live(zone, 17_741)).entity.position, start) > 2.0 end, 6_000), "the train stands still"
+      assert distance(hd(live(zone, 17_742)).entity.position, guard) > 1.0, "the guards stay behind"
+
+      # The lever takes the shields of the cabin's doors down, for a while.
+      assert length(live(zone, 48_890)) == 2
+      activated(zone, player, 50_775)
+      assert eventually(fn -> live(zone, 48_890) == [] end, 3_000)
+      timer(zone, {:stage, 432, "s432_shields_up"})
+      assert eventually(fn -> length(live(zone, 48_890)) == 2 end, 3_000)
+
+      for id <- [17_742, 26_360], do: kill_all(zone, player, id)
+      assert eventually(fn -> status_of(zone, 432, 2301) == :succeeded end, 3_000), "counted #{count_of(zone, 432, 2301)}"
+      assert offered?(zone, player, 17_939) and offered?(zone, player, 50_775)
+      {world, instance} = zone
+      assert BezgelorWorld.Zone.PublicEvents.crediting(:sys.get_state(Instance.via_tuple(world, instance)), :activate, 17_939) == [190]
       adv(zone, 432, 190)
+      assert eventually(fn -> live(zone, 48_890) == [] end, 3_000)
       adv(zone, 432, 1887)
+      assert_action(zone, {:halt_platform, {:spawned, :hy_s432_lead}})
+      assert is_integer(hd(live(zone, 17_741)).platform.halted) or eventually(fn -> is_integer(hd(live(zone, 17_741)).platform.halted) end, 3_000)
       assert eventually(fn -> status_of(zone, 432, 2165) == :active end, 4_000)
+      assert live(zone, 49_118) == [], "nobody comes before the smoke has cleared"
+      timer(zone, {:stage, 432, "s432_ambush"})
 
-      for wave <- 1..3 do
-        assert eventually(fn -> live(zone, 49_118) != [] end, 3_000), "wave #{wave}"
+      for wave <- 1..2 do
+        assert eventually(fn -> length(live(zone, 49_118)) == 2 and length(live(zone, 17_858)) == 2 end, 3_000), "wave #{wave}"
+        assert live(zone, 50_900) != [], "the dome"
         kill_all(zone, player, 49_118)
-        kill_all(zone, player, 17_859)
         kill_all(zone, player, 17_858)
         assert eventually(fn -> count_of(zone, 432, 1868) == wave end, 3_000), "wave #{wave} counted: #{count_of(zone, 432, 1868)}"
       end
 
-      assert eventually(fn -> live(zone, 50_758) != [] end, 3_000), "the Suppressionbot comes after the third wave"
+      assert eventually(fn -> live(zone, 50_758) != [] end, 3_000), "the Suppressionbot is the third wave"
+      assert live(zone, 49_118) == [] and live(zone, 53_908) == []
+      # The Battlecruiser fires on the field meanwhile.
+      go_to(zone, player, Stage.anchor(13_142))
+      timer(zone, {:hazard, 432, "cannon"})
+      assert_action(zone, {:spawn, 50_761, {_, _, _}, _})
       kill_all(zone, player, 50_758)
-      assert eventually(fn -> status_of(zone, 432, 2165) == :succeeded end, 3_000)
       assert eventually(fn -> not running?(zone, 432) end, 3_000)
       assert state_of(zone).complete, "the finale ends the adventure"
       assert_action(zone, {:spawn, 36_869, {_, _, _}, _})
+    end
+
+    test "All Aboard: the guards fight a player who rides along standing still" do
+      zone = adventure_zone([17_742])
+      player = join(zone, Stage.anchor(39_450))
+      stage(zone, 432)
+      assert eventually(fn -> running?(zone, 432) end, 3_000)
+      adv(zone, 432, 1975)
+      assert eventually(fn -> length(live(zone, 17_742)) == 4 end, 4_000)
+      [lead] = live(zone, 17_741)
+      state = fn -> :sys.get_state(Instance.via_tuple(elem(zone, 0), elem(zone, 1))) end
+      # On the deck among them; the client says so once (SetPlatform) and then sends nothing.
+      deck = BezgelorWorld.Zone.Platforms.to_world(state.().platforms[lead.entity.guid], System.monotonic_time(:millisecond), {0.0, 6.1, 14.5})
+      go_to(zone, player, deck)
+      Instance.player_platform(zone, player, lead.entity.guid)
+      assert eventually(fn -> Enum.any?(actions(zone), &match?({_, {:cast, _, 32_258, _}}, &1)) or Enum.any?(actions(zone), &match?({_, {:cast, _, 32_258, _, _}}, &1)) end, 8_000), "no flames"
+      assert eventually(fn -> distance(state.().entities[player].position, deck) > 4.0 end, 5_000), "the zone left the rider behind"
+      for c <- live(zone, 17_742), do: assert(distance(c.entity.position, state.().entities[player].position) < 6.0)
     end
 
     test "a stage whose event failed starts again after a pause (the explosives not planted in time)" do

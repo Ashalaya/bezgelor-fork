@@ -832,6 +832,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     {hits, s}
   end
 
+  # A platform spawned with `rail` stops where it is.
+  defp verb(%{"halt" => group}, s, _event, _ctx, _actor, _depth), do: {[{:halt_platform, {:spawned, Stage.tag(group)}}], s}
+  defp verb(%{"visual" => group, "effect" => id}, s, _event, _ctx, _actor, _depth), do: {[{:visual_effect, {:spawned, Stage.tag(group)}, id}], s}
+
   defp verb(%{"log" => text}, s, event, _ctx, _actor, _depth), do: {[{:log, :info, "[Adventure] #{event}: #{text}"}], s}
 
   defp verb(other, s, event, _ctx, _actor, _depth) do
@@ -843,7 +847,12 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp turn(v), do: for({key, opt} <- [{"yaw", :yaw}, {"pitch", :pitch}], do: {opt, (v[key] || 0) * :math.pi() / 180})
 
   # A unit that is not set down on the ground (`keep_height`), and a platform one can stand on (`type` 11).
-  defp sent_as(v), do: if(v["keep_height"], do: [keep_height: true], else: []) ++ if(v["type"], do: [entity_type: v["type"]], else: [])
+  defp sent_as(v), do: if(v["keep_height"], do: [keep_height: true], else: []) ++ if(v["type"], do: [entity_type: v["type"]], else: []) ++ on_rails(v)
+
+  # A platform that runs a spline of the client's, and what stands on such a one (its positions are relative to it).
+  defp on_rails(%{"rail" => spline}), do: [rail: spline]
+  defp on_rails(%{"aboard" => group}), do: [aboard: {:spawned, Stage.tag(group)}]
+  defp on_rails(_v), do: []
 
   defp log(s, event, what) do
     Logger.debug("[Adventure] #{event}: #{what}")
@@ -1005,7 +1014,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
           tag = String.to_atom("hy_hz_#{n}")
 
           [
-            {:spawn, @hazard_caster, p.position, %{tag: tag, level: @level, faction: @hazard_faction}},
+            {:spawn, h["caster"] || @hazard_caster, p.position, Map.merge(%{tag: tag, level: @level, faction: @hazard_faction}, hazard_turn(h))},
             {:cast, {:spawned, tag}, h["spell"], :self},
             {:timer, {:gone, tag}, h["linger_ms"] || 3_000}
           ]
@@ -1016,6 +1025,10 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       :ok
     end
   end
+
+  # A telegraph with a direction (`turned`: a line that runs on from its caster) comes from anywhere.
+  defp hazard_turn(%{"turned" => true}), do: %{yaw: 2 * :math.pi() * :rand.uniform()}
+  defp hazard_turn(_hazard), do: %{}
 
   # -- helpers ----------------------------------------------------------------------------------------------------------------
 

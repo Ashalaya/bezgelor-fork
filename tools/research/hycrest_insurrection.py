@@ -595,29 +595,74 @@ BASIS[431] = ('Objectives 204 (recover the Datadisk 48457, TG6799, "from the tun
 
 # 432 All Aboard ----------------------------------------------------------------------------------------------------------------------------------
 CHECK = 13143
+# The train is the client's: PE432's own Platform units (Creature2, "T5 Mercy") and the three splines whose nodes run down the road to
+# WL13143. The lead car's (4508) ends there after 179.7 s, which is the 180 s of the two objectives; the other two (15012, 14981) are the same road
+# from 49 and 101 m further back, so the cars keep that distance when all three start together, and stand behind the lead car when it stops.
+# Places aboard are relative to the car (forward -z): the heights are its model's (rear deck 6.1, roof 12.0, cabin floor 3.8, openings at x 5 z -4).
+LEAD, CARS = [-2584.8, -916.3, -1633.9], (([-2570.8, -910.3, -1680.3], 15012), ([-2559.6, -908.5, -1731.4], 14981))
+FARMERS432 = [17992, 17993, 17994, 17995]
+
+
+def aboard(ids, group, car, spots, **kw):
+    return sp(ids, group, aboard=car, spots=spots, **kw)
+
+
+SHIELDS = aboard(48890, 's432_shields', 's432_lead', [[-5.0, 3.5, -4.0], [5.0, 3.5, -4.0]], yaw=90, type=11, keep_height=True, **STILL)
+
+
+def troops(group, bots, shocks):
+    return [sp(49118, group, spots=bots, aggro=True), sp(17858, group, spots=shocks, aggro=True)]
+
+
 STAGES[432] = {
     'name': 'All Aboard', 'rally': None,
+    'hazards': {
+        'cannon': {'caster': 50761, 'spell': 49944, 'wl': 13142, 'radius': 60.0, 'count': 3, 'every_ms': 15000, 'first_ms': 7000, 'jitter_ms': 8000, 'linger_ms': 4000},
+        'pulse': {'caster': 50761, 'spell': 49969, 'wl': 13142, 'radius': 60.0, 'count': 1, 'every_ms': 22000, 'first_ms': 16000, 'jitter_ms': 8000, 'linger_ms': 9000, 'turned': True},
+    },
     'triggers': [
         tr('ayita', 'start', [npc(48032, 's432_ayita', 39450, dx=2, dz=2)]),
-        tr('warbot', 'done:1975', [npc(25992, 's432_warbot', 13142, dx=3, dz=0), npc([50931, 50932], 's432_farmers', 13142, n=1, ring=3)]),
-        tr('trap', 'active:190', [
-            sp([48622], 's432_transport', wl=CHECK, dx=0, dz=8, passive=True, stationary=True, invulnerable=True, no_attack=True),
-            sp([17857, 17858, 17859], 's432_guards', wl=CHECK, dx=0, dz=0, n=2, ring=9, aggro=False),
+        tr('road', 'active:1976', [adv(1976)]),
+        tr('train', 'active:190', [
+            sp(17741, 's432_lead', at=LEAD, rail=4508, type=11, keep_height=True, **STILL),
+            *[sp(48971, 's432_car%d' % (i + 1), at=at, rail=spline, type=11, keep_height=True, **STILL) for i, (at, spline) in enumerate(CARS)],
+            *[aboard(48972, 's432_cage%d' % i, 's432_car%d' % i, [[0.0, 6.3, 0.0]], type=11, keep_height=True, **STILL) for i in (1, 2)],
+            *[aboard(FARMERS432, 's432_captives%d' % i, 's432_car%d' % i, [[-2.0, 7.1, -3.0], [2.0, 7.1, -1.0], [-1.0, 7.1, 1.5], [1.5, 7.1, 4.0]], keep_height=True, **STILL) for i in (1, 2)],
+            aboard(17742, 's432_guards', 's432_lead', [[-4.0, 6.1, 13.0], [4.0, 6.1, 13.0], [-3.5, 6.1, 16.5], [3.5, 6.1, 16.5]], yaw=180, type=13, keep_height=True),
+            aboard(26360, 's432_guards', 's432_lead', [[-3.0, 12.0, 3.0], [3.0, 12.0, 3.0]], yaw=180, type=13, keep_height=True),
+            aboard(19110, 's432_gun', 's432_lead', [[0.0, 12.0, -9.0]], yaw=180, type=13, keep_height=True),
+            aboard(50775, 's432_lever', 's432_lead', [[0.0, 6.1, 10.2]], keep_height=True, **STILL),
+            aboard(17939, 's432_drive', 's432_lead', [[0.0, 3.9, -7.0]], keep_height=True, **STILL),
+            SHIELDS,
         ]),
-        tr('guards', 'cleared:s432_guards', [adv(2301), npc(17939, 's432_drive', CHECK, dx=0, dz=10)]),
-        tr('wave1', 'active:2165', [sp(49118, 's432_w1', wl=CHECK, dx=-10, dz=-6, n=4, ring=9, aggro=True)]),
-        tr('wave2', 'cleared:s432_w1', [adv(1868), sp(49118, 's432_w2', wl=CHECK, dx=-10, dz=-6, n=3, ring=10, aggro=True), sp(17859, 's432_w2', wl=CHECK, dx=-10, dz=-6, aggro=True)]),
-        tr('wave3', 'cleared:s432_w2', [adv(1868), sp(49118, 's432_w3', wl=CHECK, dx=-10, dz=-6, n=4, ring=11, aggro=True), sp(17858, 's432_w3', wl=CHECK, dx=-10, dz=-6, n=2, ring=11, aggro=True)]),
-        tr('boss', 'cleared:s432_w3', [adv(1868), sp(50758, 's432_boss', wl=CHECK, dx=-14, dz=-10, aggro=True)]),
-        tr('mkii', 'killed:50758', [adv(2165), {'despawn_creature': 53908}, {'despawn_creature': 50775}]),
-        tr('lever', 'activated:50775', [{'hurt_pct': 50758, 'pct': 4.0}, {'kill_creature': 53908}, {'despawn_creature': 50775}], repeat=True),
+        tr('lever', 'activated:50775', [{'despawn': 's432_shields'}, {'timer': 's432_shields_up', 'ms': 30000}], repeat=True),
+        tr('shields_up', 'timer:s432_shields_up', [SHIELDS], repeat=True),
+        tr('planted', 'done:190', [{'cancel': 's432_shields_up'}, {'despawn': 's432_shields'}, {'despawn': 's432_lever'}]),
+        tr('trap', 'done:1887', [
+            {'halt': 's432_lead'}, {'halt': 's432_car1'}, {'halt': 's432_car2'},
+            aboard(18502, 's432_blast', 's432_lead', [[0.0, 6.0, -6.0], [0.0, 6.0, 12.0]], keep_height=True, **STILL),
+            {'visual': 's432_blast', 'effect': 912},
+            {'kill': 's432_guards'}, {'kill': 's432_gun'}, adv(2301, 6), {'despawn': 's432_drive'},
+            {'timer': 's432_ambush', 'ms': 30000},
+        ]),
+        tr('wave1', 'timer:s432_ambush', [
+            sp(50900, 's432_dome', at=[-2320.2, -924.2, -1436.0], type=11, **STILL),
+            *troops('s432_w1', [[-2324.0, -923.2, -1429.0], [-2333.0, -922.2, -1424.0]], [[-2315.0, -923.0, -1420.0], [-2308.0, -925.0, -1432.0]]),
+        ]),
+        tr('wave2', 'cleared:s432_w1', [adv(1868), *troops('s432_w2', [[-2329.0, -923.2, -1434.0], [-2321.0, -923.0, -1424.0]], [[-2312.0, -923.5, -1424.0], [-2337.0, -923.0, -1436.0]])]),
+        tr('boss', 'cleared:s432_w2', [adv(1868), sp(50758, 's432_boss', at=[-2318.0, -924.1, -1433.0], aggro=True), {'cast': 's432_boss', 'spell': 58826, 'target': 'self'},
+                                       {'hazard': 'cannon', 'on': True}, {'hazard': 'pulse', 'on': True}]),
+        tr('mkii', 'killed:50758', [{'hazard': 'cannon', 'on': False}, {'hazard': 'pulse', 'on': False}, {'despawn': 's432_dome'}, adv(1868), adv(2165)]),
     ],
 }
-DEFS[432] = {'sequence': [[1975], [1976], [1887, 190, 2301], [1868, 2165]], 'counts': {'1975': 1, '2301': 1}, 'credit': {}, 'may_fail': []}
-BASIS[432] = ('Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers, WL13142), 1887 (a 180 s TimedWin: "Wait for Ayita to spring the trap at the checkpoint", WL13143) with 190 (plant explosives in the lead transport car: a 180 s limit, the PEC Drive System 17939, TG6862) '
-              'and 2301 (kill the guards), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). "Plant explosives inside the transport (defeat the guards guarding the explosive, then unlock the explosive and plant it on the transport; watch the timer); '
-              'defeat three waves of Dominion troops (Dominion Guardbots, 7k health; the last wave is Suppressionbot Mk. II, 64k health)" (' + ML + '); "timed ... you fail if you run out of time" (' + GS + '). Guardbot health is 17,030 on the page (Drop 4: reference, ' + JH + 'dominion-guardbot-33). '
-              'A failed 190 fails the stage and it starts again (the director\'s rule, guess). The lever 50775 (Pulling Lever, CSI) calls an orbital strike (Orbital Strike Cannon 49944) on the adds and the boss (guess: the tables name the spells, not their use).')
+DEFS[432] = {'sequence': [[1975], [1976], [1887, 190, 2301], [1868, 2165]], 'counts': {'1975': 1, '1976': 1, '2301': 6}, 'credit': {'2301': {'kill': [17742, 26360]}}, 'may_fail': []}
+RETAIL432 = 'https://www.youtube.com/watch?v=B48tvnxukb0'
+BASIS[432] = ('Objectives 1975 (talk to Ayita in the safe house, WL39450), 1976 (get to the farmers), 1887 (a 180 s TimedWin: "Wait for Ayita to spring the trap at the checkpoint", WL13143) with 190 (plant explosives in the transport: a 180 s limit, the PEC Drive System 17939, TG6862) '
+              'and 2301 (kill the guards), then 1868 (three waves of troops) and 2165 (the Suppressionbot Mk. II); no row has flag 0x10, so the event ends when every required Main objective is done (derived). The course is a retail recording\'s (reference, ' + RETAIL432 + ' from 8:55): '
+              'the clock runs as soon as the group is out of the house, so 1976 is passed at once; the train drives down the road for those 180 s; four Suppression Specialists with flamethrowers on the lead car\'s rear deck and two Suppression Snipers on its roof are the six of 2301, the Tank Gun beside them does not count; '
+              'the Force Field Lever on the deck takes down the shields of the cabin\'s two doors, inside it the drive system takes the charge; at 0 the lead car blows up and the train stands; 31 s later a dome closes over the field and the first wave stands there (Guardbots and Shocktroopers), the second follows, the third is the Suppressionbot alone, '
+              'while the Battlecruiser above fires on the field (the Orbital Strike Cannon 49944 and Pulse 49969 of its unit 50761). The cars, their three splines and the 180 s of the first are the client\'s (derived), the places aboard from the car\'s model and the archived Jabbithole sightings along the road (derived / reference). '
+              'Guess: how long the shields stay down (30 s; Ayita says it will not be long), two Guardbots and two Shocktroopers a wave and where they stand, how often the cannon and the pulse come, the visual of the blast, and that guards still alive at the blast die in it and count. A failed 190 fails the stage and it starts again (the director\'s rule, guess).')
 
 # 433 Priority Target -------------------------------------------------------------------------------------------------------------------------------
 CHURCH, RALLY433 = 45046, 45894
@@ -746,12 +791,14 @@ SAID = {  # stage -> trigger -> what it says besides what it does
           'skiff_1815': [call(459345, VESNA, 500)],
           'attack_2162': [say(463565, 49118, 3000)], 'attack_2163': [say(463566, 49118, 3000)]},
     431: {'cellar': [call(464269, LYSION, 9000)], 'agents': [call(464392, LYSION, 500)]},
-    432: {'trap': [call(461073, AYITA, 500), call(461071, AYITA, 9000)], 'guards': [call(461072, AYITA, 500)],
-          'wave1': [call(461082, VESNA, 8000), call(461084, ARSENAX, 16000), call(461092, AYITA, 24000)], 'boss': [call(461080, AYITA, 500)]},
+    # reference: https://www.youtube.com/watch?v=B48tvnxukb0 (t=526 in the house, 550 the train, 672 the lever, 686 planted, 696 the blast, 706 to 716
+    # the Battlecruiser, 762 to 845 its strikes); which of Arsenax's cries comes when is ours
+    432: {'road': [say(444080, AYITA, 500)], 'train': [call(461071, AYITA, 15000)], 'lever': [call(461072, AYITA, 500)], 'planted': [call(461073, AYITA, 2000)],
+          'trap': [call(461076, AYITA, 7000), call(461082, VESNA, 17000), call(461084, ARSENAX, 21000), call(461092, AYITA, 27500)],
+          'boss': [call(461080, AYITA, 500), *[call([461056, 461057, 461058, 461059, 461060, 461061, 461062], ARSENAX, ms) for ms in (7000, 15000, 29000, 55000, 75000, 90000)]]},
 }
 SPOKEN = {  # triggers that only speak
     430: [tr('trackers', 'done:205', [say(458086, VESNA, 500), say(458096, VESNA, 7500)])],
-    432: [tr('planted', 'done:190', [call(461076, AYITA, 500)])],
     433: [tr('speech', 'active:2177', [say(465698, ARSENAX, 500), say(465699, ARSENAX, 7500), say(466029, ARSENAX, 14500)])],
 }
 for ev, by_trigger in SAID.items():
@@ -787,7 +834,7 @@ def council():
     rallies = {}
     for objective, (wl, members) in RALLY_AT.items():
         rallies[str(objective)] = [standing(c, at, A(wl), **({'after': 420} if c == 51047 else {})) for c, at in members.items()]
-    church, square, check = [-2320.5, -868.4, -1885.0], [-2320.0, -869.8, -1950.5], [-2315.4, -926.0, -1452.9]
+    church, square, dome = [-2320.5, -868.4, -1885.0], [-2320.0, -869.8, -1950.5], [-2318.0, -924.1, -1433.0]
     rebel_f, rebel_m, officer, guard = 51281, 51095, 51097, 51122
     return {
         'provenance': 'guess',
@@ -812,9 +859,11 @@ def council():
         },
         'done': {'426': call(461016, VESNA), '427': call(461021, AYITA), '428': call(461022, LYSION), '430': call(464399, VESNA)},
         'ends': {
-            '432': {'stand': [standing(AYITA, [-2312.0, -925.97, -1449.5], check), standing(48434, [-2310.0, -926.12, -1452.0], check),
-                              standing(50805, [-2310.5, -925.84, -1447.5], check), standing(48434, [-2308.0, -925.88, -1450.0], check), standing(50805, [-2313.5, -925.69, -1446.5], check)],
-                    'say': [say(466306, 48434, 1500), say(466307, 50805, 8500), say(466308, 48434, 15500)]},
+            '432': {'stand': [standing(AYITA, [-2308.5, -924.7, -1428.0], dome), standing(48434, [-2306.0, -924.83, -1430.0], dome),
+                              standing(50805, [-2306.5, -924.83, -1425.5], dome), standing(48434, [-2304.0, -924.83, -1428.0], dome), standing(50805, [-2309.5, -924.2, -1424.5], dome)],
+                    'verdict_ms': 38000,  # the Caretaker waits for them
+                    # (reference: the same video, t=865, 884 and 905; the farmers' two lines after them are guess)
+                    'say': [call(466392, ARSENAX, 500), call(466500, 48613, 14000), call(466307, AYITA, 30000), say(466306, 48434, 40000), say(466308, 48434, 47000)]},
             '433': {'stand': [standing(VESNA, [-2315.0, -868.19, -1884.0], church), standing(51120, [-2320.5, -868.32, -1885.5], [-2315.0, -868.2, -1884.0]),
                               standing(51119, [-2322.5, -868.39, -1887.0], [-2315.0, -868.2, -1884.0]), standing(51121, [-2324.5, -868.39, -1888.5], [-2315.0, -868.2, -1884.0]),
                               standing(guard, [-2328.5, -868.29, -1888.5], church), standing(guard, [-2327.5, -868.39, -1890.5], church), standing(guard, [-2331.5, -868.29, -1889.5], church),
@@ -1022,17 +1071,11 @@ def mk2():
         ab('Drop-Off', 50198, 30000, 36000, 'self', 'derived (spell: a 15 m circle, 2.3 s cast, damage 2, forced move) / guess (cadence)', MK2),
         ab('Carpet Bombing', 69333, 25000, 30000, 'random_player', 'derived (spell: six 3.5 m circles in two lines) / guess (cadence)', MK2, hazard=hz(HAZARD, 2600)),
     ]
-    adds = [{'spawn': 53908, 'count': 3, 'radius': 12.0, 'tag': 'adds', 'attack': True, 'level': LEVEL},
-            {'spawn': 50775, 'count': 1, 'radius': 6.0, 'tag': 'lever', 'level': LEVEL, 'faction': 219}]
-    phases = [
-        ph(1, 100, 'reference', 'telegraphs all over the field (%s; %s)' % (GS, ML)),
-        ph(2, 66, 'guess (the thresholds are ours; "defeat mobs that appear during the fight")', 'Suppressionbots join and a Forcefield Lever stands in the field: pulling it calls an orbital strike', on_enter=adds),
-        ph(3, 33, 'guess', 'a second wave of Suppressionbots and the lever again', on_enter=adds),
-    ]
-    return encounter('suppressionbot_mk_ii', 'Suppressionbot Mk. II', 50758, 'Suppressionbot Mk. II, Superior, 63,569 health after three waves of Guardbots (reference, %ssuppressionbot-mk-ii-33; %s). "The hardest": telegraphs all over' % (JH, ERA),
-                     boss_script(None, 'derived (spells) / reference (health, abilities, the mobs) / guess (cadence, thresholds, the lever)', 'Health: ' + HEALTH % 63569 + '. ' + MK2 + '. Damage scale %s (GitHub #169). Soft enrage after eight minutes (guess)' % DAMAGE_SCALE,
-                                 enc_common([65779, 65780], abilities, phases, on_death=[signal('mkii_down'), {'despawn': 'adds'}, {'despawn': 'lever'}], on_reset=[{'despawn': 'adds'}, {'despawn': 'lever'}], leash=100.0)),
-                     sources=[JH + 'suppressionbot-mk-ii-33', GS, ML])
+    phases = [ph(1, 100, 'reference', 'telegraphs all over the field, nobody with it and no second phase (%s, 12:35 to 14:30; %s)' % (RETAIL432, GS))]
+    return encounter('suppressionbot_mk_ii', 'Suppressionbot Mk. II', 50758, 'Suppressionbot Mk. II, Superior, 63,569 health, the third wave of the holdout (reference, %ssuppressionbot-mk-ii-33; %s). "The hardest": telegraphs all over' % (JH, ERA),
+                     boss_script(None, 'derived (spells) / reference (health, abilities) / guess (cadence)', 'Health: ' + HEALTH % 63569 + '. ' + MK2 + '. Damage scale %s (GitHub #169). Soft enrage after eight minutes (guess)' % DAMAGE_SCALE,
+                                 enc_common([65779, 65780], abilities, phases, on_death=[signal('mkii_down')], leash=100.0)),
+                     sources=[JH + 'suppressionbot-mk-ii-33', RETAIL432, GS, ML])
 
 
 def kit(kid, name, creature, spells, auto=None, stationary=False, mine=None, label_note=None, scale=None, leash=60.0, page=None):
@@ -1067,6 +1110,8 @@ def kits():
     out.append(kit('dominion-guardbot', 'Dominion Guardbot', 49118, [('Chain Gun', 66148, 5000, 11000, 'target'), ('Default Attack Sequence', 66352, 9000, 15000, 'target')], auto=[65735], page='dominion-guardbot-33'))
     for cid in (50465, 50466, 17824):
         out.append(kit('dominion-scientist-%d' % cid, 'Dominion Scientist', cid, [('Flametorch', 66020, 6000, 12000, 'target'), ('Napalm Grenade', 66273, 10000, 18000, 'random_player', hz(HAZARD, 5200, 1.0))], auto=[65717], page='dominion-scientist-33'))
+    out.append(kit('suppression-specialist', 'Suppression Specialist', 17742, [('Suppressing Flames', 32258, 1500, 6000, 'target')], auto=False, stationary=True, page='suppression-specialist-33'))
+    out.append(kit('suppression-sniper', 'Suppression Sniper', 26360, [('Snipe', 27324, 2500, 8000, 'random_player')], auto=False, stationary=True, page='suppression-sniper-33'))
     out.append(kit('rapid-response-commando', 'Rapid Response Commando', 50378, [('Flametorch', 66020, 6000, 12000, 'target')], auto=[65717], page='rapid-response-commando-33'))
     out.append(kit('ici-assassin', 'ICI Assassin', 27148, [], auto=[65794, 65795], page='ici-assassin-33'))
     out.append(kit('ici-agent-corkus', 'ICI Agent Corkus', 27150, [('Plasma Whip', 31401, 7000, 16000, 'random_player'), ('Whirlwind', 31399, 12000, 15000, 'self')], auto=[65950, 65951], page='ici-agent-corkus-33'))
@@ -1121,16 +1166,6 @@ ON_THE_FLOOR = {
     '430/vesna/s430_skiff/1': [[-2529.2, -925.82, -1189.8]],
     '430/vesna/s430_vesna/0': [[-2523.0, -925.82, -1191.2]],
     '430/skiff_1814/s430_skiff_1814/0': [[-2268.9, -924.81, -1379.0]],
-    '432/trap/s432_transport/0': [[-2315.4, -925.47, -1444.9]],
-    '432/wave2/s432_w2/1': [[-2315.42, -926.02, -1458.89], [-2330.4, -924.36, -1450.2], [-2330.42, -925.89, -1467.55]],
-    '432/warbot/s432_farmers/1': [[-2317.2, -924.65, -1436.0], [-2323.22, -924.19, -1436.04]],
-    '432/warbot/s432_warbot/0': [[-2317.2, -924.65, -1436.0]],
-    '432/guards/s432_drive/1': [[-2315.4, -925.48, -1442.9]],
-    '432/wave3/s432_w3/1': [[-2314.42, -926.0, -1458.89], [-2325.4, -924.56, -1447.9], [-2336.4, -924.38, -1458.9], [-2325.42, -926.29, -1469.89]],
-    '432/trap/s432_guards/1': [[-2306.42, -926.0, -1452.89], [-2310.92, -925.76, -1445.1], [-2319.9, -924.95, -1445.1], [-2324.4, -925.66, -1452.9],
-        [-2319.92, -926.16, -1460.68], [-2310.92, -926.0, -1460.68]],
-    '432/wave1/s432_w1/0': [[-2316.42, -926.06, -1458.89], [-2325.4, -924.85, -1449.9], [-2334.4, -924.59, -1458.9], [-2325.42, -926.29, -1467.89]],
-    '432/wave3/s432_w3/2': [[-2313.0, -926.0, -1457.2], [-2335.0, -924.4, -1457.3]],
     '433/systems/s433_watch/4': [[-2490.9, -881.06, -1799.3], [-2498.06, -881.07, -1798.82]],
     '433/systems/s433_watch/5': [[-2363.5, -864.29, -1978.0], [-2365.8, -864.29, -1976.5]],
     '433/hostile/s433_guard/2': [[-2269.8, -868.64, -1877.0], [-2273.33, -868.61, -1875.36], [-2280.2, -868.64, -1880.9], [-2276.5, -868.64, -1877.5]],
