@@ -2569,10 +2569,11 @@ defmodule BezgelorWorld.Zone.Creatures do
       position = CreatureCombat.current_position(creature_state, now)
       broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position))
 
-      # A patrol stays a patrol with no leg under way (its next leg starts from here); a wander is over.
+      # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was
+      # walking to); a wander is over.
       ai =
         if ai.state == :patrol,
-          do: %{ai | movement_path: [], movement_start_time: nil, patrol_pause_until: nil},
+          do: AI.stop_patrol_leg(ai, now),
           else: %{ai | state: :idle, movement_path: [], movement_start_time: nil}
 
       {:updated, %{creature_state | ai: ai, entity: %{entity | position: position}}}
