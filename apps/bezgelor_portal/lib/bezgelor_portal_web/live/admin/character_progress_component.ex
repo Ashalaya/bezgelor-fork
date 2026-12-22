@@ -419,6 +419,8 @@ defmodule BezgelorPortalWeb.Admin.CharacterProgressComponent do
   defp bar(%{amount: amount, min: min, max: max}) when max > min,
     do: round(max(0.0, min(1.0, (amount - min) / (max - min))) * 100)
 
+  # (Beloved, the top: both bounds are 32000)
+  defp bar(%{amount: amount, max: max}) when amount >= max, do: 100
   defp bar(_), do: 0
 
   # -- events --------------------------------------------------------------------
