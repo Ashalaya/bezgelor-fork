@@ -18,9 +18,11 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   alias BezgelorCore.{Entity, EntityId, Fall}
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorWorld.{Challenge, CreatureProperties}
+  alias BezgelorWorld.Challenge.QuestCredit
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.PublicEvent.Rewards
   alias BezgelorWorld.Quest.Relations
+  alias BezgelorWorld.Zone.HousingPlugs
 
   @share_range 60.0
   # UnitProperty2 131 (XpMultiplier).
@@ -293,8 +295,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
     state =
       Enum.reduce(players(state), state, fn {guid, _p}, state ->
         update(state, guid, effect, fn p, now ->
-          {s, out} = Challenge.arrived(p.challenges, now, ctx(state, guid, p))
-          {%{p | challenges: s}, out}
+          ctx = ctx(state, guid, p)
+          {s, unlocked} = Challenge.plots_entered(p.challenges, ctx.plug_areas, now)
+          {s, out} = Challenge.arrived(s, now, ctx)
+          {%{p | challenges: s}, unlocked ++ out}
         end)
       end)
 
@@ -316,6 +320,57 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       _, state ->
         state
     end)
+  end
+
+  # -- scripts --------------------------------------------------------------------------------------
+
+  @doc """
+  A script's `{:challenge, player, op, challenge_id}` (a housing plug's minigame,
+  `BezgelorWorld.Scripts.Housing`): `:start` starts it as the client's Activate would, on its area's
+  terms (unlocked there first: the player may act before the next tick unlocks it), with its cooldown
+  and its completion limit; `{:advance, n}` adds `n` to a running one; `:fail` ends a running one as
+  failed (Result Abandon, no cooldown). Nothing for a player without challenges here.
+  """
+  def scripted(state, guid, op, id, effect) do
+    if Challenge.info(id) == nil do
+      state
+    else
+      update(state, guid, effect, fn p, now ->
+        ctx = ctx(state, guid, p)
+
+        {s, out} =
+          case op do
+            :start ->
+              {s, unlocked} = Challenge.plots_entered(p.challenges, ctx.plug_areas, now)
+              {s, started} = Challenge.activate(s, id, now, Map.put(ctx, :auto, true))
+              {s, unlocked ++ started}
+
+            {:advance, n} when is_integer(n) and n > 0 ->
+              Challenge.progress(p.challenges, id, n, now)
+
+            :fail ->
+              Challenge.abandon(p.challenges, id, now)
+
+            other ->
+              {p.challenges,
+               [{:log, :warning, "unknown scripted op #{inspect(other)} for #{id}"}]}
+          end
+
+        {%{p | challenges: s}, out}
+      end)
+    end
+  end
+
+  @doc "A player's running challenge as a script sees it: `%{count, tier, ends_at}` (system ms), or nil."
+  @spec running(map(), non_neg_integer(), non_neg_integer()) :: map() | nil
+  def running(state, guid, id) do
+    case players(state)[guid] do
+      %{challenges: %{active: %{^id => run}}} ->
+        %{count: run.count, tier: run.tier, ends_at: run.deadline}
+
+      _ ->
+        nil
+    end
   end
 
   # -- GM and portal --------------------------------------------------------------------------------
@@ -457,7 +512,12 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
       BezgelorWorld.Rewards.Tracks.challenge_completed(p.character_id, track, id, tiers)
     end
 
-    effect.(state, {:reward, guid, actions})
+    state = effect.(state, {:reward, guid, actions})
+
+    # The quest steps that ask for it ("Complete the Resonance Runner challenge").
+    Enum.reduce(QuestCredit.objectives(id, tiers), state, fn objective_id, state ->
+      effect.(state, {:quest_advance, guid, objective_id, 1})
+    end)
   end
 
   defp apply_item(state, guid, {:share, id}, effect), do: share(state, guid, id, effect)
@@ -514,10 +574,14 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   # -- helpers ----------------------------------------------------------------------------------------
 
   defp ctx(state, guid, p) do
+    position = state.entities[guid] && state.entities[guid].position
+
     %{
-      position: state.entities[guid] && state.entities[guid].position,
+      position: position,
       zones: p.zones,
-      world_id: state.zone_id
+      world_id: state.zone_id,
+      # The housing plug challenges whose plot the player stands on (their area).
+      plug_areas: HousingPlugs.challenges_at(state, position)
     }
   end
 

@@ -1080,10 +1080,12 @@
     },
     "167": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 3,
+      "routes": {
+        "evaluated": 3
+      },
       "rows": 18,
-      "unhandled_count": 18,
+      "unhandled_count": 15,
       "unhandled_sample": [
         24027,
         28611,
@@ -1094,9 +1096,6 @@
         34164,
         34166,
         34170,
-        40057,
-        40058,
-        40059,
         40128,
         40129,
         40130,
@@ -1896,18 +1895,17 @@
     },
     "233": {
       "errors": [],
-      "handled": 1,
+      "handled": 5,
       "routes": {
-        "evaluated": 1
+        "evaluated": 5
       },
       "rows": 81,
-      "unhandled_count": 80,
+      "unhandled_count": 76,
       "unhandled_sample": [
         28977,
         29841,
         30062,
         30063,
-        31689,
         35940,
         36009,
         36016,
@@ -1916,8 +1914,6 @@
         36657,
         37033,
         37193,
-        37363,
-        37389,
         38612,
         38613,
         38613,
@@ -1927,7 +1923,10 @@
         38615,
         38616,
         38616,
-        38617
+        38617,
+        38617,
+        38618,
+        38618
       ]
     },
     "234": {
@@ -2823,12 +2822,12 @@
     },
     "38": {
       "errors": [],
-      "handled": 2,
+      "handled": 9,
       "routes": {
-        "evaluated": 2
+        "evaluated": 9
       },
       "rows": 1182,
-      "unhandled_count": 1180,
+      "unhandled_count": 1173,
       "unhandled_sample": [
         281,
         345,
@@ -3734,11 +3733,11 @@
     },
     "dungeon": {
       "events": 145,
-      "handled": 470,
+      "handled": 471,
       "no_event": 0,
       "rows": 1159,
       "scripted": 143,
-      "unhandled": 546
+      "unhandled": 545
     },
     "expedition": {
       "events": 9,
@@ -3775,16 +3774,16 @@
   },
   "public_event_objectives": {
     "0": {
-      "also_scripted": 28,
+      "also_scripted": 33,
       "errors": [],
-      "handled": 229,
+      "handled": 230,
       "no_event": 16,
       "routes": {
-        "kill_group": 229
+        "kill_group": 230
       },
       "rows": 269,
       "scripted": 0,
-      "unhandled_count": 24,
+      "unhandled_count": 23,
       "unhandled_sample": [
         519,
         521,
@@ -3799,7 +3798,6 @@
         582,
         583,
         599,
-        846,
         933,
         934,
         936,
@@ -4423,7 +4421,7 @@
       ]
     },
     "4": {
-      "also_scripted": 10,
+      "also_scripted": 13,
       "errors": [],
       "handled": 90,
       "no_event": 6,
@@ -4661,16 +4659,16 @@
     },
     "12": {
       "errors": [],
-      "handled": 1142,
+      "handled": 1143,
       "routes": {
         "escort": 1,
         "event": 1060,
         "location": 5,
-        "quest_ability": 20,
+        "quest_ability": 21,
         "spell_effect": 56
       },
       "rows": 1187,
-      "unhandled_count": 45,
+      "unhandled_count": 44,
       "unhandled_sample": [
         2880,
         3460,
@@ -5307,15 +5305,15 @@
     },
     "5": {
       "errors": [],
-      "handled": 1068,
+      "handled": 1062,
       "routes": {
         "equip": 12,
         "escort": 10,
-        "event": 520,
+        "event": 509,
         "follows_previous": 6,
         "location": 316,
         "purchase": 1,
-        "quest_ability": 14,
+        "quest_ability": 19,
         "quest_script": 2,
         "redeem": 1,
         "reputation": 3,
@@ -5324,7 +5322,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 488,
+      "unhandled_count": 494,
       "unhandled_sample": [
         1962,
         1978,
@@ -6379,14 +6377,40 @@
     },
     "21": {
       "errors": [],
-      "handled": 1951,
+      "handled": 1869,
       "routes": {
-        "action": 1951
+        "action": 1869
       },
       "rows": 1951,
       "static_handled": 0,
-      "unhandled_count": 0,
-      "unhandled_sample": []
+      "unhandled_count": 82,
+      "unhandled_sample": [
+        52156,
+        67813,
+        77273,
+        77289,
+        77290,
+        99355,
+        100276,
+        100635,
+        101357,
+        101358,
+        101359,
+        114661,
+        131276,
+        141425,
+        141466,
+        142042,
+        142047,
+        142051,
+        142056,
+        142949,
+        143072,
+        143073,
+        143195,
+        143196,
+        143197
+      ]
     },
     "22": {
       "errors": [],
@@ -7512,8 +7536,8 @@
       "errors": [],
       "handled": 29406,
       "routes": {
-        "action": 26521,
-        "gated": 2342,
+        "action": 26519,
+        "gated": 2344,
         "listed": 543
       },
       "rows": 29445,

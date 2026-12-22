@@ -68,7 +68,8 @@ defmodule BezgelorWorld.Zone.Creatures do
             grid_mobile: %{},
             active: nil,
             autonomous: nil,
-            by_creature: nil
+            by_creature: nil,
+            far_view: MapSet.new()
 
   # Grid cell edge (metres, x/z) and the most cells one query may visit before
   # a full scan is cheaper (a 1 km radius is ~2,600 cells of 40 m).
@@ -355,7 +356,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Other object-only types (portals) have models of their own and stay unspawned.
   # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts, and every one
   # with a captured path, BezgelorWorld.Zone.Platforms), except the
-  # open-state props (`@open_state_props`) and the ones that stand still (`@standing_platforms`).
+  # open-state props (`@open_state_props`), the exit pads (`@exit_pads`) and the ones that only stand
+  # (`@standing_platforms`).
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
@@ -389,11 +391,15 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Unstable Ground of Flamedancer Enclave (36236, "A Great Discovery", opened by its own activation,
   # BezgelorWorld.Scripts.UnstableGround), and the cracked floors of Deradune's Lost Caverns (23263, 23715, 23716,
   # 23717: the Explorer door entrances of type 2 that are Door units, opened by an Explorer's use,
-  # BezgelorWorld.Scripts.ExplorerSurfaceDoors).
+  # BezgelorWorld.Scripts.ExplorerSurfaceDoors), the Eldan Door of Blighthaven's Nursery Tower (54035, "Scorched
+  # Wings" 9229), opened by its own activation (BezgelorWorld.Scripts.NurseryTowerDoor), and eight kinds of doors a
+  # panel or switch beside them opens (16927, 28556, 30039, 31244, 31746, 36981, 39765, 65769,
+  # BezgelorWorld.Scripts.PanelDoors).
   @scripted_doors [
     10_772,
     11_276,
     16_799,
+    16_927,
     17_462,
     18_671,
     20_359,
@@ -401,12 +407,20 @@ defmodule BezgelorWorld.Zone.Creatures do
     23_715,
     23_716,
     23_717,
+    28_556,
+    30_039,
+    31_244,
+    31_746,
     31_974,
     33_410,
     33_455,
     36_236,
+    36_981,
+    39_765,
     48_216,
-    59_086
+    54_035,
+    59_086,
+    65_769
   ]
   # A door nothing opens but a quest: no activate spell, no script, and a Creature2 AnimState
   # prerequisite that reads the quest log only (`VisibilityGates.quest_gate?/1`). The client's data
@@ -431,6 +445,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   # sequence, 0x14046e720 plays it); without the unit the client keeps the map's own prop, shut.
   # Who sees it is a quest gate (`BezgelorWorld.Zone.VisibilityGates`): the unit is the gate open.
   @open_state_props [26_859]
+  # Platform units a player leaves by walking onto (`BezgelorWorld.Zone.PortalPads.walk_in_door?/1`): Creature2
+  # 33884 "Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop", the one Platform among the captures that
+  # `objective_teleports.json` names as an exit. Unspawned, the pad would neither light nor move anyone.
+  @exit_pads [33_884]
   # Platform units that stand still where the capture has them, with no path and no map prop of their own: the Eldan
   # platform in the chamber behind the glass of Exo-Lab 79's Broodlab (33300), which the Terminite Queen of
   # "Terminated!" (5696) stands on in a recording of the quest.
@@ -471,8 +489,7 @@ defmodule BezgelorWorld.Zone.Creatures do
           @instance_portal,
           @harvest_unit
         ] or
-          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or open_state_prop?(s) or
-          standing_platform?(s),
+          scripted_door?(s) or quest_door?(s) or portal_door?(s) or crafting_station?(s) or placed_platform?(s),
         not MapSet.member?(known, {s.creature_id, rounded(s.position)}),
         do: plain(s)
   end
@@ -481,7 +498,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     cond do
       crafting_station?(s) -> Map.put(s, :plain, true)
       # Kept where the map's prop stands, as the lifts are: not lowered onto the terrain.
-      open_state_prop?(s) or standing_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
+      placed_platform?(s) -> Map.merge(s, %{plain: true, keep_height: true})
       quest_door?(s) -> Map.put(s, :door_open, true)
       portal_door?(s) -> Map.put(s, :door_open, true)
       true -> s
@@ -509,11 +526,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
   defp portal_door?(_), do: false
 
-  defp open_state_prop?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props
-  defp open_state_prop?(_), do: false
+  defp placed_platform?(%{entity_type: @platform, creature_id: id}),
+    do: id in @open_state_props or id in @exit_pads or id in @standing_platforms
 
-  defp standing_platform?(%{entity_type: @platform, creature_id: id}), do: id in @standing_platforms
-  defp standing_platform?(_), do: false
+  defp placed_platform?(_), do: false
 
   # Crafting stations (Simple objects, entity type 10, whose creature has a
   # Creature2.tradeSkillIdStation: the Crafting Stations and Cooking Grills of the
@@ -944,6 +960,47 @@ defmodule BezgelorWorld.Zone.Creatures do
   @spec view_diff(t(), {float(), float(), float()}, float(), float(), MapSet.t(), MapSet.t(), integer()) ::
           {[{non_neg_integer(), creature_state()}], [non_neg_integer()]}
   def view_diff(%__MODULE__{} = cs, position, view_range, forget_range, known, hidden, now) do
+    cs
+    |> near_view_diff(position, view_range, forget_range, known, hidden, now)
+    |> with_far_view(cs, position, known, hidden, now)
+  end
+
+  # A unit spawned with `far_view` (a door unit bound to a map prop, Scripts.RuinsOfKelVoreth's walls) is seen from
+  # up to @far_view_range: beyond the view range the client knew no unit for the prop and drew it as the map has
+  # it, a wall standing (a community tester saw Drokk's walls from 210 m and more, in game). Opt-in; designed.
+  @far_view_range 500.0
+
+  defp with_far_view(result, %__MODULE__{far_view: far} = cs, position, known, hidden, now) do
+    if MapSet.size(far) == 0 do
+      result
+    else
+      Enum.reduce(far, result, fn guid, {entering, leaving} = acc ->
+        case Map.get(cs.creatures, guid) do
+          %{} = creature_state ->
+            current = position_now(creature_state, now)
+
+            cond do
+              Map.get(creature_state, :despawned, false) or AI.distance(current, position) > @far_view_range ->
+                acc
+
+              MapSet.member?(known, guid) ->
+                {entering, List.delete(leaving, guid)}
+
+              MapSet.member?(hidden, guid) or List.keymember?(entering, guid, 0) ->
+                acc
+
+              true ->
+                {entering ++ [{guid, put_in(creature_state.entity.position, current)}], leaving}
+            end
+
+          nil ->
+            acc
+        end
+      end)
+    end
+  end
+
+  defp near_view_diff(%__MODULE__{} = cs, position, view_range, forget_range, known, hidden, now) do
     %{use: use?, check_every: every} = CreatureIndex.settings()
 
     cond do
@@ -1057,6 +1114,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp position_now(creature_state, now), do: CreatureCombat.current_position(creature_state, now)
+
+  @doc "Guids of the creatures in combat or evading."
+  @spec fighters(t()) :: [non_neg_integer()]
+  def fighters(%__MODULE__{active: active}) when is_map(active), do: Map.keys(active)
+  def fighters(%__MODULE__{creatures: creatures}), do: for({guid, %{ai: ai}} <- creatures, active?(ai), do: guid)
 
   @doc "Guids on the threat list of a creature in combat (players in combat)."
   @spec engaged(t()) :: MapSet.t(non_neg_integer())
@@ -1191,7 +1253,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   def refusal(_creature_state), do: nil
 
   defp do_damage(cs, guid, creature_state, attacker_guid, amount, now) do
-    # Threat and combat for creatures that fight (not objects). A hit is an exchange
+    # Threat and combat for creatures that fight on their own (fights?/1). A hit is an exchange
     # with the attacker, and with the owner of an attacking pet (the threat timeout,
     # CreatureCombat.touch/3).
     creature_state =
@@ -1271,10 +1333,10 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # Does a hit put it in combat? Not an object spawned as a creature (CreatureCombat.combatant?/1)
-  # and not a plain world object (mailbox, bind point, portal, harvest node), which has no AI
-  # tick: one put in combat (a hit, a deflected hit) stayed in combat for good, and so did every
-  # player on its threat list, with no out-of-combat regeneration.
+  # Does a hit put it in combat? Not an object spawned as a creature, nor a pet or a companion
+  # (CreatureCombat.combatant?/1), and not a plain world object (mailbox, bind point, portal,
+  # harvest node), which has no AI tick: one put in combat (a hit, a deflected hit) stayed in
+  # combat for good, and so did every player on its threat list, with no out-of-combat regeneration.
   defp fights?(creature_state),
     do: CreatureCombat.combatant?(creature_state) and not plain_object?(creature_state)
 
@@ -1948,9 +2010,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   @entity_type_pet 24
 
   @doc """
-  Spawn a class pet (`BezgelorWorld.Zone.Pets`): Creature2 `creature_id` at
-  `position`, entity type Pet (24, NexusForever PetEntityModel with its
-  owner), on its owner's faction, never wandering or aggroing on its own.
+  Spawn a class pet or a quest's companion (`BezgelorWorld.Zone.Pets`): Creature2
+  `creature_id` at `position`, entity type Pet (24, NexusForever PetEntityModel with
+  its owner) for a pet and 0 for a companion, on its owner's faction, never wandering
+  or aggroing on its own.
   `pet` (`%{owner, spell4_id, expires_at}`) is kept in its spawn definition.
   It faces `rotation` (`{yaw, pitch, roll}`).
   """
@@ -1968,7 +2031,8 @@ defmodule BezgelorWorld.Zone.Creatures do
       creature_id: creature_id,
       position: [x, y, z],
       rotation: rotation,
-      entity_type: @entity_type_pet,
+      # (a quest's companion is an ordinary creature to the client, not a pet: `Zone.Pets.companion/4`)
+      entity_type: if(is_map_key(pet, :companion), do: 0, else: @entity_type_pet),
       faction1: faction,
       faction2: faction,
       pet: pet,
@@ -1986,11 +2050,17 @@ defmodule BezgelorWorld.Zone.Creatures do
   A knockback or pull (ForcedMove) moves a living creature to `position`: it
   stops any movement and its viewers see it placed there (ServerEntityCommand
   SetPosition, blended). `blend: false` (a Teleport) places it there at once:
-  a blended SetPosition is drawn as the unit sliding across.
+  a blended SetPosition is drawn as the unit sliding across. A creature a script stands in place for a
+  cast (`stand_until`, the cast's `stand_ms:`) is not moved until then: Grond's Thrash holds a
+  ForcedMove kind 9 on its caster, read elsewhere as a lunge to the target, which in retail he did not make
+  (GitHub #2518).
   """
   @spec forced_move(t(), non_neg_integer(), tuple(), integer(), keyword()) :: t()
   def forced_move(%__MODULE__{} = cs, guid, position, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
+      %{stand_until: until} when is_integer(until) and until > now ->
+        cs
+
       %{ai: %{state: state}} = c when state != :dead ->
         c = CreatureCombat.held(c, now)
 
@@ -2508,8 +2578,39 @@ defmodule BezgelorWorld.Zone.Creatures do
       (ai.state == :idle and AI.can_wander?(ai, now))
   end
 
-  # Patrols and wandering (combat and evade are CreatureCombat's).
-  defp process_creature_ai(%{ai: ai, template: template, entity: entity} = creature_state, now) do
+  # Patrols and wandering (combat and evade are CreatureCombat's). A creature under crowd control that stops it
+  # acting (Stun, Sleep, Hold, Knockdown, Disable, ...: `CreatureCombat.incapacitated?/2`) does not walk, as it
+  # does not in a fight: the leg it is on ends where it has got to, and the next one starts when the crowd
+  # control is over (a creature that is held lies where it was caught). A creature on a table spline is the client's
+  # to move and is left to it.
+  defp process_creature_ai(%{ai: %{patrol_spline: nil, state: state}} = creature_state, now)
+       when state in [:idle, :patrol, :wandering] do
+    if CreatureCombat.incapacitated?(creature_state, now),
+      do: stand_where_it_is(creature_state, now),
+      else: walk_creature_ai(creature_state, now)
+  end
+
+  defp process_creature_ai(creature_state, now), do: walk_creature_ai(creature_state, now)
+
+  defp stand_where_it_is(%{ai: ai, entity: entity} = creature_state, now) do
+    if is_integer(ai.movement_start_time) and ai.state in [:patrol, :wandering] do
+      position = CreatureCombat.current_position(creature_state, now)
+      broadcast_entity_commands(entity.guid, CreatureMovement.stop_commands(position))
+
+      # A patrol stays a patrol with no leg under way (its next leg starts from here, to the waypoint it was
+      # walking to); a wander is over.
+      ai =
+        if ai.state == :patrol,
+          do: AI.stop_patrol_leg(ai, now),
+          else: %{ai | state: :idle, movement_path: [], movement_start_time: nil}
+
+      {:updated, %{creature_state | ai: ai, entity: %{entity | position: position}}}
+    else
+      {:no_change, creature_state}
+    end
+  end
+
+  defp walk_creature_ai(%{ai: ai, template: template, entity: entity} = creature_state, now) do
     context = %{attack_speed: template.attack_speed, position: entity.position}
 
     case AI.tick(ai, context) do
@@ -3150,7 +3251,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # creatures, all CreationTypeEnum 8) were walked to and never used.
   defp dynamic_entity_type(creature_id) when is_integer(creature_id) do
     case BezgelorData.Store.get_creature_full(creature_id) do
-      {:ok, %{CreationTypeEnum: @collectable_unit}} -> @collectable_unit
+      # A mailbox is one for the client and the mail handler by its entity type (a Settler's, put up when built).
+      {:ok, %{CreationTypeEnum: type}} when type in [@collectable_unit, @mailbox] -> type
       _ -> 0
     end
   end
@@ -3189,7 +3291,12 @@ defmodule BezgelorWorld.Zone.Creatures do
       old,
       creature_state
     )
+    |> far_entry(guid, creature_state)
   end
+
+  # (the units seen from afar, `with_far_view/5`)
+  defp far_entry(cs, guid, %{spawn_def: %{far_view: true}}), do: %{cs | far_view: MapSet.put(cs.far_view, guid)}
+  defp far_entry(cs, _guid, _creature_state), do: cs
 
   defp drop(cs, guid) do
     cs = refile_unit(cs, guid, creature_id(Map.get(cs.creatures, guid)), nil)
@@ -3197,7 +3304,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     cs = %{
       cs
       | creatures: Map.delete(cs.creatures, guid),
-        aura_holders: MapSet.delete(cs.aura_holders, guid)
+        aura_holders: MapSet.delete(cs.aura_holders, guid),
+        far_view: MapSet.delete(cs.far_view, guid)
     }
 
     grid_delete(drop_entries(cs, guid), guid)
@@ -3291,11 +3399,12 @@ defmodule BezgelorWorld.Zone.Creatures do
         grid_mobile: %{},
         active: %{},
         autonomous: %{},
-        by_creature: units_by_creature(%{creatures: cs.creatures})
+        by_creature: units_by_creature(%{creatures: cs.creatures}),
+        far_view: MapSet.new()
       })
 
     Enum.reduce(cs.creatures, base, fn {guid, creature_state}, acc ->
-      acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state)
+      acc |> index_entries(guid, creature_state) |> grid_index(nil, creature_state) |> far_entry(guid, creature_state)
     end)
   end
 

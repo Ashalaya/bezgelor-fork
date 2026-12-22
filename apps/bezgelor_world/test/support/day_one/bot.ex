@@ -6794,8 +6794,8 @@ defmodule BezgelorWorld.DayOne.Bot do
 
   # -- Scientist scans (Scan 2) --------------------------------------------------------------
   #
-  # With the scanbot out, the unit the player has targeted is scanned when it is one of the mission's
-  # target creatures within the scanbot's seek distance (`PathHooks.maybe_start_scan/4`): the scan takes
+  # With the scanbot out, the unit the player has targeted is scanned on the Scan key (0x015F) when it is
+  # one of the mission's target creatures within the scanbot's seek distance (`PathHooks.maybe_start_scan/4`): the scan takes
   # the profile's scanTimeMS, the scanbot then cools down, and each unit is scanned once. The plan
   # (`ScientistPlan.scan_plan/3`) names a mission the data cannot satisfy (no derived target, fewer
   # units than scans) as a gap, without playing it.
@@ -7001,8 +7001,11 @@ defmodule BezgelorWorld.DayOne.Bot do
     end
   end
 
-  # Wait for the scan to be credited: the mission's flags change, or it completes.
+  # Press the Scan key and wait for the scan to be credited: the mission's flags change, or it completes.
+  # The key is pressed again each half second, as a player would while the bot cools down (a press
+  # during a scan or the cooldown does nothing).
   defp await_scan(s, id, before, until) do
+    s = send_msg(s, :client_path_scientist_dismiss_scanbot_path_action, <<>>)
     {s, _} = pump(s, 500)
 
     cond do
