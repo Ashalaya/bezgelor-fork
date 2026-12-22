@@ -4519,6 +4519,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Simple objects used with an item or vehicle (4771, 6594) and combatants whose model
   has no auto attack. 11 units qualify. Where: `quest/objective_rules.ex`,
   `zone/pass_through.ex`, `zone/instance.ex` `inert_units_credit/4`. Status: designed.
+- **The Crystallized Water of Silverscale Station is a sample when jumped into** (2026-12-22, GitHub #1190). "Collect
+  Crystallized Primal Water samples around Silverscale Station" (Into the Undertow, 5887 Exile and 5888 Dominion,
+  VirtualCollect 8858 / 8859, count 25) names only the Ikthians who carry samples (TargetGroup 4196). The 24 captured
+  crystals 26215, described "Q5887 and Q5888 - Crystalized Water - Quest Objective", gave nothing. They have no activate
+  spell or prompt, and wear the model (Creature2ModelInfo 1265, display group 24862) of the Loftite Crystals 13120 that
+  5076 collects "by jumping through it"; players report that jumping into them counted in retail. Passing through one
+  counts one sample, once per crystal, and it leaves that player's view, as a pass-through unit does (above). A search of
+  the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
+  found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
+  `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
 - **A quest collectable with nothing to press is collected by running into it** (player reports 730,
   1542, 1601): a CollectableUnit (Creature2 CreationTypeEnum 8) with no activate spell, activation
   prompt or datacube, in the reward pane of a VirtualCollect objective that holds only such units
