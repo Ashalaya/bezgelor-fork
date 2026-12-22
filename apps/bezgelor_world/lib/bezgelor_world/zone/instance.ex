@@ -4796,6 +4796,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Caster actions that change the zone's state (applied in order after the
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:drop_held_cast, _}), do: true
+  defp state_action?({:execute_cast, _}), do: true
   defp state_action?({:modify_vital, _, _, _}), do: true
   defp state_action?({:vital_share, _, _, _}), do: true
   defp state_action?({:reputation_gain, _, _, _, _}), do: true
@@ -5355,6 +5356,13 @@ defmodule BezgelorWorld.Zone.Instance do
       _ ->
         state
     end
+  end
+
+  # An instant proc cast that lands with the hit that set it off (`cast_hit_proc/4`).
+  defp apply_state_action(state, guid, {:execute_cast, cast_id}) do
+    update_caster(state, guid, fn caster, unit ->
+      Caster.execute(caster, cast_id, unit, now(), spell_world(state))
+    end)
   end
 
   # A critical hit: the attacker's procs on a critical hit (Spell.Procs).
@@ -7111,13 +7119,41 @@ defmodule BezgelorWorld.Zone.Instance do
             do: state,
             else: player_aura_changes(state, guid, changes, previous_info)
 
-        Enum.reduce(casts, state, fn {caster, request}, state -> cast_for(state, caster, request, now) end)
+        cast = if opts[:landed_hit], do: &cast_hit_proc/4, else: &cast_for/4
+
+        Enum.reduce(casts, state, fn {caster, request}, state ->
+          cast.(state, caster, request, now)
+        end)
     end
   end
 
+  # A proc set off by a landed hit: a player's instant cast executes with the hit, not from the
+  # zone's mailbox, so the next hit's conditions see what this one did. Hits already waiting there
+  # otherwise all read the old stacks: Unstable Volatility (57424) marks below 2 stacks and bursts at
+  # exactly 2, and three hits together took it to 3, where it does neither. A cast with a delay
+  # keeps its timer.
+  defp cast_hit_proc(state, caster_guid, request, now)
+       when is_map_key(state.player_info, caster_guid) do
+    request = Map.put_new(request, :user_initiated, false)
+
+    update_caster(state, caster_guid, fn caster, unit, info ->
+      {caster, actions} = Caster.cast(caster, SpecHooks.with_tier(request, info), unit, now)
+
+      {caster,
+       Enum.map(actions, fn
+         {:schedule, 0, cast_id} -> {:execute_cast, cast_id}
+         action -> action
+       end)}
+    end)
+  end
+
+  defp cast_hit_proc(state, caster_guid, request, now),
+    do: cast_for(state, caster_guid, request, now)
+
+  # The procs of a unit in a hit or heal that landed (or was avoided or glanced).
   defp fire_unit_procs(state, guid, trigger, other, opts) do
     if Map.has_key?(state.player_info, guid) do
-      fire_player_procs(state, guid, trigger, other, opts)
+      fire_player_procs(state, guid, trigger, other, Keyword.put(opts, :landed_hit, true))
     else
       now = now()
 
