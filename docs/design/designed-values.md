@@ -641,6 +641,14 @@ Within each area the most gameplay-relevant entries come first.
   of that shape are not changed. Where: `BezgelorWorld.Spell.Caster` (`pulse_row/3`, `pulse_targets/4`),
   `Spell.AuraEffects`, `Spell.DesignedLinks`, `Zone.Instance`. Status: client (spells, ranges, durations, the
   prerequisite), designed (the tick's reselection and the buff link).
+- **A unit under a spell of Spell4Group 338 can't be Dazed** (2026-12-21). The AMPs Unyielding (Warrior, 59215) and
+  Balanced (Stalker, 59346) have one Fluff row each, and no row says what they do. Both are in group 338, with
+  Reorient's 2 s buff (57070) and the Steadfast rune's 3 s buff (83533; text 695602 names its effect 220801: "Dashing
+  grants immunity to Daze"); the one other spell of the group, 41712, is a deprecated Esper buff. Sprint's Daze proc
+  (Spell4Effects 89378) has the condition Prerequisite 28239, no active spell of group 338, so the client data keeps
+  that Daze off them. Ours: the same group keeps CCState 23 of every spell off its holder. The other rows of the
+  Dazing spell (damage, Endurance) still land, and so does every other state. Where: `Spell.AuraEffects`
+  (`daze_immune?/1`). Status: client (the group, Sprint's condition), designed (the rule for every other Daze).
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic
@@ -666,10 +674,41 @@ Within each area the most gameplay-relevant entries come first.
   "Glancing an attack deals damage to the attacker" (311216). Ours: it fires on a direct hit that glanced, not on a
   damage-over-time tick, and not for a proc's own hit. Where: `BezgelorWorld.Spell.Procs`, `Spell.Caster`. Status: designed (the reading), client (the effects).
 
+- **Proc trigger 26 is a hit on the holder, for Sigil of Recovery only** (2026-12-21). No source names the trigger; the
+  Sigil's tooltip does: "Allies that attack that target will be healed" (text 767145). Its rows (230447, 230675-230682,
+  and 231301-231309 of the Spell Surge form) cast the rank's heal at the attacker (dataBits03 12) unless the attacker is
+  under it (dataBits06, Prerequisite 44231 and one per rank), so an attacker is healed again once the heal has ended.
+  Ours: it fires where trigger 16 does, so a damage-over-time tick counts as an attack; a killing blow and a proc's own
+  hit do not; the Spellslinger's own hits heal the Spellslinger, since no row leaves the caster out. The other
+  trigger-26 rows (Skooty's bomb 86965, Jumpstart's "On Hit Buff" 84013, ...) are not fired until each is checked.
+  Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance` `damage_procs/4`. Status: designed (the reading), client (the
+  spells, target and condition).
+
 - **Ricochet and Bio Shell cast their hidden Volatility spells** (2026-12-08). Their tooltips (texts 361760, 360858)
   name the amounts of "Add 20 Volatility" (Spell4 35741) and "Add 30 Volatility" (35967), which no row of either
   ability casts. Ours: they are cast on the Engineer when the ability executes, hit or not (both rows give only in
   combat). Where: `BezgelorWorld.Spell.DesignedLinks`. Status: client (spells and amounts), designed (the link and its moment).
+
+- **Arcane Missiles, Rapid Fire and True Shot put their Tier 4 and Tier 8 passives on with each press** (2026-12-21).
+  The client has a spell for each passive, with a Proc row for the ability's own damage, and no Spell4Effects row
+  casts them: Arcane Missiles 77184 (Tier 4: a hit casts 77180, 5 Spell Power) and 77186 (Tier 8: a hit casts 77181,
+  an Empower); Rapid Fire 77240 (Tier 4: a critical casts 70316, an Empower); True Shot 77226 (Tier 4: a hit casts
+  77172, which stacks True Power 77171 and then gives 77173, 15 Spell Power). Ours: a player's own press of the
+  ability, normal or surged, casts its passives on the player, from tier index 5 (Tier 4) or 9 (Tier 8) up: Rapid
+  Fire's and True Shot's when the cast starts, Arcane Missiles' with its first launch; a later tap takes the tier of
+  the first press. Basis for the moment: the passives last 2000, 2000, 1000 and 8000 ms, about the ability's own
+  length, so put on once with the action set they would lapse. Arcane Missiles is Multiphase (its channel columns
+  are not read): three SpellPhase steps of 500 ms launch a missile at 500, 1000 and 1500 ms, and a missile flies at
+  50 m/s (Spell4ClientMissile 5865 and 5904) for up to 25 m, so the third lands at up to about 2000 ms. Put on with
+  the press, its 2000 ms passives ended at that moment and the third hit at long range often gave nothing; put on
+  with the first launch they last until 2500 ms. Each passive's own 400 ms window leaves 100 ms between two hits
+  500 ms apart, so a launch the server runs later than that can cost a hit its grant. True Shot casts for 2000 ms and
+  its tap window is 4000 ms (Tier 8: 6000 ms). A loadout change takes off at once a running passive the new loadout
+  does not give (a lower tier, the ability off the bar, another action set), so a hit of an earlier press still on
+  its way no longer sets it off. What it gave already (an Empower, True Power's stacks) runs out by itself. Where:
+  `BezgelorWorld.Spell.DesignedLinks` `on_start/1` and `tier_passives/2`, `Spell.Caster` `tier_passives/5` and
+  `launch_passives/4`, `Zone.SpecHooks` `press_passives/1`. Status: client (spells, procs, amounts, durations),
+  designed (the link, its moment and its end with a loadout change), not checked in a client.
 
 - **A renewed damage or heal over time keeps the tick that is waiting** (2026-12-08). When the same caster renews
   the same effect row at the same tick time, the new aura's first tick is the earlier of the waiting one and one
@@ -1537,6 +1576,15 @@ Within each area the most gameplay-relevant entries come first.
   spells. The same reading for every row type would turn on 8,837 spells,
   damage and heal proxies among them, and waits for a survey, as the creature
   rule does. Where: `spell/caster.ex` `round_caster/2`. Status: designed.
+- **Mental Boon's ticks take their allies round the Esper:** the area spells its
+  periodic Proxy casts (36562, 36618 to 36621 and their tiers) place no telegraph
+  either. The tooltip gives whom they are for, "yourself and
+  $(spell=36562.aoeTc) hurt allies": the count of the spell's own
+  Spell4AoeTargetConstraints row (450: 4 units, 15 m, those missing the most
+  health first). Their one Proxy row has its spell in dataBits01, not dataBits00,
+  and is read so for these 45 rows only (GitHub #2911). Where:
+  `spell/mental_boon.ex`, `spell/caster.ex` `round_caster/2` and
+  `proxied_spell/1`. Status: derived (the client tables and the tooltip).
 - **AggroImmune (Spell4Effects type 77):** while a player holds the aura, an
   idle creature does not start a fight with it. As with stealth, a fight under
   way goes on (the player stays on the threat lists it is on), and the holder
@@ -1839,6 +1887,18 @@ Within each area the most gameplay-relevant entries come first.
   interval. The tables do not say when retail's Phantoms swung (tiers 2 to 9 summon all three at
   once; tier 1 delays its second by 50 ms). Where: `zone/pets.ex` `swing_phase/2`,
   `zone/creature_combat.ex` `pet_tick/4`. Status: designed.
+- **A VitalModifier without a fixed amount changes the vital by a share of its maximum** (dataBits05, a
+  float: 0.04 is 4 %, negative takes). Basis: the tooltips print the column as a percentage "of your maximum
+  Focus" (Meditate 65493, Recharge 228352), "of Max Shield Capacity" (60925) and "of your Max Health" (To the
+  Pain's drain 92093); each tier has its own row. The maximum is the player's current one. Our choices: a row
+  with a fixed amount (dataBits01) keeps only that; 100.0 ("Full Heal" 34473) fills the vital; 10.0 and 20.0
+  (45398, 31200) are not read, since a share and a percentage give different amounts; a health drain is not a
+  hit, so it sets off no damage procs, does not restart the shield's reboot time, wears no armor and does not
+  dismount; a loss of shield is not applied. Players only. The rule also applies to the Stalker's stance passives
+  (173780, 173773, 173785: -1.0 of Suit Power): a stance change in combat empties Suit Power, unless the player is
+  under 59312 (Prerequisite 37067). That a stance change in combat
+  empties Suit Power comes from those three client rows; no recording confirms it. Where: `spell/vital.ex` `max_share/1`, `zone/instance.ex`
+  `{:vital_share, ...}` and `apply_player_damage/6` (`:vital_drain`). Status: derived (share, sign), designed (the choices).
 - **Transference heals its caster** by the damage dealt times dataBits05 (a
   float, 1.0 in the kits), per hit and per DoT tick; only player casters.
   Where: `spell/caster.ex` `transfer_heal/3`. Status: designed.
@@ -17175,9 +17235,10 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   with an invisible display) is created with the map prop 6589041 (PRP_Trap_DrakkenPitBone_Brown_Door_001, at -15746.06,
   -904.84, -29646.59) as its ActivePropId, so the client plays the prop's open and closed states for the door's. It is open
   from the start and shuts when the last ready circle is filled (a tester on the client). A wipe on Wrathbone opens it
-  again, and it shuts when the group fills the circle once more; after his death it stays shut (guess, 2026-12-08: the dead
-  wake outside the arena). Basis: derived (the creature row; the prop's id, position and rotation from the map's PROp records);
-  guess (that this is the gate's prop: of nine props of this model in the zone it is the one across the way from the arrival
+  again, and it shuts when the group fills the circle once more; it opens when he dies, because the exit portal stands inside
+  the arena and a player left outside could not reach it (GitHub #2281; until then a guess kept it shut). That it opens
+  once he is dead follows a player's report; no recording confirms it. Basis: derived
+  (the creature row; the prop's id, position and rotation from the map's PROp records); guess (that this is the gate's prop: of nine props of this model in the zone it is the one across the way from the arrival
   anchor to the gather volume, 17 m before it and at its height; this world has no capture); a tester on the client (the gate
   stands open on arrival); designed (when it shuts and opens). Where: `doors` of the instance data, `Scripts.ProtogamesAcademy`.
   Status: guess.

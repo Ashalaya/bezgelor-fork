@@ -67,6 +67,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:schedule_recharge, delay_ms, spell4_base_id, recharge_ref}` - call `recharge/4`
       after the delay if this is still the current timer
     * `{:modify_vital, guid, vital, delta}` - change a player's class resource
+    * `{:vital_share, guid, vital, share}` - change a player's health, shield or class
+      resource by a share of its maximum (0.04: 4%)
     * `{:heal, guid, amount}` - restore a player's health
     * `{:consume_absorb, guid, amount}` - damage the absorb shield took. Two
       ordered amounts are sent when the primary strike and Multi-Hit use different pools.
@@ -166,6 +168,7 @@ defmodule BezgelorWorld.Spell.Caster do
     ForcedAction,
     HitTiming,
     LinearProxy,
+    MentalBoon,
     Missile,
     PersonalSpellModifiers,
     Prerequisite,
@@ -430,6 +433,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:damage, non_neg_integer(), non_neg_integer(), source()}
           | {:node_refused, non_neg_integer(), non_neg_integer(), atom()}
           | {:modify_vital, non_neg_integer(), non_neg_integer(), integer()}
+          | {:vital_share, non_neg_integer(), non_neg_integer(), float()}
           | {:sap_vital, non_neg_integer(), non_neg_integer(), float()}
           | {:schedule_queued, non_neg_integer(), channel()}
           | {:schedule_threshold, non_neg_integer(), non_neg_integer()}
@@ -594,9 +598,11 @@ defmodule BezgelorWorld.Spell.Caster do
         end
 
       {caster, threshold_actions} = advance_threshold(caster, threshold, cast_id, unit, now)
+      {caster, passive_actions} = tier_passives(caster, spell4, cast_request, unit, now)
 
       {caster,
-       cancel_actions ++ channel_actions ++ actions ++ charge_actions ++ threshold_actions}
+       cancel_actions ++
+         channel_actions ++ actions ++ charge_actions ++ threshold_actions ++ passive_actions}
     else
       # A delayed Proxy whose caster prerequisite no longer holds when it goes off casts
       # nothing (`deferred_caster_prerequisite/3`); the cast that proxied it can finish.
@@ -663,6 +669,39 @@ defmodule BezgelorWorld.Spell.Caster do
         release_parents(caster, [request], [cast_result(client_cast_id, spell4_id, result)])
     end
   end
+
+  # The passives an ability's tier gives (`DesignedLinks.on_start/1`), put on a player with its
+  # own press of the ability. A tap's tier is that of the ability's first press, its root spell.
+  # A Multiphase ability's wait for its first execution (`launch_passives/4`).
+  defp tier_passives(caster, spell4, request, %{type: :player} = unit, now) do
+    if user_initiated?(request) and CastMethod.of(spell4) != CastMethod.multiphase() do
+      root =
+        case Store.get(:spells, Map.get(request, :root_spell4_id) || spell4.id) do
+          {:ok, root} -> root
+          _ -> spell4
+        end
+
+      root
+      |> DesignedLinks.on_start()
+      |> Enum.reduce({caster, []}, fn holder, {caster, acc} ->
+        passive = %{spell4_id: holder, target_id: unit.guid, user_initiated: false}
+        {caster, actions} = cast(caster, passive, unit, now)
+        {caster, acc ++ actions}
+      end)
+    else
+      {caster, []}
+    end
+  end
+
+  defp tier_passives(caster, _spell4, _request, _unit, _now), do: {caster, []}
+
+  # The passives a Multiphase press puts on as its first phase runs, ahead of what that phase casts.
+  # Arcane Missiles launches at 500, 1000 and 1500 ms and its last missile lands up to 500 ms later:
+  # its 2000 ms passives, put on with the press, ended as that missile landed.
+  defp launch_passives(%{user_initiated: true, kind: :multiphase}, spell4, 0, %{type: :player} = unit),
+    do: for(id <- DesignedLinks.on_start(spell4), do: %{spell4_id: id, target_id: unit.guid})
+
+  defp launch_passives(_cast, _spell4, _index, _unit), do: []
 
   defp deferred_prerequisite(request, unit) do
     case Map.get(request, :caster_prerequisite, 0) do
@@ -2121,7 +2160,7 @@ defmodule BezgelorWorld.Spell.Caster do
         # by the effect, which runs through the same loop (not
         # user-initiated, parented to this spell).
         {caster, proxy_actions, children} =
-          (proxies ++ designed)
+          (launch_passives(cast, spell4, index, unit) ++ proxies ++ designed)
           # An Illusion's Removal that a later cast of Illusionary Blades has overtaken.
           |> Enum.reject(
             &BezgelorWorld.Spell.Illusion.early_removal?(Map.get(&1, :spell4_id), unit, now)
@@ -4231,6 +4270,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # The units come from `AoeTargets.select/4`, as for any cast placed at a point. Only threat rows: of
   # the client's spells, 26 have this shape, against 8,837 with any rows (damage and heal proxies
   # among them) that wait for a survey, as the creature rule above does.
+  #
+  # Mental Boon's area spells, cast by its ticks, are the one exception: its tooltip settles whom they
+  # take (`Spell.MentalBoon`).
   defp round_caster(
          %{ground_position: nil, target_id: id, spell4: spell4} = cast,
          %{type: :player, guid: guid, position: {_, _, _} = at}
@@ -4238,8 +4280,8 @@ defmodule BezgelorWorld.Spell.Caster do
        when id in [0, nil, guid] do
     constraints = Store.spell4_aoe_target_constraints(spell4.id)
 
-    if threat_rows_only?(spell4) and is_number(constraints && constraints.maxRange) and
-         constraints.maxRange > 0,
+    if (threat_rows_only?(spell4) or MentalBoon.area_spell?(spell4)) and
+         is_number(constraints && constraints.maxRange) and constraints.maxRange > 0,
        do: Map.put(cast, :ground_position, at),
        else: cast
   end
@@ -6038,7 +6080,8 @@ defmodule BezgelorWorld.Spell.Caster do
     {targets, actions, proxies}
   end
 
-  # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed).
+  # VitalModifier: change the target's Vital dataBits00 by dataBits01 (signed), or by a share of
+  # its maximum (dataBits05, `Vital.max_share/1`).
   # The zone applies it (players only) and tells the client the new value.
   defp apply_effect(
          @effect_vital_modifier,
@@ -6055,9 +6098,7 @@ defmodule BezgelorWorld.Spell.Caster do
     info = %{entry: effect, effect_unique_id: effect_id}
     targets = List.replace_at(targets, index, %{t | effects: t.effects ++ [info]})
 
-    action =
-      {:modify_vital, t.unit.guid, Map.get(effect, :dataBits00, 0),
-       Vital.signed(Map.get(effect, :dataBits01, 0)) * vital_modifier_stacks(effect, caster)}
+    action = vital_change(t.unit.guid, effect, vital_modifier_stacks(effect, caster))
 
     {targets, actions ++ [action], proxies}
   end
@@ -6227,6 +6268,15 @@ defmodule BezgelorWorld.Spell.Caster do
         else: track_health(targets, victim.guid, Map.get(info, :damage))
 
     {targets, actions ++ new_actions, proxies}
+  end
+
+  defp vital_change(guid, effect, stacks) do
+    vital = Map.get(effect, :dataBits00, 0)
+
+    case Vital.max_share(effect) do
+      nil -> {:modify_vital, guid, vital, Vital.signed(Map.get(effect, :dataBits01, 0)) * stacks}
+      share -> {:vital_share, guid, vital, share}
+    end
   end
 
   # Rage's 250 ms child drains 5 Kinetic Energy for each current stack.
@@ -6559,7 +6609,7 @@ defmodule BezgelorWorld.Spell.Caster do
   defp proxied_spell(effect) do
     case Map.get(effect, :dataBits08, 0) do
       1 -> %{spell4_base_id: Map.get(effect, :dataBits00, 0), tier: 1}
-      _ -> %{spell4_id: Map.get(effect, :dataBits00, 0)}
+      _ -> %{spell4_id: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00, 0)}
     end
   end
 
@@ -7190,12 +7240,7 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   def periodic_tick(%{periodic: %{kind: :vital, effect: effect}}, victim, _opts) do
-    if Map.get(victim, :alive?, true),
-      do: [
-        {:modify_vital, victim.guid, Map.get(effect, :dataBits00, 0),
-         Vital.signed(Map.get(effect, :dataBits01, 0))}
-      ],
-      else: []
+    if Map.get(victim, :alive?, true), do: [vital_change(victim.guid, effect, 1)], else: []
   end
 
   def periodic_tick(%{periodic: %{kind: :heal_shield} = p} = aura, victim, opts) do

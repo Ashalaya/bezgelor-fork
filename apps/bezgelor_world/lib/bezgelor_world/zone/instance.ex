@@ -4769,6 +4769,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # caster is stored) rather than only sending packets or scheduling.
   defp state_action?({:drop_held_cast, _}), do: true
   defp state_action?({:modify_vital, _, _, _}), do: true
+  defp state_action?({:vital_share, _, _, _}), do: true
   defp state_action?({:reputation_gain, _, _, _, _}), do: true
   defp state_action?({:pet_cast, _, _, _}), do: true
   defp state_action?({:modify_cooldown_of, _, _, _, _, _}), do: true
@@ -4934,6 +4935,41 @@ defmodule BezgelorWorld.Zone.Instance do
 
       _ ->
         state
+    end
+  end
+
+  # A VitalModifier's share of the vital's maximum (Spell.Vital.max_share/1), players only as
+  # {:modify_vital, ...}. The maximum is the one the player has now, its auras included. A health
+  # drain (To the Pain, 41137) is not a hit: it sets off no damage procs, and apply_player_damage/6
+  # leaves out what a hit does (the source :vital_drain).
+  @vital_shield 3
+  defp apply_state_action(state, guid, {:vital_share, target, vital, share}) do
+    with %{vitals: _} = info <- Map.get(state.player_info, target),
+         %Entity{} = entity <- Map.get(state.entities, target),
+         {_current, max} when is_number(max) and max > 0 <-
+           Vital.current_and_max(player_unit(entity, info), vital) do
+      amount = max * share
+
+      case vital do
+        @vital_health when share > 0 ->
+          apply_state_action(state, guid, {:heal, target, round(amount)})
+
+        @vital_health ->
+          damage_player(state, target, round(-amount), guid, 0, :vital_drain)
+
+        # No player spell takes a share of the shield, and what a loss does to the shield's
+        # reboot time is not known.
+        @vital_shield when share > 0 ->
+          apply_state_action(state, guid, {:heal_shield, target, round(amount)})
+
+        @vital_shield ->
+          state
+
+        _resource ->
+          apply_state_action(state, guid, {:modify_vital, target, vital, amount})
+      end
+    else
+      _ -> state
     end
   end
 
@@ -6494,6 +6530,9 @@ defmodule BezgelorWorld.Zone.Instance do
             {:modify_vital, target, vital, delta}, state ->
               modify_vital(state, target, vital, delta)
 
+            {:vital_share, _target, _vital, _share} = action, state ->
+              apply_state_action(state, aura.caster_guid, action)
+
             {:heal_shield, _target, _amount} = action, state ->
               aura_action(state, aura.caster_guid, action)
 
@@ -7125,6 +7164,7 @@ defmodule BezgelorWorld.Zone.Instance do
         state
         |> fire_unit_procs(attacker, :dealt_damage, victim, source: source)
         |> fire_unit_procs(victim, :took_damage, attacker, source: source)
+        |> fire_unit_procs(victim, :hit_taken, attacker, source: source)
         |> esper_hit_procs(attacker, :dealt_damage, victim, source)
   end
 
@@ -7964,7 +8004,11 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The source :vital_drain ({:vital_share, ...}) is a loss of health that is no hit: it does not
+  # dismount, restart the shield's reboot time, wear armor or count as an exchange with a creature.
   defp apply_player_damage(state, guid, amount, attacker, mask \\ 0, source \\ nil) do
+    hit? = source != :vital_drain
+
     case Map.get(state.entities, guid) do
       %Entity{health: health} = entity when is_integer(health) and health > 0 ->
         case DuelHooks.health_after_hit(state, guid, attacker, max(health - amount, 0)) do
@@ -7980,7 +8024,7 @@ defmodule BezgelorWorld.Zone.Instance do
             # A hit takes an ordinary rider off its mount, not the pilot of a vehicle whose bar is
             # how it acts (Mounts.damage_dismounts?/1, the rocket bike).
             state =
-              if Mounts.damage_dismounts?(get_in(state.player_info, [guid, :mount])),
+              if hit? and Mounts.damage_dismounts?(get_in(state.player_info, [guid, :mount])),
                 do: dismount_player(state, guid, dismounted_by_damage: true),
                 else: state
 
@@ -7988,15 +8032,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
             # An empty shield waits for the last hit too, not for the one that emptied it.
             state =
-              if amount > 0,
+              if hit? and amount > 0,
                 do: update_player_info(state, guid, &PlayerResources.damaged(&1, now())),
                 else: state
 
             # A creature's hit (its swing, a boss's area attack) is an exchange with the player
             # it hit: the player stays on its threat list and in combat (the threat timeout,
             # CreatureCombat.touch/3).
-            state = creature_hit_player(state, attacker, guid)
-            state = ServiceHooks.took_hit(state, guid)
+            state =
+              if hit?,
+                do: state |> creature_hit_player(attacker, guid) |> ServiceHooks.took_hit(guid),
+                else: state
 
             state =
               if health < entity.health do
