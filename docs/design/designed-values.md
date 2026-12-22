@@ -9985,7 +9985,7 @@ stated.
   and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m. A
   place is listed when it ends inside a prop, has less than 1.8 m of room over it, or has no way out on foot with the plugs on; it
   may lie up to 16 m outside the district, where props hang over a neighbour. A free spot has the same floor with and without the
-  plugs, room to 0.9 m on every side, and a way on foot to the capital's arrival point. 151 of the 22,239 cells have none within
+  plugs, room to 0.9 m on every side, and a way on foot to the capital's arrival point. 183 of the 22,763 cells have none within
   60 m and lead to that arrival point itself. Status: derived, the rule is ours; what retail did is not known. Where:
   `designed_live_event_safe_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`. (2) Illium's twelve trial decorations round Papa Phineas are
   not shown while the plug of his plaza (2293) is, since the plug's own props stand there. (3) Two plushies of Thayd's
