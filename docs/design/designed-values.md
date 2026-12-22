@@ -19163,6 +19163,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   pet bar for an engineer). These two sets go to the FloatingSpellBar (7), as the rows with word 0 do. The other 94 rows
   with word 1 are unchanged. Which slot retail used is not known: 7 is chosen because every class sees it and the
   action bar stays. Where: `Spell.AuraEffects`. Status: designed.
+  A gift given to its recipient counts one delivery, once per unit until it respawns; a wrong gift counts nothing. Which
+  gift is whose is derived (the prerequisite of the gift's SetBusy row names one creature). "Remove the Outfit" (76759)
+  ends the uniform's aura and with it the bar: from its name, its one effect being a signal to retail's server script.
+  Where: `Scripts.DiceyDeliveries`, test/quest/dicey_deliveries_test.exs. Status: designed.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
   creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
