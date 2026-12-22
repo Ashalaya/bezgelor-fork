@@ -15,6 +15,11 @@ defmodule BezgelorData.QuestHoldouts do
   the ground and the lines said. A quest without a record here keeps what it had
   (`BezgelorWorld.Quest.ObjectiveRules.event_stand_in?/1`).
 
+  A step of another type is a holdout when a record says so and names its `event`: the three stones of "Sanctuary
+  Enshrined" (6618) are steps to use a unit (type 12, SucceedCSI), whose `data` is that unit, and the recording shows
+  that using one starts a holdout. The use alone does not do such a step then
+  (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`).
+
   In a record:
 
     * `place` (`[x, y, z]`) is where it is fought when that is not at the marker: the two of "Last One In, Shut the Door"
@@ -39,7 +44,9 @@ defmodule BezgelorData.QuestHoldouts do
       copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies).
       With `"on": "start"` it is there from the start instead, one for everybody, whom nobody can hurt and who fights
       nobody, and goes off `leave_ms` after the victory; when the holdout is lost it goes at once. Without a `path` (and
-      `speed`) it goes where it stands;
+      `speed`) it goes where it stands. `casts` are the spells it casts there: at the `start` (`[spell, creature]`, at that
+      unit) one it holds until the end, then on itself one when it is `won` and one when it is `lost`, after which it goes
+      off `leave_ms` later too. The lines of its creature are said by it alone, not by another holdout's;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -121,7 +128,12 @@ defmodule BezgelorData.QuestHoldouts do
               path: [{float(), float(), float()}],
               speed: float() | nil,
               look: {float(), float(), float()} | nil,
-              on: :start | :won
+              on: :start | :won,
+              casts: %{
+                start: {pos_integer(), pos_integer()} | nil,
+                won: pos_integer() | nil,
+                lost: pos_integer() | nil
+              }
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
@@ -205,7 +217,7 @@ defmodule BezgelorData.QuestHoldouts do
   # nil when the client's tables lack the step, its event or its marker.
   defp holdout(%{"objective_id" => objective_id} = r) do
     with {:ok, objective} <- Store.get(:quest_objectives, objective_id),
-         {:ok, event} <- Store.get(:path_soldier_events, objective.data),
+         {:ok, event} <- Store.get(:path_soldier_events, r["event"] || objective.data),
          {:ok, marker} <- Store.get_world_location(objective.worldLocationsIdIndicator00) do
       [x, y, z] = r["place"] || [marker.position0, marker.position1, marker.position2]
 
@@ -213,7 +225,7 @@ defmodule BezgelorData.QuestHoldouts do
         objective_id: objective_id,
         quest_id: r["quest_id"],
         name: r["name"],
-        event: objective.data,
+        event: r["event"] || objective.data,
         type: event.pathSoldierEventType,
         initial_spawn_time: event.initialSpawnTime,
         max_time_between_waves: event.maxTimeBetweenWaves,
@@ -284,8 +296,14 @@ defmodule BezgelorData.QuestHoldouts do
       leave_ms: l["leave_ms"],
       path: Enum.map(l["path"] || [], &place/1),
       speed: l["speed"] && l["speed"] / 1,
-      look: l["look"] && place(l["look"])
+      look: l["look"] && place(l["look"]),
+      casts: casts(l["casts"] || %{})
     }
+  end
+
+  defp casts(c) do
+    start = with [spell, creature] <- c["start"], do: {spell, creature}
+    %{start: start, won: c["won"], lost: c["lost"]}
   end
 
   defp place([x, y, z]), do: {x / 1, y / 1, z / 1}

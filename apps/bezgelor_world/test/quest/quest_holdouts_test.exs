@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
   fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
-  who walks to the root and works there while it is fought, and runs off afterwards.
+  who walks to the root and works there while it is fought, and runs off afterwards. "Sanctuary Enshrined" (6618,
+  Celestion, #1561) has three whose steps are the use of a stone: the use did the step, and no enemy came.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -60,6 +61,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   # Alchemist Polovic, and the copy of her that leaves when the step is done
   @polovic 33_231
   @polovic_copy 36_253
+  @sanctuary 6618
+  # {step, its stone, event, Kaiya's lines (at the start, as each wave comes, after the victory), index in the quest}
+  @stones [
+    {10_289, 30_622, 290, [270_320, 439_980, 439_978, 270_507], 1},
+    {10_309, 30_623, 291, [270_320, 439_954, 439_964, 270_507], 2},
+    {10_310, 30_624, 292, [270_320, 439_995, 439_993, 270_506], 3}
+  ]
+  # Tender Kaiya at a stone, and her spells: "Q6618 - Binding", "Level Up and Leave", "Leave"
+  @kaiya 31_224
+  @binding 34_313
+  @level_up_and_leave 35_262
+  @leave 35_263
+  @invader 30_641
+  @huntress 30_642
+  @helmstriker 30_643
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -77,20 +93,23 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @patience 30_000
 
   describe "the data" do
-    test "each record is a quest's step of type 25 whose event is a holdout with that many waves" do
+    test "each record is a quest's step whose event, its data or the record's, is a holdout with that many waves" do
       assert Enum.map(QuestHoldouts.all(), & &1.objective_id) |> Enum.sort() == [
                @memorial_step,
                elem(@first_console, 0),
                elem(@second_console, 0),
-               @gate_step,
-               @pool_step,
-               @dusk_step
+               @gate_step | for({step, _, _, _, _} <- @stones, do: step) ++ [@pool_step, @dusk_step]
              ]
 
       for h <- QuestHoldouts.all() do
         {:ok, info} = Info.get(h.quest_id)
-        assert %{type: 25, data: event} = Enum.find(info.objectives, &(&1.id == h.objective_id))
-        assert h.event == event
+        step = Enum.find(info.objectives, &(&1.id == h.objective_id))
+        event = h.event
+
+        case Enum.find(@stones, &(elem(&1, 0) == h.objective_id)) do
+          nil -> assert %{type: 25, data: ^event} = step
+          {_, stone, ^event, _, _} -> assert %{type: 12, data: ^stone} = step
+        end
 
         waves =
           for w <- Store.list(:path_soldier_event_waves), w.pathSoldierEventId == event, do: w
@@ -107,7 +126,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)|Q#{h.quest_id} .*\(Quest Holdout\)/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
@@ -1706,6 +1725,115 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "Sanctuary Enshrined" do
+    setup :zone
+
+    # The recording (Wintherman, 2016): the use of a stone did its step (report 2116).
+    for {step, _, _, _, _} = stone <- @stones do
+      @stone stone
+      test "using the stone of step #{step} does not do it but starts its two waves, which do", %{id: id, zone: zone} do
+        scale_time(0.2)
+        {_, _, event, _, index} = @stone
+        guid = at_the_stone(zone, id, @stone)
+        # (standing there starts nothing)
+        for _ <- 1..2, do: check(zone)
+        refute script(zone, "PathHoldout")
+
+        use_stone(zone, guid, @stone)
+        stop_clock(zone, 3_000)
+
+        # (the client's rows number them 0 and 2)
+        for {wave, last} <- [{0, @huntress}, {2, @helmstriker}] do
+          assert next_wave() == {event, wave}
+          units = bonerazers(zone, @stone)
+          assert Enum.frequencies_by(units, & &1.entity.creature_id) == %{@invader => 2, last => 1}
+          assert objectives(id, @sanctuary) == [1, 0, 0, 0]
+          kill(zone, units, guid)
+        end
+
+        assert ending() == {event, @success}
+        done = List.replace_at([1, 0, 0, 0], index, 1)
+        assert eventually(fn -> objectives(id, @sanctuary) == done end, @patience)
+        assert script_errors(zone) == []
+      end
+    end
+
+    test "Kaiya binds the stone while it is fought, speaks, and goes after the victory", %{id: id, zone: zone} do
+      scale_time(0.2)
+      [{step, stone, _, lines, _} = east | _] = @stones
+      [%{at: at}] = QuestHoldouts.get(step).leavers
+      guid = at_the_stone(zone, id, east)
+      assert kaiyas(zone, east) == []
+      use_stone(zone, guid, east)
+      stop_clock(zone, 3_000)
+      tag = {:leaver, step, @kaiya, :everybody}
+      assert_action(zone, {:spawn, @kaiya, ^at, _}, @patience)
+      assert_action(zone, {:cast, {:spawned, ^tag}, @binding, {:creature_id, ^stone}}, @patience)
+      [%{entity: %{guid: kaiya}}] = kaiyas(zone, east)
+
+      for _ <- 1..2, do: kill(zone, bonerazers(zone, east), guid)
+      assert_action(zone, {:cast, {:spawned, ^tag}, @level_up_and_leave, {:spawned, ^tag}}, @patience)
+      assert_action(zone, {:stop_casting, {:spawned, ^tag}}, @patience)
+      # (the last one 0.3 s after the victory, and she is gone 1 s after it)
+      assert eventually(fn -> said_by(zone, kaiya) == lines end, @patience), inspect(said_by(zone, kaiya))
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "a lost one sends Kaiya away; the stone stays usable and starts it again, standing there does not",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      [{step, creature, event, _, _} = east | _] = @stones
+      guid = at_the_stone(zone, id, east)
+      use_stone(zone, guid, east)
+      assert next_wave() == {event, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {event, @fail_death}
+      tag = {:leaver, step, @kaiya, :everybody}
+      assert_action(zone, {:cast, {:spawned, ^tag}, @leave, {:spawned, ^tag}}, @patience)
+      assert eventually(fn -> kaiyas(zone, east) == [] end, @patience)
+      assert objectives(id, @sanctuary) == [1, 0, 0, 0]
+
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      # (longer than a lost holdout rests before one starts for who stands there)
+      Process.sleep(2_500)
+      check(zone)
+      refute script(zone, "PathHoldout")
+      state = GenServer.call(via(zone), :get_state)
+      assert PlayerQuests.unit_usable?(state.player_info[guid], creature, {creature, 1})
+
+      use_stone(zone, guid, east)
+      assert next_wave() == {event, 0}
+    end
+
+    test "at two stones at once each Kaiya says her own lines", %{id: id, zone: zone} do
+      scale_time(0.2)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      [east, _south, west] = @stones
+      first = at_the_stone(zone, id, east)
+      second = at_the_stone(zone, id + 1, west)
+      use_stone(zone, first, east)
+      use_stone(zone, second, west)
+
+      for {_, _, _, [start, wave | _], _} = stone <- [east, west] do
+        assert eventually(fn -> kaiyas(zone, stone) != [] end, @patience)
+        [%{entity: %{guid: kaiya}}] = kaiyas(zone, stone)
+        assert eventually(fn -> Enum.take(said_by(zone, kaiya), 2) == [start, wave] end, @patience)
+      end
+    end
+
+    test "only the recorded steps wait for a holdout: another step to use a unit is done by the use" do
+      {:ok, info} = Info.get(@sanctuary)
+
+      for {step, stone, _, _, index} <- @stones do
+        o = Enum.at(info.objectives, index)
+        assert o.id == step
+        refute ObjectiveRules.matches?(o, {:activate, stone}, MapSet.new())
+        assert ObjectiveRules.matches?(%{o | id: 0}, {:activate, stone}, MapSet.new())
+      end
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
@@ -1825,6 +1953,33 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     do: abs(:math.atan2(-(x - fx), -(z - fz)) - yaw) < 1.0e-6
 
   defp faces?(_action, _creature, _from, _yaw), do: false
+
+  # A player of "Sanctuary Enshrined" at a stone's holdout, who has spoken with Kaiya.
+  defp at_the_stone(zone, id, {step, _, _, _, _}) do
+    save(id, @sanctuary, 1, [1, 0, 0, 0])
+    at = QuestHoldouts.get(step).position
+    hardy(zone, connection(), id: id, position: at, character: [level: 7], health: 5_000_000)
+  end
+
+  defp use_stone(zone, guid, {step, creature, _, _, _}) do
+    [unit] = creatures_of(zone, creature, QuestHoldouts.get(step).position, 40.0)
+    Instance.activate_unit(zone, guid, unit.entity.guid)
+  end
+
+  # The living attackers at a stone, once all three are there.
+  defp bonerazers(zone, {step, _, _, _, _}) do
+    ids = [@invader, @huntress, @helmstriker]
+    at = QuestHoldouts.get(step).position
+    assert eventually(fn -> length(alive(zone, ids, at)) == 3 end, @patience), "#{length(alive(zone, ids, at))} of 3"
+    alive(zone, ids, at)
+  end
+
+  defp kaiyas(zone, {step, _, _, _, _}), do: creatures_of(zone, @kaiya, QuestHoldouts.get(step).position, 10.0)
+
+  # The bubbles of one unit, in order.
+  defp said_by(zone, guid), do: for({_, {:say, ^guid, {:line, text}}} <- actions(zone), do: text)
+
+  defp via({world, instance}), do: Instance.via_tuple(world, instance)
 
   # (the client says it talks to a unit without an activate spell: ClientEntityInteract)
   defp talk_to_polovic(zone, guid) do

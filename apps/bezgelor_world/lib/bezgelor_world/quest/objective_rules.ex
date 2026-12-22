@@ -245,14 +245,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
-  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here.
+  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here, nor is one that is a
+  holdout (`BezgelorData.QuestHoldouts`): using a stone of "Sanctuary Enshrined" starts its defence, which does the step.
   """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
   def matches?(objective, event, groups) do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       not BezgelorWorld.Quest.ResidenceSteps.housing_step?(objective) and
-      event_matches?(objective, event, groups)
+      event_matches?(objective, event, groups) and
+      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id))
   end
 
   defp event_matches?(_objective, {kind, creature_id}, _groups)

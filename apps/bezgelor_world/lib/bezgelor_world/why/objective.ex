@@ -611,12 +611,16 @@ defmodule BezgelorWorld.Why.Objective do
   defp holdout_start(objective_id) do
     with %{start: {:use, creature_id}, quest_id: quest_id} <-
            BezgelorData.QuestHoldouts.get(objective_id),
-         {:ok, %{objectives: [%{id: ^objective_id} | _]}} <- Info.get(quest_id) do
+         {:ok, %{objectives: [first | _] = objectives}} <- Info.get(quest_id),
+         true <- first.id == objective_id or Enum.any?(objectives, &own_use?(&1, objective_id, creature_id)) do
       " Using #{creature_name(creature_id)} starts them."
     else
       _ -> ""
     end
   end
+
+  # Is the holdout's own step the use of that unit ("Sanctuary Enshrined")?
+  defp own_use?(o, objective_id, creature_id), do: o.id == objective_id and o.type == 12 and o.data == creature_id
 
   defp creature_name(id) do
     case BezgelorData.get_creature_with_name(id) do

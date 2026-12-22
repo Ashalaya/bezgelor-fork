@@ -38,6 +38,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @retry_ms 10_000
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
+  # (who is there from the start stands at its place; two holdouts lie farther apart)
+  @onlooker_m 10.0
 
   def return_range, do: @return_range
   def retry_ms, do: @retry_ms
@@ -59,6 +61,23 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     do: {:say, {:creature_id, line.creature_id}, {:line, line.text_id}}
 
   def say(line), do: {:say, {:creature_id, line.creature_id}, {:text_id, line.text_id}}
+
+  @doc """
+  The same, in a list, for a line of holdout `h`. Somebody who is there from its start (`leavers`) can be at another
+  holdout too (Tender Kaiya at two of her stones, for different players): only the one at this place says it.
+  """
+  @spec say(map(), QuestHoldouts.t(), Context.t()) :: [tuple()]
+  def say(line, h, ctx) do
+    case Enum.find(h.leavers, &(&1.on == :start and &1.creature_id == line.creature_id)) do
+      nil ->
+        [say(line)]
+
+      %{at: at} ->
+        for unit <- Context.creatures(ctx, line.creature_id),
+            Context.distance(unit.position, at) <= @onlooker_m,
+            do: put_elem(say(line), 1, unit.guid)
+    end
+  end
 
   @impl true
   def on_load(ctx) do
@@ -132,7 +151,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   def on_timer({:line, objective_id, _text_id}, line, ctx) do
     if line.on == :approach and Context.running?(ctx, {:quest_holdout, objective_id}),
       do: :ok,
-      else: [say(line)]
+      else: say(line, QuestHoldouts.get(objective_id), ctx)
   end
 
   # (they keep them when the next one has begun)
@@ -188,7 +207,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for walk <- h.walks,
           do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
 
-    leave = if result == :success, do: go_off(h) ++ Enum.flat_map(players, &leave(h, &1)), else: gone(h)
+    leave = if result == :success, do: go_off(h) ++ Enum.flat_map(players, &leave(h, &1)), else: gone(h, result)
     {leave ++ lines ++ rise ++ back, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
@@ -219,16 +238,32 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
               {:despawn, {:spawned, tag}},
               {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag}, facing(leaver))},
               {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
-            ],
+            ] ++ cast_at_start(leaver, tag),
         do: action
   end
 
-  defp go_off(h) do
-    for {leaver, tag} <- onlookers(h),
-        do: {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+  # The spell held through the holdout (Kaiya's binding to a stone), at the unit it is for.
+  defp cast_at_start(%{casts: %{start: {spell, creature_id}}}, tag),
+    do: [{:cast, {:spawned, tag}, spell, {:creature_id, creature_id}}]
+
+  defp cast_at_start(_leaver, _tag), do: []
+
+  defp go_off(h), do: for({leaver, tag} <- onlookers(h), action <- go_off(leaver, tag, leaver.casts.won), do: action)
+
+  defp go_off(leaver, tag, spell) do
+    who = {:spawned, tag}
+    held = if leaver.casts.start, do: [{:stop_casting, who}], else: []
+    last = if spell, do: [{:cast, who, spell, who}], else: []
+    held ++ last ++ [{:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}]
   end
 
-  defp gone(h), do: for({_leaver, tag} <- onlookers(h), do: {:despawn, {:spawned, tag}})
+  # A holdout that is lost: they go at once, or after the spell they have for it (not when the scripts are reloaded).
+  defp gone(h, result) do
+    for {leaver, tag} <- onlookers(h),
+        lost = if(result != :script_cancel, do: leaver.casts.lost),
+        action <- if(lost, do: go_off(leaver, tag, lost), else: [{:despawn, {:spawned, tag}}]),
+        do: action
+  end
 
   defp onlookers(%{leavers: leavers, objective_id: objective_id}),
     do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})

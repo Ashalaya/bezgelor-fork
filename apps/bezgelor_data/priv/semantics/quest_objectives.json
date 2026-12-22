@@ -1212,7 +1212,7 @@
   },
   "12": {
    "name": "SucceedCSI",
-   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first).",
+   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts).",
    "status": "established",
    "hypotheses": [
     {
@@ -1241,10 +1241,16 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 1187 rows of this type",
      "note": "data names a Creature2 row in 1115 of 1139 rows with non-zero data"
+    },
+    {
+     "kind": "observation",
+     "source": "https://www.youtube.com/watch?v=vy4R4hTk2cI (2016)",
+     "note": "the three steps of 6618 are done by the victory of the holdout that using the stone starts, not by the use"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
+    "BezgelorWorld.Scripts.QuestHoldouts",
     "BezgelorWorld.Tutorial",
     "BezgelorWorld.Quest.ObjectiveRules.trail?/1"
    ],
@@ -1253,7 +1259,8 @@
     "apps/bezgelor_world/test/quest/zone_quest_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/tutorial/tutorial_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-    "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
+    "apps/bezgelor_world/test/quest/levelling_blockers_test.exs",
+    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs"
    ],
    "special_cases": [],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",

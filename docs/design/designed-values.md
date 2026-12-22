@@ -5856,6 +5856,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdouts of "Sanctuary Enshrined" (2026-12-22, #1561):** using one of the three stones of 6618 (steps 10289,
+  10309 and 10310, units 30622 east, 30623 south, 30624 west) starts a holdout, whose victory does the step. The use did
+  it until then. These steps are of type 12 (SucceedCSI), whose `data` is the stone: the record names the event, and
+  only a step with a record waits for its holdout; every other step to use a unit is done by the use.
+  - From the client: the attackers' rows, their shouts and how often they come (Creature2ActionText 148 and 871),
+    Kaiya's row at the stones (31224) and her spells, Spell4 34313 "Q6618 - Binding" (the beam to the stone) and 35262
+    "Level Up and Leave" (she is gone 5 s after it is cast): reference.
+  - From the recording ([Wintherman, 2016](https://www.youtube.com/watch?v=vy4R4hTk2cI&t=29), 0:29 to 2:28, read at 2 to
+    5 frames a second): that using a stone starts it, and the three can be done in any order; the window's clock at 2:00
+    and 30 s for a wave, the first 2.5 s after the start; two Bonerazer Invaders (30641) and a Huntress (30642), then two
+    Invaders and a Helmstriker (30643); the next wave 3 s after the last one is dead; Kaiya's lines, and that she is there
+    from the start and goes 5 s after the victory: reference. Her first line at the southern stone is that of the other
+    two (the camera is turned away).
+  - The events are 290, 291 and 292, the only rows with those times and two waves; no other table names them: derived.
+    Which of them is which stone's is a guess, without effect: the three rows are the same.
+  - Kaiya and the ring stand at WorldLocation2 24179, 24180 and 24181, where the capture has a "Holdout Ring" (48335,
+    whose model is invisible). The attackers come from two of the three rows round each stone that no other table names:
+    23535 and 23536 (east), 23540 and 23539 (west), the nearest to where the recording's minimap first shows them:
+    derived; 23517 and 23537 (south), by the way the camera looks: guess. Retail may have drawn one for each wave.
+  - Designed: that the attackers of a wave stand 2 m apart; that Kaiya goes with Spell4 35263 "Leave" when a holdout is
+    lost (no recording shows a lost one); that her lines are said by the Kaiya of their own stone; that a lost one starts
+    only when the stone is used again.
+  - Not used: her other lines (270319, 270321 to 270323, 439979, 439994), which the recording does not show.
+  Where: as above. Status: designed (the designed and guessed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

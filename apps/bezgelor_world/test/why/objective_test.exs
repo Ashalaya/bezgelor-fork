@@ -57,6 +57,11 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  defp creature_name(id) do
+    {:ok, %{name: name}} = BezgelorData.get_creature_with_name(id)
+    String.trim(name)
+  end
+
   test "a step that is a holdout says that its waves count" do
     for holdout <- BezgelorData.QuestHoldouts.all() do
       {:ok, info} = Info.get(holdout.quest_id)
@@ -68,8 +73,10 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert result.answer == :nothing_wrong, holdout.name
       assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
 
-      # (standing at the memorial starts nothing: the text names who does)
+      # (standing at the memorial or at a stone starts nothing: the text names who does)
       counts = inspect(first_step(result), printable_limit: :infinity)
+      stone = holdout.quest_id == 6618 && creature_name(BezgelorData.QuestHoldouts.starter(holdout))
+      assert !stone or counts =~ "Using #{stone} starts them", holdout.name
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
 
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
@@ -77,6 +84,7 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
         case holdout.objective_id do
           6751 -> "at Exo-Lab Door Control Console 1."
           6852 -> "at Exo-Lab Door Control Console 2."
+          _ when stone != false -> "at #{stone}."
           _ -> "at the place marked on your map."
         end
 

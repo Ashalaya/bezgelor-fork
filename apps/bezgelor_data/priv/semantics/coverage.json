@@ -4664,9 +4664,10 @@
       "handled": 1142,
       "routes": {
         "escort": 1,
-        "event": 1060,
+        "event": 1057,
         "location": 5,
         "quest_ability": 20,
+        "quest_script": 3,
         "spell_effect": 56
       },
       "rows": 1187,
