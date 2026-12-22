@@ -375,8 +375,10 @@ defmodule BezgelorWorld.Zone.Pets do
   The spell an Engineer bot casts at its owner with each swing, or nil: the Repair Bot's "Auto Heal"
   (70622, "Engineer - Pet - Repair Bot - Auto Heal - Tier 1", a HealShields row). Its summon's tooltip:
   "Create a Repairbot that deals ... technology damage to 1 foe and restores ... shield to you every 3s"
-  (Spell4 42810), the auto attack's 3 s. Nothing in the tables casts the Auto Heal (GitHub #2522), so
-  it goes with the swing (designed), found by name as `pet_attack/1` finds the attack.
+  (Spell4 42810), the auto attack's 3 s. In the tables the auto attack (49983) proxies the Auto Heal to
+  itself (row 179678, targetFlags 1), and that cast finds nobody to heal here (GitHub #2522), so the heal
+  goes with the swing (designed), found by name as `pet_attack/1` finds the attack. If that proxy ever
+  reaches the owner, this one has to go, or the shield comes twice.
   """
   @spec pet_owner_heal(non_neg_integer()) :: non_neg_integer() | nil
   def pet_owner_heal(summon_spell4_id) do

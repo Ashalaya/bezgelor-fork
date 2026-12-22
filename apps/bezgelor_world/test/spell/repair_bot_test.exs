@@ -2,8 +2,8 @@ defmodule BezgelorWorld.Spell.RepairBotTest do
   @moduledoc """
   GitHub #2522: the Repair Bot's attack did not restore its owner's shield. Its summon's tooltip
   (Spell4 42810): "deals ... damage to 1 foe and restores ... shield to you every 3s"; the shield
-  is its "Auto Heal" (70622, a HealShields row), which nothing in the tables casts, so each of the
-  bot's swings casts it at the owner (`Zone.Pets.pet_owner_heal/1`).
+  is its "Auto Heal" (70622, a HealShields row). The auto attack's own proxy of it (row 179678) finds
+  nobody to heal, so each of the bot's swings casts it at the owner (`Zone.Pets.pet_owner_heal/1`).
   """
   use BezgelorDb.DataCase
   import BezgelorWorld.CombatCase
