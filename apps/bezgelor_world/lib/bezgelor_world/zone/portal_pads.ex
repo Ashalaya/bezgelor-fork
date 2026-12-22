@@ -412,16 +412,19 @@ defmodule BezgelorWorld.Zone.PortalPads do
   0.5 m round its centre (Morek Throg's Lair In and Out, Stormtalon's Lair In and Out) seldom
   reports a position inside it (retest A19 step 3: "portal does nothing"). A pad the player
   is still disarmed for (arrived on it, or just used it) is not crossed, and neither is one on
-  the first step after an arrival.
+  the first step after an arrival. `door_used` (`(state, guid, unit_id) -> state`) runs when a door
+  without a press (`walk_in_door?/1`) is used: walking in is the use of its unit, so an Explorer's door
+  mission counts it as it counts a press.
   """
   @spec moved(
           map(),
           non_neg_integer(),
           {float(), float(), float()} | nil,
-          {float(), float(), float()}
+          {float(), float(), float()},
+          (map(), non_neg_integer(), non_neg_integer() -> map())
         ) ::
           map()
-  def moved(state, guid, from, position) do
+  def moved(state, guid, from, position, door_used \\ fn state, _guid, _unit_id -> state end) do
     with [_ | _] = pads <- Map.get(state, :portal_pads, []),
          %{} = info <- state.player_info[guid] do
       prior = Map.get(info, :portal_pads)
@@ -432,11 +435,20 @@ defmodule BezgelorWorld.Zone.PortalPads do
       state = put_in(state.player_info[guid], Map.put(info, :portal_pads, disarmed))
 
       cond do
-        fired == nil -> near_miss(state, info, pads, from, position)
-        hidden?(info, fired.guid) -> state
-        walk_in_quest_door?(fired.creature_id) -> use_quest_door(state, guid, info, fired)
-        lit?(Map.get(fired, :lit), Map.get(info, :quests)) -> use_pad(state, guid, info, fired)
-        true -> dim_pad(state, info, fired)
+        fired == nil ->
+          near_miss(state, info, pads, from, position)
+
+        hidden?(info, fired.guid) ->
+          state
+
+        walk_in_quest_door?(fired.creature_id) ->
+          use_quest_door(state, guid, info, fired)
+
+        lit?(Map.get(fired, :lit), Map.get(info, :quests)) ->
+          use_pad(state, guid, info, fired, door_used)
+
+        true ->
+          dim_pad(state, info, fired)
       end
     else
       _ -> state
@@ -588,7 +600,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  defp use_pad(state, guid, info, pad) do
+  defp use_pad(state, guid, info, pad, door_used) do
     case info do
       %{connection: connection} when is_pid(connection) ->
         name = Map.get(info.character || %{}, :name) || guid
@@ -603,7 +615,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
         })
 
         send(connection, {:use_portal, pad.guid})
-        state
+        if walk_in_door?(pad.creature_id), do: door_used.(state, guid, pad.guid), else: state
 
       _ ->
         state

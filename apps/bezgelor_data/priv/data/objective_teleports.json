@@ -1058,6 +1058,150 @@
    "generated": true
   },
   {
+   "creature": 21165,
+   "quest": null,
+   "label": "Explorer door 15: Whitevale - T1 - m794 - Explorer Door #1- WG",
+   "to": {
+    "world_location": 15674
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the surface entrance of PathExplorerDoorEntrance 17 (PathExplorerDoor 15, inside zone 1187) lands on WorldLocation2 15674, the marker of WorldZone 1187 (inside zone 1187) nearest it, 3.5 m from the inside unit Creature2 22186. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 22186,
+   "quest": null,
+   "label": "Explorer door 15: Whitevale - T1 - m794 - Explorer Door #1 Exit - WG",
+   "to": {
+    "world_location": 32138
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the inside unit of PathExplorerDoorEntrance 17 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32138, 2.8 m from the surface entrance Creature2 21165. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 21912,
+   "quest": null,
+   "label": "Explorer door 15: Whitevale - T1 - m794 - Explorer Door #2 - WG",
+   "to": {
+    "world_location": 20729
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the surface entrance of PathExplorerDoorEntrance 18 (PathExplorerDoor 15, inside zone 1187) lands on WorldLocation2 20729, the exit marker of WorldZone 1187, 3.6 m from the inside unit Creature2 21201. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 21201,
+   "quest": null,
+   "label": "Explorer door 15: Whitevale - T1 - m794 - Explorer Door #2 Exit - WG",
+   "to": {
+    "world_location": 32139
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the inside unit of PathExplorerDoorEntrance 18 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32139, 5.2 m from the surface entrance Creature2 21912. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 23183,
+   "quest": null,
+   "label": "Explorer door 20: Hatch - Whitevale - T2 - m884 - Explorer Door - Deadrock Prison - Surface Entrance",
+   "to": {
+    "world_location": 20734
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the surface entrance of PathExplorerDoorEntrance 22 (PathExplorerDoor 20, inside zone 1188) lands on WorldLocation2 20734, the exit marker of WorldZone 1188, 10.5 m from the inside unit Creature2 58899. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 58899,
+   "quest": null,
+   "label": "Explorer door 20: Hatch - Whitevale - T2 - m884 - Explorer Door - Deadrock Prison - Micro Exit",
+   "to": {
+    "world_location": 32391
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 22 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 32391, 4.0 m from the surface entrance Creature2 23183. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 57037,
+   "quest": null,
+   "label": "Explorer door 13: Reinforced Chua Tunnel - Galeras - T1 - m789 - Explorer Door - Surface - Door Creature 1 - WG",
+   "to": {
+    "world_location": 15617
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the surface entrance of PathExplorerDoorEntrance 52 (PathExplorerDoor 13, inside zone 1113) lands on WorldLocation2 15617, the marker of WorldZone 1113 (inside zone 1113) nearest it, 3.4 m from the inside unit Creature2 21149. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 21149,
+   "quest": null,
+   "label": "Explorer door 13: Ladder - Galeras - T1 - m789 - Explorer Door - Micro Exit 1",
+   "to": {
+    "world_location": 15612
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 52 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 15612, 0.3 m from the surface entrance Creature2 57037. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 57048,
+   "quest": null,
+   "label": "Explorer door 13: Reinforced Chua Tunnel - Galeras - T1 - m789 - Explorer Door - Surface - Door Creature 2 - WG",
+   "to": {
+    "world_location": 15616
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the surface entrance of PathExplorerDoorEntrance 53 (PathExplorerDoor 13, inside zone 1113) lands on WorldLocation2 15616, the marker of WorldZone 1113 (inside zone 1113) nearest it, 3.0 m from the inside unit Creature2 21150. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 21150,
+   "quest": null,
+   "label": "Explorer door 13: Ladder - Galeras - T1 - m789 - Explorer Door - Micro Exit 2",
+   "to": {
+    "world_location": 15613
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 53 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 15613, 0.3 m from the surface entrance Creature2 57048. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 26599,
+   "quest": null,
+   "label": "Explorer door 35: Cellar Entrance - Auroria - T2 - Cubig Barn Hidden Micro",
+   "to": {
+    "world_location": 47446
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "No activate spell and no prompt: walked into. the surface entrance of PathExplorerDoorEntrance 55 (PathExplorerDoor 35, inside zone 1374) lands on WorldLocation2 47446, the marker of WorldZone 1374 (inside zone 1374) nearest it, 0.2 m from the inside unit Creature2 38678. No quest gate.",
+   "generated": true
+  },
+  {
+   "creature": 38678,
+   "quest": null,
+   "label": "Explorer door 35: Auroria - T2 - m1335 - Explorer Door - Micro - Exit Creature WG",
+   "to": {
+    "world_location": 30768
+   },
+   "provenance": "derived",
+   "rule": "explorer_door",
+   "derived": "Activate only, or a prompt with no activate spell (no move effect). the inside unit of PathExplorerDoorEntrance 55 lands on the row's surface marker (worldLocation2IdSurfaceRevealed) WorldLocation2 30768, 0.6 m from the surface entrance Creature2 26599. No quest gate.",
+   "generated": true
+  },
+  {
    "creature": 75392,
    "quest": null,
    "label": "Walk Like a Pirate Day (10588, step 21450): the Transit to Palaver Point in Deadstar Ravine (Algoroc), to Palaver Point",
