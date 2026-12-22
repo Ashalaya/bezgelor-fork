@@ -12492,9 +12492,9 @@
    "creature_id": 65409,
    "entity_type": 0,
    "position": [
-    -3483.242,
+    -3490.5,
     -884.964,
-    -943.253
+    -956.0
    ],
    "rotation": [
     0.0,
@@ -12509,7 +12509,7 @@
    "respawn_time_ms": 0,
    "quest_id": 9687,
    "role": "receiver",
-   "basis": "quest 9687 receiver location (WorldLocation2 47588)",
+   "basis": "quest 9687 receiver location (WorldLocation2 47588); corrected by hand: the Winterfest gate of the client's decoration (designed_live_event_plugs.json, socket 2293) stands over the marker 47588 and would shut him in; he stands 14.7 m from it, because the gate covers everything nearer, on a place that is free with and without the decoration, all year",
    "provenance": "derived"
   },
   {

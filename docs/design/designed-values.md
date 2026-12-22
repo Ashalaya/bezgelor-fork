@@ -6600,7 +6600,9 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   All four repeat daily, so no rule placed them: they join `PLACED_REPEATABLES`, and the level 50 pair of The Defile
   joins `EXTRA_QUESTS` (world 1061), which is no levelling zone. Terror in the Sky: eight Will o' Whims 65430 at the Arborian
   Gardens markers 47585-47587 and eight 65425 at the Legion's Way markers 47185-47188, and Sergeant Akida 65409 (giver and
-  receiver, never captured) at 9687's receiver location 47588. Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
+  receiver, never captured) 14.7 m from 9687's receiver location 47588, at (-3490.5, -884.964, -956.0): the gate of the
+  client's Winterfest decoration (socket 2293) covers the marker and everything nearer, so he stands beside it all year, and
+  the map's arrow points into the gate while the decoration is up (`CORRECTED_PLACES`). Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
   and eight Striketeam (56976-56981) at the Havoc's Threshold markers 44019-44022; the twins share them, one side
   rescues whom the other kills. Units respawn after 60 s, as all designed targets do. The markers are areas 70 to 155 m
   in radius and the units stand on the usual ring of at most 12 m round the centre, on the terrain where the centre is off
