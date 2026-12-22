@@ -639,6 +639,14 @@ Within each area the most gameplay-relevant entries come first.
   of that shape are not changed. Where: `BezgelorWorld.Spell.Caster` (`pulse_row/3`, `pulse_targets/4`),
   `Spell.AuraEffects`, `Spell.DesignedLinks`, `Zone.Instance`. Status: client (spells, ranges, durations, the
   prerequisite), designed (the tick's reselection and the buff link).
+- **A unit under a spell of Spell4Group 338 can't be Dazed** (2026-12-21). The AMPs Unyielding (Warrior, 59215) and
+  Balanced (Stalker, 59346) have one Fluff row each, and no row says what they do. Both are in group 338, with
+  Reorient's 2 s buff (57070) and the Steadfast rune's 3 s buff (83533; text 695602 names its effect 220801: "Dashing
+  grants immunity to Daze"); the one other spell of the group, 41712, is a deprecated Esper buff. Sprint's Daze proc
+  (Spell4Effects 89378) has the condition Prerequisite 28239, no active spell of group 338, so the client data keeps
+  that Daze off them. Ours: the same group keeps CCState 23 of every spell off its holder. The other rows of the
+  Dazing spell (damage, Endurance) still land, and so does every other state. Where: `Spell.AuraEffects`
+  (`daze_immune?/1`). Status: client (the group, Sprint's condition), designed (the rule for every other Daze).
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic
