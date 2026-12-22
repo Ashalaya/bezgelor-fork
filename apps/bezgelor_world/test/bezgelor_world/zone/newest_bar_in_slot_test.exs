@@ -245,12 +245,18 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
 
     cast(zone, guid, @rocket_bike)
     assert eventually(fn -> info(zone, guid).mount != nil end, 5_000), "mounted"
-    assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) == @bike_bar
+
+    assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) ==
+             @bike_bar
+
     assert press(zone, guid, @vehicle_slot, 1) == :none
 
     Instance.dismount(zone, guid)
     assert eventually(fn -> info(zone, guid).mount == nil end, 5_000), "dismounted"
-    assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) == @suit_bar
+
+    assert List.last(for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set) ==
+             @suit_bar
+
     assert press(zone, guid, @vehicle_slot, 1) == :cast
   end
 

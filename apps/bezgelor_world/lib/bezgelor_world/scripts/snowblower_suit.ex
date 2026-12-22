@@ -12,5 +12,6 @@ defmodule BezgelorWorld.Scripts.SnowblowerSuit do
   @suits [80_397, 83_529]
 
   @impl true
-  def on_cast(player, _button, _targets, _ctx), do: for(suit <- @suits, do: {:remove_aura, player, suit})
+  def on_cast(player, _button, _targets, _ctx),
+    do: for(suit <- @suits, do: {:remove_aura, player, suit})
 end
