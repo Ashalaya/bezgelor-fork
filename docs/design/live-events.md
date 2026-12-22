@@ -148,9 +148,12 @@ Not built: the stations' own events beyond the run's steps. The city decoration:
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
 places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
 Effects and emote loops the client draws without a unit are still unknown to us, except where a
-unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: while Winterfest is on, the capitals hold 249 units in Illium (39
-before) and 193 in Thayd (36 before); the zone's creature tick walks every creature unless `CREATURE_TICK_CULL` is set (off by
-default), and we have not measured the tick cost of the added units.
+unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: Winterfest
+adds 290 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 206 to Thayd; the zone's creature
+tick walks every creature unless `CREATURE_TICK_CULL` is set (off by default). For the 58 units of the crowd the tick was timed on a
+machine with four cores, with none, 10 and 30 simulated players in each capital, one run each with the crowd and without it: no
+rise that stands out from the scatter between runs. The crowd sends 24 to 26 messages a second to 10 players, 69 to 78 to 30. The other
+units' share was not timed.
 
 ## The city plugs
 
