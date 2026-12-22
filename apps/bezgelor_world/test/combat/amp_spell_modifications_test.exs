@@ -40,8 +40,8 @@ defmodule BezgelorWorld.Combat.AmpSpellModificationsTest do
   @inspirational_charge 443
   @empower 57_753
   @empower_row 208_792
-  # Mind Burst, a Finisher (group 236), pays Psi Points.
-  @mind_burst 32_809
+  # Mind Burst (Spell4Base), a Finisher (group 236), pays Psi Points.
+  @mind_burst 19_019
   @psi_points 6
   # Telekinetic Strike and Mind Over Body (group 609).
   @tk_strike 32_893
@@ -70,11 +70,12 @@ defmodule BezgelorWorld.Combat.AmpSpellModificationsTest do
     )
   end
 
-  defp set_vital(zone, guid, vital, value) do
+  # `value` Suit Power, and none regained.
+  defp set_suit_power(zone, guid, value) do
     :sys.replace_state(via(zone), fn state ->
       state
-      |> put_in([:player_info, guid, :vitals, vital], value)
-      |> put_in([:player_info, guid, :properties, Vital.regen_property(vital)], 0.0)
+      |> put_in([:player_info, guid, :vitals, @suit_power], value)
+      |> put_in([:player_info, guid, :properties, Vital.regen_property(@suit_power)], 0.0)
     end)
   end
 
@@ -126,7 +127,7 @@ defmodule BezgelorWorld.Combat.AmpSpellModificationsTest do
 
     test "the first Nano Field press from stealth takes 12 Suit Power", %{zone: zone} do
       guid = stealthed_stalker(zone, 77_481, true)
-      set_vital(zone, guid, @suit_power, 40)
+      set_suit_power(zone, guid, 40)
       cast(zone, guid, @nano_field)
 
       eventually(
@@ -139,7 +140,7 @@ defmodule BezgelorWorld.Combat.AmpSpellModificationsTest do
     test "without the AMP the press from stealth takes 20", %{zone: zone} do
       guid = stealthed_stalker(zone, 77_482, false)
       assert unit(zone, guid).spell_mods == []
-      set_vital(zone, guid, @suit_power, 40)
+      set_suit_power(zone, guid, 40)
       cast(zone, guid, @nano_field)
 
       eventually(
@@ -165,19 +166,23 @@ defmodule BezgelorWorld.Combat.AmpSpellModificationsTest do
 
     test "a landed Finisher casts Telekinetic Strike and Mind Over Body 250 ms faster",
          %{zone: zone, world_id: world_id} do
-      guid = enter_player(zone, 77_484, class: @esper, level: 50, position: @pos, health: 100_000)
-      foe = spawn_creature(world_id, ahead(@pos, 0.0, 3.0), health: 10_000_000, level: 50)
+      guid = enter_player(zone, 77_484, class: @esper, level: 50, position: @pos, health: 1_000_000)
+      foe = spawn_creature(world_id, ahead(@pos, 0.0, 4.0), health: 50_000_000, level: 50)
+      view(foe, info(zone, guid).connection)
+      Instance.set_target(zone, guid, foe)
       put_amp(zone, guid, @inspirational_charge)
 
-      plain = for id <- [@tk_strike, @mind_over_body], do: cast_ms(zone, guid, foe, id)
+      # Telekinetic Strike at the foe, Mind Over Body (a heal) at the Esper.
+      times = fn -> [cast_ms(zone, guid, foe, @tk_strike), cast_ms(zone, guid, guid, @mind_over_body)] end
+      plain = times.()
       assert unit(zone, guid).spell_mods == []
 
       # A Finisher can be deflected: another one is cast until one lands (the proc has a 15 s window, so
       # it fires once).
       landed? =
         Enum.any?(1..6, fn n ->
-          set_vital(zone, guid, @psi_points, 5)
-          cast(zone, guid, {:spell4, @mind_burst}, foe, n)
+          Instance.change_vital(zone, guid, @psi_points, 1_000)
+          cast(zone, guid, @mind_burst, foe, n)
 
           Enum.any?(1..30, fn _ ->
             Process.sleep(50)
@@ -188,8 +193,7 @@ defmodule BezgelorWorld.Combat.AmpSpellModificationsTest do
       assert landed?, "no Finisher brought the Empower #{@empower}"
       assert unit(zone, guid).spell_mods == [{@empower_row, 1}]
 
-      quick = for id <- [@tk_strike, @mind_over_body], do: cast_ms(zone, guid, foe, id)
-      assert Enum.zip_with(plain, quick, &(&1 - &2)) == [250, 250]
+      assert Enum.zip_with(plain, times.(), &(&1 - &2)) == [250, 250]
     end
   end
 end
