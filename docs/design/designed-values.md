@@ -399,6 +399,12 @@ Within each area the most gameplay-relevant entries come first.
 - **ForcedMove (Gate):** moves the caster `dataBits02` metres (20) along its
   facing, height kept. Where: `spell/support_effects.ex`. Status: designed
   (data value, behaviour ours).
+- **A player's pull brings in the allies it reaches** (GitHub #2618): a ForcedMove of kind 8, 9, 10 or
+  13 cast by a player moves a target player who is not hostile and whom the caster could heal (not a
+  duel opponent) to 1.5 m short of the caster, as it does a hostile creature. Basis: Extricate's tooltip,
+  "Restore ... health and Pull N party members" (row 95667, kind 9 on its telegraph's targets). Other
+  units are still only pushed or pulled when hostile. Where: `spell/support_effects.ex` `ally_pull?/3`.
+  Status: designed.
 - **ForcedMove kind 8 on the caster goes to its target** (2026-12-07): as kind 9, stopping 1.5 m
   short of the primary target; without one nothing moves. Basis: Envelop's first tier (2566) is
   kind 8 where its other tiers are kind 9, and the 167 such rows are blinks and lunges to a target
@@ -586,6 +592,16 @@ Within each area the most gameplay-relevant entries come first.
   Status: designed.
 
 ## Spells: auras and effects
+
+- **A tier counter's Proxy counts the stack its own tick adds** (2026-12-19, GitHub #2588: Discharge's fourth tier
+  gave no extra hit, Emission's eighth no extra heal tick). Each tick of the ability casts its counter at the target,
+  Discharge's "T4 Counter" (59980) and Emission's "T8 Counter/Heal" (52223): a 600 ms Fluff stack (cap 3) and a Proxy
+  whose target prerequisite asks for 3 of the counter's own stacks from the caster (15245, 17058: type 60, Equal,
+  3), which casts the bonus (41254, 80392). They are the only two Proxy rows whose type 60 prerequisite names their
+  own spell. Read before the tick's stack lands, the count stayed one short on the last tick. Ours: such a check
+  counts the stack this execution adds, up to the stack cap (`Spell.Caster`, `with_own_stack/4`). Basis: the
+  tooltips' "after landing a hit with all ticks"; in which order retail resolved the two rows is not in the data.
+  Status: designed, not checked in a client.
 
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
@@ -2765,14 +2781,17 @@ Within each area the most gameplay-relevant entries come first.
   BreathDecay, default 0.8, which 20 spell effects change) and not the numbers:
   the decay is read as 0.8 points a second (125 s of air), the meter refills at
   25 points a second (4 s), and an empty meter costs 5 % of the maximum health
-  each second (20 s to die). A swimmer counts as submerged for as long as the
-  client reports the Swim movement mode, at the surface or below: the server
-  has no water surface heights, so diving and floating are not told apart.
+  each second (20 s to die). A swimmer (the client reports the Swim movement mode)
+  is submerged while their feet are more than 2.5 m under the water's surface,
+  which the client's map files give (`BezgelorData.Water`, 2026-12-20, GitHub
+  #2476). The 2.5 m is designed: over the height of the tallest races, so that
+  nobody loses breath with the head out of the water. Where the files know no
+  water, a swimmer counts as submerged, at the surface or below, as before.
   A mounted rider, a vehicle's pilot or passenger, a taxi passenger, a ghost and
   a dead player are exempt; a modifier of BreathDecay that brings it to 0 (the
   "Permanent Breath" spells) needs no air, and the Explorer's Enduring Breath
   (x0.7, x0.55, x0.4) slows the drain. No game-master flag exists to exempt.
-  Where: `BezgelorCore.Breath` (`@refill_per_second`, `@damage_fraction`).
+  Where: `BezgelorCore.Breath` (`@refill_per_second`, `@damage_fraction`), `Zone.Breath` (`@head_depth`).
   Checked by `bezgelor_core/test/breath_test.exs`. Status: designed, to tune.
 
 ## Death, corpses, respawn
@@ -3339,6 +3358,21 @@ table or NF data has drop rates) and **to tune**.
   `BezgelorProtocol.CreatureView.shown_to?/2`; logs `[Discovery]`. Status: designed.
 
 ## Classes and resources
+
+- **Emission's fourth tier: no Focus cost below 2 Actuators** (2026-12-19, GitHub #2588). The tier's text (tooltip
+  514929) says "No Focus cost while below 2 Actuators". In the client's data the Medic's On Start passive (52081) does
+  it through two vital-change Proc rows (179431, 179432): "Emission - T4 Cost Modifier" (70574, a ModifySpell on spell
+  group 499) while Actuators < 2 (Prerequisite 43682) and its removal (70575) while they are > 1 (43681). Group 499
+  holds only Emission's ranks 60115-60119 (tier 4 and up) and their second channel. Ours: `Spell.Vital.costs/2` drops
+  the Focus cost of a group 499 spell when the Medic's Actuators (Resource1) are below 2, read when the cost is taken,
+  since a cast's own Actuator debit fires no vital change and the passive's rows are not read (`Spell.Procs`). Derived
+  (the rows and the tooltip); the moment the check is made is ours. Status: designed, not checked in a client.
+
+- **Triage's eighth tier casts its Efficiency on the Medic** (2026-12-19, GitHub #2588). The tier text (Spell4 60002)
+  is "Gain an Efficiency for 4s", the one row (204080: UnitPropertyModifier 135, 4 s, aimed at the primary target) of
+  "Triage - T8 Efficiency" (70662). No row of 60002 casts it; the one Proxy that does belongs to "[DEP] Medic - Triage
+  - T4" (76734), which nothing casts. Ours: when a rank 9 Triage finishes executing, the Medic casts 70662 with
+  themselves as its target (`Spell.DesignedLinks`, `@self_links`). Status: designed, not checked in a client.
 
 - **Class combat rules** (2026-12-12, #1591, #1604, #1681). The amounts come
   from client rows and tooltips; when each applies is our reading of them:
@@ -7744,6 +7778,62 @@ Harbinger was placed beside the portal, at the step's outer marker. No capture o
   the way in, and nothing is placed there. 5398 is the one quest of this shape. Status: derived.
 - **Not modelled:** PublicEvent 105 itself (its panel and its timing) and anything Cyros says. Status: not done.
 
+## The Arkship Heist and the way into the Enigma Chamber (quests 9501 and 9502)
+
+The third step of the first attunement's Genesis Key (42222, 42223) sends each side to the museum of the other side's
+arkship to take a primal pattern from a datacube. The museums are a map of their own, World 3023
+(`Map/RaidAttunementArkshipLibraries`), which was not built. For the Dominion the way there was missing too: the door in
+Illium moved nobody, and nothing stood in the Enigma Chamber.
+`apps/bezgelor_data/priv/data/instances/the-arkship-heist.json` is the instance (kind micro).
+
+- **The teleporter of the Secret Ops Center (62121) leads an Exile to the Dominion museum (WorldLocation2 45945), the one
+  of the Enigma Chamber (62122) leads a Dominion player to the Exile museum (45946).** Basis: the quests' texts, their
+  directions (2155 leads 9502 to the datacube at 46296, 2156 leads 9501 to the one at 46295), and two recordings of the
+  live game that show the arrivals ([Exile](https://www.youtube.com/watch?v=bRRFmXG4TgI&t=3s),
+  [Dominion](https://www.youtube.com/watch?v=dvE9cqA_JcY&t=271s)). Both are walked onto, and only while the quest is
+  accepted (Prerequisite 30429, the client's own lit look). Status: reference (the arrivals) / derived (the rest).
+- **The way back is the same teleporter in the museum, to where the player came in.** Basis: both recordings (4:56 and
+  8:55). The map draws it, so no unit is placed; a step onto it leaves the instance (`eldan_teleporters.json`,
+  `arkship-heist-dominion-museum:exit` and `arkship-heist-exile-museum:exit`), with the Eldan Teleporters' radius. A
+  player who has just arrived on it is not sent back. Status: reference (the way back) / designed (the radius).
+- **The Infused Datacube (59720) stands in place of the map's own datacube in each museum**, 0.1 to 0.2 m from the step's
+  marker. "Collect the Primal Pattern" is credited beside it by the rule for steps with a marker and no unit. Status:
+  derived.
+- **The pattern counts only with that key worn, at this step** (its first two done), as for every item imbuement. The
+  server does not offer the key's steps yet (only those that are all kills, "Imbuements"), so no player has the quest
+  today. The key that quests give (83765, 83766) has four other steps and not this one. Status: known gap.
+- **The Enigma Chamber in Illium (world 22).** The door in Illium (62188, captured) leads to the Reception (45974), the
+  Reception's elevator control (62186) to the chamber (45975), the chamber's control (62187) back to the Reception
+  (46040), and the Reception's door (62189) back to Illium (45976). Basis: the names of the four units and of their
+  spells, which have an Activate effect only; 45974 and 45975 are the client's exit markers of the two zones. Thayd's two
+  levers (62142, 62159) work the same way. 62186, 62187, 62189 and the teleporter 62122 have no capture: each stands in
+  place of the map's one prop of its own model at that spot, turned as the captured units on props are (the unit's yaw is
+  the prop's plus half a turn, read from 62121, 62159 and 62188). Status: derived.
+- **Not modelled:** the laser gates, the sentry bots, the shield and its panels of the museums (no table and no capture
+  places them), the glowing pattern itself (59856, 59871), and Avra Darkos (59986) and Axis Pheydra (59987), who wait by
+  the teleporters. Status: not done.
+
+## Drusera and the Genesis Key (quests 10498 and 10499)
+
+Drusera calls every level 50 player to five quests that end with the Genesis Key worn and a Prime dungeon done (Just the
+Beginning 10491 / 10492 to Attuning the Key 10500 / 10501). The fourth, The Genesis Key, is handed in to her in person,
+and no capture has her there, so the key could not be received.
+
+- **She stands at the end of the quest's direction**: Creature2 73126 in the Secret Ops Center under Thayd (WorldLocation2
+  45986), 73125 in the Enigma Chamber under Illium (46200), turned as the marker is (captured NPCs that stand on a marker
+  have its yaw). Basis: the QuestDirections 2150 and 2151, the units' names and their quest columns. Status: derived.
+- **Her height is the floor's, not the marker's.** In Thayd the marker lies 1.2 m under the deck; the captured units
+  beside it stand on the deck, and so does she (-1108.40). In Illium the marker is 0.1 m above the platform (-1026.83).
+  Both heights are the upper side of the client's own collision there. On the same geometry a player reaches her on foot
+  from where the lever or the elevator sets them down (45985 and 45975). Status: derived.
+- **Everybody in the room sees her.** The client's visibility prerequisites (40398 in Thayd, 40397 in Illium) ask for
+  level 50 and one of: A Thirst for Adventure completed and Attuning the Key neither achieved nor completed; her daily
+  quest completed; no Genesis Key in the bags, in the bank or worn. The zone reads such a gate from the quest log alone
+  (`Zone.VisibilityGates`), and a level or a bag is not in it, so the unit stays in view, as for every such gate.
+  What she offers and takes is checked as for any quest. Status: known difference.
+- **"If you ever lose it, you can return here to recover it"**: The Key to Nexus (10507 Exile, 10508 Dominion), once a day,
+  for a player with neither of the newer keys (83765, 83766). The client's rule, unchanged. Status: reference.
+
 ## Combat Training Room (#103)
 
 The four level 6 "Support Training" quests (Healing 10043/10072, Tanking
@@ -9238,13 +9328,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   8051, 21196 and 21198), the 11 still open, and what would close each (units to capture in a client):
   * no captured units in the step's world, so neither a unit to key a move on nor a way back: Deadman's Landing
     (6273 / 9621, 6483 / 10025; Halon Ring 1068: the High Stakes teleporter at WorldLocation2 21262 and where it
-    lands); On Shaky Ground (6943 / 12646; world 1629: the Teleport Pad Console 33652, and whether the step moves the
+    lands; the zone was never released, as [its artist writes](http://www.midnight-illustration.com/wildstar/halonring.html),
+    and nobody can take these quests, so these two stay open); On Shaky Ground (6943 / 12646; world 1629: the Teleport Pad Console 33652, and whether the step moves the
     player at all); Infiltrator's and Intruder's Demise (7438 / 13526, 7440 / 13533; world 2997: the Exo-Lab 22
     Teleport Pads 36209 and 36210 and the landing inside); Glimmers of Life and Measuring Life (7856 / 14210, 7857 /
     14381; Farside 1421: the landings are known, the forest ends 32457 and 32462, but the pads back up and the
-    step's targets are not captured); The
-    Arkship Heist (9501 / 18219, 9502 / 18220; world 3023: the Illium and Secret Ops Center teleporters 62122 and
-    62121, the arrival and the way back);
+    step's targets are not captured). The
+    Arkship Heist (9501 / 18219, 9502 / 18220) closed on 2026-12-21 ("The Arkship Heist and the way into the Enigma
+    Chamber" above);
   * a captured world but no unit and no landing: Occasionally, Power Uncorrupts (9068 / 16347: the Harmonious Portal
     59643, where it lands on the Keeper's Sanctuary 76 m up, and the "way down" of the next step). Scorched Wings
     (9229 / 18150) closed on 2026-12-21 (above, "The Nursery Tower").
@@ -14396,11 +14487,13 @@ and are *not* listed here.
   AMP system at. NexusForever sends all four open. Where:
   `BezgelorData.Abilities` `@spec_levels`. Status: designed, to tune (NF
   deviation).
-- **Switching action sets has a 5 s cooldown** (`:spec_switch_cooldown_ms`),
-  reported to the client as `SpecError.InCombat` (the nearest text it has;
-  the log says `:cooldown`). The client's own gate is a spell ("Class - Update
-  Action Set", Spell4 63684, applied while changes are applied) that we do not
-  cast. Where: `Ability.Loadout.switch_spec/3`. Status: designed, to tune.
+- **Switching action sets has no cooldown** (#2184). The client's `SpecError`
+  has no value for a switch that comes too soon (Ok, InvalidIndex, NoChange,
+  InCombat, InvalidPlayer, IndexLocked, PvpRestricted, InVoid), and the Action
+  Set Builder's arrows switch the set on each click, so a quick second click was
+  refused as "in combat". "Class - Update Action Set" (Spell4 63684) has no
+  duration or cooldown. Where: `Ability.Loadout.switch_spec/3`. Status: client
+  rule.
 - **Edits, switches and respecs are refused while dead or in combat** (the
   client's builder refuses them itself with the same results: dead 0x1B, in
   combat 0x1E). Status: client rule.
@@ -19090,8 +19183,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   reward's value, for budgeted properties that fit the item's slot (derived: the client's stat code does the same with
   its own item power figure, `FUN_14040ce50`). Our choices, with no source for retail: the quest of an item's next
   imbuement is given while the item is worn (checked on entering a zone and on every inventory change, so an abandoned
-  one comes back); a kill counts only while an item asking for it is worn; one completion counts for every worn item
-  asking for that quest; the progress is kept on the item, and the quest is taken again for another item; the server
+  one comes back); a step counts only while an item asking for that quest next is
+  worn; one completion counts for every worn item asking for that quest; the progress is kept on the item, and the quest is taken again for another item; the server
   completes the quest itself. Only quests whose objectives are all kills are offered; collect, activate, enter,
   dungeon and PvP imbuements, and rewards other than a property (item special, quality, item level, rune slot), are not
   done. The client's tooltip never marks an imbuement done: its stat code reads the count from a field that no path

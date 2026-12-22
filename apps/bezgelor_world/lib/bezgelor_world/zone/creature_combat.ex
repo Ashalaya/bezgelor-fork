@@ -1721,12 +1721,19 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           _ -> c
         end
 
-      # A swing at the target is an exchange with it (the threat timeout).
+      # A swing at the target is an exchange with it (the threat timeout). A Repair Bot's swing
+      # also restores its owner's shield (Zone.Pets.pet_owner_heal/1).
+      owner_heal =
+        case Map.get(c, :pet_owner_heal) do
+          {heal, owner} -> [{guid(c), %{spell4_id: heal, target_id: owner, user_initiated: false}}]
+          _ -> []
+        end
+
       {c
        |> Map.put(:next_attack_at, now + max(profile.interval, cast_time(spell4_id)))
        |> Map.put(:swing, swing + 1)
        |> touch(target_guid, now),
-       [{guid(c), %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}]}
+       [{guid(c), %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}] ++ owner_heal}
     else
       {c, []}
     end
