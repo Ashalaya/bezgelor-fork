@@ -26,6 +26,9 @@ defmodule BezgelorWorld.Scripts.LogicalSecurity do
   @accepted 1
 
   @caretaker 57_123
+  # The Caretaker who takes the quest in, 3 m beside him. The "pass" step takes 57123 out of the player's view
+  # (visibility prerequisite 36600) and brings this one into it (36558), so what follows that step is this one's to say.
+  @receiver 63_232
   # WorldLocation2 46699, the marker of every step, between the Caretakers.
   @site {4861.476, -972.026, -4015.235}
   @ask_radius 10.0
@@ -123,7 +126,7 @@ defmodule BezgelorWorld.Scripts.LogicalSecurity do
     [
       {:advance_objective, guid, questions, 1},
       {:advance_objective, guid, pass, 1},
-      {:say, {:creature_id, @caretaker}, {:line, @granted}}
+      {:say, {:creature_id, @receiver}, {:line, @granted}}
     ]
   end
 

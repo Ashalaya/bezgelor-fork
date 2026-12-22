@@ -97,6 +97,38 @@ defmodule BezgelorWorld.LogicalSecurityTest do
     end
   end
 
+  # The "pass" step takes the Caretaker who asks (57123) out of the player's view and brings the one who takes the quest
+  # in (63232). A line of a unit the player's client is not sent does not reach them (`Zone.ScriptHooks`).
+  @tag timeout: 180_000
+  test "the player hears that access is granted, from the Caretaker they see then" do
+    zone =
+      start_zone(
+        world_id: 1061,
+        instance_id: 863_000 + System.unique_integer([:positive]),
+        scripts: [{:map, :all, LogicalSecurity, nil}],
+        load_timeout: 60_000
+      )
+
+    hold(9839, [1, 0, 0, 0])
+    player = stand(zone, @site)
+    [receiver] = creatures_of(zone, 63_232, @site, 10.0)
+
+    for {spell4_id, right} <- LogicalSecurity.questions(),
+        do: answer(zone, player, await_question(spell4_id), code(right))
+
+    lines =
+      for {:server_story_text_unit, data} <- collect_packets_for(3_000) do
+        {:ok, text_id, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+        {:ok, _random_line, r} = PacketReader.read_bits(r, 32)
+        {:ok, _actors, r} = PacketReader.read_bits(r, 8)
+        {:ok, unit_id, _} = PacketReader.read_bits(r, 32)
+        {text_id, unit_id}
+      end
+
+    assert {591_803, receiver.entity.guid} in lines, inspect(lines)
+    assert script_errors(zone) == []
+  end
+
   test "a wrong answer at any question kills and asks no more", %{zone: zone} do
     hold(9282, [1, 1, 0, 0])
     player = stand(zone, @site)
