@@ -177,6 +177,10 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   A step gate is about the step itself, so the unit does not stand in for an open objective that names it
   (`stand_ins/3`): Bohumir's kill is open from the meeting on.
+
+  A unit of a live event that is off which takes in a quest is shown only to a player who has such a
+  quest finished and not handed in (`hand_in_hidden/2`, `BezgelorWorld.Zone.LiveEventHooks`). It is a
+  gate per unit: the event put the unit there, whatever else stands by that creature id.
   """
 
   alias BezgelorData.Store
@@ -895,6 +899,19 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   end
 
   def faction_hidden(_limited, _faction_id), do: MapSet.new()
+
+  @doc """
+  The units of `hand_ins` (`%{unit_id => the quests it takes in}`, the units a live event that is off
+  leaves standing, `BezgelorWorld.Zone.LiveEventHooks`) a player with quest log `log` does not see: all
+  but those that take in a quest the player has achieved.
+  """
+  @spec hand_in_hidden(%{non_neg_integer() => [non_neg_integer()]}, struct()) :: MapSet.t()
+  def hand_in_hidden(hand_ins, log) do
+    for {unit_id, quests} <- hand_ins,
+        not Enum.any?(quests, &(QuestLog.quest_state(log, &1) == @achieved)),
+        into: MapSet.new(),
+        do: unit_id
+  end
 
   defp creature_id(%{entity: %{creature_id: id}}) when is_integer(id), do: id
   defp creature_id(_creature), do: nil

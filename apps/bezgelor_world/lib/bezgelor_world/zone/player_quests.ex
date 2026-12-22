@@ -591,9 +591,9 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       []
   end
 
-  # A kill counts for an imbuement quest only while an item asking for it is worn.
+  # A step of an imbuement quest counts only while an item asking for it next is worn.
   defp imbuement_worn?(info, quest_id),
-    do: not Imbuements.quest?(quest_id) or Map.has_key?(Imbuements.wanted(worn(info)), quest_id)
+    do: not Imbuements.quest?(quest_id) or Map.has_key?(Imbuements.next(worn(info)), quest_id)
 
   # `owner`: the guid of the unit the items were collected from (an activation), nil for a kill.
   defp give_drops(info, creature_id, owner \\ nil) do

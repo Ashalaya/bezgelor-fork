@@ -95,11 +95,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
   end
 
   # An instance portal moves a player only where the server knows where it leads (`Instances.portal/1`):
-  # any other portal row answers "instance not found" (the spaceport's transport terminals).
+  # any other portal row answers "instance not found" (the spaceport's transport terminals). A unit with no
+  # portal row is one when an instance's data lists it (The Arkship Heist's 62121 and 62122, walked onto).
   defp moves?(creature_id) do
     case Store.get_creature_full(creature_id) do
       {:ok, c} ->
-        ((Map.get(c, :instancePortalId) || 0) > 0 and
+        (((Map.get(c, :instancePortalId) || 0) > 0 or
+            Map.has_key?(BezgelorData.Instances.portals(), creature_id)) and
            match?({:ok, _}, Instances.portal(creature_id))) or
           Enum.any?(0..3, fn i ->
             spell = Map.get(c, String.to_atom("spell4IdActivate0#{i}")) || 0
@@ -118,10 +120,13 @@ defmodule BezgelorWorld.ObjectiveTeleportsCoverageTest do
 
   defp spawns_of(creature_id, worlds) do
     designed =
-      Path.join(:code.priv_dir(:bezgelor_data), "data/designed_spawns.json")
-      |> File.read!()
-      |> Jason.decode!()
-      |> Map.fetch!("spawns")
+      for file <- ["designed_spawns.json", "designed_scenery.json"],
+          spawn <-
+            Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
+            |> File.read!()
+            |> Jason.decode!()
+            |> Map.fetch!("spawns"),
+          do: spawn
 
     captured =
       for w <- worlds,
