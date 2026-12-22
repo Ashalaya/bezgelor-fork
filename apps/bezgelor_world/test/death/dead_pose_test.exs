@@ -33,6 +33,13 @@ defmodule BezgelorWorld.Death.DeadPoseTest do
   @late 22
   @ghost_type 23
 
+  # Built at start-up on a server (`BezgelorWorld.Application`), where no wake has to wait for them.
+  setup_all do
+    BezgelorWorld.HoloCrypt.warm()
+    BezgelorWorld.BindPoint.all()
+    :ok
+  end
+
   setup do
     keys = [:death_penalty, :death_overrides, :death_ghost, :ability_store]
     saved = for key <- keys, do: {key, Application.get_env(:bezgelor_world, key)}

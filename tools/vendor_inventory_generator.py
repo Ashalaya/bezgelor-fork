@@ -269,6 +269,9 @@ VENDOR_TYPE_RULES = {
     'auctioneer': {'families': [], 'max_items': 0},
     'commodity_broker': {'families': [], 'max_items': 0},
     'credd_exchange': {'families': [], 'max_items': 0},
+    # The Winterfest ColdCash vendor (72585): the 67 holiday goods it sells are a designed list
+    # (`designed_vendor_stock.json`), so the generated list is empty.
+    'cold_cash': {'families': [], 'max_items': 0},
     'ability_trainer': {'families': [FAMILY_ABILITY], 'quality_range': (0, 3), 'level_range': (0, 50), 'max_items': 50},
     'cooking_trainer': {'families': [FAMILY_SCHEMATIC], 'quality_range': (0, 2), 'level_range': (0, 50), 'max_items': 30},
     'farming_trainer': {'families': [FAMILY_SCHEMATIC, FAMILY_TOOL], 'quality_range': (0, 2), 'level_range': (0, 50), 'max_items': 30},
@@ -291,6 +294,8 @@ DEPRECATED_PREFIXES = ('Deprecated', 'DEPRECATED', 'zz', 'TEST', '[PH]')
 
 # GameFormula 1078: the value curve the client applies to an item (ItemInfo.CalculateVendorAmount).
 VALUE_FORMULA = 1078
+# GameFormula 1026: the share of the value an item is worth to a vendor (datafloat0).
+SELL_FORMULA = 1026
 
 
 def load_json(filepath):
@@ -360,14 +365,27 @@ def vendor_name(vendor, texts):
     return texts.get(str(vendor.get('name_text_id')), '')
 
 
-def guess_item_ok(item, name, client_prices, values):
+def stack_row_left_out(item, values, stacks, sell_share):
+    """True when a row sold in a stack, priced by the calculated value, is left out of a guessed list
+    (`BezgelorWorld.Vendor`: the price is paid once for the item's purchase stack count; a unit is worth the
+    value times the vendor share, at least 1)."""
+    stack = (stacks or {}).get(item['id'], 1)
+    if stack <= 1 or sell_share is None:
+        return False
+    amount = values.amount(item)
+    return stack * max(int(f32(f32(amount) * f32(sell_share))), 1) > amount
+
+
+def guess_item_ok(item, name, client_prices, values, stacks=None, sell_share=None):
     """A generated row is offered only if retail sold it and the client can price it: the name is not a
-    placeholder and some buy price exists (a client buy price above zero, or a calculated value above zero)."""
+    placeholder and some buy price exists (a client buy price above zero, or a calculated value above zero).
+    A row with no client price that is sold in stacks is checked against its stack (`stack_row_left_out`) and
+    left out when it fails: nothing confirms that retail sold it at that price."""
     if name.startswith(DEPRECATED_PREFIXES):
         return False
     if any(amount > 0 for _, amount in client_prices.get(item['id'], [])):
         return True
-    return values.amount_raw(item) > 0
+    return values.amount_raw(item) > 0 and not stack_row_left_out(item, values, stacks, sell_share)
 
 
 def filter_items(items, rule):
@@ -406,7 +424,9 @@ def filter_items(items, rule):
 # Appended to the basis of every guessed record: what the filter of the generated list removed.
 GUESS_FILTER_NOTE = (
     ' The generated list was filtered: client rows named "Deprecated", "DEPRECATED", "zz", "TEST" or "[PH]", '
-    'and rows with no client price and a calculated value of 0, were dropped as unsellable.')
+    'and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with '
+    'no client price that are sold in stacks were left out, because nothing confirms that retail sold them '
+    'at these vendors.')
 
 
 GUESS_BASIS = (
@@ -443,6 +463,29 @@ def retail_record(fact_rec, items_by_id):
             entry['retail_price_copper'] = price
         items.append(entry)
     return items, unknown
+
+
+# Items no vendor sells, by our choice (design, not retail data): item id -> why. The archived pages list them, so
+# the `reference` records are cut here, after they are built, and each record that lost one says so in its basis.
+# A character that already has such an item keeps it (nothing here touches a character).
+REMOVED_ITEMS = {
+    19183: 'Hoverboard (Flux) 19183 is not sold: the client names no price for it, so the server priced it at '
+           'about 20s 98c, the same mount as Hoverboard (Flux) 49468 (both activate spell 53790, which the '
+           'client sells for 10g). Our choice (issue #1432); the archived pages list both at 23g 21s 36c.',
+}
+
+
+def apply_removals(record):
+    """Drop `REMOVED_ITEMS` from a stock record and, when one was there, say so once in its basis."""
+    gone = [e['item_id'] for e in record.get('items', []) if e['item_id'] in REMOVED_ITEMS]
+    if not gone:
+        return record
+    record['items'] = [e for e in record['items'] if e['item_id'] not in REMOVED_ITEMS]
+    for item_id in gone:
+        note = REMOVED_ITEMS[item_id]
+        if note not in record['basis']:
+            record['basis'] = '%s %s' % (record['basis'], note)
+    return record
 
 
 def archived_basis(fact_rec, count):
@@ -511,13 +554,14 @@ def explicit_client_prices(rows):
     return out
 
 
-def filter_guess_items(items, texts, client_prices, values):
+def filter_guess_items(items, texts, client_prices, values, stacks=None, sell_share=None):
     """The generated rows a guessed vendor may offer: name and a usable price both pass (see guess_item_ok)."""
-    return [i for i in items if guess_item_ok(i, item_name(i, texts), client_prices, values)]
+    return [i for i in items
+            if guess_item_ok(i, item_name(i, texts), client_prices, values, stacks, sell_share)]
 
 
 def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, families, categories, types,
-                formula, database=None):
+                formula, database=None, sell_share=None):
     """Every vendor's record: NexusForever's captured row (`derived`), else its archived page (`reference`),
     else its list in Jabbithole's database (`reference`), else the list the rules choose (`guess`).
     `archived` and `database` map a creature id to that list's (basis, items).
@@ -526,6 +570,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
     items_by_id = {i['id']: i for i in items}
     client_prices = explicit_client_prices(price_rows)
     values = ItemValue(families, categories, types, formula)
+    stacks = {r['ID']: r.get('buyFromVendorStackCount') or 1 for r in price_rows}
     entity_by_creature = {e['ID']: e for e in entity_vendors}
 
     items_by_family = defaultdict(list)
@@ -551,12 +596,12 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
         elif vendor['creature_id'] in archived:
             record['provenance'] = 'reference'
             record['basis'], record['items'] = archived[vendor['creature_id']]
-            stock.append(record)
+            stock.append(apply_removals(record))
             continue
         elif vendor['creature_id'] in database:
             record['provenance'] = 'reference'
             record['basis'], record['items'] = database[vendor['creature_id']]
-            stock.append(record)
+            stock.append(apply_removals(record))
             continue
         else:
             rule = VENDOR_TYPE_RULES.get(vendor['vendor_type'], DEFAULT_RULE)
@@ -566,11 +611,12 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
             record['provenance'] = 'guess'
             record['basis'] = guess_basis()
             offered = [item['id'] for item in
-                       filter_guess_items(filter_items(candidate_items, rule), texts, client_prices, values)]
+                       filter_guess_items(filter_items(candidate_items, rule), texts, client_prices, values,
+                                          stacks, sell_share)]
 
         record['items'] = [{'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
                            for item_id in offered]
-        stock.append(record)
+        stock.append(apply_removals(record))
 
     by_prov = defaultdict(int)
     for record in stock:
@@ -613,7 +659,8 @@ def main():
     formula = formulas[VALUE_FORMULA]
 
     if selftest:
-        return selftest_filter(items, texts, price_rows, families, categories, types, formula)
+        return selftest_filter(items, texts, price_rows, families, categories, types, formula,
+                               formulas[SELL_FORMULA]['datafloat0'])
 
     # The harvested page facts where this checkout has them, else the records already committed.
     if os.path.exists(FACTS_FILE):
@@ -630,7 +677,7 @@ def main():
         database = database_from_stock(load_json(STOCK_FILE))
     stock_output = build_stock(
         items, vendors, entity_vendors, archived, price_rows, texts, families, categories, types, formula,
-        database)
+        database, formulas[SELL_FORMULA]['datafloat0'])
 
     stock_text = json.dumps(stock_output, indent=2)
 
@@ -650,7 +697,7 @@ def main():
     return 0
 
 
-def selftest_filter(items, texts, price_rows, families, categories, types, formula):
+def selftest_filter(items, texts, price_rows, families, categories, types, formula, sell_share=None):
     """Check the value formula and the name filter without touching the generated file (`--selftest`)."""
     values = ItemValue(families, categories, types, formula)
     client_prices = explicit_client_prices(price_rows)
@@ -674,6 +721,14 @@ def selftest_filter(items, texts, price_rows, families, categories, types, formu
     assert not guess_item_ok(unpriced, 'A Real Item', client_prices, values)
     priced = next(i for i in items if any(a > 0 for _, a in client_prices.get(i['id'], [])))
     assert guess_item_ok(priced, 'A Real Item', client_prices, values)
+
+    # A row sold in a stack is checked against its stack and left out (item 4083: 20 units).
+    stacks = {r['ID']: r.get('buyFromVendorStackCount') or 1 for r in price_rows}
+    if sell_share is not None:
+        row = by_id[4083]
+        assert not guess_item_ok(row, 'A Real Item', client_prices, values, stacks, sell_share)
+        assert guess_item_ok(row, 'A Real Item', client_prices, values)
+        assert not stack_row_left_out(by_id[1], values, stacks, sell_share)
 
     # The generated file holds no dropped name at all.
     inventory = load_json(STOCK_FILE)['vendor_stock']

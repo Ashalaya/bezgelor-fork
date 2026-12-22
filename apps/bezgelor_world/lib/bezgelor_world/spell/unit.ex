@@ -158,7 +158,8 @@ defmodule BezgelorWorld.Spell.Unit do
   (`Zone.CreatureCombat.aggro_target/3`), with the same values, and none of the rest: building the
   whole unit works out every property of the creature's level (`CreatureProperties.properties/2`), a few
   hundred microseconds, once per creature near a player on every idle tick. `hit_radius` is the
-  creature's `hit_radius/1` when the caller already knows it.
+  creature's `hit_radius/1` when the caller already knows it. A spawn that gives its own (`:hit_radius` in
+  its spawn def, a designed spawn's) keeps it, as in `from_creature/1`.
   """
   @spec aggro_fields(map(), float() | nil) :: map()
   def aggro_fields(%{entity: entity} = creature_state, hit_radius \\ nil) do
@@ -168,7 +169,7 @@ defmodule BezgelorWorld.Spell.Unit do
 
     %{
       entity_type: spawn_def[:entity_type] || @entity_type_non_player,
-      hit_radius: hit_radius || hit_radius(entity.creature_id),
+      hit_radius: spawn_def[:hit_radius] || hit_radius || hit_radius(entity.creature_id),
       scene_prop?: spawn_def[:scene_prop] == true,
       corpse?: spawn_def[:corpse] == true,
       faction: faction,
@@ -286,10 +287,13 @@ defmodule BezgelorWorld.Spell.Unit do
       personal_mods: Auras.personal_mods(Map.get(creature_state, :auras, %{})),
       aura_caster_stacks: caster_stacks,
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
+      # (true, or a list of the proxied Spell4 ids that wait: Spell.Caster)
       # So does an ore wurm (Zone.OreWurms): Spew Ore's points fall one after another, over 4.5 s.
       delay_proxies:
-        get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) == true or
-          Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm),
+        (case get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) do
+           [_ | _] = ids -> ids
+           flag -> flag == true or Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
+         end),
       # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
       # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,
       # Wrathbone's shard circles).
@@ -312,6 +316,11 @@ defmodule BezgelorWorld.Spell.Unit do
       # Counters an encounter script keeps on it (`{:set_flags, who, %{counters: %{id => n}}}`),
       # read by Prerequisite type 76.
       script_counters: get_in(creature_state, [Access.key(:script_flags, %{}), :counters]) || %{},
+      # A script's `combat_prerequisites` flag (Script.EncounterSpec): InCombat (Prerequisite type 28) reads whether it
+      # fights. Without the flag a creature never counts as in combat, as before (Trogun's 60501 needs it, Kel Voreth).
+      in_combat?:
+        get_in(creature_state, [Access.key(:script_flags, %{}), :combat_prerequisites]) == true and
+          BezgelorCore.AI.in_combat?(ai),
       # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
       # before it is shown (Spell.Caster `damage_target/6`).
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
@@ -379,6 +388,13 @@ defmodule BezgelorWorld.Spell.Unit do
         @entity_type_harvest,
         @entity_type_player
       ]
+
+  @doc """
+  The unit as an aura stores it, or as a delayed shield heal carries it: without `:creature_near?`, the zone's
+  creature lookup. The zone gives an aura's caster a current lookup for each tick; a shield heal reads none.
+  """
+  @spec storable(map()) :: map()
+  def storable(unit), do: Map.delete(unit, :creature_near?)
 
   # Client-side defaults for the creature's level (CreatureLevel x multipliers).
   @doc """

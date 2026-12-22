@@ -28,7 +28,7 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
   alias BezgelorWorld.Account.{Delivery, Unlocks}
   alias BezgelorWorld.Appearance.Pets
   alias BezgelorWorld.WorldManager
-  alias BezgelorWorld.Zone.VanityPets
+  alias BezgelorWorld.Zone.{PlayerViews, VanityPets}
 
   require Logger
 
@@ -129,7 +129,10 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
         faction: Map.get(character, :faction_id) || 166
       }
 
-      pet = VanityPets.new(owner, creature_id, spell4_base_id || base_of_summon(info, creature_id), WorldManager.generate_guid(:creature), now)
+      # Not a creature id: the zone has no such creature, so the connection would drop the pet's movement as that of
+      # a creature its client does not have (`Connection`, `stale_creature_command?/3`).
+      pet_guid = WorldManager.generate_guid(:object)
+      pet = VanityPets.new(owner, creature_id, spell4_base_id || base_of_summon(info, creature_id), pet_guid, now)
       deliver(state, guid, VanityPets.summon_packets(pet, now))
       send(connection, {:vanity_pet, creature_id})
 
@@ -187,12 +190,28 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
     end
   end
 
-  @doc "A player arrived: show it the pets that are out."
+  @doc """
+  Once a second: the pets follow owners who stand still, too. A client sends no position while its player stands,
+  so a pet that only looked when its owner moved stopped short of an owner who had stopped.
+  """
+  @spec follow_owners(map()) :: map()
+  def follow_owners(state) do
+    for {guid, %{vanity_pet: %{}}} <- state.player_info,
+        %{position: position} <- [state.entities[guid]],
+        reduce: state,
+        do: (state -> moved(state, guid, position))
+  end
+
+  @doc """
+  A player arrived: show it the pets that are out. With a view range set it got those of the players it sees
+  with their owners (`Zone.Instance`, `introduce_player_to/3`).
+  """
   @spec introduce(map(), pid()) :: :ok
   def introduce(state, connection) do
     now = now()
 
     for {_guid, %{vanity_pet: %{} = pet}} <- state.player_info,
+        PlayerViews.settings() == nil,
         packet <- VanityPets.introduce(pet, now) do
       {opcode, data} = Delivery.encode(packet)
       Connection.send_packet(connection, opcode, data)
@@ -205,7 +224,7 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
   @spec left(map(), non_neg_integer(), map()) :: :ok
   def left(state, guid, %{vanity_pet: %{} = pet}) do
     for {opcode, data} <- encode_all(VanityPets.dismiss_packets(pet)),
-        {other, %{connection: connection}} <- state.player_info,
+        {other, connection} <- viewers(state, guid),
         other != guid,
         do: Connection.send_packet(connection, opcode, data)
 
@@ -216,13 +235,24 @@ defmodule BezgelorWorld.Zone.AppearanceHooks do
 
   # -- delivery ----------------------------------------------------------------------------
 
-  # Encode once, send to everyone in the zone.
-  defp deliver(state, _guid, outbound) do
+  # Encode once, send to the owner and the players who have it.
+  defp deliver(state, guid, outbound) do
     for {opcode, data} <- encode_all(outbound),
-        {_guid, %{connection: connection}} <- state.player_info,
+        {_viewer, connection} <- viewers(state, guid),
         do: Connection.send_packet(connection, opcode, data)
 
     :ok
+  end
+
+  # A pet is created and destroyed with its owner (`Zone.PlayerViews`), so its packets go to the owner and those who
+  # have the owner; to the whole zone with the view range off.
+  defp viewers(state, guid) do
+    viewers =
+      if PlayerViews.settings() == nil,
+        do: Map.keys(state.player_info),
+        else: [guid | state |> Map.get(:player_views, %{}) |> PlayerViews.seen(guid) |> MapSet.to_list()]
+
+    for viewer <- viewers, %{connection: connection} <- [state.player_info[viewer]], do: {viewer, connection}
   end
 
   defp encode_all(outbound) do
