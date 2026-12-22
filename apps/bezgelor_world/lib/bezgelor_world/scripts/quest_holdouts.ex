@@ -2,17 +2,18 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
+  "Treacherous Territory" when the poisoned spirit-walker is examined, which also plays its cutscene. The run is
+  `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`: it takes
+  in the players on the step who are near, and does the step for them when the last wave has come and every attacker is
+  dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
   shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
-  ("Gallow's Departed"), only using it again starts one.
+  ("Gallow's Departed", "Treacherous Territory"), only using it again starts one.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -24,9 +25,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [51]
+  use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
+  alias BezgelorWorld.Cinematic.TreacherousTerritory
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Context
@@ -36,6 +38,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @check_ms 2_000
   @return_range 20.0
   @retry_ms 10_000
+  # The cutscene a holdout starts with, by its objective.
+  @cutscenes %{10_251 => TreacherousTerritory}
   # (nearer than this to its place, a unit that walked during a run has not left it)
   @home_m 0.5
 
@@ -162,10 +166,16 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       else: [{:face, {:creature_id, creature_id}, front}]
   end
 
-  # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
+  # The next leg of who goes off after a victory (`leavers`), from the point the last one ended at, or the end of the way.
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
     ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
     [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
+  end
+
+  # (the visuals of the going first, where the recording shows them)
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {%{vanish: %{} = vanish} = leaver, from, []}, _ctx) do
+    visuals = for id <- vanish.effects, do: {:visual_effect, {:spawned, tag}, id}
+    visuals ++ [{:timer, tag, Holdout.scale(vanish.ms), {%{leaver | vanish: nil}, from, []}}]
   end
 
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
@@ -188,7 +198,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
       for walk <- h.walks,
           do: {:timer, {:go_back, objective_id, walk.creature_id}, Holdout.scale(walk.back_ms), walk.speed}
 
-    leave = if result == :success, do: Enum.flat_map(players, &leave(h, &1)), else: []
+    leave = if result == :success, do: go_off(h) ++ Enum.flat_map(players, &leave(h, &1)), else: gone(h)
     {leave ++ lines ++ rise ++ back, %{state | ended: Map.put(state.ended, objective_id, now(ctx))}}
   end
 
@@ -197,7 +207,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # Who appears at a victory for a player, turned to their `look`, and goes off ("Personal" in Creature2, which has no
   # prerequisite for them: somebody else there would see them beside the one they stand for).
   defp leave(%{leavers: leavers, objective_id: objective_id}, player) do
-    for leaver <- leavers,
+    for %{on: :won} = leaver <- leavers,
         tag = {:leaver, objective_id, leaver.creature_id, player},
         action <- [
           {:despawn, {:spawned, tag}},
@@ -205,6 +215,36 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
           {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
         ],
         do: action
+  end
+
+  # Who is there from the start on (the High Priest of "Treacherous Territory"), one for everybody: the row has no
+  # prerequisite, and a player who joins the run sees them too. One still there from the last run goes first, with what they had left to say.
+  defp appear(h) do
+    for {leaver, tag} <- onlookers(h),
+        unsaid = for(%{on: :won, creature_id: id} = l <- h.lines, id == leaver.creature_id, do: l.text_id),
+        action <-
+          for(text_id <- unsaid, do: {:cancel_timer, {:line, h.objective_id, text_id}}) ++
+            [
+              {:cancel_timer, tag},
+              {:despawn, {:spawned, tag}},
+              {:spawn, leaver.creature_id, leaver.at, Map.merge(%{tag: tag}, facing(leaver))},
+              {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}}
+            ],
+        do: action
+  end
+
+  defp go_off(h) do
+    for {leaver, tag} <- onlookers(h),
+        do: {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, leaver.at, leaver.path}}
+  end
+
+  defp gone(h), do: for({_leaver, tag} <- onlookers(h), do: {:despawn, {:spawned, tag}})
+
+  defp onlookers(%{leavers: leavers, objective_id: objective_id}),
+    do: for(%{on: :start} = l <- leavers, do: {l, {:leaver, objective_id, l.creature_id, :everybody}})
+
+  defp cutscene(%{objective_id: objective_id}, players) do
+    for module <- List.wrap(@cutscenes[objective_id]), player <- players, do: {:cinematic, player, module}
   end
 
   # The yaw that faces a point, as `CreatureCombat.script_face/4` turns a unit to it.
@@ -259,15 +299,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   defp rested?(nil, _now), do: true
   defp rested?(ended_at, now), do: now - ended_at >= Holdout.scale(@retry_ms)
 
-  # Nothing when a run is going: that one takes the player in itself. Who starts it takes part, though their use of the
-  # unit may not be counted yet, with the others on the step.
+  # Nothing when a run is going: that one can take the player in itself (`PathHoldout`). Who starts it takes part, though
+  # their use of the unit may not be counted yet, with the others on the step.
   defp start(ctx, h, guid) do
     near = for p <- Context.players_in_range(ctx, h.position, Holdout.join_range()), do: p.guid
 
-    if guid in near do
+    if guid in near and not Context.running?(ctx, {:quest_holdout, h.objective_id}) do
       others = for other <- near, other != guid, on_step?(ctx, other, h), do: other
-      args = %{plan: h, participants: [guid | others], position: h.position, beacon: nil}
-      [{:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args}]
+      players = [guid | others]
+      args = %{plan: h, participants: players, position: h.position, beacon: nil}
+      # (who is there from the start before the cutscene that shows them)
+      [{:start_script, {:quest_holdout, h.objective_id}, PathHoldout, args} | appear(h) ++ cutscene(h, players)]
     else
       []
     end

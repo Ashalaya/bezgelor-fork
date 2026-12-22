@@ -5857,6 +5857,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     living units only.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Treacherous Territory" (2026-12-22, #1522):** the defence of 6589 (step 10251, event 285, Ellevar) runs as
+  the quest holdouts above. Standing on its marker did the step until then.
+  - From the client: the kind, the first wave's delay (10 s), the time between waves (45 s), the limit (190 s), the four
+    waves, the attackers' rows ("Holdout - Ellevar Tract 1.2", as the spirit-walker's "Holdout Start" is), and that the
+    spirit-walker to examine (30248) is seen from the end of 6588 until the step is done, and the one to talk to (30561)
+    from then until 6590 is completed (prerequisites 10798, 10797): reference.
+  - From the recording ([BezScemy, 2016](https://www.youtube.com/watch?v=witCtMjHAUY&t=2288), 38:08 to 39:07, read at 4
+    frames a second): examining the spirit-walker starts it; two Mist-Dancers (30534), then a Mist-Dancer and a Hydroguard
+    (30533), then a Wave-Caller (30535) and a Hydroguard, then one of each; the next wave 6.9 to 7.1 s after the last kill (7 s
+    here); the Stormseeker High Priest (30220), round whom a sphere of water closes 3 s after the start, is not fought, says two
+    lines 0.4 s and 5 s after the victory and vanishes in blue 9.1 s after it, fading from 0.5 s after the blue: reference.
+  - The cutscene (`Cinematic.TreacherousTerritory`): the camera (Spline2 11023) and the words (text 711623) are the client's
+    and fit the recording, which has it 10 s long; the white at its start and end is read off the recording: derived.
+  - The High Priest's sphere and staff are played by the client as he is spawned (Creature2ActionSet 867), and his vanishing
+    is that set's VisualEffects 14956, 14954 and 14952. He stands at WorldLocation2 23423, 1 m from where Jabbithole's users
+    saw him (-2924, -3642, https://datacube.nexus/#/creatures/4114); the attackers come from the three rows beside him
+    (23424, 23425, 23426). No other table names these: derived.
+  - Designed: which attacker comes from which point; that the attackers turn back 103.4 m from where their fight began
+    (80 m and the 23.4 m from the spirit-walker to the farthest point they come from), not at 80 m; that the High Priest
+    is one unit for everybody, whom nobody can hurt, turned to the spirit-walker; that he goes at once when the holdout
+    is lost; that everybody alive on the step within 60 m sees the cutscene as it starts, and who comes later does not;
+    that a lost one waits for the spirit-walker to be examined again.
+  - Not done: the knockback of Spell4 34312 ("Q6589 - Self Knockback From Target"), which the recording does not show.
+  Where: as above, and the spirit-walkers' place in `designed_spawns.json` (`tools/designed_spawns/generate.py`,
+  `CORRECTED_PLACES`). Status: designed (the designed point), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

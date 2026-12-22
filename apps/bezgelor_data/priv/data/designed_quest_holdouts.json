@@ -256,6 +256,66 @@
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 10251,
+   "quest_id": 6589,
+   "name": "Treacherous Territory",
+   "start": {
+    "on": "use",
+    "creature_id": 30248
+   },
+   "ring": 16585,
+   "clear_pause_ms": 7000,
+   "points": {
+    "left": [-2933.01, -3643.38],
+    "right": [-2927.15, -3650.92],
+    "middle": [-2932.9, -3649.64]
+   },
+   "waves": [
+    [[30534, 1, "left"], [30534, 1, "right"]],
+    [[30534, 1, "left"], [30533, 1, "middle"]],
+    [[30535, 1, "right"], [30533, 1, "middle"]],
+    [[30534, 1, "left"], [30535, 1, "right"], [30533, 1, "middle"]]
+   ],
+   "lines": [
+    {
+     "on": "won",
+     "creature_id": 30220,
+     "text_id": 261955,
+     "at_ms": 400
+    },
+    {
+     "on": "won",
+     "creature_id": 30220,
+     "text_id": 339072,
+     "at_ms": 5000
+    }
+   ],
+   "leavers": [
+    {
+     "on": "start",
+     "creature_id": 30220,
+     "at": [-2924.585, -817.143, -3642.667],
+     "look": [-2948.071, -818.96, -3661.337],
+     "leave_ms": 9100,
+     "vanish": {
+      "effects": [14956, 14954, 14952],
+      "ms": 500
+     }
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "guess",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "reference",
+    "leavers": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, BezScemy, Wildstar F2P MMO - Chua Medic Gameplay Part 9 (2016), https://www.youtube.com/watch?v=witCtMjHAUY&t=2288 (38:08 to 39:07), read at 4 frames a second: examining the poisoned spirit-walker starts it with a cutscene (BezgelorWorld.Cinematic.TreacherousTerritory); the attackers of each of the four waves, 6.9 to 7.1 s from a wave's last kill to the next wave (7 s here), the High Priest's two lines 0.4 s and 5 s after the victory, and his vanishing in blue 9.1 s after it. He stands at WorldLocation2 23423, a row no other table names: Jabbithole's users saw him 1 m from it (-2924, -3642, https://datacube.nexus/#/creatures/4114), and the cutscene's camera ends looking at it. The attackers come from the three rows beside him, 23424, 23425 and 23426, which no other table names either: the recording shows them come from his side; which of them comes from which point is our choice. That he goes at once when the holdout is lost is our choice too. The blue is VisualEffect 14956, 14954 and 14952, the \"Vanish\" of his own Creature2ActionSet 867. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
    "objective_id": 12725,
    "quest_id": 6956,
    "name": "The Lifeblood Pool",

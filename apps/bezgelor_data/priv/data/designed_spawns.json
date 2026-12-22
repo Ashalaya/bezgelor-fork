@@ -7516,15 +7516,40 @@
   },
   {
    "world_id": 22,
+   "creature_id": 30248,
+   "entity_type": 10,
+   "position": [
+    -2948.0706,
+    -818.9601,
+    -3661.3374
+   ],
+   "rotation": [
+    -0.222859,
+    0.0,
+    0.0
+   ],
+   "area_id": 393,
+   "display_info": 22436,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 7,
+   "respawn_time_ms": 0,
+   "quest_id": 6589,
+   "role": "activate",
+   "basis": "quest 6589 objective 10251 holdout starter (use) at its marker WorldLocation2 23356; corrected by hand: on the marker of the step (WorldLocation2 23356), facing as that row does; the poisoned spirit-walker to examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 30561,
    "entity_type": 0,
    "position": [
-    -2948.071,
-    -818.96,
-    -3661.337
+    -2948.0706,
+    -818.9601,
+    -3661.3374
    ],
    "rotation": [
-    0.0,
+    -0.222859,
     0.0,
     0.0
    ],
@@ -7536,7 +7561,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6589,
    "role": "giver",
-   "basis": "quest 6589 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 23356), after quest 6588",
+   "basis": "quest 6589 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 23356), after quest 6588; corrected by hand: on the marker of the step (WorldLocation2 23356), facing as that row does; the poisoned spirit-walker to examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them",
    "provenance": "derived"
   },
   {
