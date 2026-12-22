@@ -256,6 +256,132 @@
    "basis": "Recording of the retail quest, Menelamdir, WildStar Part 25 (2018), https://www.youtube.com/watch?v=zu0BlT9GGKI&t=1797 (29:57 to 31:05): the clock runs from the accept, the attackers of each of the three waves, 9.5 and 9.75 s from a wave's last kill to the next wave (10 s here), and the Exile Defender's line. Which of the three captured Exile Defenders says it is our choice. The ring on the ground, which the recording shows from the start (30:09) to the victory (31:04), is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
+   "objective_id": 9498,
+   "quest_id": 6227,
+   "name": "Walking into a Trap",
+   "start": {
+    "on": "use",
+    "creature_id": 47594
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "southwest": [2467.3, -2445.9],
+    "north": [2490.5, -2489.9]
+   },
+   "waves": [
+    [[27527, 1, "southwest"]],
+    [[27527, 1, "southwest"]],
+    [[27527, 1, "north"]],
+    [[27919, 1, "north"]]
+   ],
+   "lines": [
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 27919,
+     "text_id": 450690,
+     "at_ms": 1000
+    },
+    {
+     "on": "wave",
+     "wave": 4,
+     "creature_id": 27919,
+     "text_id": 450691,
+     "at_ms": 6000
+    },
+    {
+     "on": "won",
+     "creature_id": 27843,
+     "text_id": 252418,
+     "at_ms": 3750
+    },
+    {
+     "on": "won",
+     "creature_id": 29575,
+     "text_id": 252419,
+     "at_ms": 9000
+    },
+    {
+     "on": "won",
+     "creature_id": 27843,
+     "text_id": 252420,
+     "at_ms": 13250
+    },
+    {
+     "on": "won",
+     "creature_id": 27843,
+     "text_id": 241515,
+     "at_ms": 18250
+    }
+   ],
+   "leavers": [
+    {
+     "creature_id": 29575,
+     "come": [
+      [2467.3, -773.66, -2445.9],
+      [2473.0, -773.96, -2451.2],
+      [2485.0, -773.31, -2450.0]
+     ],
+     "at": [2488.8, -772.21, -2450.5],
+     "look": [2501.601, -770.356, -2453.118],
+     "leave_ms": 13000,
+     "path": [
+      [2485.0, -773.31, -2450.0],
+      [2455.0, -774.56, -2453.0],
+      [2440.0, -774.75, -2460.0],
+      [2420.0, -775.5, -2468.0]
+     ],
+     "speed": 9.5
+    },
+    {
+     "creature_id": 27843,
+     "at": [2501.601, -770.356, -2453.118],
+     "look": [2501.601, -770.356, -2463.118],
+     "leave_ms": 21000,
+     "path": [
+      [2485.0, -773.31, -2450.0],
+      [2455.0, -774.56, -2453.0],
+      [2440.0, -774.75, -2460.0],
+      [2420.0, -775.5, -2468.0]
+     ],
+     "speed": 9.5
+    }
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [27919],
+     "text_ids": [258849, 258850, 258851, 258852],
+     "chance": 40
+    },
+    {
+     "on": "death",
+     "creature_ids": [27919],
+     "text_ids": [253528, 253529, 258853, 372296],
+     "chance": 50
+    },
+    {
+     "on": "kill",
+     "creature_ids": [27919],
+     "text_ids": [253530, 258854, 372308, 372903],
+     "chance": 60
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "lines": "guess",
+    "cries": "reference",
+    "leavers": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the retail quest, Kirsti, Let's Play WildStar Part 93 (2015), https://www.youtube.com/watch?v=qIj2TrJiHzk&t=1120 (18:40 to 20:32), read at 2 to 4 frames a second: using the datachron starts it (no bubble over it is seen, so it says none of its GossipSet 1148 here); one attacker a wave, three Torine Fastpaws and a Torine Sister; 8.8 to 9.3 s from a kill to the next wave (9 s here); the ring; the Sister's two lines and her last words, 253528; Artemis Zin's coming at the victory, the four lines and their times, and that she leaves 13 s after it and Dorian Walker 21 s after it. The client has the Sister's texts several times over, as in \"Artemis Pinned\" (objective 9574): which of the equal ones is said is our choice. What she shouts as she comes, dies or kills, and how often, is Creature2ActionText 48. The attackers' points are WorldLocation2 21058 and 21059, rows no other table names: on the recording's minimap and in the picture the first two waves come from the south-west, the last two from the north. Artemis is first seen near WorldLocation2 21058 and stands on the low end of the rock, beside the plants there, read from the picture to 1 m, the height from the client. The way off is read from the minimap to about 10 m, the other heights from the client's terrain; 9.5 m/s is read from it to 1 m/s."
+  },
+  {
    "objective_id": 9574,
    "quest_id": 6271,
    "name": "Artemis Pinned",

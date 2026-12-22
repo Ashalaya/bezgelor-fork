@@ -5869,7 +5869,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (29580) runs up at the victory and off 16.5 s after it, Artemis Zin (27988) and her two cambots (59253, 59254) 24 s
     after it: reference.
   - What the Sister shouts as she comes (40 times in 100), dies (50) or kills a player (60) is Creature2ActionText 48,
-    named by her row; the recording has its 253528 at her death: reference.
+    named by her row and by the Exiles' Sister's (27919); the recording has its 253528 at her death: reference.
   - The attackers come in at WorldLocation2 21459 and 21458 by turns, rows no other table names; on the recording's
     minimap the first and third come from the north, the second and fourth from the north-east. Where Dorian appears,
     the way he and Artemis take and the places on the rock are read from the minimap to 5 m and the picture to 2 m; off
@@ -5888,6 +5888,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     cannot be hurt, and is heard by the winners alone (designed: whether others heard them is not known); its attackers
     can shout as they come, die or kill a player (a record's `cries`). For every script: a unit spawned for one player
     alone is not kept from them by its creature's gate.
+  Where: as above. Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Walking into a Trap" (2026-12-22, #1441):** "Recover Dorian Walker's Datachron" of 6227 (step 9498,
+  event 224, marker WorldLocation2 38474), the Exiles' counterpart of "Artemis Pinned", runs as that one. The marker did
+  the step until then.
+  - From the client: the kind, the times (as in event 234), the four waves, the Sister's row ("Q6227", "Holdout
+    Boss"), and the datachron (47594, a captured spawn) shown until the step is done (prerequisite 19434): reference.
+  - From a recording of its own ([Kirsti, 2015](https://www.youtube.com/watch?v=qIj2TrJiHzk&t=1120), 18:40 to 20:32, read
+    at 2 to 4 frames a second): using the datachron starts it; one attacker a wave, three Torine Fastpaws (27527), then a
+    Torine Sister (27919); 8.8 to 9.3 s from a kill to the next wave (9 s here); every line and its time; Artemis Zin
+    (29575) runs up at the victory and off 13 s after it, Dorian Walker (27843) 21 s after it: reference.
+  - The attackers come in at WorldLocation2 21058 (the first two waves, from the south-west) and 21059 (the last two,
+    from the north), and Artemis Zin appears at 21058, rows no other table names; the minimap has them there to about
+    10 m, as the way the two take. She stands on the low end of the rock, beside the plants there, to 1 m from the
+    picture, and comes and goes in front of the bush beyond them; they run at 9.5 m/s, read to 1 m/s: derived.
+  - Designed: which of the client's equal texts is said; that the datachron says none of the four of its GossipSet 1148,
+    as none is seen in the recording; that a lost holdout waits for the datachron to be used again; that the attackers
+    turn back 113.7 m from where their fight began (80 m and the 33.7 m to the farthest point they come from).
+  - Dorian Walker's own unit goes from the view of who has done the step (prerequisite 19434; his row has no gate), and a
+    copy for that player alone speaks and runs off, as the recording shows him go: designed (`Zone.VisibilityGates`).
   Where: as above. Status: designed (the designed points), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the

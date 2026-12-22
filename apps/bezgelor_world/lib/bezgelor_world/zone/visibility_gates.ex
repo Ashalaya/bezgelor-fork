@@ -96,6 +96,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     * 27988, Artemis Zin of "Artemis Pinned" (6271), and her cambots 59253 and 59254. Prerequisite 19435 (gate of the
       datachron 47595): objective 0 of 6271 not complete. Their own (16129) reads a faction as well, beside the hidden
       objective "Artemis Despawned" (index 1), which the server fills in with the step.
+    * 27843, Dorian Walker of "Walking into a Trap" (6227), whose row has no gate. Prerequisite 19434 (gate of the
+      datachron 47594): objective 0 of 6227 not complete.
 
   A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
@@ -212,6 +214,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     27_988 => 19_435,
     59_253 => 19_435,
     59_254 => 19_435,
+    # Dorian Walker of Walking into a Trap: the same.
+    27_843 => 19_434,
     13_659 => 3564,
     13_660 => 3564,
     13_661 => 3564,

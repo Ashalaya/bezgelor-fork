@@ -8,7 +8,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
   fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
   who walks to the root and works there while it is fought, and runs off afterwards. "Artemis Pinned" (6271, Wilderrun,
-  #1441) has a rival run up at the victory, and its last attacker shouts as she comes and dies.
+  #1441) has a rival run up at the victory, and its last attacker shouts as she comes and dies; "Walking into a Trap"
+  (6227) is its counterpart.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -58,7 +59,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @described_elsewhere %{
     {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
     {6271, 27_527} =>
-      "the only Creature2 row named Torine Fastpaw, the attackers' name in the recording"
+      "the only Creature2 row named Torine Fastpaw, the attackers' name in the recording",
+    {6227, 27_527} => "the same"
   }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
@@ -74,6 +76,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @artemis_cambots [59_253, 59_254]
   @artemis_datachron 47_595
   @rival_dorian 29_580
+  # "Walking into a Trap", the Exiles' counterpart
+  @trap 6227
+  @trap_step 9498
+  @trap_sister 27_919
+  @dorian 27_843
+  @dorian_datachron 47_594
+  @rival_artemis 29_575
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -97,6 +106,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @trap_step,
                @pinned_step,
                @pool_step,
                @dusk_step
@@ -1791,16 +1801,18 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                for(%{from: [{x, z}]} <- h.waves, do: [round(x - px), round(z - pz)])
     end
 
-    # Creature2ActionText 48 of the Sister's row, which the extracted tables do not have.
-    test "what the Sister shouts, and how often, is the client's" do
-      assert for(
-               c <- QuestHoldouts.get(@pinned_step).cries,
-               do: {c.on, c.creature_ids, c.chance, c.text_ids}
-             ) == [
-               {:fight, [@pinned_sister], 40, [258_849, 258_850, 258_851, 258_852]},
-               {:death, [@pinned_sister], 50, [253_528, 253_529, 258_853, 372_296]},
-               {:kill, [@pinned_sister], 60, [253_530, 258_854, 372_308, 372_903]}
-             ]
+    # Creature2ActionText 48 of both Sisters' rows, which the extracted tables do not have.
+    test "what a Sister shouts, and how often, is the client's" do
+      for {step, sister} <- [{@pinned_step, @pinned_sister}, {@trap_step, @trap_sister}] do
+        assert for(
+                 c <- QuestHoldouts.get(step).cries,
+                 do: {c.on, c.creature_ids, c.chance, c.text_ids}
+               ) == [
+                 {:fight, [sister], 40, [258_849, 258_850, 258_851, 258_852]},
+                 {:death, [sister], 50, [253_528, 253_529, 258_853, 372_296]},
+                 {:kill, [sister], 60, [253_530, 258_854, 372_308, 372_903]}
+               ]
+      end
     end
 
     test "the Sister speaks in the chat, and shouts in a bubble as she comes and as she dies", %{
@@ -1932,6 +1944,88 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert VisibilityGates.shown?(VisibilityGates.gate(creature), accepted)
         refute VisibilityGates.shown?(VisibilityGates.gate(creature), achieved)
       end
+    end
+  end
+
+  describe "Walking into a Trap" do
+    setup context, do: zone(Map.put(context, :world, 22))
+
+    # The recording (Kirsti, part 93, from 18:40).
+    test "using Dorian's datachron starts it: four come one by one, two from the south-west and two from the north; then the rendezvous is next",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      %{position: {px, _, pz}} = h = QuestHoldouts.get(@trap_step)
+      assert %{event: 224, world: 22, clear_pause_ms: 9_000, initial_spawn_time: 5_000} = h
+
+      assert [[-28, 19], [-28, 19], [-5, -25], [-5, -25]] ==
+               for(%{from: [{x, z}]} <- h.waves, do: [round(x - px), round(z - pz)])
+
+      guid = at_the_datachron(zone, id, @trap_step, [0, 0, 0, 0, 0], connection(), 6.0)
+      Instance.player_moved(zone, guid, h.position, nil)
+      Process.sleep(2_500)
+      assert hd(objectives(id, @trap)) == 0
+      use_datachron(zone, guid, @dorian_datachron, @trap_step)
+      stop_clock(zone, 3_000)
+
+      for {wave, creature} <-
+            Enum.with_index([@fastpaw, @fastpaw, @fastpaw, @trap_sister], &{&2, &1}) do
+        assert next_wave() == {224, wave}
+        [unit] = assailants(zone, @trap_step, 1)
+        assert unit.entity.creature_id == creature
+        kill(zone, [unit], guid)
+      end
+
+      assert ending() == {224, @success}
+      assert eventually(fn -> objectives(id, @trap) == [1, 0, 0, 0, 0] end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "Artemis Zin runs up at the victory; she and Dorian Walker, a copy for the player alone, speak and run off",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      %{leavers: leavers, position: place} = QuestHoldouts.get(@trap_step)
+      guid = at_the_datachron(zone, id, @trap_step, [0, 0, 0, 0, 0], listener(:player))
+      [dorian] = creatures_of(zone, @dorian, place, 30.0)
+      refute unseen?(zone, guid, dorian.entity.guid)
+      use_datachron(zone, guid, @dorian_datachron, @trap_step)
+      stop_clock(zone, 3_000)
+      for _ <- 1..4, do: kill(zone, assailants(zone, @trap_step, 1), guid)
+
+      %{come: [first | _], at: at, look: look} =
+        Enum.find(leavers, &(&1.creature_id == @rival_artemis))
+
+      assert_action(zone, {:spawn, @rival_artemis, ^first, _}, @patience)
+
+      assert_action(
+        zone,
+        {:move_to, {:spawned, {:leaver, _, @rival_artemis, _}}, ^at, _},
+        @patience
+      )
+
+      assert harmless?(own_copy(zone, @rival_artemis, guid, place))
+
+      # (turned to Dorian on his rock, and upright: at her own height)
+      {_, height, _} = at
+      {x, _, z} = look
+
+      assert_action(
+        zone,
+        {:face, {:spawned, {:leaver, _, @rival_artemis, _}}, {^x, ^height, ^z}},
+        @patience
+      )
+
+      assert eventually(fn -> unseen?(zone, guid, dorian.entity.guid) end, @patience)
+      lines = for t <- [252_418, 252_419, 252_420, 241_515], do: text(t)
+      assert eventually(fn -> Enum.count(chat_texts(:player), &(&1 in lines)) == 4 end, @patience)
+
+      for creature <- [@rival_artemis, @dorian],
+          do:
+            assert(
+              eventually(fn -> own_copy(zone, creature, guid, place) == nil end, @patience),
+              "#{creature}"
+            )
+
+      assert script_errors(zone) == []
     end
   end
 
