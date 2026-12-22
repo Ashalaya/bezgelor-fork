@@ -1265,6 +1265,7 @@ defmodule BezgelorWorld.Spell.CasterTest do
       assert [
                {:to_all, :server_spell_go, _},
                {:spell_success, 2823, []},
+               {:cast_executed, 2823},
                {:recent_event, 0x2000_0001, 8},
                {:summon_mount, 0x2000_0001, effect},
                {:schedule_finish, 0, ^id}

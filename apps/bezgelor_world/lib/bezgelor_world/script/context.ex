@@ -15,6 +15,8 @@ defmodule BezgelorWorld.Script.Context do
     * `creature/2`, `creatures/2` (by Creature2 id), `creatures_in_range/3`
     * `quest_state/3` - a player's QuestState for a quest (nil if not in its log)
     * `quest_log/2` - a player's quest log (`BezgelorWorld.Quest.QuestLog`), nil if none
+    * `challenge/3` - a player's running challenge (`%{count, tier, ends_at}`), nil if it does not run
+    * `spawn_data/1` - the `script_data` the owner was spawned with
     * `spawned/2` - unit ids this script spawned with a tag
     * `threat/1` - the owner's threat list, highest first
     * `zone/1` - `{world_id, instance_id}`
@@ -143,6 +145,23 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc """
+  A player's running challenge `challenge_id`: `%{count, tier, ends_at}` (`ends_at` in system ms), or
+  nil when it does not run.
+  """
+  def challenge(%__MODULE__{z: z}, guid, challenge_id),
+    do: BezgelorWorld.Zone.PlayerChallenges.running(z, guid, challenge_id)
+
+  @doc "The `script_data` the owner creature was spawned with (`{:spawn, ...}`'s option), or nil."
+  def spawn_data(%__MODULE__{owner: guid, z: z}) when is_integer(guid) do
+    case get_in(z, [Access.key(:zone_creatures), Access.key(:creatures), guid]) do
+      %{spawn_def: %{script_data: data}} -> data
+      _ -> nil
+    end
+  end
+
+  def spawn_data(_ctx), do: nil
+
   @doc "A player's QuestState for `quest_id` (1 accepted, 2 achieved, 3 completed, ...), or nil."
   def quest_state(%__MODULE__{z: z}, guid, quest_id) do
     case get_in(z.player_info, [guid, :quests]) do
@@ -222,6 +241,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       max_health: e.max_health,
       health_pct: pct(e.health, e.max_health),
       alive?: player_alive?(e, info),
+      # (the unit the player has selected, ClientEntitySelect; nil for none)
+      target: Map.get(info, :target),
       # (the crowd-control states on the player: 20 Tether, 24 Subdue, ...)
       cc_states: for({_, %{cc_state: cc}} when is_integer(cc) <- Map.get(info, :auras) || %{}, uniq: true, do: cc)
     }

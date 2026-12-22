@@ -26,13 +26,21 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   client sees `upkeep_time` 0 (its Repair). Paying the upkeep cost (the plug
   update's Repair operation) starts a new period.
 
+  ## Challenges
+
+  A plug with challenges (`BezgelorWorld.Housing.PlugChallenges`: Prospector Plot, Moonshiner
+  Cabin, ...) makes its plot their area (`challenges_at/2`, read by `Zone.PlayerChallenges`) and
+  stands their units on it (`sync_challenge_units/2`); the minigames are the units' scripts
+  (`BezgelorWorld.Scripts.Housing`).
+
   The state lives under `state.housing` (`nodes`: plot index => `{plug id, generation}` whose
-  nodes were spawned; `decays`: plot index => timer).
+  nodes were spawned; `decays`: plot index => timer; `challenge_plots`, `challenge_units`: plot
+  index => `{{plug, world}, unit ids}`).
   """
 
   alias BezgelorData.Housing, as: Data
-  alias BezgelorWorld.Housing.{Plugs, Residence}
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Housing.{PlugChallenges, Plugs, Residence, Rules}
+  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
 
   require Logger
 
@@ -103,7 +111,8 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
         {spawn_nodes(st, r, index, plug, gen), Map.put(acc, index, {plug, gen})}
       end)
 
-    put_in(state.housing[:nodes], Map.merge(kept, spawned))
+    state = put_in(state.housing[:nodes], Map.merge(kept, spawned))
+    sync_challenge_plots(state)
   end
 
   def sync(state), do: state
@@ -272,6 +281,122 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       _ -> state
     end
   end
+
+  # -- challenges -----------------------------------------------------------------------
+
+  # The plots whose plug has challenges (`challenge_plots/1`), kept in `state.housing`; when their
+  # units must change, the zone is told (`:housing_challenge_units`, `sync_challenge_units/2`).
+  defp sync_challenge_plots(%{housing: %{residence: r}} = state) do
+    now = DateTime.utc_now()
+
+    plots =
+      for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
+          plug > 0,
+          ids = PlugChallenges.challenges(plug),
+          ids != [],
+          not decayed?(plot, now),
+          world =
+            PlugChallenges.plug_world(Data.plug(plug), Rules.facing(Map.get(plot, :plug_facing))),
+          area = PlugChallenges.area(Plugs.plot_socket_id(r.property_info_id, index), world),
+          area != nil,
+          into: %{} do
+        {index, %{plug: plug, world: world, area: area, challenges: ids}}
+      end
+
+    state = put_in(state.housing[:challenge_plots], plots)
+    if wanted_units(state) != unit_keys(state), do: send(self(), :housing_challenge_units)
+    state
+  end
+
+  @doc """
+  The plots of the residence whose plug has challenges (`BezgelorWorld.Housing.PlugChallenges`):
+  plot index => `%{plug, world (the plug world drawn for its facing), area, challenges}`, for a
+  finished, undecayed plug on a plot with a WorldSocket.
+  """
+  @spec challenge_plots(map()) :: %{non_neg_integer() => map()}
+  def challenge_plots(state), do: get_in(state, [:housing, :challenge_plots]) || %{}
+
+  @doc "The challenges of the plots `position` stands on (their area, `PlugChallenges.inside?/2`): a MapSet."
+  @spec challenges_at(map(), {number(), number(), number()} | nil) :: MapSet.t()
+  def challenges_at(state, {_, _, _} = position) do
+    for {_index, %{area: area, challenges: ids}} <- challenge_plots(state),
+        PlugChallenges.inside?(area, position),
+        id <- ids,
+        into: MapSet.new(),
+        do: id
+  end
+
+  def challenges_at(_state, _position), do: MapSet.new()
+
+  # plot index => {plug, world} of the plots whose challenge units should stand.
+  defp wanted_units(state) do
+    for {index, %{plug: plug, world: world, area: area}} <- challenge_plots(state),
+        is_integer(world),
+        PlugChallenges.layout(world) != [],
+        PlugChallenges.upright?(area),
+        into: %{},
+        do: {index, {plug, world}}
+  end
+
+  defp unit_keys(state),
+    do:
+      Map.new(get_in(state, [:housing, :challenge_units]) || %{}, fn {index, {key, _guids}} ->
+        {index, key}
+      end)
+
+  @doc """
+  Spawn and remove the challenge units of the plots (`PlugChallenges.layout/1`, placed with
+  `PlugChallenges.place/2`) as the plots changed: the zone runs it on `:housing_challenge_units`
+  with its script effect, so that the units' scripts load (`ScriptHooks.spawn_unit/5`). Each unit's
+  `script_data` is `%{plot, plug, area}`.
+  """
+  @spec sync_challenge_units(map(), function()) :: map()
+  def sync_challenge_units(%{housing: %{residence: r}} = state, effect) do
+    wanted = wanted_units(state)
+    have = get_in(state, [:housing, :challenge_units]) || %{}
+    removed = for {index, {key, _guids}} <- have, Map.get(wanted, index) != key, do: index
+
+    state =
+      Enum.reduce(removed, state, fn index, st ->
+        {_key, guids} = Map.fetch!(have, index)
+        Enum.reduce(guids, st, &ScriptHooks.despawn_unit(&2, &1, effect))
+      end)
+
+    kept = Map.drop(have, removed)
+
+    {state, added} =
+      Enum.reduce(wanted, {state, %{}}, fn {index, {plug, world} = key}, {st, acc} ->
+        if Map.has_key?(kept, index) do
+          {st, acc}
+        else
+          area = challenge_plots(st)[index].area
+          data = %{plot: index, plug: plug, area: area}
+
+          {st, guids} =
+            Enum.reduce(PlugChallenges.layout(world), {st, []}, fn unit, {st, guids} ->
+              position = PlugChallenges.place(unit.offset, area)
+              opts =
+                Map.merge(unit.opts, %{yaw: unit.yaw, keep_height: true, script_data: data})
+
+              case ScriptHooks.spawn_unit(st, unit.creature_id, position, opts, effect) do
+                {st, guid} when is_integer(guid) -> {st, [guid | guids]}
+                {st, nil} -> {st, guids}
+              end
+            end)
+
+          Logger.info(
+            "[Housing] plot #{index} of residence #{r.id}: #{length(guids)} challenge units for plug #{plug}",
+            residence_id: r.id
+          )
+
+          {st, Map.put(acc, index, {key, guids})}
+        end
+      end)
+
+    put_in(state.housing[:challenge_units], Map.merge(kept, added))
+  end
+
+  def sync_challenge_units(state, _effect), do: state
 
   # -- who may harvest, and the split ---------------------------------------------------
 

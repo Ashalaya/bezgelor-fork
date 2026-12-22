@@ -60,6 +60,9 @@ defmodule BezgelorWorld.Why.QuestRefusal do
   def text(:accept, :no_quest_giver, _quest_id, _snap),
     do: "The quest giver is not nearby. Move closer to them and try again."
 
+  def text(:accept, :no_call, _quest_id, _snap),
+    do: "This quest comes by a communicator call, and that call is not open to you right now."
+
   def text(:accept, :daily_not_served, _quest_id, _snap),
     do: "This daily quest cannot be completed on this server yet. Please choose another one."
 
@@ -114,6 +117,7 @@ defmodule BezgelorWorld.Why.QuestRefusal do
              :daily_not_served,
              :invalid_item,
              :no_quest_giver,
+             :no_call,
              :not_offered_today,
              :prerequisites
            ],
