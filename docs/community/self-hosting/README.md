@@ -39,9 +39,12 @@ python3 -I tools/extract/extract_all.py --client-dir "/path/to/WildStar/Patch" -
 ```
 
 The server reads that folder by default; set `BEZGELOR_DATA_DIR` to use another. The result is the game's own
-data, so keep it to yourself as you keep the client. Terrain heights are optional and extracted separately
-(`--terrain`, read from `BEZGELOR_TERRAIN_DIR`); without them the server still runs, with no ground heights to
-check positions against. [tools/extract](../../../tools/extract/README.md) explains every option.
+data, so keep it to yourself as you keep the client.
+
+Terrain heights and zone maps are optional. Add `--terrain` to the command above to write them as well (about two more
+minutes; the server reads them from `BEZGELOR_TERRAIN_DIR`, default `~/.local/share/bezgelor/terrain`). Without them
+the server still runs, with no ground heights to check positions against, and takes a player's zone from the
+client's report. [tools/extract](../../../tools/extract/README.md) explains every option.
 
 ## 3. Configure
 
@@ -58,6 +61,7 @@ Settings come from environment variables. The ones that matter for a server of y
 | `AUTH_PORT`, `REALM_PORT`, `WORLD_PORT` | 6600, 23115, 24000 | The game servers' ports |
 | `STOREFRONT_MODE` | paid | `free` shows every store price as 0 |
 | `DISCORD_INVITE_URL` | unset | A Discord invite shown on the website; unset hides the Discord links |
+| `OIDC_*` (six settings) | unset | Lets players sign in to one other site with their account on your server; [how to set it up](../../design/openid-provider.md) |
 | `BEZGELOR_SITE_IMAGES_DIR` | `~/.local/share/bezgelor/site-images` | The website's pictures, if you have some, named as `docs/design/site-images.md` says; without them the pages show gradients |
 | `WRITE_BEHIND`, `WRITE_BEHIND_ASYNC_COMMIT` | on, on | How player progress is saved; see [Stopping the server](#stopping-the-server-and-what-a-crash-costs) |
 

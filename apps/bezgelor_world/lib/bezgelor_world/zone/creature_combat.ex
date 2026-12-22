@@ -877,9 +877,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # starting only (`aggro_candidates/4`). A spell that means to shed a fight says so: Tactical
   # Retreat and "Clear Aggro" drop threat with a ThreatModification row, "Gadget - Vanish" 52608
   # drops combat, and Void Slip's plane change drops the threat as it lands (`Spell.AuraEffects`).
+  # (A script that hides a creature it keeps in the fight sets its `vanished` flag: Drokk gone through his gate in
+  # the Ruins of Kel Voreth. Its players stay live while they no longer see it.)
   defp live_players(c, players, position) do
+    vanished? = Map.get(Map.get(c, :script_flags, %{}), :vanished, false) == true
+
     for {guid, %{alive?: true} = p} <- players,
-        Sight.in_view?(p, guid(c), position),
+        vanished? or Sight.in_view?(p, guid(c), position),
         into: MapSet.new(),
         do: guid
   end
@@ -1717,12 +1721,19 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
           _ -> c
         end
 
-      # A swing at the target is an exchange with it (the threat timeout).
+      # A swing at the target is an exchange with it (the threat timeout). A Repair Bot's swing
+      # also restores its owner's shield (Zone.Pets.pet_owner_heal/1).
+      owner_heal =
+        case Map.get(c, :pet_owner_heal) do
+          {heal, owner} -> [{guid(c), %{spell4_id: heal, target_id: owner, user_initiated: false}}]
+          _ -> []
+        end
+
       {c
        |> Map.put(:next_attack_at, now + max(profile.interval, cast_time(spell4_id)))
        |> Map.put(:swing, swing + 1)
        |> touch(target_guid, now),
-       [{guid(c), %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}]}
+       [{guid(c), %{spell4_id: spell4_id, target_id: target_guid, user_initiated: false}}] ++ owner_heal}
     else
       {c, []}
     end

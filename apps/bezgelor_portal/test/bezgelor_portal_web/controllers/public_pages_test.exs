@@ -405,6 +405,21 @@ defmodule BezgelorPortalWeb.PublicPagesTest do
       assert text =~ "staff-only events, chat, bug reports, ideas, memories and logs, so ask us for the rest"
     end
 
+    test "the privacy policy says what DRED gets when you sign in there", %{conn: conn} do
+      {_html, text} = page_text(conn, "/privacy")
+
+      assert text =~
+               "If you sign in to DRED (dred.bezgelor.com) with your Bezgelor account, we first show you what DRED " <>
+                 "receives and ask you: a random ID that stands for your account, your email address and the fact " <>
+                 "that it is verified. It gets nothing else: not your password, characters or linked Discord " <>
+                 "account. We keep that ID, what you agreed to and when, also after your account is closed, so that " <>
+                 "the ID is never given to anyone else. The staff audit log records when you agreed and each such " <>
+                 "sign-in. Basis: needed to provide the sign-in you asked for; for the audit log, legitimate " <>
+                 "interest in keeping accounts safe."
+
+      assert text =~ "DRED, our addon site, only if you sign in there with your Bezgelor account;"
+    end
+
     test "the privacy policy says what a Discord link records, who sees it and how long it is kept", %{conn: conn} do
       {html, text} = page_text(conn, "/privacy")
       refute text =~ "linking is not offered"

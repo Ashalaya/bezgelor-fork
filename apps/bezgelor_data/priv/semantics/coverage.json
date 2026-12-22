@@ -1896,18 +1896,17 @@
     },
     "233": {
       "errors": [],
-      "handled": 1,
+      "handled": 5,
       "routes": {
-        "evaluated": 1
+        "evaluated": 5
       },
       "rows": 81,
-      "unhandled_count": 80,
+      "unhandled_count": 76,
       "unhandled_sample": [
         28977,
         29841,
         30062,
         30063,
-        31689,
         35940,
         36009,
         36016,
@@ -1916,8 +1915,6 @@
         36657,
         37033,
         37193,
-        37363,
-        37389,
         38612,
         38613,
         38613,
@@ -1927,7 +1924,10 @@
         38615,
         38616,
         38616,
-        38617
+        38617,
+        38617,
+        38618,
+        38618
       ]
     },
     "234": {
@@ -2823,12 +2823,12 @@
     },
     "38": {
       "errors": [],
-      "handled": 5,
+      "handled": 9,
       "routes": {
-        "evaluated": 5
+        "evaluated": 9
       },
       "rows": 1182,
-      "unhandled_count": 1177,
+      "unhandled_count": 1173,
       "unhandled_sample": [
         281,
         345,
@@ -3734,11 +3734,11 @@
     },
     "dungeon": {
       "events": 145,
-      "handled": 470,
+      "handled": 471,
       "no_event": 0,
       "rows": 1159,
       "scripted": 143,
-      "unhandled": 546
+      "unhandled": 545
     },
     "expedition": {
       "events": 9,
@@ -3775,16 +3775,16 @@
   },
   "public_event_objectives": {
     "0": {
-      "also_scripted": 28,
+      "also_scripted": 33,
       "errors": [],
-      "handled": 229,
+      "handled": 230,
       "no_event": 16,
       "routes": {
-        "kill_group": 229
+        "kill_group": 230
       },
       "rows": 269,
       "scripted": 0,
-      "unhandled_count": 24,
+      "unhandled_count": 23,
       "unhandled_sample": [
         519,
         521,
@@ -3799,7 +3799,6 @@
         582,
         583,
         599,
-        846,
         933,
         934,
         936,
@@ -4423,7 +4422,7 @@
       ]
     },
     "4": {
-      "also_scripted": 10,
+      "also_scripted": 13,
       "errors": [],
       "handled": 90,
       "no_event": 6,
@@ -7512,8 +7511,8 @@
       "errors": [],
       "handled": 29406,
       "routes": {
-        "action": 26520,
-        "gated": 2343,
+        "action": 26519,
+        "gated": 2344,
         "listed": 543
       },
       "rows": 29445,
