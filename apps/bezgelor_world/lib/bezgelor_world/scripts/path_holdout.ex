@@ -168,6 +168,12 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         do: {:packet, player, %ServerUnitInUse{unit_id: unit, in_use: in_use?}}
   end
 
+  # The unit it started with, out of the view of who used it: its last step is done (after `reward/2`).
+  defp starter_goes(%{plan: %{starter_goes?: true}} = s, :success),
+    do: for(unit <- s.starter, player <- s.participants, do: {:spent, player, unit})
+
+  defp starter_goes(_s, _reason), do: []
+
   defp starter_look(%{look: %{} = look, start: {_how, creature_id}}, now),
     do: [{:keep_stand_state, {:creature_id, creature_id}, Map.fetch!(look, now)}]
 
@@ -586,7 +592,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     free = starter_in_use(s, notify, false) ++ starter_look(s.plan, :idle)
 
-    {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers} | defenders_go(s, ctx)],
+    {ends ++ free ++ rewards ++ starter_goes(s, reason) ++ clean_up(s, reason) ++ [{:cancel_timers} | defenders_go(s, ctx)],
      %{s | done: true, mode: :inactive}}
   end
 

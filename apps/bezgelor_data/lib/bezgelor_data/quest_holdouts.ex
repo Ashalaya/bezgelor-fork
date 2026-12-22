@@ -22,7 +22,8 @@ defmodule BezgelorData.QuestHoldouts do
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
-    * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
+    * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`). With `"goes": true`
+      the unit used goes from the view of those who used it at the victory, else it stays;
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
@@ -81,6 +82,7 @@ defmodule BezgelorData.QuestHoldouts do
           position: {float(), float(), float()},
           at_marker?: boolean(),
           start: :accept | {:use | :talk, pos_integer()},
+          starter_goes?: boolean(),
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
           waves: [
@@ -251,6 +253,7 @@ defmodule BezgelorData.QuestHoldouts do
         position: {x / 1, y / 1, z / 1},
         at_marker?: r["place"] == nil,
         start: start(r["start"]),
+        starter_goes?: r["start"]["goes"] == true,
         ring: r["ring"],
         clear_pause_ms: r["clear_pause_ms"],
         waves: for({wave, i} <- Enum.with_index(r["waves"]), do: wave(wave, i, r["points"])),

@@ -12128,6 +12128,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:hide_unit, player, unit_id}),
     do: hide_unit_for(state, player, unit_id)
 
+  defp script_effect(state, {:unit_spent, player, unit_id}),
+    do: hide_spent_unit(state, player, unit_id)
+
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)
 
