@@ -1273,9 +1273,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
     # Creature2ActionText 501, the row of both, which the extracted tables do not have.
     test "what the attackers shout, and how often, is the client's" do
-      assert for(c <- QuestHoldouts.get(@trial_step).cries, do: {c.on, c.creature_ids, c.chance, c.text_ids}) == [
-               {:fight, [@aspirant, @petitioner], 100, [375_186, 375_187, 375_188, 375_189]},
-               {:kill, [@aspirant, @petitioner], 75, [375_190, 375_191, 375_192, 375_193]}
+      assert for(c <- QuestHoldouts.get(@trial_step).cries, do: {c.on, c.creature_ids, c.chance, c.text_ids, c.distinct}) == [
+               {:fight, [@aspirant, @petitioner], 100, [375_186, 375_187, 375_188, 375_189], true},
+               {:kill, [@aspirant, @petitioner], 75, [375_190, 375_191, 375_192, 375_193], false}
              ]
     end
 
@@ -1295,6 +1295,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       trigger(zone, "PathHoldout", :on_timer, [:cries, nil])
       assert Enum.sort(for {unit, _} <- shouts(zone, units, :fight), do: unit) == Enum.sort(units)
       assert shouts(zone, units, :kill) == []
+    end
+
+    # Nine attackers and eight texts: each text is heard, and the ninth attacker says one again.
+    test "the attackers of a wave shout different texts while there are any left", %{id: id, zone: zone} do
+      texts = Enum.to_list(375_186..375_193)
+
+      change_trial(fn %{waves: [first | others], cries: [fight | kill]} = h ->
+        first = %{first | spawns: [{@aspirant, 9}], from: List.duplicate(hd(first.from), 9)}
+        %{h | waves: [first | others], cries: [%{fight | text_ids: texts} | kill]}
+      end)
+
+      scale_time(0.2)
+      guid = challenger(zone, id)
+      grasp(zone, guid)
+      stop_clock(zone, 3_000)
+      units = for c <- fighters(zone, 9), do: c.entity.guid
+      assert eventually(fn -> length(shouts(zone, units, :fight)) == 9 end, @patience)
+      said = shouts(zone, units, :fight)
+      assert Enum.sort(for {unit, _} <- said, do: unit) == Enum.sort(units)
+      assert Enum.sort(Enum.uniq(for {_, text} <- said, do: text)) == texts
     end
 
     test "who kills a player says so", %{id: id, zone: zone} do

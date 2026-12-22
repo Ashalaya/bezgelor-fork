@@ -5827,6 +5827,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Aspirant's texts are heard in the recording; that the others belong to it is derived from their places in the
     client's table.
   - The texts for entering combat are said as the attackers come, as in all four waves of the recording: reference.
+    Designed: that the attackers of a wave then shout different ones (`distinct`): the recording has two different ones
+    in both waves of two, which chance alone would give in more than half of all runs.
   - The attackers come from the arena's own points (WorldLocation2 21644 to 21648; the captures have an attacker at two
     of them): derived; which comes from which is a guess. They leave towards WorldLocation2 44508, on the track beyond the
     gate they walk out through: derived.
