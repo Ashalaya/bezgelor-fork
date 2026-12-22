@@ -189,11 +189,11 @@ Two things belong to a plug's row and hold only while the plug is there:
   twelve trial decorations round him.
 - **Safe spots** (`designed_live_event_safe_spots.json`, by socket): the walkable places of the plain city that the plug fills, snow
   beds above all, or walls in, each with the nearest free place (within 60 m, else the capital's arrival point). Who logs in on one, or arrives there from elsewhere, comes in at the free place;
-  who stands on one when the event begins is moved there behind a loading screen, before the plug comes
+  who stands on one when the event begins is moved there by a full world change (ServerChangeWorld), as at a login, whose map entry brings the plugs
   (`BezgelorWorld.LiveEvents.SafeSpots`). A place that is not listed moves nobody. A GM's teleport goes where it says. A
   wrong entry is left out and logged, a line for each; the rest of the list holds. Somebody dead or on a
-  taxi cannot be moved: a dead player is once it lives again there, by a full world change (ServerChangeWorld), since the
-  in-place move right after a wake crashed the client (`BezgelorWorld.Zone.DeathHooks`).
+  taxi cannot be moved: a dead player is once it lives again there. The in-place move of a teleport within a world is not used: right
+  after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
 Nine districts have no plug yet, because it would bury people who give a service or a quest, and they must stand elsewhere first:
 
