@@ -157,7 +157,10 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   defp mount(client) do
     client = chat(client, "!mount unlock 2823")
     {client, _} = TestClient.expect(client, :server_unlock_mount, 30_000)
+    mount_again(client)
+  end
 
+  defp mount_again(client) do
     cast =
       PacketWriter.new()
       |> PacketWriter.write_uint32(1)
@@ -395,8 +398,12 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     refute Enum.any?(inbox, &moves?/1)
     assert %{mount: %{}} = info(one, 22)
 
-    a = go(a, @under_it, 22)
-    a = if match?(%{mount: %{}}, info(one, 22)), do: a, else: mount(a)
+    # On the city's ground now, where the hill will stand. A GM's move of a rider is a whole world change, so it goes
+    # there on foot.
+    {a, _} = a |> chat("!mount dismount") |> TestClient.collect(1_500)
+    assert %{mount: nil} = info(one, 22)
+    a = a |> go(@under_it, 22) |> mount_again()
+    assert %{mount: %{}} = info(one, 22)
     assert near?(standing(one, 22), @under_it)
     :ok = LiveEvents.override("winterfest", :on)
     a = moved_off_once(a, one, 22, @free_of_it, rows)

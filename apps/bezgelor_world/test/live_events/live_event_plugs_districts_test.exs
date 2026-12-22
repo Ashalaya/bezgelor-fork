@@ -475,39 +475,38 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   end
 
   # A player's connection, named by the place it stands on: its move with the plugs it had been sent before, its
-  # plugs, and their going.
+  # plugs, and their going. The client's parser does not read these packets (`connection/1` hands it every one, and
+  # two dozen players who see each other keep it busy for longer than the test waits): other tests ask it.
   defp client(place) do
     test = self()
 
-    connection(
-      spawn_link(fn ->
-        loop = fn loop, had ->
-          receive do
-            {:sent, op, data, _verdict} ->
-              case plugs([{op, data}], for({:up, guid, _} <- had, do: guid)) do
-                [{:up, _, _} = up] ->
-                  send(test, {:plugs, place, [up]})
-                  loop.(loop, [up | had])
+    spawn_link(fn ->
+      loop = fn loop, had ->
+        receive do
+          {:"$gen_cast", {:send_packet, op, data}} ->
+            case plugs([{op, data}], for({:up, guid, _} <- had, do: guid)) do
+              [{:up, _, _} = up] ->
+                send(test, {:plugs, place, [up]})
+                loop.(loop, [up | had])
 
-                [{:down, _}] ->
-                  send(test, {:gone, place})
-                  loop.(loop, had)
+              [{:down, _}] ->
+                send(test, {:gone, place})
+                loop.(loop, had)
 
-                [] ->
-                  loop.(loop, had)
-              end
+              [] ->
+                loop.(loop, had)
+            end
 
-            {:teleport_to, location} ->
-              send(test, {:moved, place, location, had})
-              loop.(loop, had)
+          {:teleport_to, location} ->
+            send(test, {:moved, place, location, had})
+            loop.(loop, had)
 
-            _ ->
-              loop.(loop, had)
-          end
+          _ ->
+            loop.(loop, had)
         end
+      end
 
-        loop.(loop, [])
-      end)
-    )
+      loop.(loop, [])
+    end)
   end
 end
