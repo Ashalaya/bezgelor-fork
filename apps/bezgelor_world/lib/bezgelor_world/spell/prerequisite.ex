@@ -394,8 +394,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # Atomize at that tier (Spell4 59809, rank 5).
   # 31689 holds the Medic's On Start row 210174 to Collider at its eighth tier (Spell4 70963, rank 9).
   # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
+  # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
+  # Neutralize at that tier (Spell4 59530, rank 5).
   @type_spell_rank 233
-  @checked_spell_rank [36_465, 37_363, 31_689, 37_389]
+  @checked_spell_rank [36_465, 37_363, 31_689, 37_389, 38_941]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).

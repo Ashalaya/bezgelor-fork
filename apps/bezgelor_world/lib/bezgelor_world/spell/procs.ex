@@ -129,9 +129,10 @@ defmodule BezgelorWorld.Spell.Procs do
   # on a foe holding Collider's Ionized stacks (target condition 37342), it casts "Collider - T8 - Ionized
   # - Stacks/Damage" (69440: 25% to 100% of Assault Power by the stack count, then the stacks' removal)
   # at that foe, while Collider is at that tier (holder condition 31689).
+  # Neutralize's cost debuff (the Stalker's 58664) listens for Punish's cast (its tier 4, row 218741).
   @only_spells %{
     @spell_landed => [51_963, 56_992, 58_910, 52_081],
-    @spell_cast => [41_594],
+    @spell_cast => [41_594, 58_664],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
     @moved => [57_745],
