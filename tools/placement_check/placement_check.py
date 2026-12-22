@@ -15,6 +15,7 @@ whether a player can walk there. Exit 0: no new finding; 1: a new finding; 2: a 
 
 import argparse
 import collections
+import glob
 import json
 import math
 import os
@@ -45,6 +46,15 @@ NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram pr
 VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'inside a collision volume', 'no surface')
 # The client's invisible blocking volumes (collision_cube_*, collision_sphere_*): no model a player sees.
 COLLISION_VOLUME = re.compile(r'^collision_', re.I)
+
+
+LOWERED = '%.2f m above the terrain, onto which the client lowers it'
+
+
+def walks(unit):
+    """Whether the client lowers the unit onto the terrain: only in its Walk mode (ServerEntityCreate), so not one
+    sent at its own height, tipped over, hovering or swimming."""
+    return not (unit.get('keep_height') or unit.get('tipped') or unit.get('off_ground'))
 
 
 def suspect(unit, seen):
@@ -78,8 +88,8 @@ def verdict(unit, seen, spot):
         return 'no surface', 'no surface under it within %.1f m above its feet or anywhere below' % 0.6
     diff = unit['pos'][1] - floor
     under = 'a prop top' if (seen['floor_source'] or 0) > 0 else 'the floor'
-    if FLOAT < diff <= SETTLE and seen['floor_source'] == 0 and not unit.get('keep_height'):
-        return 'fine', '%.2f m above the terrain, onto which the client lowers it' % diff
+    if FLOAT < diff <= SETTLE and seen['floor_source'] == 0 and walks(unit):
+        return 'fine', LOWERED % diff
     if diff > FLOAT:
         return 'floating', '%.2f m above %s' % (diff, under)
     if diff < -SUNK:
@@ -125,7 +135,7 @@ def check_world(geo, world, todo, names):
                 found = spots(patch, u['pos'])
                 spot = found[0] if found else None
             v, why = verdict(u, seen, spot)
-            if bad and v in ('floating', 'sunk', 'no surface'):
+            if bad and (v in ('floating', 'sunk', 'no surface') or 'the client lowers it' in why):
                 # a building piece of this box could not be read: the floor under the unit may be the missing one
                 why = 'would be %s (%s), but part of the scene could not be read: %s' % (v, why, bad[0][0].split('/')[-1])
                 v = 'unknown'
@@ -140,16 +150,20 @@ def check_world(geo, world, todo, names):
     return out
 
 
-def creature_names():
-    """Creature2 descriptions from the extracted tables, if there are any (names only make the report readable)."""
+def creatures():
+    """({creature: its Creature2 description}, {the creatures not on the ground}) from the extracted tables. Off the
+    ground: Creature2 flag 0x1000 (hover) except for objects (archetype 29), as ServerEntityCreate.creature_mode/2 has
+    it, and 0x200 (swimmer). None without the tables."""
     data = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(
         os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor', 'data')
-    path = os.path.join(data, 'creatures.json')
-    if not os.path.exists(path):
-        return {}
-    rows = json.load(open(path))
-    rows = rows.get('creatures', rows) if isinstance(rows, dict) else rows
-    return {r.get('id', r.get('ID')): r.get('description') or '' for r in rows}
+    names, off_ground = {}, set()
+    for path in glob.glob(os.path.join(data, 'creatures_part*.json')):
+        for r in json.load(open(path))['creature2']:
+            flags = r.get('flags') or 0
+            names[r['ID']] = r.get('description') or ''
+            if flags & 0x200 or (flags & 0x1000 and r.get('creature2ArcheTypeId') != 29):
+                off_ground.add(r['ID'])
+    return (names, off_ground) if names else None
 
 
 def run_controls(geo, controls, worlds, names):
@@ -289,6 +303,10 @@ def main(argv=None):
     if not args.index or not os.path.exists(args.index):
         ap.error('--index (or WILDSTAR_CLIENT_INDEX): the client ClientData.index of build 16042 is needed')
 
+    tables = creatures()
+    if not tables:
+        ap.error('the creature tables extracted from the client are needed (tools/extract, BEZGELOR_DATA_DIR)')
+
     from geometry import Geometry
     started = time.monotonic()
     every = placed.collect(placed.working_tree())
@@ -303,7 +321,9 @@ def main(argv=None):
         scope_text = 'worlds %s' % ', '.join(map(str, args.world))
     worlds = set(args.world or []) | {u['world'] for u in todo}
     controls = json.load(open(args.controls))['controls']
-    names = creature_names()
+    names, off_ground = tables
+    for u in todo + controls:
+        u['off_ground'] = u.get('creature') in off_ground
 
     with Geometry(args.index) as geo:
         mapped = {w for w in worlds if geo.mapped(w)}

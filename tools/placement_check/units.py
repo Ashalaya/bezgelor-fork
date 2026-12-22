@@ -57,11 +57,12 @@ def _position(value):
 
 def _unit(source, n, world, creature, pos, label='', row=None):
     """`keep_height`: the server sends the unit at its own height (BezgelorWorld.DesignedSpawns: a museum's display
-    too). `on_prop`: the client draws it in place of a prop of its own map (`active_prop_id`)."""
+    too). `tipped`: with a pitch or a roll, which makes it a Free unit for the client. `on_prop`: the client draws it in place of a prop of its own map (`active_prop_id`)."""
     row = row or {}
     return {'id': '%s#%d' % (source, n), 'source': source, 'world': world, 'creature': creature,
             'pos': pos, 'label': label,
             'keep_height': row.get('keep_height') is True or row.get('role') == 'display',
+            'tipped': bool(row.get('pitch') or row.get('roll')),
             'on_prop': isinstance(row.get('active_prop_id'), int) and row['active_prop_id'] > 0}
 
 
