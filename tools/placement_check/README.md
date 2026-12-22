@@ -57,7 +57,8 @@ worlds concerned. It replaces the entries of those worlds only:
 python3 -I tools/placement_check/placement_check.py --world 51 --write-baseline --out .tmp/placement
 ```
 
-`--write-baseline` needs whole worlds (`--world` or `--all`). It writes nothing when a control point fails.
+`--write-baseline` needs whole worlds (`--world` or `--all`). It leaves the entries of a world whose control point
+failed as they are, because that world is not judged.
 
 ## What it checks
 

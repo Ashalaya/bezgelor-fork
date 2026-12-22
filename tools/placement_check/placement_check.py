@@ -309,8 +309,9 @@ def main(argv=None):
     wrong = sum(r['judged'] and r['verdict'] != 'fine' for r in results)
     new = sum(r['new'] for r in results)
     failed = any(not ok for ok, _ in control_runs.values())
-    if args.write_baseline and not failed:
-        write_baseline(args.baseline, results, mapped)
+    if args.write_baseline:
+        # a world whose control points failed is not trusted: it has no judged units, and keeps its entries
+        write_baseline(args.baseline, results, mapped - {w for w, (ok, _) in control_runs.items() if not ok})
     print('%d units in %d worlds, %d wrong (%d new), %d unknown; control points %s; %.0f s; %s' % (
         len(results), len(worlds), wrong, new, sum(r['verdict'] == 'unknown' for r in results),
         'failed' if failed else 'passed' if control_runs else 'none', seconds, os.path.join(args.out, 'report.md')))
