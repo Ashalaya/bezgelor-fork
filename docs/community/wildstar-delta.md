@@ -13,7 +13,7 @@ Of the **28,952** pieces of generated data on this page, **5,363** (18.5%) come 
 | **derived** | Worked out from client data by a rule we wrote | 13,801 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,788 | 33.8% |
 
-Besides the data, 2,733 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 681 of them are guesses or still to be tuned.
+Besides the data, 2,736 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 682 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -130,8 +130,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 18 / 99 |
 | [Housing](#housing) | 3 | 444 | 6 | 1.3% | 12 / 53 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 389 / 1,000 |
-| **All** | 5,363 | 13,801 | 9,788 | 33.8% | 681 / 2,733 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,003 |
+| **All** | 5,363 | 13,801 | 9,788 | 33.8% | 682 / 2,736 |
 
 ## Combat and classes
 
@@ -7736,13 +7736,14 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,000 entries in the [designed-values register](../design/designed-values.md): 389 guess or to tune, 529 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
+1,003 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 531 designed with a stated basis, 5 deviations from NexusForever, 77 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | A crowd-control state a player puts on itself | 2 | 0 | 2 | 0 | 0 |
 | Account security: 2-Step Verification (#21) | 23 | 1 | 22 | 0 | 0 |
 | Account security: password guessing | 14 | 3 | 11 | 0 | 0 |
+| Account security: signing in to another site | 3 | 1 | 2 | 0 | 0 |
 | Admin portal | 8 | 0 | 8 | 0 | 0 |
 | Arenas (the Slaughterdome) | 16 | 8 | 7 | 0 | 1 |
 | Arrival grace | 1 | 0 | 1 | 0 | 0 |
@@ -7823,6 +7824,7 @@ The guesses and the values still to tune:
 | Account security: password guessing | Per account: the 5th refused password in a row locks the account's login for 1 minute, and each further one doubles that, at most 15 minutes; the count clear... | designed, to tune |
 | Account security: password guessing | Per client address: the 20th refused password in a row locks the address for 1 minute, and each further one doubles that, at most 60 minutes. | designed, to tune |
 | Account security: password guessing | At most 120 new accounts an hour across the whole site. | designed, to tune |
+| Account security: signing in to another site | 60 requests per 15 minutes per visitor's address; 20 codes per 15 minutes per account; 20 wrong client passwords per 15 minutes per address, and no limit on ... | designed, to tune |
 | Arenas (the Slaughterdome) | A dead player is brought back after 5 s (the delay), or at once with Wake Here; with an empty pool it stays dead. | to tune (confirm in the client how long the Death window waits) |
 | Arenas (the Slaughterdome) | At the time limit the team with more respawns plus living players wins; level is a draw. | guess |
 | Arenas (the Slaughterdome) | A dead member who logs out and in is alive again, taking a respawn if there is one (a free comeback if not, logged as a warning). | to tune (#190) |
