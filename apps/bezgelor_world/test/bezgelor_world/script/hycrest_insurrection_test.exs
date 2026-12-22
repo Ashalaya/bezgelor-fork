@@ -193,6 +193,37 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionTest do
     end
   end
 
+  describe "the map's population" do
+    test "stands clear of the start, the stages' own spawns and the bosses, and holds no creature an objective counts" do
+      {population, others} = Enum.split_with(doc()["spawns"], &String.starts_with?(&1["id"], "hyc-map-"))
+      hostile = Enum.filter(population, &(&1["role"] == "trash"))
+      assert length(population) > 80 and length(hostile) > 60
+      far = fn %{"position" => [x, _, z]}, {px, _, pz} -> :math.sqrt((x - px) ** 2 + (z - pz) ** 2) end
+      bosses = for %{"role" => "boss", "position" => [x, y, z]} <- others, do: {x, y, z}
+      stage_spawns = for {_, s} <- Stage.routes()["stages"], t <- s["triggers"], %{"spawn" => _} = v <- t["do"], not Map.has_key?(v, "ring"), pos <- Stage.positions(v), do: {pos, if(v["no_attack"], do: 12, else: 18)}
+
+      for s <- hostile do
+        assert far.(s, Stage.anchor(13_091)) >= 60, "#{s["id"]} at the start"
+        for b <- bosses, do: assert(far.(s, b) >= 30, "#{s["id"]} beside a boss")
+        # (the stabilizers' deck is 54 m above the ground)
+        # (nearer to a unit nobody fights: retail trackers were seen 16 m from the Rebel Farmers' silo)
+        for {{_, y, _} = p, clear} <- stage_spawns, abs(y - Enum.at(s["position"], 1)) < 30, do: assert(far.(s, p) >= clear, "#{s["id"]} on a stage's spawn")
+      end
+
+      # the town is full of people, some of them sitting on its square (StandState 1), and its guards are ones a crowd hides from
+      citizens = for %{"name" => "Hycrest Citizen"} = s <- population, do: s
+      assert length(citizens) >= 50 and Enum.count(citizens, &(&1["stand_state"] == 1)) >= 10
+      town_guards = for %{"name" => name} = s <- hostile, name in ["Shatterforce Trooper", "Elite Shatterforce Enforcer", "Hycrest Watchman"], do: s["creature_id"]["normal"]
+      assert length(town_guards) >= 25 and Enum.all?(town_guards, &(&1 in Stage.routes()["crowd"]["guards"]))
+
+      ids = MapSet.new(population, & &1["creature_id"]["normal"])
+      counted = for ev <- 420..434, id <- Stage.kill_ids(ev), do: id
+      credited = for ev <- 420..434, {_, %{kill: kill}} <- Definitions.get(ev)[:credit] || %{}, id <- kill, do: id
+      assert credited != []
+      assert MapSet.disjoint?(ids, MapSet.new(counted ++ credited))
+    end
+  end
+
   describe "the stage data" do
     test "a way ends short of its end, past corners, and at its start when it is shorter than that" do
       way = [{0.0, 0.0, 0.0}, {10.0, 0.0, 0.0}, {10.0, 0.0, 2.0}]

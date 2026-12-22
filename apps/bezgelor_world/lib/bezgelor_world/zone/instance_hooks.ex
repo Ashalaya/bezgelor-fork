@@ -161,6 +161,13 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     end)
     |> then(&if(s[:open] == true, do: Map.put(&1, :door_open, true), else: &1))
     |> then(&if(is_integer(s[:quest_checklist_idx]), do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]), else: &1))
+    # (a way to walk: `Zone.Creatures`' patrol)
+    |> then(fn d ->
+      case s[:patrol] do
+        [_, _ | _] = way -> Map.merge(d, %{patrol_waypoints: for([x, y, z] <- way, do: %{position: {x / 1, y / 1, z / 1}, pause_ms: 0}), patrol_mode: s.patrol_mode})
+        _ -> d
+      end
+    end)
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
     |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
     # (a staged fight the instance places: `Zone.Sparring`)

@@ -200,6 +200,9 @@ defmodule BezgelorData.Instances do
         # (the unit's entry of a checklist objective, ServerEntityCreate's QuestChecklistIdx: 0 to 31; the client draws
         # the unit by whether the objective's bitmask holds that bit, Infestation's vents open or closed)
         quest_checklist_idx: s["quest_checklist_idx"],
+        # (the way the unit walks, at its model's pace: points [x, y, z], and whether it goes round or back and forth)
+        patrol: s["patrol"],
+        patrol_mode: if(s["patrol_mode"] == "back_and_forth", do: :back_and_forth, else: :cyclic),
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
         keep_height: s["keep_height"] == true,
         # (drawn larger or smaller: ServerEntityCreate's SetScale on top of the Creature2 modelScale; a unit set in a map

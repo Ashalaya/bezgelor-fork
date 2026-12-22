@@ -5228,6 +5228,2617 @@
     "basis": "Floor-height pass (tools/spawn_heights/floor_pass.py): the unit stood 1.44 m above the floor; the terrain height under it: 9 of 11 markers and captured units within 50 m stand on the terrain.",
     "provenance": "derived"
    }
+  },
+  {
+   "id": "hyc-map-002",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2300,
+    -923.1,
+    -1392
+   ],
+   "yaw": 137.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-003",
+   "creature_id": {
+    "normal": 17857
+   },
+   "name": "Dominion Soldier",
+   "position": [
+    -2375,
+    -910.4,
+    -1725
+   ],
+   "yaw": 274.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-004",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2327,
+    -925.8,
+    -1268
+   ],
+   "yaw": 51.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-006",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2485,
+    -931.1,
+    -1502
+   ],
+   "yaw": 325.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-007",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2249,
+    -928.8,
+    -1283
+   ],
+   "yaw": 102.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-008",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2400,
+    -921.0,
+    -1316
+   ],
+   "yaw": 239.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-009",
+   "creature_id": {
+    "normal": 17858
+   },
+   "name": "Dominion Shocktrooper",
+   "position": [
+    -2593,
+    -878.4,
+    -1822
+   ],
+   "yaw": 16.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-011",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2593,
+    -878.6,
+    -1820
+   ],
+   "yaw": 290.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-012",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2401,
+    -919.2,
+    -1311
+   ],
+   "yaw": 67.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-013",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2323,
+    -925.6,
+    -1269
+   ],
+   "yaw": 204.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-014",
+   "creature_id": {
+    "normal": 17859
+   },
+   "name": "Dominion Techsmith",
+   "position": [
+    -2338,
+    -925.5,
+    -1264
+   ],
+   "yaw": 341.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-016",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2351,
+    -928.6,
+    -1684
+   ],
+   "yaw": 255.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-017",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2529,
+    -932.3,
+    -1547
+   ],
+   "yaw": 32.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-018",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2401,
+    -914.7,
+    -1708
+   ],
+   "yaw": 169.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-019",
+   "creature_id": {
+    "normal": 18517
+   },
+   "name": "Dominion Tracking Lizard",
+   "position": [
+    -2396,
+    -926.5,
+    -1687
+   ],
+   "yaw": 306.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-020",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2493,
+    -926.5,
+    -1302
+   ],
+   "yaw": 83.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-021",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2415,
+    -929.0,
+    -1636
+   ],
+   "yaw": 220.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-022",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2433,
+    -925.8,
+    -1282
+   ],
+   "yaw": 357.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-023",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2406,
+    -929.9,
+    -1568
+   ],
+   "yaw": 134.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-024",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2504,
+    -927.1,
+    -1401
+   ],
+   "yaw": 271.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-025",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2422,
+    -908.9,
+    -1727
+   ],
+   "yaw": 48.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-026",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2442,
+    -915.4,
+    -1708
+   ],
+   "yaw": 185.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-027",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2366,
+    -918.8,
+    -1370
+   ],
+   "yaw": 322.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-028",
+   "creature_id": {
+    "normal": 17856
+   },
+   "name": "Dominion Scout",
+   "position": [
+    -2346,
+    -900.1,
+    -1797
+   ],
+   "yaw": 99.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-030",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2512,
+    -929.5,
+    -1495
+   ],
+   "yaw": 13.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-031",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2356,
+    -922.4,
+    -1433
+   ],
+   "yaw": 150.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-032",
+   "creature_id": {
+    "normal": 49122
+   },
+   "name": "Predator Drone",
+   "position": [
+    -2619,
+    -880.8,
+    -1735
+   ],
+   "yaw": 287.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-033",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2373,
+    -869.0,
+    -1948
+   ],
+   "yaw": 64.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-034",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2592,
+    -879.0,
+    -1818
+   ],
+   "yaw": 201.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-035",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2454,
+    -880.4,
+    -1941
+   ],
+   "yaw": 338.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-036",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2433,
+    -880.2,
+    -1908
+   ],
+   "yaw": 115.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-037",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2426,
+    -880.2,
+    -1920
+   ],
+   "yaw": 252.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-038",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2405,
+    -880.4,
+    -1891
+   ],
+   "yaw": 29.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-040",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2317,
+    -867.4,
+    -1981
+   ],
+   "yaw": 303.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-041",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2302,
+    -868.4,
+    -1983
+   ],
+   "yaw": 80.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-042",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2425,
+    -880.0,
+    -1936
+   ],
+   "yaw": 217.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-043",
+   "creature_id": {
+    "normal": 17804
+   },
+   "name": "Dominion Commando",
+   "position": [
+    -2438,
+    -878.9,
+    -1937
+   ],
+   "yaw": 354.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-045",
+   "creature_id": {
+    "normal": 17929
+   },
+   "name": "Hycrest Watchman",
+   "position": [
+    -2409,
+    -880.2,
+    -1876
+   ],
+   "yaw": 268.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-046",
+   "creature_id": {
+    "normal": 17929
+   },
+   "name": "Hycrest Watchman",
+   "position": [
+    -2455,
+    -881.2,
+    -1810
+   ],
+   "yaw": 45.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-047",
+   "creature_id": {
+    "normal": 17929
+   },
+   "name": "Hycrest Watchman",
+   "position": [
+    -2417,
+    -880.4,
+    -1881
+   ],
+   "yaw": 182.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-048",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2358,
+    -872.6,
+    -1910
+   ],
+   "yaw": 319.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-049",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2348,
+    -872.9,
+    -1913
+   ],
+   "yaw": 96.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-050",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2356,
+    -872.4,
+    -1921
+   ],
+   "yaw": 233.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-051",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2357,
+    -870.9,
+    -1931
+   ],
+   "yaw": 10.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-052",
+   "creature_id": {
+    "normal": 17733
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2460,
+    -878.8,
+    -1844
+   ],
+   "yaw": 147.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-053",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2538,
+    -877.6,
+    -1858
+   ],
+   "yaw": 284.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-054",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2449,
+    -881.0,
+    -1891
+   ],
+   "yaw": 61.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-055",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2404,
+    -879.8,
+    -1911
+   ],
+   "yaw": 198.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-056",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2512,
+    -878.4,
+    -1878
+   ],
+   "yaw": 335.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-057",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2463,
+    -880.8,
+    -1895
+   ],
+   "yaw": 112.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-058",
+   "creature_id": {
+    "normal": 18131
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2530,
+    -876.8,
+    -1876
+   ],
+   "yaw": 249.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-059",
+   "creature_id": {
+    "normal": 18132
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2474,
+    -878.8,
+    -1865
+   ],
+   "yaw": 26.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-060",
+   "creature_id": {
+    "normal": 48880
+   },
+   "name": "Hycrest Freedom Fighter",
+   "position": [
+    -2287,
+    -926.2,
+    -1280
+   ],
+   "yaw": 163.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 1451,
+   "faction2": 1451
+  },
+  {
+   "id": "hyc-map-061",
+   "creature_id": {
+    "normal": 48880
+   },
+   "name": "Hycrest Freedom Fighter",
+   "position": [
+    -2272,
+    -926.5,
+    -1345
+   ],
+   "yaw": 300.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 1451,
+   "faction2": 1451
+  },
+  {
+   "id": "hyc-map-062",
+   "creature_id": {
+    "normal": 48882
+   },
+   "name": "Hycrest Freedom Fighter",
+   "position": [
+    -2400,
+    -926.0,
+    -1242
+   ],
+   "yaw": 77.0,
+   "provenance": "guess",
+   "basis": "Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 1451,
+   "faction2": 1451
+  },
+  {
+   "id": "hyc-map-063",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2267.0,
+    -921.9,
+    -1725.0
+   ],
+   "yaw": 18.4,
+   "provenance": "guess",
+   "basis": "Walks along a line of sightings (Jabbithole, world 1149: reference); that one creature walks it, all the time and in every stage: guess",
+   "role": "trash",
+   "phase": 0,
+   "patrol": [
+    [
+     -2267.0,
+     -921.9,
+     -1725.0
+    ],
+    [
+     -2268.0,
+     -921.6,
+     -1728.0
+    ],
+    [
+     -2269.0,
+     -920.8,
+     -1732.5
+    ],
+    [
+     -2270.0,
+     -920.2,
+     -1737.0
+    ],
+    [
+     -2269.0,
+     -919.4,
+     -1744.0
+    ],
+    [
+     -2273.5,
+     -918.6,
+     -1747.5
+    ],
+    [
+     -2278.0,
+     -917.8,
+     -1751.0
+    ],
+    [
+     -2282.0,
+     -917.2,
+     -1755.0
+    ],
+    [
+     -2286.0,
+     -916.1,
+     -1759.0
+    ],
+    [
+     -2291.0,
+     -914.0,
+     -1765.0
+    ],
+    [
+     -2296.0,
+     -913.0,
+     -1767.5
+    ],
+    [
+     -2301.0,
+     -911.8,
+     -1770.0
+    ],
+    [
+     -2307.5,
+     -910.9,
+     -1770.0
+    ],
+    [
+     -2314.0,
+     -909.6,
+     -1770.0
+    ],
+    [
+     -2319.0,
+     -908.6,
+     -1771.0
+    ],
+    [
+     -2325.0,
+     -907.2,
+     -1776.0
+    ],
+    [
+     -2328.0,
+     -904.5,
+     -1783.0
+    ],
+    [
+     -2327.0,
+     -902.5,
+     -1789.0
+    ],
+    [
+     -2330.5,
+     -901.0,
+     -1792.5
+    ],
+    [
+     -2334.0,
+     -900.2,
+     -1796.0
+    ],
+    [
+     -2336.5,
+     -898.9,
+     -1800.0
+    ],
+    [
+     -2339.0,
+     -897.8,
+     -1804.0
+    ],
+    [
+     -2341.3,
+     -895.1,
+     -1810.3
+    ],
+    [
+     -2343.7,
+     -893.2,
+     -1816.7
+    ],
+    [
+     -2346.0,
+     -891.4,
+     -1823.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth",
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-064",
+   "creature_id": {
+    "normal": 18211
+   },
+   "name": "Shatterforce Suppressionbot",
+   "position": [
+    -2591.0,
+    -921.5,
+    -1588.0
+   ],
+   "yaw": -114.7,
+   "provenance": "guess",
+   "basis": "Walks along a line of sightings (Jabbithole, world 1149: reference); that one creature walks it, all the time and in every stage: guess",
+   "role": "trash",
+   "phase": 0,
+   "patrol": [
+    [
+     -2591.0,
+     -921.5,
+     -1588.0
+    ],
+    [
+     -2586.0,
+     -922.0,
+     -1585.7
+    ],
+    [
+     -2581.0,
+     -922.4,
+     -1583.3
+    ],
+    [
+     -2576.0,
+     -923.4,
+     -1581.0
+    ],
+    [
+     -2571.0,
+     -924.1,
+     -1578.7
+    ],
+    [
+     -2566.0,
+     -925.1,
+     -1576.3
+    ],
+    [
+     -2561.0,
+     -925.8,
+     -1574.0
+    ],
+    [
+     -2556.5,
+     -926.6,
+     -1568.0
+    ],
+    [
+     -2552.0,
+     -929.2,
+     -1562.0
+    ],
+    [
+     -2546.8,
+     -930.1,
+     -1559.6
+    ],
+    [
+     -2541.6,
+     -930.5,
+     -1557.2
+    ],
+    [
+     -2536.4,
+     -931.1,
+     -1554.8
+    ],
+    [
+     -2531.2,
+     -931.9,
+     -1552.4
+    ],
+    [
+     -2526.0,
+     -932.4,
+     -1550.0
+    ],
+    [
+     -2520.4,
+     -932.2,
+     -1549.0
+    ],
+    [
+     -2514.8,
+     -931.9,
+     -1548.0
+    ],
+    [
+     -2509.2,
+     -930.8,
+     -1547.0
+    ],
+    [
+     -2503.6,
+     -930.4,
+     -1546.0
+    ],
+    [
+     -2498.0,
+     -929.9,
+     -1545.0
+    ],
+    [
+     -2492.0,
+     -929.8,
+     -1542.5
+    ],
+    [
+     -2486.0,
+     -929.1,
+     -1540.0
+    ],
+    [
+     -2480.5,
+     -929.0,
+     -1539.5
+    ],
+    [
+     -2475.0,
+     -929.0,
+     -1539.0
+    ],
+    [
+     -2469.6,
+     -929.1,
+     -1539.2
+    ],
+    [
+     -2464.2,
+     -929.1,
+     -1539.4
+    ],
+    [
+     -2458.8,
+     -929.2,
+     -1539.6
+    ],
+    [
+     -2453.4,
+     -929.4,
+     -1539.8
+    ],
+    [
+     -2448.0,
+     -929.5,
+     -1540.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth",
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-065",
+   "creature_id": {
+    "normal": 17823
+   },
+   "name": "Dominion Recon Specialist",
+   "position": [
+    -2409.0,
+    -930.6,
+    -1612.0
+   ],
+   "yaw": 0.0,
+   "provenance": "guess",
+   "basis": "Walks along a line of sightings (Jabbithole, world 1149: reference); that one creature walks it, all the time and in every stage: guess",
+   "role": "trash",
+   "phase": 0,
+   "patrol": [
+    [
+     -2409.0,
+     -930.6,
+     -1612.0
+    ],
+    [
+     -2409.0,
+     -930.4,
+     -1617.0
+    ],
+    [
+     -2409.0,
+     -930.4,
+     -1622.0
+    ],
+    [
+     -2408.0,
+     -930.1,
+     -1628.0
+    ],
+    [
+     -2407.0,
+     -930.0,
+     -1634.0
+    ],
+    [
+     -2406.0,
+     -930.0,
+     -1639.2
+    ],
+    [
+     -2405.0,
+     -929.9,
+     -1644.5
+    ],
+    [
+     -2404.0,
+     -929.9,
+     -1649.8
+    ],
+    [
+     -2403.0,
+     -929.8,
+     -1655.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth",
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-066",
+   "creature_id": {
+    "normal": 18516
+   },
+   "name": "Dominion Tracker",
+   "position": [
+    -2462.0,
+    -921.6,
+    -1687.0
+   ],
+   "yaw": -108.4,
+   "provenance": "guess",
+   "basis": "Walks along a line of sightings (Jabbithole, world 1149: reference); that one creature walks it, all the time and in every stage: guess",
+   "role": "trash",
+   "phase": 0,
+   "patrol": [
+    [
+     -2462.0,
+     -921.6,
+     -1687.0
+    ],
+    [
+     -2457.5,
+     -922.1,
+     -1685.5
+    ],
+    [
+     -2453.0,
+     -923.1,
+     -1684.0
+    ],
+    [
+     -2446.0,
+     -923.4,
+     -1685.0
+    ],
+    [
+     -2440.5,
+     -923.6,
+     -1685.0
+    ],
+    [
+     -2435.0,
+     -924.0,
+     -1685.0
+    ]
+   ],
+   "patrol_mode": "back_and_forth",
+   "faction1": 1452,
+   "faction2": 1452
+  },
+  {
+   "id": "hyc-map-068",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2581,
+    -879.6,
+    -1820
+   ],
+   "yaw": 179.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-070",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2426,
+    -880.2,
+    -1892
+   ],
+   "yaw": 93.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-071",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2420,
+    -880.2,
+    -1908
+   ],
+   "yaw": 230.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-072",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2396,
+    -877.1,
+    -1933
+   ],
+   "yaw": 7.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-073",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2394,
+    -877.2,
+    -1913
+   ],
+   "yaw": 144.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-075",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2363,
+    -873.4,
+    -1881
+   ],
+   "yaw": 58.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-076",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2293,
+    -869.9,
+    -1969
+   ],
+   "yaw": 195.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-077",
+   "creature_id": {
+    "normal": 17745
+   },
+   "name": "Shatterforce Trooper",
+   "position": [
+    -2278,
+    -872.6,
+    -1826
+   ],
+   "yaw": 332.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 759,
+   "faction2": 759
+  },
+  {
+   "id": "hyc-map-078",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2374,
+    -873.2,
+    -1908
+   ],
+   "yaw": 109.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-079",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2368,
+    -873.0,
+    -1918
+   ],
+   "yaw": 246.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-080",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2365,
+    -873.0,
+    -1909
+   ],
+   "yaw": 23.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-081",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2353,
+    -873.0,
+    -1892
+   ],
+   "yaw": 160.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-082",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2344,
+    -872.9,
+    -1905
+   ],
+   "yaw": 297.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-083",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2340,
+    -871.6,
+    -1922
+   ],
+   "yaw": 74.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-084",
+   "creature_id": {
+    "normal": 18465
+   },
+   "name": "Elite Shatterforce Enforcer",
+   "position": [
+    -2338,
+    -872.5,
+    -1912
+   ],
+   "yaw": 211.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, and its facing: guess",
+   "role": "trash",
+   "phase": 0,
+   "faction1": 767,
+   "faction2": 767
+  },
+  {
+   "id": "hyc-map-085",
+   "creature_id": {
+    "normal": 17733
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2584,
+    -877.4,
+    -1829
+   ],
+   "yaw": 348.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-086",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2575,
+    -878.0,
+    -1826
+   ],
+   "yaw": 125.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-087",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2565,
+    -877.4,
+    -1832
+   ],
+   "yaw": 262.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-088",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2535,
+    -877.2,
+    -1863
+   ],
+   "yaw": -123.7,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-089",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2532,
+    -878.2,
+    -1861
+   ],
+   "yaw": 56.3,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-090",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2530,
+    -877.2,
+    -1874
+   ],
+   "yaw": 313.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-091",
+   "creature_id": {
+    "normal": 18131
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2515,
+    -881.0,
+    -1860
+   ],
+   "yaw": -54.5,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-092",
+   "creature_id": {
+    "normal": 18134
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2514,
+    -881.0,
+    -1862
+   ],
+   "yaw": -113.2,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-093",
+   "creature_id": {
+    "normal": 18132
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2512,
+    -881.1,
+    -1860
+   ],
+   "yaw": 23.2,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-094",
+   "creature_id": {
+    "normal": 18135
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2512,
+    -880.9,
+    -1863
+   ],
+   "yaw": 159.4,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-095",
+   "creature_id": {
+    "normal": 18133
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2510,
+    -881.0,
+    -1862
+   ],
+   "yaw": 97.1,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-096",
+   "creature_id": {
+    "normal": 17733
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2509,
+    -878.1,
+    -1880
+   ],
+   "yaw": 55.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-097",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2503,
+    -881.1,
+    -1852
+   ],
+   "yaw": 192.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-098",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2493,
+    -879.5,
+    -1855
+   ],
+   "yaw": -104.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-099",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2491,
+    -879.1,
+    -1858
+   ],
+   "yaw": 146.3,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-100",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2491,
+    -878.2,
+    -1851
+   ],
+   "yaw": 26.6,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-101",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2479,
+    -878.5,
+    -1866
+   ],
+   "yaw": 20.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-102",
+   "creature_id": {
+    "normal": 18131
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2479,
+    -878.6,
+    -1856
+   ],
+   "yaw": -14.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-103",
+   "creature_id": {
+    "normal": 18134
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2478,
+    -878.8,
+    -1860
+   ],
+   "yaw": 166.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-104",
+   "creature_id": {
+    "normal": 18132
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2477,
+    -878.0,
+    -1874
+   ],
+   "yaw": 71.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-105",
+   "creature_id": {
+    "normal": 18135
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2475,
+    -878.6,
+    -1852
+   ],
+   "yaw": -45.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-106",
+   "creature_id": {
+    "normal": 18133
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2474,
+    -878.8,
+    -1857
+   ],
+   "yaw": -135.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-107",
+   "creature_id": {
+    "normal": 17733
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2472,
+    -878.9,
+    -1855
+   ],
+   "yaw": 101.3,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-108",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2469,
+    -879.2,
+    -1873
+   ],
+   "yaw": 259.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-109",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2468,
+    -878.9,
+    -1861
+   ],
+   "yaw": 36.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-110",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2468,
+    -878.8,
+    -1852
+   ],
+   "yaw": 173.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-111",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2465,
+    -878.8,
+    -1846
+   ],
+   "yaw": 310.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-112",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2463,
+    -880.5,
+    -1899
+   ],
+   "yaw": 87.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-113",
+   "creature_id": {
+    "normal": 18131
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2463,
+    -878.8,
+    -1854
+   ],
+   "yaw": -90.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-114",
+   "creature_id": {
+    "normal": 18134
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2462,
+    -878.8,
+    -1838
+   ],
+   "yaw": -153.4,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-115",
+   "creature_id": {
+    "normal": 18132
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2462,
+    -878.9,
+    -1834
+   ],
+   "yaw": -36.9,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-116",
+   "creature_id": {
+    "normal": 18135
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2461,
+    -878.8,
+    -1854
+   ],
+   "yaw": 90.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-117",
+   "creature_id": {
+    "normal": 18133
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2461,
+    -878.9,
+    -1830
+   ],
+   "yaw": 14.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-118",
+   "creature_id": {
+    "normal": 17733
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2460,
+    -878.9,
+    -1838
+   ],
+   "yaw": 180.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-119",
+   "creature_id": {
+    "normal": 17736
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2457,
+    -878.8,
+    -1848
+   ],
+   "yaw": 326.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-120",
+   "creature_id": {
+    "normal": 17734
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2456,
+    -878.9,
+    -1836
+   ],
+   "yaw": 63.4,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is, that it sits (the video shows citizens sitting on the square) and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "stand_state": 1,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-121",
+   "creature_id": {
+    "normal": 17737
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2456,
+    -875.2,
+    -1860
+   ],
+   "yaw": 240.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-122",
+   "creature_id": {
+    "normal": 17735
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2447,
+    -880.6,
+    -1885
+   ],
+   "yaw": -14.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-123",
+   "creature_id": {
+    "normal": 17738
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2446,
+    -880.6,
+    -1889
+   ],
+   "yaw": 166.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-124",
+   "creature_id": {
+    "normal": 18131
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2416,
+    -880.2,
+    -1896
+   ],
+   "yaw": 291.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-125",
+   "creature_id": {
+    "normal": 18134
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2410,
+    -880.2,
+    -1915
+   ],
+   "yaw": 68.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-126",
+   "creature_id": {
+    "normal": 18132
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2382,
+    -874.4,
+    -1919
+   ],
+   "yaw": 205.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-127",
+   "creature_id": {
+    "normal": 18135
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2271,
+    -871.0,
+    -1936
+   ],
+   "yaw": 342.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
+  },
+  {
+   "id": "hyc-map-128",
+   "creature_id": {
+    "normal": 18133
+   },
+   "name": "Hycrest Citizen",
+   "position": [
+    -2270,
+    -871.1,
+    -1926
+   ],
+   "yaw": 119.0,
+   "provenance": "guess",
+   "basis": "Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, which of the rows of that name it is and its facing: guess",
+   "role": "npc",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219
   }
  ],
  "encounters": [
@@ -10724,6 +13335,92 @@
       ]
      },
      {
+      "id": "watch",
+      "on": "start",
+      "do": [
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2475.5,
+         -879.1,
+         -1840.5
+        ],
+        "yaw": 0.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2489.5,
+         -878.1,
+         -1848.5
+        ],
+        "yaw": 270.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2476.5,
+         -881.9,
+         -1823.5
+        ],
+        "yaw": 180.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2485.5,
+         -882.75,
+         -1808.5
+        ],
+        "yaw": 90.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2481.5,
+         -882.5,
+         -1812.5
+        ],
+        "yaw": 90.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2286.5,
+         -872.1,
+         -1926.5
+        ],
+        "yaw": 0.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2292.5,
+         -872.0,
+         -1932.5
+        ],
+        "yaw": 0.0
+       },
+       {
+        "spawn": 17929,
+        "group": "s427_watch",
+        "at": [
+         -2333.5,
+         -868.6,
+         -1956.5
+        ],
+        "yaw": 90.0
+       }
+      ]
+     },
+     {
       "id": "door",
       "on": "done:1771",
       "do": [
@@ -12436,6 +15133,12 @@
         "invulnerable": true,
         "dx": 2,
         "dz": 2
+       },
+       {
+        "despawn_creature": 18211
+       },
+       {
+        "despawn_creature": 18517
        }
       ]
      },

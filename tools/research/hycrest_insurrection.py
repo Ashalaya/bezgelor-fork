@@ -465,6 +465,10 @@ STAGES[427] = {
             npc(48397, 's427_daggers', 38784),
             npc(48397, 's427_daggers', 38787),
         ]),
+        # the guards of the square, the gate and the street to the church, where retail sightings put them (as the video does: https://youtu.be/XsdZ2TV0kv4?t=166)
+        tr('watch', 'start', [sp(17929, 's427_watch', at=at, yaw=yaw) for at, yaw in (
+            ([-2475.5, -879.1, -1840.5], 0.0), ([-2489.5, -878.1, -1848.5], 270.0), ([-2476.5, -881.9, -1823.5], 180.0), ([-2485.5, -882.75, -1808.5], 90.0),
+            ([-2481.5, -882.5, -1812.5], 90.0), ([-2286.5, -872.1, -1926.5], 0.0), ([-2292.5, -872.0, -1932.5], 0.0), ([-2333.5, -868.6, -1956.5], 90.0))]),
         tr('door', 'done:1771', [sp(48383, 's427_door', at=at, yaw=yaw, pitch=pitch, no_attack=True, **PROP) for at, yaw, pitch in BASEMENT_DOORS]
            + [sp(51080, 's427_exit', at=BASEMENT_EXIT, yaw=0.0, stays=True, no_attack=True, **PROP)]),
         tr('descend', 'activated:48383', [{'push': 'actor', 'wl': 38793}], repeat=True),
@@ -481,7 +485,7 @@ DEFS[427] = {'sequence': [[1771], [1962], [2173], [563]], 'counts': {'563': 1}, 
 BASIS[427] = ('Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; '
               'flag 0x10) (derived). "Entrance is behind the large house ... approach and interact with the Dead Farmer" (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand where the archived database saw them most, in the west half of the basement (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
               'The basement lies 44 m under the town (WL38797 at -927, the terrain above it at -883.5: derived), so its door has to stand in the town: the archived Jabbithole database saw the Bloodstained Dagger at WL38788, WL38784 and WL38787, '
-              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. '
+              'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Eight Hycrest Watchmen (17929) stand at the gate, on the town square and on the street to the church while the stage runs, each where the archived database saw one (reference; the video shows them there: https://youtu.be/XsdZ2TV0kv4?t=166; that these eight belong to this stage: guess). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. '
               'Each player uses the doors for themselves and as often as they like, so one who died and woke at the start can come back (guess).')
 
 # 428 Midnight Counterstrike --------------------------------------------------------------------------------------------------------------------
@@ -1281,7 +1285,191 @@ def spawns():
     ]
     for sid, cid, name, pos, phase, enc, why in bosses:
         out.append(spawn_entry(sid, cid, name, pos, 0.0, '%s. Phase %d: the stage script spawns it when its objective comes (guess)' % (why, phase), role='boss', encounter=enc, phase=phase))
-    return out
+    return out + population()
+
+
+# The creatures that stand on the map whatever the group does: (Creature2, name, places). A place is where the archived Jabbithole
+# database saw the creature more than once within 8 m (world 1149; reference), at the height of the client's terrain under it (derived). Left
+# out: places within 18 m of a stage's own spawns, 30 m of a boss, 35 m of a rally point and 60 m of the start, and a second place of the same
+# creature close to the first (a patrol seen twice). That these stood there in every stage is a guess: a sighting does not name its stage.
+# Without the Dominion Scientists (17824): their deaths count for The Science of Revenge.
+POPULATION = [
+    (17857, 'Dominion Soldier', [
+        (-2312, -926.5, -1294),
+        (-2300, -923.1, -1392), (-2375, -910.4, -1725),
+    ]),
+    (17858, 'Dominion Shocktrooper', [
+        (-2327, -925.8, -1268), (-2315, -923.0, -1419), (-2485, -931.1, -1502), (-2249, -928.8, -1283),
+        (-2400, -921.0, -1316), (-2593, -878.4, -1822), (-2391, -910.4, -1742),
+    ]),
+    (17859, 'Dominion Techsmith', [
+        (-2593, -878.6, -1820), (-2401, -919.2, -1311),
+        (-2323, -925.6, -1269), (-2338, -925.5, -1264),
+    ]),
+    (18516, 'Dominion Tracker', [
+        (-2301, -926.1, -1285), (-2351, -928.6, -1684),
+    ]),
+    (18517, 'Dominion Tracking Lizard', [
+        (-2529, -932.3, -1547), (-2401, -914.7, -1708), (-2396, -926.5, -1687),
+    ]),
+    (17856, 'Dominion Scout', [
+        (-2493, -926.5, -1302), (-2415, -929.0, -1636), (-2433, -925.8, -1282), (-2406, -929.9, -1568), (-2504, -927.1, -1401),
+        (-2422, -908.9, -1727), (-2442, -915.4, -1708), (-2366, -918.8, -1370), (-2346, -900.1, -1797),
+    ]),
+    (17823, 'Dominion Recon Specialist', [
+        (-2365, -908.8, -1797), (-2512, -929.5, -1495), (-2356, -922.4, -1433),
+    ]),
+    (49122, 'Predator Drone', [
+        (-2619, -880.8, -1735),
+    ]),
+    (17745, 'Shatterforce Trooper', [
+        (-2373, -869.0, -1948), (-2592, -879.0, -1818), (-2454, -880.4, -1941), (-2433, -880.2, -1908), (-2426, -880.2, -1920),
+        (-2405, -880.4, -1891), (-2371, -867.6, -1959),
+    ]),
+    (17804, 'Dominion Commando', [
+        (-2317, -867.4, -1981), (-2302, -868.4, -1983), (-2425, -880.0, -1936), (-2438, -878.9, -1937),
+    ]),
+    (17932, 'Shatterforce Vanguard', [
+        (-2301, -868.3, -1880),
+    ]),
+    (17929, 'Hycrest Watchman', [
+        (-2409, -880.2, -1876), (-2455, -881.2, -1810), (-2417, -880.4, -1881),
+    ]),
+    (18465, 'Elite Shatterforce Enforcer', [
+        (-2358, -872.6, -1910), (-2348, -872.9, -1913), (-2356, -872.4, -1921), (-2357, -870.9, -1931),
+    ]),
+    (17733, 'Hycrest Citizen', [
+        (-2460, -878.8, -1844),
+    ]),
+    (17734, 'Hycrest Citizen', [
+        (-2538, -877.6, -1858),
+    ]),
+    (17735, 'Hycrest Citizen', [
+        (-2449, -881.0, -1891),
+    ]),
+    (17736, 'Hycrest Citizen', [
+        (-2404, -879.8, -1911),
+    ]),
+    (17737, 'Hycrest Citizen', [
+        (-2512, -878.4, -1878),
+    ]),
+    (17738, 'Hycrest Citizen', [
+        (-2463, -880.8, -1895),
+    ]),
+    (18131, 'Hycrest Citizen', [
+        (-2530, -876.8, -1876),
+    ]),
+    (18132, 'Hycrest Citizen', [
+        (-2474, -878.8, -1865),
+    ]),
+    (48880, 'Hycrest Freedom Fighter', [
+        (-2287, -926.2, -1280), (-2272, -926.5, -1345),
+    ]),
+    (48882, 'Hycrest Freedom Fighter', [
+        (-2400, -926.0, -1242),
+    ]),
+]
+# Patrols: (Creature2, name, whether the way is a round, the way). The sightings of these creatures lie along lines, which are the ways here: all
+# sightings of one line are one creature that walks it, not one each (derived from the sightings, reference; the heights are the client's terrain).
+# How many walk a line, that they turn around at its end, and that they walk at the model's pace is a guess.
+PATROLS = [
+    (18211, 'Shatterforce Suppressionbot', False, [  # the road over Miller's Hill
+        (-2267.0, -921.9, -1725.0), (-2268.0, -921.6, -1728.0), (-2269.0, -920.8, -1732.5), (-2270.0, -920.2, -1737.0), (-2269.0, -919.4, -1744.0), (-2273.5, -918.6, -1747.5),
+        (-2278.0, -917.8, -1751.0), (-2282.0, -917.2, -1755.0), (-2286.0, -916.1, -1759.0), (-2291.0, -914.0, -1765.0), (-2296.0, -913.0, -1767.5), (-2301.0, -911.8, -1770.0),
+        (-2307.5, -910.9, -1770.0), (-2314.0, -909.6, -1770.0), (-2319.0, -908.6, -1771.0), (-2325.0, -907.2, -1776.0), (-2328.0, -904.5, -1783.0), (-2327.0, -902.5, -1789.0),
+        (-2330.5, -901.0, -1792.5), (-2334.0, -900.2, -1796.0), (-2336.5, -898.9, -1800.0), (-2339.0, -897.8, -1804.0), (-2341.3, -895.1, -1810.3), (-2343.7, -893.2, -1816.7),
+        (-2346.0, -891.4, -1823.0),
+    ]),
+    (18211, 'Shatterforce Suppressionbot', False, [  # through the Southern Orchards
+        (-2591.0, -921.5, -1588.0), (-2586.0, -922.0, -1585.7), (-2581.0, -922.4, -1583.3), (-2576.0, -923.4, -1581.0), (-2571.0, -924.1, -1578.7), (-2566.0, -925.1, -1576.3),
+        (-2561.0, -925.8, -1574.0), (-2556.5, -926.6, -1568.0), (-2552.0, -929.2, -1562.0), (-2546.8, -930.1, -1559.6), (-2541.6, -930.5, -1557.2), (-2536.4, -931.1, -1554.8),
+        (-2531.2, -931.9, -1552.4), (-2526.0, -932.4, -1550.0), (-2520.4, -932.2, -1549.0), (-2514.8, -931.9, -1548.0), (-2509.2, -930.8, -1547.0), (-2503.6, -930.4, -1546.0),
+        (-2498.0, -929.9, -1545.0), (-2492.0, -929.8, -1542.5), (-2486.0, -929.1, -1540.0), (-2480.5, -929.0, -1539.5), (-2475.0, -929.0, -1539.0), (-2469.6, -929.1, -1539.2),
+        (-2464.2, -929.1, -1539.4), (-2458.8, -929.2, -1539.6), (-2453.4, -929.4, -1539.8), (-2448.0, -929.5, -1540.0),
+    ]),
+    (17823, 'Dominion Recon Specialist', False, [
+        (-2409.0, -930.6, -1612.0), (-2409.0, -930.4, -1617.0), (-2409.0, -930.4, -1622.0), (-2408.0, -930.1, -1628.0), (-2407.0, -930.0, -1634.0), (-2406.0, -930.0, -1639.2),
+        (-2405.0, -929.9, -1644.5), (-2404.0, -929.9, -1649.8), (-2403.0, -929.8, -1655.0),
+    ]),
+    (18516, 'Dominion Tracker', False, [
+        (-2462.0, -921.6, -1687.0), (-2457.5, -922.1, -1685.5), (-2453.0, -923.1, -1684.0), (-2446.0, -923.4, -1685.0), (-2440.5, -923.6, -1685.0), (-2435.0, -924.0, -1685.0),
+    ]),
+    (18516, 'Dominion Tracker', False, [
+        (-2504.0, -927.8, -1443.0), (-2503.5, -927.5, -1437.0), (-2503.0, -928.6, -1431.0), (-2499.0, -929.0, -1428.0), (-2494.0, -927.1, -1422.0),
+    ]),
+]
+
+# The people of the town and more of its guards, each where the database saw one (reference; single sightings too, since a retail video of The
+# Thresher Initiative shows the streets as full as these places make them: https://youtu.be/XsdZ2TV0kv4?t=160). In that video citizens stand
+# in twos to fives along the streets and sit on the town square under guard (https://youtu.be/XsdZ2TV0kv4?t=172). Sightings closer
+# than 1.5 m (citizens) or 7 m (guards) to another are taken as the same one. Which of the rows of their name stands where is a guess.
+TOWN_GUARDS = [
+    (17745, 'Shatterforce Trooper', [
+        (-2581, -879.6, -1820), (-2514, -882.0, -1819), (-2426, -880.2, -1892), (-2420, -880.2, -1908), (-2396, -877.1, -1933), (-2394, -877.2, -1913),
+        (-2379, -868.2, -1953), (-2363, -873.4, -1881), (-2293, -869.9, -1969), (-2278, -872.6, -1826),
+    ]),
+    (18465, 'Elite Shatterforce Enforcer', [
+        (-2374, -873.2, -1908), (-2368, -873.0, -1918), (-2365, -873.0, -1909), (-2353, -873.0, -1892), (-2344, -872.9, -1905), (-2340, -871.6, -1922),
+        (-2338, -872.5, -1912),
+    ]),
+]
+CITIZENS = (17733, 17736, 17734, 17737, 17735, 17738, 18131, 18134, 18132, 18135, 18133)
+TOWN_CITIZENS = [
+    (-2584, -877.4, -1829), (-2575, -878.0, -1826), (-2565, -877.4, -1832), (-2535, -877.2, -1863), (-2532, -878.2, -1861), (-2530, -877.2, -1874),
+    (-2515, -881.0, -1860), (-2514, -881.0, -1862), (-2512, -881.1, -1860), (-2512, -880.9, -1863), (-2510, -881.0, -1862), (-2509, -878.1, -1880),
+    (-2503, -881.1, -1852), (-2493, -879.5, -1855), (-2491, -879.1, -1858), (-2491, -878.2, -1851), (-2479, -878.5, -1866), (-2479, -878.6, -1856),
+    (-2478, -878.8, -1860), (-2477, -878.0, -1874), (-2475, -878.6, -1852), (-2474, -878.8, -1857), (-2472, -878.9, -1855), (-2469, -879.2, -1873),
+    (-2468, -878.9, -1861), (-2468, -878.8, -1852), (-2465, -878.8, -1846), (-2463, -880.5, -1899), (-2463, -878.8, -1854), (-2462, -878.8, -1838),
+    (-2462, -878.9, -1834), (-2461, -878.8, -1854), (-2461, -878.9, -1830), (-2460, -878.9, -1838), (-2457, -878.8, -1848), (-2456, -878.9, -1836),
+    (-2456, -875.2, -1860), (-2447, -880.6, -1885), (-2446, -880.6, -1889), (-2416, -880.2, -1896), (-2410, -880.2, -1915), (-2382, -874.4, -1919),
+    (-2271, -871.0, -1936), (-2270, -871.1, -1926),
+]
+FRIENDS = (17733, 17734, 17735, 17736, 17737, 17738, 18131, 18132, 18133, 18134, 18135, 48880, 48882)
+
+
+def population():
+    out = []
+    for cid, name, places in POPULATION:
+        for i, place in enumerate(places):
+            n = len(out)
+            out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(place), float(n * 137 % 360),
+                                   'Seen here more than once in retail (Jabbithole, world 1149: reference); that it stands in every stage, and its facing: guess',
+                                   role='npc' if cid in FRIENDS else 'trash', phase=0))
+    for cid, name, loop, way in PATROLS:
+        n = len(out)
+        out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(way[0]), facing(way[0], way[1]),
+                               'Walks along a line of sightings (Jabbithole, world 1149: reference); that one creature walks it, all the time and in every stage: guess',
+                               role='trash', phase=0, patrol=[list(p) for p in way], patrol_mode='cyclic' if loop else 'back_and_forth'))
+    seen = 'Seen here in retail (Jabbithole, world 1149: reference; the town as full as this: https://youtu.be/XsdZ2TV0kv4?t=160); that it stands in every stage, '
+    for cid, name, places in TOWN_GUARDS:
+        for place in places:
+            n = len(out)
+            out.append(spawn_entry('hyc-map-%03d' % (n + 1), cid, name, list(place), float(n * 137 % 360), seen + 'and its facing: guess', role='trash', phase=0))
+    for i, place in enumerate(TOWN_CITIZENS):
+        n = len(out)
+        others = [p for p in TOWN_CITIZENS if p != place and math.dist(p, place) < 5]
+        # those who stand together face each other
+        yaw = facing(place, [sum(c) / len(others) for c in zip(*others)]) if others else float(n * 137 % 360)
+        sits = on_the_square(place)
+        out.append(spawn_entry('hyc-map-%03d' % (n + 1), CITIZENS[i % len(CITIZENS)], 'Hycrest Citizen', list(place), yaw,
+                               seen + 'which of the rows of that name it is' + (', that it sits (the video shows citizens sitting on the square)' if sits else '') + ' and its facing: guess',
+                               role='npc', phase=0, **({'stand_state': 1} if sits else {})))
+    return [s for s in out if s['id'] not in IN_THE_WAY]
+
+
+# Within 18 m of a stage's own enemies (12 m of its props): All Aboard's last fight (005), Breach of Protocol's ambushers (010, 029), the
+# attackers of Raid Warning (001, 015, and 067, whose line of sightings is where
+# they stand) and Priority Target's guards (039, 069, 074) and force field (044).
+IN_THE_WAY = {'hyc-map-%03d' % n for n in (1, 5, 10, 15, 29, 39, 44, 67, 69, 74)}
+
+
+# All Aboard's train runs down the road over Miller's Hill, on which a Suppressionbot walks and a Tracking Lizard stands (client test: they went through each
+# other). The adventure's last stage takes both kinds from the map; whether retail's were there then is not known (guess).
+STAGES[432]['triggers'][0]['do'] += [{'despawn_creature': 18211}, {'despawn_creature': 18517}]
+
+def on_the_square(place):
+    """The town square, where the video shows the citizens sitting (StandState 1, the client's /sit)."""
+    return -2480 <= place[0] <= -2456 and -1866 <= place[2] <= -1830 and place[1] < -876
 
 
 def definitions():
