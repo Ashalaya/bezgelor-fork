@@ -3029,29 +3029,15 @@
         ]
       ],
       "bonus": [
-        447,
-        448,
-        450,
-        451,
-        453,
-        456,
         459,
-        461,
         869,
         845,
-        847,
-        975,
-        976,
-        977,
         3202,
         1695
       ],
       "hold_unless_failed": [
         845,
-        847,
-        975,
-        976,
-        977
+        847
       ],
       "counts": {
         "1695": 1,
@@ -3141,6 +3127,24 @@
           "activate": [
             33764
           ]
+        },
+        "846": {
+          "kill": [
+            51453,
+            51454,
+            51432,
+            51433,
+            32614,
+            32613,
+            32618,
+            32619,
+            32555,
+            32556,
+            32606,
+            32607,
+            32727,
+            32726
+          ]
         }
       },
       "phase_on": [
@@ -3150,7 +3154,15 @@
         }
       ],
       "provenance": "guess",
-      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Blood Pit, Grond, Drokk, Trogun) follows https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and the anchors; which creature credits which objective comes from the target groups (derived). Medals by points like the other dungeons (medal \"points\"): the bosses are 3 x 500 = 1500, the optional objectives 6 x 375 + Gurka 500 = 2750, the timer bonus 2500, the four challenges that can be built 4 x 400 = 1600 (845 has no points in the table; 846 and 5344, 400 and 2000, are not built). Thresholds (guess, from the launch rule of https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: bronze = optionals, silver = in time, gold = challenges): bronze 4250 = every boss and every optional; silver 6750 = bronze + the timer bonus (40 min); gold 8350 = silver + the four challenges. The briefing (1695) stays Active on entry: the Toric Antevian hologram's activation (prerequisite 19203, objective 1695 equal to Active) needs it Active (derived from prerequisites.json; the Comm Call is not played here)."
+      "basis": "designed. Objectives, their texts, categories, counts, medal points and target groups are the client tables (derived); the order (Blood Pit, Grond, Drokk, Trogun) follows https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and the anchors; which creature credits which objective comes from the target groups (derived). Medals by points like the other dungeons (medal \"points\"): the bosses are 3 x 500 = 1500, the optional objectives 6 x 375 + Gurka 500 = 2750, the timer bonus 2500, the four challenges that can be built 4 x 400 = 1600 (845 has no points in the table; 846 and 5344, 400 and 2000, are not built). Thresholds (guess, from the launch rule of https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/: bronze = optionals, silver = in time, gold = challenges): bronze 4250 = every boss and every optional; silver 6750 = bronze + the timer bonus (40 min); gold 8350 = silver + the four challenges. The briefing (1695) stays Active on entry: the Toric Antevian hologram's activation (prerequisite 19203, objective 1695 equal to Active) needs it Active (derived from prerequisites.json; the Comm Call is not played here). Which optional objectives open when (a community tester's report of retail after free-to-play): with the event only Deathless (845), the timer and the hidden exo-lab objectives (bonus); the challenges Bone-Dancing With Grond (975), The Sky Is Falling (976) and Trogun Man! (977) are hidden in retail (a community tester: only the timer bonus and Deathless are drawn): they stay Inactive and succeed with the event unless a script failed them (hidden_challenges); Kill Enemies (5344) is not shown in retail either and is not built (omit); the Ruins script opens the slaves (450), data storages (456), Gurka (453) and Dodging Defense (847) when Grond is down, on veteran also 448 and 447; the war supplies (451) and forges (461) when Drokk is down; the Osun elimination (846: kill 15 Voreth Osun in 10 minutes, the table's count and failure time) at the forges' entrance. Which kills count for 846 (the forges' Osun: gladiators, necromancers, blinded slavers, darkwitches, battlesworn, beastmasters and their warhounds (a community tester, retail: the hounds count), not the slaves) is a guess from its text.",
+      "hidden_challenges": [
+        975,
+        976,
+        977
+      ],
+      "omit": [
+        5344
+      ]
     },
     {
       "id": 165,

@@ -1038,15 +1038,25 @@ defmodule BezgelorWorld.Inventory do
   """
   @spec equipment_changed?(%__MODULE__{}) :: boolean()
   def equipment_changed?(%__MODULE__{} = model) do
+    # A worn item that broke or was repaired counts too: a broken item gives no stats
+    # (`BezgelorWorld.Durability.broken?/1`), so repairing it must refresh them (GitHub #2923).
     before =
       for {_id, i} <- model.original,
           i.location == @equipped,
           into: MapSet.new(),
-          do: {i.id, i.index}
+          do: {i.id, i.index, broken?(i)}
 
-    now = for i <- items(model), i.location == @equipped, into: MapSet.new(), do: {i.id, i.index}
+    now =
+      for i <- items(model),
+          i.location == @equipped,
+          into: MapSet.new(),
+          do: {i.id, i.index, broken?(i)}
+
     before != now
   end
+
+  defp broken?(%{stored: %{} = stored}), do: BezgelorWorld.Durability.broken?(stored)
+  defp broken?(_item), do: false
 
   @doc """
   Persist `model` and return `{:ok, packets}` (packet structs in order, new

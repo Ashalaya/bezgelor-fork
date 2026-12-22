@@ -99,6 +99,15 @@
           <li><strong class="text-white">Seen by:</strong> staff; our hosting provider.</li>
         </ul>
 
+        <p id="dred-sign-in" class="mb-4">
+          If you sign in to DRED (dred.bezgelor.com) with your Bezgelor account, we first show you what DRED receives
+          and ask you: a random ID that stands for your account, your email address and the fact that it is verified.
+          It gets nothing else: not your password, characters or linked Discord account. We keep that ID, what you
+          agreed to and when, also after your account is closed, so that the ID is never given to anyone else. The
+          staff audit log records when you agreed and each such sign-in. Basis: needed to provide the sign-in you asked
+          for; for the audit log, legitimate interest in keeping accounts safe.
+        </p>
+
         <h3 class="text-lg font-bold text-white mt-6 mb-2">2-Step Verification (if you turn it on)</h3>
         <ul class="list-disc list-inside mb-4 space-y-2">
           <li>
@@ -300,6 +309,22 @@
           <li><strong class="text-white">Seen by:</strong> staff; our hosting provider.</li>
         </ul>
 
+        <h3 id="crash-reports" class="text-lg font-bold text-white mt-6 mb-2">Crash reports</h3>
+        <p class="mb-4">
+          If the game client crashes and your loader sends its crash reports to us, we receive the error, your
+          processor and the program modules in use, the game's log, your computer's name, your Windows user name, the
+          command line the game was started with, and a copy of part of the game's memory. That copy can include
+          personal data such as names and chat and, in rare cases, sign-in data such as your password. The game client
+          sends the report over an unencrypted connection, so others on the network path could read it. Only people who
+          administer the server, and our hosting provider, can open the files, and we use them only to find and fix
+          crashes. We delete each report after 90 days and keep at most 1,000.
+        </p>
+        <p class="mb-4">
+          A short entry in our bug reports stays, with no fixed limit: the program and its build, the type of crash and
+          its place in the program, and how often it was reported. It holds no name, account, character or IP address.
+          The basis is our legitimate interest in fixing the game.
+        </p>
+
         <h3 class="text-lg font-bold text-white mt-6 mb-2">Server logs</h3>
         <ul class="list-disc list-inside mb-4 space-y-2">
           <li>
@@ -379,6 +404,7 @@
           <li>our mail delivery service;</li>
           <li>our backup storage provider;</li>
           <li>Discord, for the bug report feed, for account linking if you use it, and for what you write there;</li>
+          <li>DRED, our addon site, only if you sign in there with your Bezgelor account;</li>
           <li>GitHub, which holds the public repository and issues;</li>
           <li>services we use to develop and troubleshoot the game;</li>
           <li>Google (YouTube), only if you load a video (section 11);</li>
@@ -399,6 +425,7 @@
           <li>Chat lines: 30 days in the game; no fixed limit in the chat archive.</li>
           <li>Raw IP addresses in the event stream: 30 days.</li>
           <li>Debug records: 14 days.</li>
+          <li>Crash reports from the game client: 90 days; the short entry without names: no fixed limit.</li>
           <li>Trusted addresses: stop working after 7 days (see 2-Step Verification for when the entry is deleted).</li>
           <li>Server logs: as above, from 30 days to about 11 weeks, with the exception noted for the web server.</li>
           <li>Backups: some weeks. Working copies and Discord posts: no fixed limit.</li>
@@ -464,8 +491,8 @@
 
         <h2 id="storage" class="text-xl font-bold text-white mt-8 mb-4">10. Security</h2>
         <p class="mb-4">
-          The data is held in a database. The website uses an encrypted connection, and the 2-Step secret is stored
-          encrypted. We take reasonable care, but no system is perfectly secure, and this is a small volunteer project.
+          The data is held in a database. The website uses an encrypted connection, except for the game client's
+          crash reports, which the client can only send unencrypted. The 2-Step secret is stored encrypted. We take reasonable care, but no system is perfectly secure, and this is a small volunteer project.
         </p>
 
         <h2 id="cookies" class="text-xl font-bold text-white mt-8 mb-4">11. Cookies, browser storage and videos</h2>

@@ -163,6 +163,13 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: visual_effects_packet(create.guid, creature_id)
 
+    # A pose a script holds the unit in (`{:stand_state, who, state, emote, :held}`).
+    held_stand =
+      case Map.get(creature_state, :held_stand) do
+        {stand_state, emote_id} when ai.state != :dead -> [pose_packet(create.guid, stand_state, emote_id)]
+        _ -> []
+      end
+
     # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
     # StandState; the emote that picks the looping animation comes with this packet.
     rest_pose =
@@ -178,7 +185,7 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: node_pose_packet(create)
 
-    [create_packet | flags ++ effects ++ rest_pose ++ node_pose ++ movement]
+    [create_packet | flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand]
   end
 
   defp pose_packet(guid, state, emote) do

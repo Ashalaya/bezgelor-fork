@@ -204,7 +204,13 @@ defmodule BezgelorData.Instances do
         patrol: s["patrol"],
         patrol_mode: if(s["patrol_mode"] == "back_and_forth", do: :back_and_forth, else: :cyclic),
         # (sent at its own height: a console on a wall, which the client would otherwise set on the floor)
-        keep_height: s["keep_height"] == true
+        keep_height: s["keep_height"] == true,
+        # (drawn larger or smaller: ServerEntityCreate's SetScale on top of the Creature2 modelScale; a unit set in a map
+        # prop drawn at a scale of its own, Kel Voreth's forges in their frames)
+        scale: s["scale"],
+        # (a staged fight the instance places: such spawns square off and trade blows while idle,
+        # `Zone.Sparring`, whatever their factions)
+        spar: s["spar"] == true
       }
     end
   end

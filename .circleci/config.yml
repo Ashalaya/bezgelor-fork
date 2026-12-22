@@ -98,6 +98,11 @@ jobs:
           command: |
             TEST_LOG_DIR="$PWD/_build/test_logs/events" \
               ./scripts/test_all.sh --db --no-oracle --no-client-data --only events
+      - run:
+          # A call into an app the caller does not depend on (scripts/layering_baseline.txt lists the known ones).
+          name: Check which app calls which
+          when: always
+          command: mix run --no-start scripts/layering.exs --check
       - store_artifacts:
           path: _build/test_logs
           destination: test-logs
@@ -123,6 +128,23 @@ jobs:
           name: Check the roadmap
           when: always
           command: python3 -B -I tools/community/roadmap.py --check
+      - run:
+          # Without the client tables: the output names the part this leaves out.
+          # The generated pages are redone once per merge batch, so a pull request does not carry them:
+          # the page comparison runs on main, on a batch branch and on a tag, not on every pull request.
+          # The entries and the special cases are checked on every branch (`--no-page`).
+          name: Check the semantic registry
+          when: always
+          command: |
+            case "${CIRCLE_BRANCH:-}" in
+              main|batch/*|"")
+                python3 -B -I tools/semantics/report.py --check
+                ;;
+              *)
+                echo "The generated page is compared on main, on batch/* branches and on tags; checking the entries and special cases only."
+                python3 -B -I tools/semantics/report.py --check --no-page
+                ;;
+            esac
 
 workflows:
   checks:

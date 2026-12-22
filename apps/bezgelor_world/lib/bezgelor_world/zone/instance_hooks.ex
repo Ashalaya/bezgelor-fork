@@ -149,6 +149,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
           if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])
     }
     |> then(&if(Map.get(s, :keep_height), do: Map.put(&1, :keep_height, true), else: &1))
+    |> then(&if(is_number(Map.get(s, :scale)), do: Map.put(&1, :scale, s.scale / 1), else: &1))
     # A door bound to the map's own door prop (its ActivePropId): the client keeps that prop shut
     # until a unit of the door says open (`Zone.Creatures`), so a door the instance never closes
     # is spawned open (Fragment Zero's iris doors).
@@ -169,6 +170,8 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     end)
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
     |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
+    # (a staged fight the instance places: `Zone.Sparring`)
+    |> then(&if(s[:spar] == true, do: Map.put(&1, :spar, true), else: &1))
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.

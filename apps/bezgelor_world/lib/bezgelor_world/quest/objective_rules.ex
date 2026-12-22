@@ -808,7 +808,11 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
     # `Handler.BindHandler`, credited as an activation). Reports 219, 423, 616.
     16_585 => [{[:interact, :activate], 47_108}],
     16_586 => [{[:interact, :activate], 33_199}],
-    16_587 => [{[:interact, :activate], 34_955}]
+    16_587 => [{[:interact, :activate], 34_955}],
+    # "Follow the Golden Jabbit" (Clean Room 8993): type 10 with `data` 1, the test unit "Generic Creature", and
+    # reward-pane TargetGroup 8312, the Golden Jabbit 52465. The same step of the Dominion's quest (Science Without
+    # Bounds 9003, 16514) has 8312 as its `data`. Using a jabbit counts for both.
+    16_257 => [{[:activate], 52_465}]
   }
 
   # "Escape the Diluvian Depths" (A Narrow Escape 6641, objective 11557, the quest's only required step): an
@@ -2490,6 +2494,27 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   def equip_item(_objective), do: nil
+
+  @doc """
+  Whether equipping one of the Item2 `item_ids` does the objective (`equip_item/1`): the item its text links, or
+  another item of the same name. "Attuning the Key" (10500, 10501) links 42223, the Genesis Key of the first
+  attunement, and follows the quests that give the later one (83765, 83766): four items have that name. The tool
+  each hub mission names is the only item of its name (docs/design/designed-values.md, Quests).
+  """
+  @spec equips?(map(), [non_neg_integer()]) :: boolean()
+  def equips?(objective, item_ids) do
+    case equip_item(objective) do
+      nil -> false
+      item_id -> item_id in item_ids or same_item_name?(item_id, item_ids)
+    end
+  end
+
+  defp same_item_name?(item_id, item_ids) do
+    name = item_name(item_id)
+    is_binary(name) and Enum.any?(item_ids, &(item_name(&1) == name))
+  end
+
+  defp item_name(item_id), do: BezgelorData.Names.text(item_name_id(item_id))
 
   defp equip_text_item(objective_id) do
     with {:ok, row} <- Store.get_quest_objective(objective_id) do
