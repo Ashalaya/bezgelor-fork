@@ -12492,7 +12492,7 @@ are not listed.
   20 s; the Stalker comes from 8 m away at the player's level and attacks them for two minutes,
   with his threat, a dying line and his line for when he kills the player; the letters use the
   later copies of the client's texts (414915 to 414932). One wish a day for each character at any
-  well (the UTC date, kept in memory: a restart allows another); the bar goes once a wish is made;
+  well (the quest day, from the 10:00 UTC reset, kept in memory: a restart allows another); the bar goes once a wish is made;
   a character who has wished is told "The Wishing Well has granted your wish for today. Come back
   tomorrow." by the well and gets no bar; a wish costs nothing. The well unit, a NonPlayer unit
   drawn as the invisible man (21780), stands at eight places around the fountain's centre (its

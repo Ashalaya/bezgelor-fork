@@ -196,5 +196,12 @@ defmodule BezgelorWorld.Housing.WishingWellTest do
       assert Wishes.claim(id, Date.add(today, 1)) == :ok
       assert Wishes.claim(id, Date.add(today, 1)) == :already
     end
+
+    test "the wish comes back at the dailies' reset, 10:00 UTC, not at midnight" do
+      assert Wishes.day(~U[2026-12-21 10:00:00Z]) == ~D[2026-12-21]
+      assert Wishes.day(~U[2026-12-22 00:00:00Z]) == ~D[2026-12-21]
+      assert Wishes.day(~U[2026-12-22 09:59:59Z]) == ~D[2026-12-21]
+      assert Wishes.day(~U[2026-12-22 10:00:00Z]) == ~D[2026-12-22]
+    end
   end
 end
