@@ -6106,6 +6106,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     living units only.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "In Too Deep" (2026-12-22, #3022):** the defence of 8127 (step 14700, event 451) runs as the quest
+  holdouts above. Coming to the pod did the step until then.
+  - From the client: the kind, the first wave's delay (2.5 s), the time between waves (30 s), the limit (180 s), the three
+    waves; that the Locked Cryo Pod (40945) can be unlocked until the defence is won, and stands open from then on
+    (prerequisites 16243, 16244, which the client reads itself): reference.
+  - From the recording ([Southern Grimvault, 2015](https://www.youtube.com/watch?v=57ca9JtKAio&t=1390), 23:10 to 24:21,
+    read at 4 to 12 frames a second): unlocking the pod starts it; two Rancid Peeps and a Cinderskin Slitherer, then two and
+    two, then two Eyeblight Corruptors; the next wave 8.8 s after the last attacker is dead, twice; Samantha Dustland's
+    lines over the pod (449014, 449018, 449046), 1.5 to 2 s after each wave; that she (40919) is beside the pod at the
+    victory and runs off with a line (448721) within a second; that "Chase the stowaway" (14701) is done 11 to 12 s after
+    the victory for a player who has not left the pod: reference.
+  - The attackers' rows are the two "[Holdout]" rows of Grimvault with the recording's names (38295, 38297) and the only
+    Eyeblight Corruptor (46576). Each has a level of its row's range, 45 to 50; the recording's Corruptors are level 50,
+    the others 45 and 46: derived.
+  - The first wave comes from the north-west, the second from the south-west, the third from the north-west and the
+    north-east, read from the recording against the pod's captured facing. Four rows of WorldLocation2 lie on these sides,
+    13 to 18 m from the pod (32804, 32802, 32803; 32801 is not used): derived.
+  - Samantha's run ends where the quest is handed in (WorldLocation2 39564), 101 m away; at 9 m/s it takes as long as the
+    step took, so her arrival does the step: derived. The end of her run is not in the recording.
+  - Designed: that the attackers of a wave stand 3 m apart; that she runs in a straight line, on the terrain, and that her
+    copy, which each player of the victory sees alone, goes when it arrives, beside the Samantha Dustland who stands there
+    for everybody; that a player who was away when she arrived does the step by talking to her; that a lost one starts
+    again when a player who has unlocked the pod stands at it; that the attackers turn back 98.1 m from where their fight
+    began (80 m and the distance from the pod to the farthest point they come from), not at 80 m.
+  Where: as above. Status: designed (the last list), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
@@ -6356,9 +6381,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   9494) all have a marker in the open world and an objective text that describes an open-world task ("Defend
   the Locked Cryo Pod", "Survive the attacking Probes", "Destroy the Eldan Defense Constructs guarding Stealth
   Generator Epsilon"). In Too Deep (7670) names Leveling the Field (422), a step of the Hycrest Insurrection,
-  while its Exile twin 8127 names an event the server does not run, so its marker already did the step; the
-  2015-05-05 patch notes call it an open-world holdout of five, then three, waves. No source names the
-  attackers, so being at the marker does the step and no wave spawns. Since 2026-12-20 the same holds for an
+  while its Exile twin 8127 runs as a quest holdout ("In Too Deep" above); the 2015-05-05 patch notes call it an
+  open-world holdout of five, then three, waves. Since 2026-12-20 the same holds for an
   open-world event of another world: Breaking and Entering (5078, Whitevale) names 100, which is Deradune's Bloodfire
   Arena, the second flare of Here They Come (5655, Whitevale) 163, the Iron Sentry of Levian Bay, Bubble Blockade
   (8889, Isle of Eternity) 548, a Deradune altar, and Overlord - Delta (9487) 593, Grendelus in Celestion. The numbers are

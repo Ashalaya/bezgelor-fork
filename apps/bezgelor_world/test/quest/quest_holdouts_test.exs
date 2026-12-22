@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
   fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
-  who walks to the root and works there while it is fought, and runs off afterwards.
+  who walks to the root and works there while it is fought, and runs off afterwards. "In Too Deep" (8127, Southern
+  Grimvault, #3022) ends with somebody who runs to where the quest is handed in, which does its last step.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -54,12 +55,26 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @guardian 33_230
   @demetra 33_061
   # Attackers whose own row names no quest, and where the client's tables name them in that quest
-  @described_elsewhere %{{6956, 33_061} => "Quest2 6956 completed summary, text 309835"}
+  @described_elsewhere %{
+    {6956, 33_061} => "Quest2 6956 completed summary, text 309835",
+    # ("[Holdout] ... - Grimvault" names no quest; the recording has the three names in its waves)
+    {8127, 38_295} => "[Holdout] Rancid Peep - Holdout Fodder - Grimvault",
+    {8127, 38_297} => "[Holdout] Sandrot Slitherer - Holdout Fodder - Grimvault",
+    {8127, 46_576} => "Eyeblight Corruptor - Grimvault"
+  }
   # Polovic's lines in the chat (her first two, as the first wave comes, as each wave falls, as the last one falls)
   @polovic_lines [480_633, 328_881, 328_864, 492_041, 492_041, 492_041, 492_042]
   # Alchemist Polovic, and the copy of her that leaves when the step is done
   @polovic 33_231
   @polovic_copy 36_253
+  @too_deep 8127
+  @pod_step 14_700
+  # The Locked Cryo Pod, and Samantha Dustland, who is in it
+  @pod 40_945
+  @samantha 40_919
+  @peep 38_295
+  @slitherer 38_297
+  @corruptor 46_576
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -84,7 +99,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @pool_step,
-               @dusk_step
+               @dusk_step,
+               @pod_step
              ]
 
       for h <- QuestHoldouts.all() do
@@ -1706,6 +1722,138 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "In Too Deep" do
+    setup do
+      zone(1061)
+    end
+
+    # Report of #3022: the pod's marker did the defence for who came to it, and no enemy came.
+    test "coming to the pod neither does the defence nor starts it; unlocking the pod does, and three waves come",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      {x, y, z} = pod()
+      guid = at_the_pod(zone, id, [0, 0, 0], connection(), {x + 40.0, y, z})
+      Instance.player_moved(zone, guid, pod(), nil)
+      Process.sleep(2_500)
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+      assert objectives(id, @too_deep) == [0, 0, 0]
+
+      hold_check(zone)
+      unlock(zone, guid)
+      stop_clock(zone, 3_000)
+      assert %{event: 451, mode: 2} = status(await_packet(:server_path_soldier_holdout_status, @patience))
+      assert eventually(fn -> objectives(id, @too_deep) == [1, 0, 0] end, @patience)
+
+      for {wave, expected} <- [
+            {0, %{@peep => 2, @slitherer => 1}},
+            {1, %{@peep => 2, @slitherer => 2}},
+            {2, %{@corruptor => 2}}
+          ] do
+        assert next_wave() == {451, wave}
+        units = grimvault(zone, expected |> Map.values() |> Enum.sum())
+        assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+        assert objectives(id, @too_deep) == [1, 0, 0]
+        kill(zone, units, guid)
+      end
+
+      assert ending() == {451, @success}
+      assert eventually(fn -> Enum.at(objectives(id, @too_deep), 1) == 1 end, @patience)
+
+      # (in the recording it stands there open afterwards)
+      [pod] = creatures_of(zone, @pod, pod(), 5.0)
+      refute pod.entity.guid in Instance.hidden_units(zone, guid)
+      assert script_errors(zone) == []
+    end
+
+    test "the attackers come from the north-west, the south-west, and the last two from the north on both sides" do
+      %{waves: waves, position: {px, _, pz}} = h = QuestHoldouts.get(@pod_step)
+
+      # (x grows to the east, z to the south)
+      sides =
+        for %{from: from} <- waves do
+          for({x, z} <- from, do: {if(z < pz, do: :north, else: :south), if(x < px, do: :west, else: :east)})
+          |> Enum.uniq()
+          |> Enum.sort()
+        end
+
+      assert sides == [[{:north, :west}], [{:south, :west}], [{:north, :east}, {:north, :west}]]
+      assert Holdout.initial_delay_ms(h) == 2_500
+      assert Holdout.clear_pause_ms(h) == 8_800
+    end
+
+    test "Samantha cries out from the pod with each wave, over it and not in the chat", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = at_the_pod(zone, id, [0, 0, 0])
+      unlock(zone, guid)
+      stop_clock(zone, 3_000)
+
+      for {count, text} <- [{3, 449_014}, {4, 449_018}, {2, 449_046}] do
+        units = grimvault(zone, count)
+        assert_action(zone, {:say, {:creature_id, @pod}, {:line, ^text}}, @patience)
+        kill(zone, units, guid)
+      end
+    end
+
+    # In the recording "Chase the stowaway" is done as she gets there, 11 to 12 s after the victory, for a player who
+    # has not left the pod.
+    test "after the victory Samantha runs from the pod to where she takes the quest in, which does the last step",
+         %{id: id, zone: zone} do
+      scale_time(0.2)
+      [samantha] = QuestHoldouts.get(@pod_step).leavers
+      guid = at_the_pod(zone, id, [0, 0, 0], listener(:winner))
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+
+      hardy(zone, listener(:bystander),
+        id: id + 1,
+        position: pod(),
+        character: [level: 46],
+        health: 5_000_000
+      )
+
+      unlock(zone, guid)
+      stop_clock(zone, 3_000)
+      for count <- [3, 4, 2], do: kill(zone, grimvault(zone, count), guid)
+
+      assert eventually(fn -> objectives(id, @too_deep) == [1, 1, 0] end, @patience)
+      at = samantha.at
+      assert_action(zone, {:spawn, @samantha, ^at, _}, @patience)
+      assert [%{spawn_def: %{only_for: ^guid}}] = creatures_of(zone, @samantha, pod(), 30.0)
+      assert eventually(fn -> 448_721 in bubbles(:winner) end, @patience)
+
+      # (at the end of her way she is where the quest's receiver stands, who is there for everybody)
+      [receiver] = creatures_of(zone, @samantha, List.last(samantha.path), 3.0)
+      assert receiver.spawn_def[:only_for] == nil
+
+      assert eventually(fn -> objectives(id, @too_deep) == [1, 1, 1] end, @patience)
+      assert eventually(fn -> length(creatures_of(zone, @samantha, pod(), 200.0)) == 1 end, @patience)
+
+      refute 448_721 in bubbles(:bystander)
+      assert Enum.count(bubbles(:winner), &(&1 == 448_721)) == 1
+      assert script_errors(zone) == []
+    end
+
+    test "who was away when she got there does the last step by talking to her", %{id: id, zone: zone} do
+      %{path: path} = hd(QuestHoldouts.get(@pod_step).leavers)
+      place = List.last(path)
+      guid = at_the_pod(zone, id, [1, 1, 0], connection(), place)
+      [samantha] = creatures_of(zone, @samantha, place, 3.0)
+      Instance.entity_interact(zone, guid, samantha.entity.guid)
+      assert eventually(fn -> objectives(id, @too_deep) == [1, 1, 1] end, @patience)
+    end
+
+    test "a lost one starts again at the pod for who has unlocked it", %{id: id, zone: zone} do
+      scale_time(0.05)
+      guid = at_the_pod(zone, id, [1, 0, 0])
+      stop_clock(zone)
+      assert next_wave() == {451, 0}
+      assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
+      assert ending() == {451, @fail_death}
+      assert objectives(id, @too_deep) == [1, 0, 0]
+      assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      assert next_wave() == {451, 0}
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
@@ -1755,6 +1903,28 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
           do: c.ai.target_guid
 
     {BezgelorWorld.Zone.PlayerAuras.aggro_immune?(state.player_info[guid]), targets}
+  end
+
+  defp pod, do: QuestHoldouts.get(@pod_step).position
+
+  defp at_the_pod(zone, id, progress, conn \\ connection(), position \\ nil) do
+    save(id, @too_deep, 1, progress)
+    hardy(zone, conn, id: id, position: position || pod(), character: [level: 46], health: 5_000_000)
+  end
+
+  defp unlock(zone, guid) do
+    [unit] = creatures_of(zone, @pod, pod(), 5.0)
+    Instance.activate_unit(zone, guid, unit.entity.guid)
+  end
+
+  # The living attackers at the pod, once all `count` are there.
+  defp grimvault(zone, count) do
+    ids = [@peep, @slitherer, @corruptor]
+
+    assert eventually(fn -> length(alive(zone, ids, pod())) == count end, @patience),
+           "#{length(alive(zone, ids, pod()))} of #{count}"
+
+    alive(zone, ids, pod())
   end
 
   defp pool, do: QuestHoldouts.get(@pool_step).position
@@ -2021,16 +2191,18 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end)
   end
 
-  defp zone(_context) do
+  defp zone(%{}), do: zone(51)
+
+  defp zone(world) do
     id = 83_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    # The map scripts of world 51 as production binds them.
-    scripts = for {module, args} <- Registry.lookup(:map, 51), do: {:map, :all, module, args}
+    # The world's map scripts as production binds them.
+    scripts = for {module, args} <- Registry.lookup(:map, world), do: {:map, :all, module, args}
 
     zone =
       start_zone(
-        world_id: 51,
+        world_id: world,
         instance_id: 870_000 + System.unique_integer([:positive]),
         scripts: scripts
       )

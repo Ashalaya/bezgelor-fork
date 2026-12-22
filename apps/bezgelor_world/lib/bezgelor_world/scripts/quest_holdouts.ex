@@ -2,10 +2,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead.
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to, "In
+  Too Deep" when the Locked Cryo Pod is unlocked. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a
+  time, loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the
+  step for them when the last wave has come and every attacker is dead.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [51]
+  use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorWorld.Path.Holdout
@@ -165,11 +165,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [to | path]}, _ctx) do
     ms = max(round(1000 * Context.distance(from, to) / leaver.speed), 1)
-    [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
+    # (by its tag, not by creature id: somebody else of that creature can stand elsewhere)
+    words = if from == leaver.at and leaver.text_id, do: [{:say, {:spawned, tag}, {:line, leaver.text_id}}], else: []
+    words ++ [{:move_to, {:spawned, tag}, to, leaver.speed}, {:timer, tag, ms, {leaver, to, path}}]
   end
 
-  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
-    do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:leaver, _objective_id, _creature_id, player} = tag, {leaver, _from, []}, _ctx) do
+    step = if leaver.step, do: [{:advance_objective, player, leaver.step, 1}], else: []
+    [{:despawn, {:spawned, tag}} | step]
+  end
 
   def on_timer(_name, _data, _ctx), do: :ok
 

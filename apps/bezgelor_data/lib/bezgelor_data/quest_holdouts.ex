@@ -36,7 +36,9 @@ defmodule BezgelorData.QuestHoldouts do
       they stood there;
     * `leavers` lists who appears at the victory, for each player of it alone, and goes off (`creature_id`, `at`
       `[x, y, z]`, turned to `look` where it is given, after `leave_ms` along `path` at `speed`): a quest's "Personal"
-      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
+      copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies).
+      `text_id` is what they say as they set off, a bubble only that player sees, and `step` a QuestObjective of the
+      quest that their arrival at the end of the path does for that player;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -114,7 +116,9 @@ defmodule BezgelorData.QuestHoldouts do
               leave_ms: non_neg_integer(),
               path: [{float(), float(), float()}],
               speed: float(),
-              look: {float(), float(), float()} | nil
+              look: {float(), float(), float()} | nil,
+              text_id: pos_integer() | nil,
+              step: pos_integer() | nil
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
@@ -267,7 +271,9 @@ defmodule BezgelorData.QuestHoldouts do
       leave_ms: l["leave_ms"],
       path: Enum.map(l["path"], &place/1),
       speed: l["speed"] / 1,
-      look: l["look"] && place(l["look"])
+      look: l["look"] && place(l["look"]),
+      text_id: l["text_id"],
+      step: l["step"]
     }
   end
 

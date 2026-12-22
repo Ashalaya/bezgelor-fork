@@ -102,12 +102,12 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
       end
     end
 
-    test "In Too Deep's defend step is done at the Locked Cryo Pod's marker, like its Exile twin's" do
+    test "In Too Deep's defend step is done at the Locked Cryo Pod's marker, its Exile twin's by the holdout" do
       dominion = event_objective(7670, 422)
       assert %{id: 14_409, locations: [31_446]} = dominion
       {:ok, exile} = Info.get(8127)
       twin = Enum.find(exile.objectives, &(&1.type == 25))
-      assert ObjectiveRules.event_stand_in?(twin)
+      refute ObjectiveRules.event_stand_in?(twin)
     end
   end
 

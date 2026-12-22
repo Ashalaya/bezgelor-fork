@@ -2087,7 +2087,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   `unserved?/1` below); the marker stands in then.
 
   A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate", "Ravenous Dusk",
-  "Gallow's Departed", the two of "Last One In, Shut the Door" and "The Lifeblood Pool") has no stand-in:
+  "Gallow's Departed", the two of "Last One In, Shut the Door", "The Lifeblood Pool" and "In Too Deep") has no stand-in:
   `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name a holdout
   (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have a record.
   """
@@ -2619,11 +2619,10 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
   #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure; In Too Deep (7670, level 46,
   #     Grimvault) "Defend the Locked Cryo Pod" names Leveling the Field (422), a step of the Hycrest Insurrection
-  #     (world 1149), while its Exile twin 8127 names an event the server does not run (451), so its marker did the
-  #     step. The 2015-05-05 patch notes call 7670 an open-world holdout ("the number of holdout waves for the quest
-  #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
-  #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
-  #     8095, 9493, 9494);
+  #     (world 1149), while its Exile twin 8127 is a holdout the server runs (451, `BezgelorData.QuestHoldouts`).
+  #     The 2015-05-05 patch notes call 7670 an open-world holdout ("the number of holdout waves for the quest
+  #     'In Too Deep' in Southern Grimvault has been reduced from five to three"). 13 quests had waited for such a run
+  #     (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494);
   #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
   #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
   #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not
