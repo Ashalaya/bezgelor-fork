@@ -9551,6 +9551,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   faces as the spline's first travelled node does. Where: `designed_lifts.json`. Provenance guess (the movement and
   33523's place), reference (the units, their splines, three captured places). Status: designed; not yet tried in a client.
 
+- **Lifts: the platforms of the Corrupted Installations** (2026-12-20, GitHub #2600, report 3164). The 16 Corrupted
+  Generators (Creature2 38488) of "Cutting the Power" (7898 Dominion, 8042 Exile) stand on ledges about 52 m above the
+  installations' lower floor (Southern Grimvault, world 1061), and nothing carried a player up. The client has one
+  spline for each (Spline2 11570, 11573 to 11575, 11577 to 11580 and 12025 to 12032): from the lower floor up 52.3 m to
+  the generator's ledge in 7.1 s, then a wait of 3 s. No capture has a unit on them. Chosen: the "Eldan Elevator" of the
+  same world (43196, captured 18 times elsewhere in Grimvault) rides each, with the Arboretum lift's rules above. Where:
+  `designed_lifts.json`. Provenance guess (the unit and when it moves), reference (the splines and the generators).
+  Status: designed; not yet tried in a client.
+
 - **Lifts: the Elder Vault's platform, "Hacking the Grid" (2026-12-13, player report 2515).** The Explorer vista
   "SURVEILLANCE: Hacking the Grid" (1340, Levian Bay, world 1387) needs the upper floor of The Elder Vault (the vista,
   WorldLocation2 20055, at y -1309.2), about 21 m above its Platform Control Panel (Creature2 48259, captured at
