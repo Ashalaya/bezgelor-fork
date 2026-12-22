@@ -123,7 +123,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Combat and classes](#combat-and-classes) | 2,294 | 0 | 2 | 0.1% | 49 / 338 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 285 | 314 | 236 | 28.3% | 44 / 313 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
-| [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 283 |
+| [Open world and spawns](#open-world-and-spawns) | 582 | 2,435 | 931 | 23.6% | 56 / 284 |
 | [Instances and bosses](#instances-and-bosses) | 1,743 | 10,496 | 6,886 | 36.0% | 45 / 239 |
 | [PvP](#pvp) | 4 | 23 | 31 | 53.4% | 24 / 64 |
 | [Economy and items](#economy-and-items) | 430 | 39 | 1,582 | 77.1% | 25 / 203 |
@@ -1134,7 +1134,7 @@ The guesses, from `wurm_tunnels.json`:
 
 ### Open world and spawns: chosen in code
 
-283 entries in the [designed-values register](../design/designed-values.md): 56 guess or to tune, 162 designed with a stated basis, 7 deviations from NexusForever, 58 taken from the client.
+284 entries in the [designed-values register](../design/designed-values.md): 56 guess or to tune, 162 designed with a stated basis, 7 deviations from NexusForever, 59 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -1142,7 +1142,7 @@ The guesses, from `wurm_tunnels.json`:
 | Mounts | 16 | 1 | 10 | 2 | 3 |
 | Public events | 91 | 22 | 47 | 4 | 18 |
 | Travel and taxis | 21 | 3 | 14 | 1 | 3 |
-| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 65 | 15 | 36 | 0 | 14 |
+| Travel: Eldan Teleporters and the Exo-Lab doors (#383) | 66 | 15 | 36 | 0 | 15 |
 
 The guesses and the values still to tune:
 
