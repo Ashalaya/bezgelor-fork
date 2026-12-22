@@ -24,6 +24,8 @@ defmodule BezgelorData.QuestHoldouts do
       `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A list of points in place
       of one is where they can come from: each comes from one of them, drawn when the wave does, no two of it from the
       same while there are enough;
+    * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
+      (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -210,7 +212,7 @@ defmodule BezgelorData.QuestHoldouts do
         name: r["name"],
         event: objective.data,
         type: event.pathSoldierEventType,
-        initial_spawn_time: event.initialSpawnTime,
+        initial_spawn_time: r["first_wave_ms"] || event.initialSpawnTime,
         max_time_between_waves: event.maxTimeBetweenWaves,
         max_event_time: event.maxEventTime,
         world: marker.worldId,
