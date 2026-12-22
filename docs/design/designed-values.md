@@ -5101,8 +5101,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   quest tracker, the quest log and the alert show no button without one, so the quest stayed achieved. The server now
   hands in, once Achieved, a quest with the flag that has a giver and no receiver (`Info.unreceived?/1`,
   `PlayerQuests.hand_in_unreceived/1`), after a change of the quest log and on entering a zone, so a player who holds
-  it achieved is done with it at the next login. 6558 is the only such quest: the 209 others without a receiver have
-  no giver either. It gives experience, money and reputation and no choice of reward. Dorian's closing words are not
+  it achieved is done with it at the next login. 6558 is the only such quest an NPC or object gives: the 209 others
+  without a receiver have no giver among the creatures either (some come from an item or a call; 6261 "Fueling
+  Graylight's Defenses", given by communicator message 2883, would stick the same way once Halon Ring's Bron
+  Goldenhand is placed). The client's data does mean Dorian to end it: `worldLocation2IdReceiver` 20961 is where
+  Dorian Walker 27455 stands, at the Fallen Stone Ruins, and players went to him; without `questIdReceive` the
+  client offers nothing there. It gives experience, money and reputation and no choice of reward. Dorian's closing
+  words are not
   shown. Basis: the missing receiver (reference); that the server closes the quest is ours. Status: designed, not
   checked in a client.
 - **A designed call starts its quest (Accepted) instead of Mentioning it, and talking to the receiver hands
