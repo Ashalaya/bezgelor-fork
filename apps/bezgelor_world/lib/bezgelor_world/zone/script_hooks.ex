@@ -1860,6 +1860,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:show_to, player, who}, effect),
     do: per_viewer(state, key, player, who, :show_unit, effect)
 
+  defp apply_action(state, key, {:keep_used, player, who}, effect),
+    do: per_viewer(state, key, player, who, :keep_unit, effect)
+
+  defp apply_action(state, key, {:companion, player, creature_id, position}, _e) do
+    Enum.reduce(
+      units(state, key, player),
+      state,
+      &BezgelorWorld.Zone.Pets.companion(&2, &1, creature_id, position)
+    )
+  end
+
+  defp apply_action(state, key, {:dismiss_companion, player, creature_id}, _e) do
+    Enum.reduce(
+      units(state, key, player),
+      state,
+      &BezgelorWorld.Zone.Pets.dismiss_companion(&2, &1, creature_id)
+    )
+  end
+
   defp apply_action(state, key, {:quest_push, player, quest_id}, effect),
     do:
       Enum.reduce(

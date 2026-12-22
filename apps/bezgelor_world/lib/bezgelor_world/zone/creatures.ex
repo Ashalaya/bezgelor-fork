@@ -1094,6 +1094,11 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp position_now(creature_state, now), do: CreatureCombat.current_position(creature_state, now)
 
+  @doc "Guids of the creatures in combat or evading."
+  @spec fighters(t()) :: [non_neg_integer()]
+  def fighters(%__MODULE__{active: active}) when is_map(active), do: Map.keys(active)
+  def fighters(%__MODULE__{creatures: creatures}), do: for({guid, %{ai: ai}} <- creatures, active?(ai), do: guid)
+
   @doc "Guids on the threat list of a creature in combat (players in combat)."
   @spec engaged(t()) :: MapSet.t(non_neg_integer())
   def engaged(%__MODULE__{active: active, creatures: creatures}) when is_map(active) do
@@ -1227,7 +1232,7 @@ defmodule BezgelorWorld.Zone.Creatures do
   def refusal(_creature_state), do: nil
 
   defp do_damage(cs, guid, creature_state, attacker_guid, amount, now) do
-    # Threat and combat for creatures that fight (not objects). A hit is an exchange
+    # Threat and combat for creatures that fight on their own (fights?/1). A hit is an exchange
     # with the attacker, and with the owner of an attacking pet (the threat timeout,
     # CreatureCombat.touch/3).
     creature_state =
@@ -1307,10 +1312,10 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
-  # Does a hit put it in combat? Not an object spawned as a creature (CreatureCombat.combatant?/1)
-  # and not a plain world object (mailbox, bind point, portal, harvest node), which has no AI
-  # tick: one put in combat (a hit, a deflected hit) stayed in combat for good, and so did every
-  # player on its threat list, with no out-of-combat regeneration.
+  # Does a hit put it in combat? Not an object spawned as a creature, nor a pet or a companion
+  # (CreatureCombat.combatant?/1), and not a plain world object (mailbox, bind point, portal,
+  # harvest node), which has no AI tick: one put in combat (a hit, a deflected hit) stayed in
+  # combat for good, and so did every player on its threat list, with no out-of-combat regeneration.
   defp fights?(creature_state),
     do: CreatureCombat.combatant?(creature_state) and not plain_object?(creature_state)
 
@@ -1984,9 +1989,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   @entity_type_pet 24
 
   @doc """
-  Spawn a class pet (`BezgelorWorld.Zone.Pets`): Creature2 `creature_id` at
-  `position`, entity type Pet (24, NexusForever PetEntityModel with its
-  owner), on its owner's faction, never wandering or aggroing on its own.
+  Spawn a class pet or a quest's companion (`BezgelorWorld.Zone.Pets`): Creature2
+  `creature_id` at `position`, entity type Pet (24, NexusForever PetEntityModel with
+  its owner) for a pet and 0 for a companion, on its owner's faction, never wandering
+  or aggroing on its own.
   `pet` (`%{owner, spell4_id, expires_at}`) is kept in its spawn definition.
   It faces `rotation` (`{yaw, pitch, roll}`).
   """
@@ -2004,7 +2010,8 @@ defmodule BezgelorWorld.Zone.Creatures do
       creature_id: creature_id,
       position: [x, y, z],
       rotation: rotation,
-      entity_type: @entity_type_pet,
+      # (a quest's companion is an ordinary creature to the client, not a pet: `Zone.Pets.companion/4`)
+      entity_type: if(is_map_key(pet, :companion), do: 0, else: @entity_type_pet),
       faction1: faction,
       faction2: faction,
       pet: pet,

@@ -4387,7 +4387,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   step, so he stays in view). It is shown again when that changes (accept, abandon,
   complete) or its next life begins.
   Relog or a
-  zone change shows it again until it is pressed. A unit whose checklist bit
+  zone change can show it again until it is pressed. A unit whose checklist bit
   is set in the player's progress is not hidden: the client shows it done by
   itself (below). Nor is a unit that its own script has set casting by the
   activation (an armed Explosive Sim-Mine of the New Player Experience going
@@ -4396,7 +4396,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   **5 s** after its cast bar, the bound a due DespawnUnit waits for its own casts
   (`despawn_after_casts/4`). A detonated Marauder Mine of Sweep and Clear (16718, GitHub
   #999), whose explosion 26443 has no DespawnUnit row, leaves this way; one that despawns
-  itself is gone sooner. A unit whose animation
+  itself is gone sooner. An opened Deadstar Dagun Cage (18899) is not destroyed by its use either
+  ("The cages of Release the Hounds"). A unit whose animation
   priorities (`prerequisiteIdPriority00` to `04`) read its checklist bit has a look of its own
   for done, which the client plays: it goes **2 s** later, whether it is spent or out by its
   visibility prerequisite (below), so the player sees it. The freed Trapped Scanbot 25036 stands
@@ -4688,6 +4689,27 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   that's not what I need help with.", 154221), so retail's script most likely counted only the demonstration that
   matched the researcher's problem; which researcher had which problem is in no table. Status: designed, not checked in
   a client. Client check: that bar 131 appears as shown and that its presses arrive as casts at the targeted researcher.
+- **The cages of Release the Hounds** (2026-12-16, #1323): what opening a Deadstar Dagun Cage (Creature2 18899) of
+  "Release the Hounds" (4948) does is read off [a recording of the retail quest](https://www.youtube.com/watch?v=T9pAQAlpZ3Q&t=240)
+  (2018, at a third to half a second). Before, the cage was taken from the player's view as a spent unit and the dagun
+  in it stayed.
+  - From the recording, with the ids from the client: the flap swings up and the cage stays open (StandState State0, then
+    State1, of its model) with no highlight and no prompt (ServerUnitInUse); the text 312164 in the story panel for
+    5 s; the dagun (34942 "Q4948 Follower - Captured Dagun") walks out to the player, goes along, attacks what fights
+    them, can die of it, and is gone at the hand-in; with one along, the next one runs past and is gone after 2 s.
+  - Read from the data: the dagun captured in each cage (17500, within 1.3 m of the cage) is the one that comes out, so
+    it goes from the player's view.
+  - Designed: the cage shuts again after 300 s, the spawn importer's placeholder respawn time, when its use counts again;
+    the walk out at 3 m/s and the run past at 6 m/s, to 7 m beyond the player; that a dagun stays until the
+    quest is handed in or dropped (a drop shuts the cages too), it falls, or the player dies or leaves the zone, with no
+    limit of time; that it fights as a class pet in the Defensive
+    stance does, at its own level and power; that a player of the other faction can kill it; that creatures go on
+    fighting players, as beside a class pet, and that an attack of theirs that covers the dagun too wounds it, as it
+    does not a class pet, and it does not recover by itself; and that a player who was out of view of an opened cage
+    finds it shut and not usable until its time is over. All of it is for the player who opened the cage, except the
+    dagun along with them, which everybody sees.
+  Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
+  reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the
