@@ -20301,6 +20301,15 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
   `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
   (the places).
+- **Snowblower Stoppage's suits: either "Remove Power Suit" takes off either suit** (2026-12-22). Thayd has two suits,
+  70902 (Spell4 80397) and 72523 (83529), and both show an Exile ActionBarShortcutSet 1646, whose button 83760 names
+  the base of the second only (58803); Illium's set 1639 has 80398, which names the first's (55929). The bar stands in
+  the action bar's place, so an Exile in 70902 could not get their own abilities back before leaving the zone. Basis:
+  the client's Spell4Effects rows (SpellForceRemove). Where: `Scripts.SnowblowerSuit`. Status: designed.
+- **A ride's bar goes before a suit's in the VehicleBar** (2026-12-22). The rocket bike's set 320 and the blimp's 249
+  stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
+  ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
+  (`shown_bar_set/2`). Status: designed.
 - **The Cheer Coordinator in the two capitals** (2026-12-19). The Protostar
   Cheer Coordinator (Creature2 67507) gives and receives "Commercial Caroling" (10459/10460), which the rotation
   does not offer. Our file places it at the contributor's two places (`designed_live_event_spawns.json`, one entry per capital,

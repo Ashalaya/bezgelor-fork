@@ -9651,12 +9651,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The bar shown in `slot`, whichever source shows it (the slot is nil for none).
+  # The bar shown in `slot`, whichever source shows it (the slot is nil for none). A ride's goes before an aura's
+  # (a suit's), as `PlayerAuras` shows them in the VehicleBar.
   defp shown_bar_set(_info, nil), do: nil
 
   defp shown_bar_set(info, slot) do
-    Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
-      Mounts.shown_bar(info[:mount], slot) || Mounts.shown_bar(info[:taxi], slot) ||
+    Mounts.ride_bar(info, slot) || Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
       StepBars.shown_bar(info, slot)
   end
 
@@ -12470,7 +12470,7 @@ defmodule BezgelorWorld.Zone.Instance do
     case state.player_info[guid] do
       %{mount: %{} = mount, connection: connection} ->
         send_mount_outbound(state, guid, Mounts.dismount(mount, opts))
-        deliver(state, guid, Mounts.bar_packets(mount, guid, :dismount))
+        deliver(state, guid, Mounts.bar_packets(mount, guid, :dismount, PlayerAuras.shown_bar(state.player_info[guid], 0)))
         send(connection, {:control_unit, nil})
         state = put_in(state.player_info[guid].mount, nil)
 
@@ -12704,7 +12704,7 @@ defmodule BezgelorWorld.Zone.Instance do
         send_mount_outbound(state, guid, TaxiVehicle.land(taxi))
         Process.send_after(self(), {:taxi_vanish, taxi_guid}, TaxiVehicle.vanish_ms(taxi))
         state = put_in(state.player_info[guid].taxi, nil)
-        deliver(state, guid, Mounts.bar_packets(taxi, guid, :dismount))
+        deliver(state, guid, Mounts.bar_packets(taxi, guid, :dismount, PlayerAuras.shown_bar(state.player_info[guid], 0)))
         spell4_id = taxi.passenger_spell4_id
 
         state =

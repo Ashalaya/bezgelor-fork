@@ -126,7 +126,9 @@ defmodule BezgelorWorld.Scripts.Housing.BlastedLandscape do
 
   @impl true
   def on_timer(:watch, _data, ctx) do
-    {actions, run} = onslaught(ctx, Context.state(ctx), runners(ctx))
+    runners = runners(ctx)
+    {actions, run} = onslaught(ctx, Context.state(ctx), runners)
+    run = if run, do: Map.put(run, :runners, runners)
     {hide(ctx) ++ actions ++ [{:timer, :watch, watch_ms()}], run}
   end
 
@@ -188,11 +190,14 @@ defmodule BezgelorWorld.Scripts.Housing.BlastedLandscape do
     end ++ [{:cast, {:alive, {:spawned, :invader}}, beam(), :self}]
   end
 
+  # Who runs the challenge here. One who steps off the plot is still in it for as long as the challenge gives them to
+  # come back.
   defp runners(ctx) do
     id = challenge(own_id(ctx))
+    known = (Context.state(ctx) || %{})[:runners] || []
 
     for p <- Context.players(ctx),
-        PlugChallenges.inside?(area(ctx), p.position),
+        p.guid in known or PlugChallenges.inside?(area(ctx), p.position),
         Context.challenge(ctx, p.guid, id) != nil,
         do: p.guid
   end

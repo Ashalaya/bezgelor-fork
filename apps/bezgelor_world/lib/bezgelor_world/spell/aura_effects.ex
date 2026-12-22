@@ -1221,7 +1221,6 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # than a pet's, so a player without a pet saw nothing there.
   @vehicle_bar 0
   @floating_spell_bar 7
-  @floating_spell_bar 7
   # The gifts of Dicey Deliveries (uniforms 76240 and 76588): their word is 1, and they float all the same, so that
   # the action bar stays (#2937, docs/design/designed-values.md, "Dicey Deliveries' bar").
   @delivery_bars [1_574, 1_575]

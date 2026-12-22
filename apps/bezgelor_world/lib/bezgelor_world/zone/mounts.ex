@@ -207,18 +207,26 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec damage_dismounts?(map() | nil) :: boolean()
   def damage_dismounts?(mount), do: vehicle_bar(mount) == nil
 
+  @doc "The set the ride of a player (its `info`: a mount or a taxi) shows in ShortcutSet slot `slot`, or nil."
+  @spec ride_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
+  def ride_bar(info, slot), do: shown_bar(info[:mount], slot) || shown_bar(info[:taxi], slot)
+
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def shown_bar(mount, @vehicle_slot), do: vehicle_bar(mount)
   def shown_bar(_mount, _slot), do: nil
 
-  @doc "The packets that show (or, on `dismount`, hide) the bar of `mount` to its pilot `guid`: `{:to_player, opcode, binary}`."
-  @spec bar_packets(map(), non_neg_integer(), :mount | :dismount) :: [tuple()]
-  def bar_packets(mount, guid, which) do
+  @doc """
+  The packets that show (or, on `dismount`, take away) the bar of `mount` to its pilot `guid`:
+  `{:to_player, opcode, binary}`. `under` is the set the slot goes back to, that of an ActionBarSet aura the
+  pilot still has (a suit's), or nil to hide it.
+  """
+  @spec bar_packets(map(), non_neg_integer(), :mount | :dismount, non_neg_integer() | nil) :: [tuple()]
+  def bar_packets(mount, guid, which, under \\ nil) do
     case vehicle_bar(mount) do
       nil -> []
       set when which == :mount -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, set)]
-      _set -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, 0)]
+      _set -> [BezgelorWorld.Zone.PlayerAuras.action_bar(guid, @vehicle_slot, under || 0)]
     end
   end
 
