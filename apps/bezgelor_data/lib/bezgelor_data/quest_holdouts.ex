@@ -40,7 +40,10 @@ defmodule BezgelorData.QuestHoldouts do
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
-      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble.
+      `text_ids`, picked at random, every `every_ms` (`[least, most]`), as a bubble;
+    * `cries` lists what its attackers shout, in a bubble only: when they come (`fight`), at their own death (`death`) or
+      when they kill a player who takes part (`kill`), one of `text_ids` at random, `chance` times in 100. The texts and
+      the chances are the client's Creature2ActionText rows, which the extracted tables do not have.
 
   `BezgelorWorld.Scripts.QuestHoldouts` starts them, `BezgelorWorld.Scripts.PathHoldout` runs them.
   """
@@ -123,6 +126,14 @@ defmodule BezgelorData.QuestHoldouts do
               creature_id: pos_integer(),
               text_ids: [pos_integer()],
               every_ms: {pos_integer(), pos_integer()}
+            }
+          ],
+          cries: [
+            %{
+              on: :fight | :death | :kill,
+              creature_ids: [pos_integer()],
+              text_ids: [pos_integer()],
+              chance: 0..100
             }
           ],
           provenance: String.t(),
@@ -217,6 +228,7 @@ defmodule BezgelorData.QuestHoldouts do
         leavers: Enum.map(r["leavers"] || [], &leaver/1),
         look: look(r["look"]),
         chatter: Enum.map(r["chatter"] || [], &chatter/1),
+        cries: Enum.map(r["cries"] || [], &cry/1),
         provenance: r["provenance"],
         basis: r["basis"]
       }
@@ -278,6 +290,13 @@ defmodule BezgelorData.QuestHoldouts do
 
   defp chatter(%{"creature_id" => creature_id, "text_ids" => texts, "every_ms" => [least, most]}),
     do: %{creature_id: creature_id, text_ids: texts, every_ms: {least, most}}
+
+  defp cry(%{"on" => on, "creature_ids" => creatures, "text_ids" => texts, "chance" => chance}),
+    do: %{on: moment(on), creature_ids: creatures, text_ids: texts, chance: chance}
+
+  defp moment("fight"), do: :fight
+  defp moment("death"), do: :death
+  defp moment("kill"), do: :kill
 
   defp line(l) do
     %{
