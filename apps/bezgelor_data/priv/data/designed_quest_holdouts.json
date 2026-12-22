@@ -824,6 +824,40 @@
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
   },
   {
+   "objective_id": 13274,
+   "quest_id": 7154,
+   "name": "Darkspur Karaoke",
+   "start": {
+    "on": "step",
+    "objective_id": 13273
+   },
+   "hidden": [34783],
+   "ring": 16585,
+   "clear_pause_ms": 12000,
+   "points": {
+    "east": [2836.7, -802.6, 4217.2],
+    "southeast": [2838.8, -802.6, 4230.2],
+    "southwest": [2803.0, -803.0, 4231.3],
+    "west": [2795.8, -803.0, 4239.5]
+   },
+   "waves": [
+    [[57072, 2, ["east", "southeast", "southwest", "west"]]],
+    [[57073, 1, ["east", "southeast", "southwest", "west"]], [57072, 1, ["east", "southeast", "southwest", "west"]]],
+    [[57074, 1, ["east", "southeast", "southwest", "west"]]],
+    [[57076, 1, ["east", "southeast", "southwest", "west"]]]
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "hidden": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived"
+   },
+   "provenance": "guess",
+   "basis": "Four recordings of the released game: partyontheobjective, Darkspur Karaoke in Malgrave (uploaded 2020), https://www.youtube.com/watch?v=e041yuvXYGU&t=32 (0:32 to 2:08); Kirsti, Let's Play WildStar [Part 112] (2015), https://www.youtube.com/watch?v=2MJq9E4gOlk&t=295 (4:55 to 6:41); Alwayz Silent, Gameplay 1 - Darkspur Karaoke (2015), https://www.youtube.com/watch?v=cxwXeaSqPxw&t=42 (0:42 to 2:38); GuruGaming, Wildstar Fun!! Darkspur Karaoke!! (2015), https://www.youtube.com/watch?v=ZgHqEwvtIvw&t=210 (3:30 to 5:20), read at 1 to 6 frames a second. The holdout starts as the song ends; two Darkspur Loaders, then a Hitman and a Loader, then a Butcher, then an Enforcer, by their name plates; 12.0 to 12.1 s from a wave's last kill to the next wave, three times in the second recording. The Darkspur Microphone (34783) is gone from the stage about a second after the song and stands there again after the victory, in the third recording. They run in from the east or the west of the stage, and not from the same side in two recordings (the Hitman and the Enforcer: west in the second, east in the third): so each comes from one of the four points, at random. The points are WorldLocation2 27192 to 27195, four rows one after another that no other table names, 19 to 30 m from the microphone, two on either side. That no two of a wave come from the same point is our choice. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+  },
+  {
    "objective_id": 7733,
    "quest_id": 4805,
    "name": "Striking Morale",

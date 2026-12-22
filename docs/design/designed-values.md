@@ -6008,8 +6008,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
     that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
     of the place (6900: and has armed the charge; 6956: and has spoken with Alchemist Polovic; 5696: and has used the
-    Eldan Power Controller), 10 s after the last one ended at the
-    earliest. Its attackers are sent at the nearest of its players who can be attacked, not at somebody
+    Eldan Power Controller; 7154: and has sung), 10 s after the last one ended at the earliest. Its attackers are sent
+    at the nearest of its players who can be attacked, not at somebody
     nearer to where they come in; one with nobody left to fight goes back there, and the check every 2 s can send it out
     again. A player who is still arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead
     of the player is not done.
@@ -6238,6 +6238,39 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - A designed spawn sent at its own height and tilted is created in the Free movement mode (3), as a script's tilted unit
     is; in the Walk mode the client applies the yaw alone.
   Where: `designed_scenery.json`, `DesignedSpawns`, `Zone.Creatures`. Status: derived.
+- **Quest holdout "Darkspur Karaoke" (2026-12-20, #1407):** the bar brawl of 7154 (step 13274, event 357) runs as the
+  quest holdouts above, and the song before it (step 13273) is a scene. Using the Darkspur Microphone (34783) did the
+  first step with no song until then, and standing at the stage the second.
+  - From the client: the microphone's cast bar (3 s, "Preparing for Greatness"); the kind, the first wave's delay (3 s),
+    the time between waves (40 s), the limit (180 s), the four waves, the attackers' rows ("Q7154 - Darkspur ..."); the
+    three songs and what the player says after each (texts 546899, 546900, 546902 to 546906, 546908, 546910 to 546912, 423745, 428363 to 428365): reference.
+  - From four recordings ([partyontheobjective](https://www.youtube.com/watch?v=e041yuvXYGU&t=8),
+    [Kirsti, 2015](https://www.youtube.com/watch?v=2MJq9E4gOlk&t=277), [Alwayz Silent,
+    2015](https://www.youtube.com/watch?v=cxwXeaSqPxw), [GuruGaming, 2015](https://www.youtube.com/watch?v=ZgHqEwvtIvw&t=187),
+    read at 1 to 6 frames a second): the scene lasts 20 s for a song of four lines (three times) and 15 s for one of
+    three; it starts with a fade to black and back (1.5 s each), ends with none, offers no way to skip it, and leaves the units of the bar in view; a line every
+    5 s from 1.5 s on, as "[NPC Say]" under the player's name, and after the scene "Hey! Who cut the music?" and the
+    complaint that goes with the song, in the same beat; the step is done and the brawl starts as the scene ends; two
+    Darkspur Loaders, a Hitman and a Loader, a Butcher, an Enforcer; the next wave 12.0 to 12.1 s after a wave is
+    dead, three times; the microphone gone from about a second after the song until the victory (the third): reference.
+  - The camera is Spline2 10751 (world 1061), a circle of 6 m round the microphone that looks inwards; the notes round the
+    singer are VisualEffects 17553 and 17554, the same model for 15 s and for 20 s, which no Spell4 uses. The camera goes
+    1.5 times as fast as the spline's own times: seven landmarks cross the middle of the picture at the recording's times,
+    to 0.1 s, in the client. The kinds of its transitions were seen in the client too (0 a cut, 2 to black and back):
+    derived.
+  - The attackers come from WorldLocation2 27192 to 27195, four rows in a row that no other table names, 19 to 30 m to the
+    east and the west of the stage. The same attacker comes from the east in one recording and from the west in another:
+    derived.
+  - Designed: that the song is drawn at random (three players sing "If I stay here with you, Earl...", one "There's a Lopp
+    chief who knows..."; nobody sings the third, of a Granok, and none of the four is one, so it could go by race); that
+    each attacker's point is drawn, no two of a wave from the same one; that the microphone
+    goes from the view of who fights only, so that somebody else can sing meanwhile; that a player whose client does not report the end
+    of the scene has the step done 3 s after it; that a song stops when the quest is dropped or the player leaves, and
+    that a lost brawl starts again at the stage without singing.
+  - Designed, for every script: a line can be given to a player (`{:say, player, ...}`): said as NPC speech under their
+    name, heard by everybody in range.
+  Where: `Scripts.DarkspurKaraoke`, `Cinematic.DarkspurKaraoke`, the rest as above. Status: designed (the designed
+  points), the rest from the client and the recordings.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

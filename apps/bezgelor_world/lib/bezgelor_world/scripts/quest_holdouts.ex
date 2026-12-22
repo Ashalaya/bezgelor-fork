@@ -4,15 +4,17 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   talked to, or the quest accepted. The first were "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
   "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
-  "Striking Morale" when the Crimson Legion Battle Flag is used, "Terminated!" when the Eldan Power Controller is. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
-  it takes in the players on the step who are near, and does the step for them when the last wave has come and every
-  attacker is dead, or, for a timed one ("Striking Morale", "Terminated!"), when its time is up.
+  "Striking Morale" when the Crimson Legion Battle Flag is used, "Terminated!" when the Eldan Power Controller is,
+  "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is
+  `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`: it takes
+  in the players on the step who are near, and does the step for them when the last wave has come and every attacker is
+  dead, or, for a timed one ("Striking Morale", "Terminated!"), when its time is up.
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
-  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
+  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic), and where it
+  starts with a step, that one ("Darkspur Karaoke": sang). No recording
   shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
   ("Gallow's Departed"), only using it again starts one.
 
@@ -89,6 +91,20 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   def on_quest_state_change(_player, _quest_id, _new, _old, _ctx), do: :ok
+
+  # An earlier step done starts it ("Darkspur Karaoke": the song is over). (A player who is dead then starts it as they
+  # come back: `:check`.)
+  @impl true
+  def on_objective_update(%{guid: guid}, quest_id, index, _progress, ctx) do
+    for %{quest_id: ^quest_id, start: {:step, _}} = h <- QuestHoldouts.in_world(ctx.world_id),
+        unit_step(h) == index,
+        done?(ctx, guid, h, index),
+        # (and its own step still to do: `/c quest complete` does both at once)
+        on_step?(ctx, guid, h),
+        match?(%{alive?: true}, Context.player(ctx, guid)),
+        action <- start(ctx, h, guid),
+        do: action
+  end
 
   # (the use may not be counted yet when this runs)
   @impl true
@@ -309,7 +325,12 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   # (one whose client can still be on the loading screen does not start it yet: `BezgelorWorld.Zone.Arrival`)
   defp past_loading?(ctx, guid), do: match?(%{arriving?: false}, Context.player(ctx, guid))
 
-  # The index of the step that counts the unit it starts with, if one does.
+  # The index of the step that starts it: the one its record names, or the one that counts the unit it starts with, if
+  # one does.
+  defp unit_step(%{start: {:step, objective_id}, quest_id: quest_id}) do
+    with {:ok, info} <- Info.get(quest_id), do: Enum.find_index(info.objectives, &(&1.id == objective_id))
+  end
+
   defp unit_step(%{start: {how, creature_id}, quest_id: quest_id}) do
     event = if how == :talk, do: :interact, else: :activate
 

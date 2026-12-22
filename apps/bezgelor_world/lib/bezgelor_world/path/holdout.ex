@@ -146,10 +146,10 @@ defmodule BezgelorWorld.Path.Holdout do
 
   @doc """
   The creatures of a wave, one `{creature, point}` per creature to spawn: the `{x, z}` or `{x, y, z}` a quest's record
-  gives it, or nil for a place on the ring (`positions/4`).
+  gives it, `{:any, points}` for one of several (`draw_points/1`), or nil for a place on the ring (`positions/4`).
   """
   @spec attackers(map(), non_neg_integer()) :: [
-          {non_neg_integer(), {float(), float()} | {float(), float(), float()} | nil}
+          {non_neg_integer(), BezgelorData.QuestHoldouts.point() | {:any, [BezgelorData.QuestHoldouts.point()]} | nil}
         ]
   def attackers(plan, wave_index) do
     from = Map.get(Enum.at(plan.waves, wave_index) || %{}, :from, [])
@@ -198,6 +198,24 @@ defmodule BezgelorWorld.Path.Holdout do
       %{one_of: [_ | _] = points} -> Enum.random(points)
       _ -> place
     end
+  end
+
+  @doc """
+  A wave's attackers with a point drawn for each that can come from several: no two from the same one while there are
+  enough of them.
+  """
+  def draw_points(attackers) do
+    {drawn, _taken} =
+      Enum.map_reduce(attackers, [], fn
+        {creature, {:any, points}}, taken ->
+          point = Enum.random(if points -- taken == [], do: points, else: points -- taken)
+          {{creature, point}, [point | taken]}
+
+        attacker, taken ->
+          {attacker, taken}
+      end)
+
+    drawn
   end
 
   @doc "How long after a wave is announced its attackers come (a quest's record), or 0."

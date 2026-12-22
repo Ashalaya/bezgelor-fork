@@ -60,6 +60,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @scientist 23_993
   @probe 22_290
   @augmentor 22_293
+  # "Darkspur Karaoke" (test/quest/darkspur_karaoke_test.exs)
+  @karaoke_step 13_274
   @pool 6956
   @pool_step 12_725
   # "Seeking the Source", the quest before it: who is on 6956 has done it (prerequisite 22484 shows Polovic to them)
@@ -110,7 +112,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @pool_step,
             @morale_step,
             @terminated_step,
-            @dusk_step
+            @dusk_step,
+            @karaoke_step
           ],
           do: assert(QuestHoldouts.holdout?(step))
 

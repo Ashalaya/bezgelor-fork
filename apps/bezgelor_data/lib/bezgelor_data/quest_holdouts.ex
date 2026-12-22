@@ -23,10 +23,13 @@ defmodule BezgelorData.QuestHoldouts do
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor; several from one stand side by side there), else
       close together at the place; or
-      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A wave's `one_of` names
-      points, each with its height (`[x, y, z]`), one of which is drawn when it comes: all its attackers without a
-      point of their own come in round that one ("Terminated!": each wave whole from one of ten);
-    * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
+      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A list of points in place
+      of one is where they can come from: each comes from one of them, drawn when the wave does, no two of it from the
+      same while there are enough. A wave's `one_of` names points, each with its height (`[x, y, z]`), one of which is
+      drawn when it comes: all its attackers without a point of their own come in round that one ("Terminated!": each
+      wave whole from one of ten);
+    * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`), or an earlier
+      step of the quest done (`step`, its `objective_id`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
       at once, its `at_ms` not read, when that wave has all come and every attacker come so far is dead, before a later
@@ -45,6 +48,7 @@ defmodule BezgelorData.QuestHoldouts do
       copy of somebody who goes from the player's view as the quest is achieved (a visibility gate the server applies);
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
+    * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
     * `chatter` lists who mutters while a player whose step is not done is near, before the holdout and during it: one of
@@ -67,12 +71,16 @@ defmodule BezgelorData.QuestHoldouts do
 
   @file_name "designed_quest_holdouts.json"
 
+  @typedoc "Where an attacker comes in: on the ground there, or at that height."
+  @type point :: {float(), float()} | {float(), float(), float()}
+
   @typedoc """
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
-  is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used) or `{:talk, creature2_id}` (talked to). A
-  wave's `from` has, for each of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the
-  ground) or `{x, y, z}`, or nil (at the place, or at the point drawn from the wave's `one_of` when that is not empty).
-  `at_marker?`: is the place the one the step marks on the map?
+  is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used), `{:talk, creature2_id}` (talked to) or
+  `{:step, objective_id}` (that step of the quest done). A wave's `from` has, for each of its attackers in the order of
+  `spawns`, the point it comes from, `{x, z}` (on the ground) or `{x, y, z}`, `{:any, points}` (one of them) or nil (at
+  the place, or at the point drawn from the wave's `one_of` when that is not empty). `at_marker?`: is the place the one
+  the step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -86,7 +94,7 @@ defmodule BezgelorData.QuestHoldouts do
           world: pos_integer(),
           position: {float(), float(), float()},
           at_marker?: boolean(),
-          start: :accept | {:use | :talk, pos_integer()},
+          start: :accept | {:use | :talk | :step, pos_integer()},
           ring: pos_integer() | nil,
           clear_pause_ms: non_neg_integer(),
           waves: [
@@ -94,7 +102,7 @@ defmodule BezgelorData.QuestHoldouts do
               wave: non_neg_integer(),
               boss: boolean(),
               spawns: [{pos_integer(), pos_integer()}],
-              from: [{float(), float()} | {float(), float(), float()} | nil],
+              from: [point() | {:any, [point()]} | nil],
               one_of: [{float(), float(), float()}],
               delay_ms: non_neg_integer()
             }
@@ -150,6 +158,7 @@ defmodule BezgelorData.QuestHoldouts do
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer()} | nil,
           arrival: %{pos_integer() => pos_integer()},
+          hidden: [pos_integer()],
           chatter: [
             %{
               creature_id: pos_integer(),
@@ -169,7 +178,7 @@ defmodule BezgelorData.QuestHoldouts do
   @spec get(term()) :: t() | nil
   def get(objective_id), do: Map.get(index().by_objective, objective_id)
 
-  @doc "The unit a holdout starts with, used or talked to, or nil (it starts when the quest is accepted)."
+  @doc "The unit a holdout starts with, used or talked to, or nil (the quest accepted or a step of it done starts it)."
   @spec starter(t()) :: pos_integer() | nil
   def starter(%{start: {how, creature_id}}) when how in [:use, :talk], do: creature_id
   def starter(_holdout), do: nil
@@ -272,6 +281,7 @@ defmodule BezgelorData.QuestHoldouts do
         leavers: Enum.map(r["leavers"] || [], &leaver/1),
         look: look(r["look"]),
         arrival: Map.new(r["arrival"] || [], fn [creature, spell] -> {creature, spell} end),
+        hidden: r["hidden"] || [],
         chatter: Enum.map(r["chatter"] || [], &chatter/1),
         provenance: r["provenance"],
         basis: r["basis"]
@@ -304,6 +314,7 @@ defmodule BezgelorData.QuestHoldouts do
   end
 
   defp point([], _points), do: nil
+  defp point([names], points) when is_list(names), do: {:any, for(name <- names, do: point([name], points))}
 
   defp point([name], points) do
     case Map.fetch!(points, name) do
@@ -396,4 +407,5 @@ defmodule BezgelorData.QuestHoldouts do
   defp start(%{"on" => "accept"}), do: :accept
   defp start(%{"on" => "use", "creature_id" => creature_id}), do: {:use, creature_id}
   defp start(%{"on" => "talk", "creature_id" => creature_id}), do: {:talk, creature_id}
+  defp start(%{"on" => "step", "objective_id" => objective_id}), do: {:step, objective_id}
 end

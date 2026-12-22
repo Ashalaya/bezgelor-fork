@@ -26,6 +26,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       zone), and can be sent again when they have nobody left to fight;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
     * the people its plan names go to their places and take their poses (they cower, weep) while it runs;
+    * the creatures its plan hides are out of its players' view while it runs;
     * the unit that started it is shown as in use to its players (the client offers it no more while it runs), and has
       the look its plan gives it meanwhile;
     * its attackers chase up to 80 m from where their fight began, not the default 40 m, and farther by the distance
@@ -98,7 +99,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       defend ++
         scene(plan, position) ++
         [{:timer, :wave, Holdout.initial_delay_ms(plan)}, {:timer, :area, @area_check_ms}] ++
-        limit ++ status(state, ctx) ++ starter_in_use(state, state.participants, true) ++ starter_look(plan, :running)
+        limit ++
+        status(state, ctx) ++
+        starter_in_use(state, state.participants, true) ++
+        hidden(state, state.participants, :hide_from) ++ starter_look(plan, :running)
 
     {actions, state}
   end
@@ -155,7 +159,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # The units at its place a quest's holdout can be started with.
-  defp starter(%{start: {_how, creature_id}}, position, ctx) do
+  defp starter(%{start: {how, creature_id}}, position, ctx) when how in [:use, :talk] do
     for unit <- Context.creatures(ctx, creature_id),
         Context.distance(unit.position, position) <= Holdout.join_range(),
         do: unit.guid
@@ -169,6 +173,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     for unit <- Map.get(s, :starter, []),
         player <- players,
         do: {:packet, player, %ServerUnitInUse{unit_id: unit, in_use: in_use?}}
+  end
+
+  # What a quest's record takes out of its players' view while it runs, and gives back (`:show_to`) when they are out of it.
+  defp hidden(s, players, action) do
+    for creature <- Map.get(s.plan, :hidden, []), player <- players, do: {action, player, {:creature_id, creature}}
   end
 
   defp starter_look(%{look: %{} = look, start: {_how, creature_id}}, now),
@@ -250,6 +259,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Where on the ground a wave's point (`QuestHoldouts`, a wave's `from`) is.
+  defp on_ground({:any, points}), do: Enum.flat_map(points, &on_ground/1)
   defp on_ground({x, z}), do: [{x, z}]
   defp on_ground({x, _y, z}), do: [{x, z}]
 
@@ -334,7 +344,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       end)
 
     left = Enum.filter(left, &(Context.player(ctx, &1) != nil))
-    leave_packets = for(guid <- left, do: {:packet, guid, ending(s, :fail_leave_area)}) ++ starter_in_use(s, left, false)
+
+    leave_packets =
+      for(guid <- left, do: {:packet, guid, ending(s, :fail_leave_area)}) ++
+        starter_in_use(s, left, false) ++ hidden(s, left, :show_to)
 
     come = for guid <- arrivals(s, ctx), guid not in stay, do: guid
     s = %{s | participants: MapSet.new(stay ++ come)}
@@ -343,7 +356,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
       {leave_packets ++ actions, s}
     else
-      joined = for(guid <- come, do: {:packet, guid, status_packet(s, ctx)}) ++ starter_in_use(s, come, true)
+      joined =
+        for(guid <- come, do: {:packet, guid, status_packet(s, ctx)}) ++
+          starter_in_use(s, come, true) ++ hidden(s, come, :hide_from)
+
       {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
     end
   end
@@ -497,7 +513,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     else
       now = now(ctx)
       row = Holdout.row(s.plan, s.wave)
-      attackers = for {c, _} = a <- Holdout.attackers(s.plan, row), attackable?(c, s, ctx), do: a
+
+      attackers =
+        Holdout.draw_points(for {c, _} = a <- Holdout.attackers(s.plan, row), attackable?(c, s, ctx), do: a)
+
       entrance = Holdout.entrance(s.plan, row, s.position)
       ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
@@ -610,7 +629,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     rewards = if reason == :success, do: for(p <- s.participants, do: reward(s, p)), else: []
 
-    free = starter_in_use(s, notify, false) ++ starter_look(s.plan, :idle)
+    free = starter_in_use(s, notify, false) ++ hidden(s, notify, :show_to) ++ starter_look(s.plan, :idle)
 
     {ends ++ free ++ rewards ++ clean_up(s, reason) ++ [{:cancel_timers} | defenders_go(s, ctx)],
      %{s | done: true, mode: :inactive}}
