@@ -565,17 +565,19 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   @doc """
   A creature took damage (`result` from `Zone.Creatures.damage/5`): its
   scripts see the combat transition first, then `on_damaged`; on a kill,
-  `on_death` and the map's `on_unit_death`. A script-spawned creature that
+  `on_death` and the map's `on_unit_death`; on a hit that makes it give up,
+  the map's `on_unit_yield`. A script-spawned creature that
   doesn't respawn unloads its scripts after dying.
   """
   def creature_damaged(state, guid, attacker, amount, result, effect) do
     s = scripts(state)
     keys = Scripts.creature_keys(s, guid)
     killed? = match?({:ok, :killed, _}, result)
+    yielded? = match?({:ok, _, %{yielded: true}}, result)
     map_keys = Scripts.keys(s, :map)
 
     cond do
-      keys == [] and not (killed? and map_keys != []) ->
+      keys == [] and not ((killed? or yielded?) and map_keys != []) ->
         state
 
       true ->
@@ -591,7 +593,18 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
               state
           end
 
-        if killed?, do: creature_died(state, guid, attacker, keys, effect), else: state
+        cond do
+          killed? -> creature_died(state, guid, attacker, keys, effect)
+          yielded? -> creature_yielded(state, guid, attacker, effect)
+          true -> state
+        end
+    end
+  end
+
+  defp creature_yielded(state, guid, attacker, effect) do
+    case state.zone_creatures.creatures[guid] do
+      nil -> state
+      c -> fire_type(state, :map, :on_unit_yield, [Context.creature_view(c), attacker], effect)
     end
   end
 
@@ -2168,8 +2181,24 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A VisualEffect row played on units or players with no spell: `{:visual_effect, who, visual_effect_id}`. It is a
   # keyframe of a cinematic (ServerCinematicVisualEffectAdd), and the client plays keyframes only inside one, so each is
-  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone.
+  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone, or with
+  # `{:visual_effect, who, visual_effect_id, range}` to the players within `range` of a creature.
   @visual_effect_ms 4_000
+  defp apply_action(state, key, {:visual_effect, who, visual_effect_id, range}, effect) do
+    for guid <- units(state, key, who), %{} = c <- [creature(state, guid)] do
+      position = CreatureCombat.current_position(c, now())
+
+      near =
+        Map.filter(state.player_info, fn {pg, _info} ->
+          match?(%Entity{}, state.entities[pg]) and Context.distance(state.entities[pg].position, position) <= range
+        end)
+
+      apply_action(%{state | player_info: near}, key, {:visual_effect, guid, visual_effect_id}, effect)
+    end
+
+    state
+  end
+
   defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
     for guid <- units(state, key, who) do
       packets = [
@@ -2587,7 +2616,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.

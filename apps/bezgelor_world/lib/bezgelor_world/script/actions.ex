@@ -50,7 +50,9 @@ defmodule BezgelorWorld.Script.Actions do
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
-      onto terrain), `loot: true` (a creature script's spawn is its owner's add
+      onto terrain), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
+      would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
+      `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
@@ -272,7 +274,8 @@ defmodule BezgelorWorld.Script.Actions do
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
       of a scripted checklist achievement, which completes when its rows are all set
     * `{:visual_effect, who, visual_effect_id}` - play a VisualEffect row on units or players with no
-      spell (a creature's own materialise or dissolve visual)
+      spell (a creature's own materialise or dissolve visual); everybody in the zone is sent it, with
+      `{:visual_effect, who, visual_effect_id, range}` the players within `range` of the creature
     * `{:fade, who}` - a player's screen fades to black, over the UI too, and stays black until
       `{:fade_end, who}`
     * `{:screen_effect, who, full_screen_effect_id}` - a FullScreenEffect row over a player's screen (2 the

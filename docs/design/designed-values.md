@@ -2188,7 +2188,7 @@ Within each area the most gameplay-relevant entries come first.
   0x0909: five unit ids and five values, highest threat first, equal values by unit id). It goes
   on the creature's combat tick (250 ms) when the list or the creature's target differs from the
   last one, at once to a player who selects a creature in combat, and empty when the creature
-  evades or dies. The values are the server's own threat numbers, limited to 0 and 2^32 - 1.
+  evades, gives up or dies. The values are the server's own threat numbers, limited to 0 and 2^32 - 1.
   Basis: the client keeps the list only for the player's current target (case 0x1403ed6c1) and
   drops it for any other unit, then raises `TargetThreatListUpdated`; no window of the stock
   interface registers that event, so add-ons show it. NexusForever also sends only to the
@@ -2203,8 +2203,9 @@ Within each area the most gameplay-relevant entries come first.
   sets the target's entry, 0 erases it). Our 0x090A after a new target carried 0, which erased the
   entry 0x0908 had just set. Rule: both carry the target's threat (at least 1); after each combat or
   evade tick a player who joined the threat list gets a 0x090A with its threat and one who left it
-  (every one at an evade) a 0x090A with 0, and a creature that dies sends 0 for each (NexusForever
-  `ThreatManager.RemoveHostile` and `ClearThreatList`), as a respawn reuses the client's unit. The
+  (every one at an evade) a 0x090A with 0, and a creature that dies or gives up sends 0 for each (NexusForever
+  `ThreatManager.RemoveHostile` and `ClearThreatList`): a respawn reuses the client's unit, and one that gave up stays
+  in view. The
   values are not resent as threat changes: the client only tests for non-zero. Retail's cadence is
   not in the client; NexusForever sends the threat with the target and 0 on removal. Where:
   `zone/creature_combat.ex` `sync_hostility/1`, `clear_hostility/1`, `announce_target/3`.
@@ -6105,6 +6106,50 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Trial of Strength" (2026-12-22, #1398):** the arena of 6340 in Fort Vigilance, Wilderrun (step 9747,
+  event 247, marker WorldLocation2 44510) runs as the quest holdouts above, with attackers who give up instead of dying.
+  - From the client: the kind, the first wave's delay (5 s), the time between waves (45 s), the limit (185 s), four
+    waves, the texts, what the attackers shout and how often (Creature2ActionText 501, the row of both: four texts on
+    entering combat 100%, four when they kill a player 75%, none at their death), and that Varonia Cazalon's hologram
+    (48936) is there only for who is on the step (prerequisite 20017): reference.
+  - From the recording ([FlamingGnats, 2018](https://www.youtube.com/watch?v=zzzW24AIrSA&t=2300), 38:20 to 40:38, read
+    at 2 to 4 frames a second): grasping the Radiant Ceremonial Sword (47853) starts it; one Vigilant Aspirant, two, two,
+    and a Vigilant Petitioner; what each calls out as it comes in, over its head only; Varonia's line at the accept, on
+    the holotable; the ring only while the trial runs; the next wave 19 to 19.5 s after the last attacker gave up, the
+    victory 10.1 s after it: reference.
+  - Giving up (`yields` of a record): the hit that leaves an Aspirant below 25 % of its health, a Petitioner below
+    50 %, ends its fight (3069 of 12.3k fought on, 2.9k gave up; 9.1k of 18.2k fought on, 8.9k gave up: derived). Then,
+    after the hit: 0.25 s kneels and speaks, in the chat too; 0.75 s friendly; 1.5 s whole again; 2.75 s walks out;
+    8 s gone (reference, to a quarter second). The kneeling is the VisualEffect row its text names
+    (`$(self.visual=33461)`, 2.5 s in the client; reference), sent to the players within 155 m, as far as its words
+    carry: designed. It counts as beaten 10 s after the hit, and the pause of 9 s follows: our split of the 19 s. It
+    pays no experience, no loot and no kill, as in the recording. The limit of 185 s stops once the last wave has come
+    and every attacker has given up: designed.
+  - A hit that would kill it makes it give up as well, and from then on nobody can hurt it or bring it back into the
+    fight: designed (the recording has a hit from 3069 to 489, none beyond 0). It loses its auras and gets its
+    interrupt armor back as it gives up, as an evading creature does: designed. The faction it turns to is 170,
+    Dominion NPC, which is friendly to a Dominion player (Faction2Relationship 770): derived (the recording shows a
+    green name).
+  - The first Aspirant to give up after a wave has come says "I yield! I yield!", any other one of the Aspirant's
+    other four texts at random, and the Petitioner "Your strength is without question! I yield to you!". Three of the
+    Aspirant's texts are heard in the recording; that the others belong to it is derived from their places in the
+    client's table.
+  - The texts for entering combat are said as the attackers come, as in all four waves of the recording: reference.
+    Designed: that the attackers of a wave then shout different ones (`distinct`): the recording has two different ones
+    in both waves of two, which chance alone would give in more than half of all runs.
+  - The attackers come from the arena's own points (WorldLocation2 21644 to 21648; the captures have an attacker at two
+    of them): derived; which comes from which is a guess. They leave towards WorldLocation2 44508, on the track beyond the
+    gate they walk out through: derived.
+  - Varonia's table (48939) is a captured Platform unit, a kind the zone leaves out; it is spawned now
+    (`@standing_platforms` of `Zone.Creatures`): reference.
+  - The captures were taken during a trial. Its three Aspirants, its Petitioner and its ring stood in the arena for good:
+    they are taken out (`designed_spawn_moves.json`), and the trial brings its own: derived.
+  - Designed: that a lost trial starts again only when the sword is grasped again; that its attackers turn back 92 m
+    from where their fight began (80 m and the 12.3 m from the marker to the farthest of their points); and that the
+    living attackers are removed at once when the last living player of a run is killed, so that a killer's shout goes
+    out together with its removal.
+  Where: as above, `yields_at` in `Script.Actions`, `designed_scenery.json` (the hologram). Status: designed (what is
+  called so), guess (the points' order), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

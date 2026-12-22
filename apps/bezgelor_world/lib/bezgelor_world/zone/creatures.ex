@@ -356,7 +356,8 @@ defmodule BezgelorWorld.Zone.Creatures do
   # Other object-only types (portals) have models of their own and stay unspawned.
   # Platforms are spawned only where the zone moves them (BezgelorWorld.Zone.Lifts, and every one
   # with a captured path, BezgelorWorld.Zone.Platforms), except the
-  # open-state props (`@open_state_props`) and the exit pads (`@exit_pads`).
+  # open-state props (`@open_state_props`), the exit pads (`@exit_pads`) and the ones that only stand
+  # (`@standing_platforms`).
   # Doors stay unspawned too, except the ones a script opens (`@scripted_doors`): a door is
   # shut on spawn (StandState State0) and the client blocks the way where the door's world
   # prop stands (its ActivePropId) until a unit of the door says open, so a door nothing
@@ -448,6 +449,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   # 33884 "Exit Teleporter - Ellevar - T2E3 - Q6882 Obj2 - Active Prop", the one Platform among the captures that
   # `objective_teleports.json` names as an exit. Unspawned, the pad would neither light nor move anyone.
   @exit_pads [33_884]
+  # Platform units that only stand there, on no prop of the map: the Dominion Holotable under Varonia Cazalon's hologram
+  # (48939, "Q6340 Trial of Strength", `designed_scenery.json`).
+  @standing_platforms [48_939]
   @plain_object_types [@mailbox, @bind_point, @instance_portal, @harvest_unit]
   # A harvest node's creature has no activate spell in the client's tables
   # (Creature2 spell4IdActivate00 = 0), so the client builds no "F" entry for it.
@@ -521,7 +525,9 @@ defmodule BezgelorWorld.Zone.Creatures do
   defp portal_door?(%{entity_type: @door, creature_id: id}), do: id in @portal_doors
   defp portal_door?(_), do: false
 
-  defp placed_platform?(%{entity_type: @platform, creature_id: id}), do: id in @open_state_props or id in @exit_pads
+  defp placed_platform?(%{entity_type: @platform, creature_id: id}),
+    do: id in @open_state_props or id in @exit_pads or id in @standing_platforms
+
   defp placed_platform?(_), do: false
 
   # Crafting stations (Simple objects, entity type 10, whose creature has a
@@ -1272,6 +1278,8 @@ defmodule BezgelorWorld.Zone.Creatures do
 
     entity = creature_state.entity
     health = max((entity.health || 0) - amount, 0)
+    yields? = yields?(creature_state, health)
+    health = if yields?, do: max(health, 1), else: health
     creature_state = %{creature_state | entity: %{entity | health: health}}
 
     # A dug-in node's stone steps down as it is hit, and its last hit shows no 0 (the client would play
@@ -1284,6 +1292,15 @@ defmodule BezgelorWorld.Zone.Creatures do
       max_health: entity.max_health,
       participants: AI.get_combat_participants(creature_state.ai)
     }
+
+    {creature_state, info} =
+      if yields?,
+        do: {CreatureCombat.yield(creature_state, now), Map.put(info, :yielded, true)},
+        else: {creature_state, info}
+
+    # (its auras end and its armor is whole again, as on an evade)
+    cs = if yields?, do: cs |> put(creature_state) |> evaded(creature_state), else: cs
+    creature_state = if yields?, do: cs.creatures[guid], else: creature_state
 
     if health == 0 do
       # Procs on its death (a player's debuff such as Analyze Weakness),
@@ -1304,6 +1321,13 @@ defmodule BezgelorWorld.Zone.Creatures do
     end
   end
 
+  # Does the hit that leaves it `health` make it give up (a script spawned it with `yields_at:`)? A hit that would
+  # have killed it does too.
+  defp yields?(%{spawn_def: %{yields_at: pct}, entity: %{max_health: max}}, health) when is_number(pct) and is_integer(max),
+    do: health * 100 < max * pct
+
+  defp yields?(_creature_state, _health), do: false
+
   # (Hits and kills go on the event stream from the zone, which knows the
   # attacker's character: Zone.EventHooks, combat.damage_dealt and combat.kill.)
 
@@ -1315,6 +1339,10 @@ defmodule BezgelorWorld.Zone.Creatures do
         cs
 
       %{ai: %{state: :dead}} ->
+        cs
+
+      # (it gave up: nothing brings it back into the fight)
+      %{script_flags: %{yielded: true}} ->
         cs
 
       creature_state ->
@@ -1628,6 +1656,10 @@ defmodule BezgelorWorld.Zone.Creatures do
       {%{ai: %{state: state}, script_flags: %{taunt_immune: true}}, %{cc_state: 13}}
       when state not in [:dead, :evade] ->
         refuse_cc(guid, aura, AuraPackets.cc_result(:target_immune))
+        cs
+
+      # (it gave up: the finishing spell's own crowd control does not land either)
+      {%{script_flags: %{yielded: true}}, _aura} ->
         cs
 
       {%{ai: %{state: state}} = c, _aura} when state not in [:dead, :evade] ->

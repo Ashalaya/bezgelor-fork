@@ -2,6 +2,7 @@
  "findings": [
   {"creature": 13284, "position": [-2058.15, -1017.54, -1658.37], "source": "designed_scenery", "verdict": "inside a prop", "world": 22},
   {"creature": 13284, "position": [-2056.47, -1017.55, -1661.37], "source": "designed_scenery", "verdict": "inside a prop", "world": 22},
+  {"creature": 48936, "position": [1296.75, -722.61, -1830.52], "source": "designed_scenery", "verdict": "floating", "world": 22},
   {"creature": 62465, "position": [-3376.68, -1031.52, -1876.9], "source": "designed_scenery", "verdict": "floating", "world": 22},
   {"creature": 9611, "position": [-5610.41, -978.25, -683.18], "source": "designed_spawns", "verdict": "unknown", "world": 22},
   {"creature": 10343, "position": [-5689.45, -991.34, 126.19], "source": "designed_spawns", "verdict": "unknown", "world": 22},

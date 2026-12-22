@@ -7,7 +7,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   #1513) adds attackers who run in from points of their own, a wave that comes a while after it is announced, and
   what the mourners say. "Last One In, Shut the Door" (4853, Algoroc, #929) has two, each started at its console and
   fought there, far from the step's marker. "The Lifeblood Pool" (6956, Celestion, #1565) starts by talking to somebody,
-  who walks to the root and works there while it is fought, and runs off afterwards.
+  who walks to the root and works there while it is fought, and runs off afterwards. "Trial of Strength"
+  (6340, Wilderrun, #1398) has attackers who give up instead of dying.
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -15,6 +16,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
   alias BezgelorWorld.CreatureViewers
+  alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
@@ -60,6 +62,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   # Alchemist Polovic, and the copy of her that leaves when the step is done
   @polovic 33_231
   @polovic_copy 36_253
+  @trial 6340
+  @trial_step 9747
+  @sword 47_853
+  @aspirant 28_301
+  @petitioner 40_266
+  # Varonia Cazalon's hologram
+  @varonia 48_936
+  @holotable 48_939
   # "Soldier Holdout Ring - Global Soldier Holdout Unit"
   @ring 16_585
 
@@ -83,6 +93,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@first_console, 0),
                elem(@second_console, 0),
                @gate_step,
+               @trial_step,
                @pool_step,
                @dusk_step
              ]
@@ -107,7 +118,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
+        # (the trial's are "Vigilant Aspirant - Wilderrun - Q6340  - Trial of Courage" and the like)
         assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+                 (h.quest_id == @trial and row.description =~ "Q#{@trial}") or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
@@ -232,6 +245,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       # further off than that.
       kill(zone, wave_units(zone, [@soldier, @cadet], 4), guid)
       assert next_wave() == {85, 0}
+
       # (5 s here; the clock's 15 s are held, so nothing else brings it, and the kill has 10 s before the clock's
       # next wave would shorten the pause)
       assert_action(zone, {:timer, :wave, 5_000}, @patience)
@@ -1706,7 +1720,229 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
   end
 
+  describe "Trial of Strength" do
+    @describetag world: 22
+    setup :zone
+
+    # The captures were taken during a trial: three Aspirants, a Petitioner and the ring stood there for good.
+    test "nobody stands in the arena before it, and neither the accept nor the arena does the step",
+         %{
+           id: id,
+           zone: zone
+         } do
+      guid = challenger(zone, id, [])
+      accept(zone, guid, @trial)
+      # (a marker counts when who stands in it moves)
+      {x, y, z} = arena()
+      Instance.player_moved(zone, guid, {x + 5.0, y, z}, nil)
+      Process.sleep(3_000)
+      assert objectives(id, @trial) == [0]
+      refute_received {:sent, :server_path_soldier_holdout_status, _, _}
+
+      for unit <- [@aspirant, @petitioner, @ring],
+          do: assert(creatures_of(zone, unit, arena(), 60.0) == [])
+
+      assert [_sword] = creatures_of(zone, @sword, arena(), 5.0)
+    end
+
+    test "Varonia's hologram is there for who took the quest, on its table, and speaks at the accept",
+         %{
+           id: id,
+           zone: zone
+         } do
+      guid = challenger(zone, id, [])
+      [varonia] = creatures_of(zone, @varonia, arena(), 60.0)
+      # (a captured Platform unit: the zone left it out, and she stood in the air)
+      assert [%{spawn_def: %{keep_height: true, plain: true}} = table] =
+               creatures_of(zone, @holotable, varonia.entity.position, 2.0)
+
+      assert sees?(zone, guid, table)
+      refute sees?(zone, guid, varonia)
+      accept(zone, guid, @trial)
+      assert eventually(fn -> sees?(zone, guid, varonia) end, @patience)
+      assert_action(zone, {:say, {:creature_id, @varonia}, {:text_id, 443_784}}, @patience)
+    end
+
+    test "the sword starts it; one, two and two Aspirants and a Petitioner give up, and nobody dies",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.2)
+      guid = challenger(zone, id)
+      grasp(zone, guid)
+      stop_clock(zone, 3_000)
+
+      left =
+        for {wave, creature, count} <- [
+              {0, @aspirant, 1},
+              {1, @aspirant, 2},
+              {2, @aspirant, 2},
+              {3, @petitioner, 1}
+            ] do
+          assert next_wave() == {247, wave}
+          units = for(c <- fighters(zone, count), do: c.entity)
+          assert Enum.all?(units, &(&1.creature_id == creature))
+          assert objectives(id, @trial) == [0]
+
+          # (a hit far beyond its health)
+          for %{guid: unit} <- units do
+            assert {:ok, :damaged, %{remaining_health: 1}} = damage(zone, unit, guid, 10_000_000)
+            unit
+          end
+        end
+
+      [petitioner] = List.last(left)
+      assert ending() == {247, @success}
+      assert eventually(fn -> objectives(id, @trial) == [1] end, @patience)
+
+      for unit <- [@aspirant, @petitioner, @ring],
+          do: assert(creatures_of(zone, unit, arena(), 80.0) == [])
+
+      # The last one left at the end of its own scene: the end of the run found nobody to take away.
+      assert Enum.any?(actions(zone), &match?({"PathHoldout", {:despawn, ^petitioner}}, &1))
+      assert script_errors(zone) == []
+    end
+
+    test "one that gives up leaves the fight, says so, is friendly and whole again, and walks out",
+         %{
+           id: id,
+           zone: zone
+         } do
+      scale_time(0.5)
+      guid = challenger(zone, id)
+      grasp(zone, guid)
+      far_away(zone, id + 1)
+      [%{entity: %{guid: unit, max_health: max}}] = fighters(zone, 1)
+      # (the steps up to the walk come sooner; the rest is brought by hand)
+      stop_clock(zone, 1_500)
+      assert eventually(fn -> creature(zone, unit).ai.state == :combat end, @patience)
+
+      quarter = ceil(max / 4)
+
+      assert {:ok, :damaged, _} =
+               damage(zone, unit, guid, creature(zone, unit).entity.health - quarter)
+
+      assert creature(zone, unit).ai.state == :combat
+      assert {:ok, :damaged, _} = damage(zone, unit, guid, 1 + quarter - floor(max / 4))
+      assert %{ai: %{state: :idle, threat_table: threat}} = creature(zone, unit)
+      assert threat == %{}
+      assert {:error, :invulnerable} = damage(zone, unit, guid, 100)
+
+      assert_action(zone, {:visual_effect, ^unit, 33_461, _}, @patience)
+      assert_action(zone, {:say, ^unit, "I yield! I yield!"}, @patience)
+      # The kneeling goes to who is near, not to the whole of Wilderrun.
+      assert_receive {:sent, :server_cinematic_visual_effect_add, _, :ok}, @patience
+      refute_receive {:other, {:sent, :server_cinematic_visual_effect_add, _, _}}, 500
+
+      assert eventually(
+               fn ->
+                 match?(%{entity: %{health: ^max}}, creature(zone, unit)) and
+                   Faction.client_disposition(166, creature(zone, unit).entity.faction) ==
+                     :friendly
+               end,
+               @patience
+             )
+
+      assert eventually(
+               fn -> match?(%{move: %{to: {1304.6, _, -1848.9}}}, creature(zone, unit)) end,
+               @patience
+             )
+
+      assert_action(zone, {:move_to, ^unit, _, 3.0}, @patience)
+      # The run sends its attackers out every 2 s: not one that gave up.
+      trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+      assert creature(zone, unit).ai.state == :idle
+      trigger(zone, "PathHoldout", :on_timer, [{:yield, :gone, unit}, 370_825])
+      assert eventually(fn -> creature(zone, unit) == nil end, @patience)
+      assert objectives(id, @trial) == [0]
+    end
+
+    # Creature2ActionText 501, the row of both, which the extracted tables do not have.
+    test "what the attackers shout, and how often, is the client's" do
+      assert for(c <- QuestHoldouts.get(@trial_step).cries, do: {c.on, c.creature_ids, c.chance, c.text_ids, c.distinct}) == [
+               {:fight, [@aspirant, @petitioner], 100, [375_186, 375_187, 375_188, 375_189], true},
+               {:kill, [@aspirant, @petitioner], 75, [375_190, 375_191, 375_192, 375_193], false}
+             ]
+    end
+
+    test "each attacker shouts once as it comes, in a bubble, also when it lives to see later waves", %{id: id, zone: zone} do
+      scale_time(0.2)
+      guid = challenger(zone, id)
+      grasp(zone, guid)
+      stop_clock(zone, 3_000)
+      first = for c <- fighters(zone, 1), do: c.entity.guid
+      assert eventually(fn -> length(shouts(zone, first, :fight)) == 1 end, @patience)
+
+      trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+      units = for c <- fighters(zone, 3), do: c.entity.guid
+      assert eventually(fn -> length(shouts(zone, units, :fight)) == 3 end, @patience)
+
+      # (who has had its turn gets no second one)
+      trigger(zone, "PathHoldout", :on_timer, [:cries, nil])
+      assert Enum.sort(for {unit, _} <- shouts(zone, units, :fight), do: unit) == Enum.sort(units)
+      assert shouts(zone, units, :kill) == []
+    end
+
+    # Nine attackers and eight texts: each text is heard, and the ninth attacker says one again.
+    test "the attackers of a wave shout different texts while there are any left", %{id: id, zone: zone} do
+      texts = Enum.to_list(375_186..375_193)
+
+      change_trial(fn %{waves: [first | others], cries: [fight | kill]} = h ->
+        first = %{first | spawns: [{@aspirant, 9}], from: List.duplicate(hd(first.from), 9)}
+        %{h | waves: [first | others], cries: [%{fight | text_ids: texts} | kill]}
+      end)
+
+      scale_time(0.2)
+      guid = challenger(zone, id)
+      grasp(zone, guid)
+      stop_clock(zone, 3_000)
+      units = for c <- fighters(zone, 9), do: c.entity.guid
+      assert eventually(fn -> length(shouts(zone, units, :fight)) == 9 end, @patience)
+      said = shouts(zone, units, :fight)
+      assert Enum.sort(for {unit, _} <- said, do: unit) == Enum.sort(units)
+      assert Enum.sort(Enum.uniq(for {_, text} <- said, do: text)) == texts
+    end
+
+    test "who kills a player says so", %{id: id, zone: zone} do
+      # (sure to say so, and sure to say nothing as it comes)
+      change_trial(fn h -> %{h | cries: for(c <- h.cries, do: %{c | chance: if(c.on == :kill, do: 100, else: 0)})} end)
+      scale_time(0.2)
+      guid = challenger(zone, id)
+      grasp(zone, guid)
+      stop_clock(zone, 3_000)
+      [%{entity: %{guid: unit}}] = fighters(zone, 1)
+      # (its health goes to 1: the next blow is the last)
+      BezgelorWorld.GodMode.set(guid, false)
+      :ok = Instance.update_entity(zone, guid, &%{&1 | health: 1})
+      assert eventually(fn -> match?([{^unit, _}], shouts(zone, [unit], :kill)) end, @patience)
+      assert shouts(zone, [unit], :fight) == []
+      assert ending() == {247, @fail_death}
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
+
+  # What those of `guids` shouted of the trial's texts for a moment (`cries`): `{guid, text}`, in order.
+  defp shouts(zone, guids, on) do
+    texts = for %{on: ^on} = c <- QuestHoldouts.get(@trial_step).cries, t <- c.text_ids, do: t
+    for {_, {:say, guid, {:line, text}}} <- actions(zone), guid in guids, text in texts, do: {guid, text}
+  end
+
+  # The trial's plan changed for one test.
+  defp change_trial(change) do
+    plan = change.(QuestHoldouts.get(@trial_step))
+    key = {QuestHoldouts, :index}
+    index = :persistent_term.get(key)
+    on_exit(fn -> :persistent_term.put(key, index) end)
+
+    :persistent_term.put(key, %{
+      all: [plan | Enum.reject(index.all, &(&1.objective_id == @trial_step))],
+      by_objective: Map.put(index.by_objective, @trial_step, plan)
+    })
+
+    plan
+  end
 
   # Two players on "Defend the Gate": one beside Kit, 33 m from the marker, and a Stalker at the marker, who starts it.
   defp two_on_the_step(zone, id) do
@@ -1934,6 +2170,66 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     {unit, state}
   end
 
+  defp arena, do: QuestHoldouts.get(@trial_step).position
+
+  # A player in the arena, on the step unless `progress` is empty.
+  # A player 400 m from the arena, whose packets come as `{:other, packet}`.
+  defp far_away(zone, id) do
+    on_exit(fn -> MemoryStore.reset(id) end)
+    test = self()
+    relay = spawn_link(fn -> relay(test) end)
+    {x, y, z} = arena()
+    character = [level: 37, faction_id: 166, race: 5]
+    enter(zone, connection(relay), id: id, position: {x + 400.0, y, z}, character: character)
+  end
+
+  defp challenger(zone, id, progress \\ [0]) do
+    if progress != [], do: save(id, @trial, 1, progress)
+    character = [level: 37, faction_id: 166, race: 5]
+
+    guid =
+      hardy(zone, connection(),
+        id: id,
+        position: arena(),
+        character: character,
+        health: 5_000_000
+      )
+
+    # (its attackers fight for as long as a slow machine takes)
+    BezgelorWorld.GodMode.set(guid, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
+    guid
+  end
+
+  defp sees?(zone, guid, unit),
+    do: not MapSet.member?(Instance.hidden_units(zone, guid), unit.entity.guid)
+
+  defp grasp(zone, guid) do
+    [sword] = creatures_of(zone, @sword, arena(), 5.0)
+    Instance.activate_unit(zone, guid, sword.entity.guid)
+  end
+
+  # The trial's attackers who have not given up, once all `count` are there.
+  defp fighters(zone, count) do
+    fighting = fn ->
+      for c <- alive(zone, [@aspirant, @petitioner], arena()),
+          not match?(%{script_flags: %{yielded: true}}, c),
+          do: c
+    end
+
+    assert eventually(fn -> length(fighting.()) == count end, @patience),
+           "#{length(fighting.())} of #{count}"
+
+    fighting.()
+  end
+
+  defp creature(zone, guid),
+    do:
+      Enum.find(
+        Instance.creatures_in_range(zone, arena(), 100.0, true),
+        &(&1.entity.guid == guid)
+      )
+
   defp coffin, do: QuestHoldouts.get(@memorial_step).position
 
   defp collect_states(acc) do
@@ -2021,16 +2317,17 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end)
   end
 
-  defp zone(_context) do
+  defp zone(context) do
+    world = context[:world] || 51
     id = 83_000 + 10 * System.unique_integer([:positive])
     MemoryStore.reset(id)
     on_exit(fn -> MemoryStore.reset(id) end)
-    # The map scripts of world 51 as production binds them.
-    scripts = for {module, args} <- Registry.lookup(:map, 51), do: {:map, :all, module, args}
+    # The map scripts of the world as production binds them.
+    scripts = for {module, args} <- Registry.lookup(:map, world), do: {:map, :all, module, args}
 
     zone =
       start_zone(
-        world_id: 51,
+        world_id: world,
         instance_id: 870_000 + System.unique_integer([:positive]),
         scripts: scripts
       )

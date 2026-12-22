@@ -38,7 +38,9 @@ defmodule BezgelorWorld.Path.Holdout do
   A quest's holdout brings its own waves and pause (`clear_pause_ms`), read from recordings, and its
   attackers come in close together, as recorded: their ring has a radius of 3 units, not 20. Where a recording
   shows them running in from far off, its record has the points they come from (`attackers/2`), and a wave can
-  come a while after it is announced (`wave_delay_ms/2`).
+  come a while after it is announced (`wave_delay_ms/2`). Its attackers can give up instead of dying (`yields` of the
+  record); one that did counts as beaten at the end of its scene. Once the last wave has come and every attacker has
+  given up, `maxEventTime` no longer ends the holdout as lost.
   """
 
   @leave_range 80.0
