@@ -27,7 +27,7 @@ defmodule BezgelorWorld.Quest.UnnamedQuestSpellTest do
     refute Abilities.allowed?(log(5126, [12, 12, 1], 2), @spell)
   end
 
-  test "the three SpellSuccess objectives with no spell and no such row get no ability" do
+  test "the SpellSuccess objectives with no spell and no such row get no ability from this rule" do
     # Kabloowie Knives 16525 (9000), Z-95 knives 16577 (9010).
     for {quest, progress, objective} <- [{9000, [0], 16_525}, {9010, [0], 16_577}] do
       refute Enum.any?(Abilities.wanted(log(quest, progress)), &match?({_, ^objective}, &1)),

@@ -445,8 +445,9 @@ PLACED_REPEATABLES = {
     9318: "Assemble Your Crew, The Defile level 50 daily (Exile): the Crisis Crew 56969, 56971-56975 to rescue and the "
           "Striketeam 56976-56981 to kill at the Havoc's Threshold markers 44019-44022",
     9323: "Assemble Your Crew, The Defile level 50 daily (Dominion): the same units, the other way round",
-    # GitHub #2562: the second Surge Beacon Placement (36373, Creature2 "Q7488 - Surge Beacon Placement_TWO") stood in no
-    # world; Jabbithole's users saw the first one (36371, the same name) at both overlooks, so the sightings put 36371 there.
+    # GitHub #2562: the second Surge Beacon Placement (36373, Creature2 "Q7488 - Surge Beacon Placement_TWO"). Jabbithole's
+    # users saw the first one (36371, the same name) at both overlooks; since #2686 the two share the sightings, so 36373
+    # stands there from them and this entry places nothing while it does.
     7488: "Electrical Disturbance, Crimson Badlands level 50 daily: the second Surge Beacon Placement 36373 at objective "
           "13569's marker 28609",
 }

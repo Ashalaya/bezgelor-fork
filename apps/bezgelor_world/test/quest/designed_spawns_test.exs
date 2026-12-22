@@ -21,8 +21,10 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   test "Electrical Disturbance's second Surge Beacon Placement stands on its overlook (#2562)" do
     # Jabbithole's users saw the first placement (36371) at both overlooks, so the second one (36373, the only
-    # unit objective 13569 counts) stood nowhere and the beacon could not be placed.
-    assert [beacon] = for(s <- DesignedSpawns.for_world(2997), s.creature_id == 36_373, do: s)
+    # unit objective 13569 counts) stood nowhere and the beacon could not be placed. The shared sightings (#2686) place
+    # it now; whoever places it, the world has exactly one.
+    {:ok, defs, _designed} = Creatures.world_spawn_defs(2997)
+    assert [beacon] = for(s <- defs, s.creature_id == 36_373, do: s)
     [x, _y, z] = beacon.position
     # objective 13569's marker, WorldLocation2 28609
     assert :math.sqrt(:math.pow(x - -22_446.363, 2) + :math.pow(z - -28_440.229, 2)) < 12.0
