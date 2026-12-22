@@ -656,6 +656,21 @@ Within each area the most gameplay-relevant entries come first.
   that Daze off them. Ours: the same group keeps CCState 23 of every spell off its holder. The other rows of the
   Dazing spell (damage, Endurance) still land, and so does every other state. Where: `Spell.AuraEffects`
   (`daze_immune?/1`). Status: client (the group, Sprint's condition), designed (the rule for every other Daze).
+- **Emergency listens on the allies round the Medic** (2026-12-22, GitHub #2783). The Medic AMP Emergency's augment
+  spell (58932, tooltip 515542: "When an ally within 15m of you takes damage that puts them below 30% health, restore
+  ... health to them. Can only occur every 1s per ally") lasts until removed, and its Proc row (147326: trigger 16,
+  targetFlags 4, target prerequisite 13985 "health at most 30%", once in 1000 ms, casting the heal 60822) is aimed at
+  the allies its AoE constraints take (431: the 10 nearest, 0-15 m). It is cast once, as the AMP goes on: the allies who
+  stood there kept the proc for good, and nobody who came later got it. Ours: the row goes on the Medic, where it listens
+  for nothing, and every 250 ms (the creature tick) the zone puts the proc on the units the constraints take then and
+  takes it off the others. The one second is each ally's own; an ally that leaves with it still running keeps the proc
+  until it is over (it cannot fire meanwhile), so coming back does not start a new one. A unit carries one such proc,
+  from the Medic who came first (stack group 2218 has a cap of 1 across casters); it stands beside the unit's own
+  Emergency, not instead of it. The allies are those of every other ally area spell (`SupportEffects.healable?/2`), not
+  the Medic itself. Only row 147326: no other AMP has a lasting Proc row aimed at telegraph targets only. Where:
+  `BezgelorWorld.Zone.AllyListeners`, `Spell.Caster` (`ally_listener_row/2`, `ally_listener_targets/3`), `Spell.Auras`
+  (`scope/3`). Status: client (spells, range, count, threshold, window), designed (the sweep and its period, the kept
+  window, one proc a unit). The client is sent no buff for it on the ally; not checked in a client.
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic

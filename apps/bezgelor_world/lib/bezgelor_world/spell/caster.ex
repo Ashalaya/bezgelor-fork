@@ -4952,7 +4952,8 @@ defmodule BezgelorWorld.Spell.Caster do
       &(&1
         |> bound_periodic_damage(spell4)
         |> cap_duration(Map.get(params, :aura_duration_ms))
-        |> pulse_row(spell4, caster_unit))
+        |> pulse_row(spell4, caster_unit)
+        |> ally_listener_row(caster_unit))
     )
     |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
   end
@@ -5076,6 +5077,36 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   def pulse_targets(_effect, _spell4, _caster_unit, _world), do: []
+
+  # The Medic AMP Emergency (58932, "When an ally within 15m of you takes damage ..."): its Proc row
+  # 147326 is aimed at the telegraph targets of a spell that lasts until removed and is cast once, when
+  # the AMP goes on. The allies who stood there then kept the proc for good, however far they went, and
+  # nobody who came later got it. The row goes on the caster (`:ally_listener`), where it listens for
+  # nothing, and the zone keeps its proc on the allies in range (`Zone.AllyListeners`). Only this row:
+  # the other lasting Proc rows aimed at telegraph targets are not AMPs'.
+  @ally_listener_rows [147_326]
+
+  defp ally_listener_row(%{id: id} = row, %{type: :player}) when id in @ally_listener_rows,
+    do: Map.merge(row, %{targetFlags: @target_caster, ally_listener: true})
+
+  defp ally_listener_row(row, _caster_unit), do: row
+
+  @doc """
+  The units an ally listener's proc belongs on now: the ones `spell4`'s AoE target constraints take
+  round `caster_unit` (`Spell.AoeTargets`; never the caster), none while it is dead.
+  """
+  @spec ally_listener_targets(map(), map(), world()) :: [map()]
+  def ally_listener_targets(spell4, %{position: {_, _, _} = at, health: health} = caster, world)
+      when health > 0,
+      do:
+        AoeTargets.select(
+          %{ground_position: at, spell4: spell4},
+          caster,
+          world,
+          &can_damage?/2
+        )
+
+  def ally_listener_targets(_spell4, _caster_unit, _world), do: []
 
   # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
   # dataBits00 8, "Immune to Damage") is shown for.

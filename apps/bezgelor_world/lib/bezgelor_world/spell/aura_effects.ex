@@ -532,7 +532,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       holder_condition: proc_holder_condition(effect)
     }
 
-    lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
+    # A row whose proc the zone keeps on the allies round the holder (`Caster` `ally_listener_row/2`,
+    # `Zone.AllyListeners`) does not listen on the holder itself.
+    extra =
+      if Map.get(effect, :ally_listener),
+        do: %{ally_listener: %{proc: proc, spell4: spell4}},
+        else: %{proc: proc}
+
+    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
   end
 
   defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
