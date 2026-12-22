@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Scripts.Skullcano.Octog do
       last phase (`on_cast_completed`).
     * **Radio Dispatch**: the pod's circle falls on a player (a hazard unit; Spell4
       41455); 4 s later Razooki (39419 / 56779) lands there and fights (his kit is data).
-    * **Ink Shield** (below 70%, every 95 s): Octog is untouchable (designed: the
+    * **Ink Shield** (below 70%, every 76 s): Octog is untouchable (designed: the
       table's 41503 "damage reduction" is an aura a script cannot take off a creature)
       until the Squirgs the shield brings (3, veteran 4) are dead or 45 s have passed. Each
       Squirg grows for 10 s and then explodes (10 m); breaking the shield early gives the

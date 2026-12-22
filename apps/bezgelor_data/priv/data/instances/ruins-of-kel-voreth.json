@@ -5662,7 +5662,10 @@
       {
        "name": "Scratch Itch",
        "spell4_id": 58769,
-       "first_ms": 24000,
+       "first_ms": {
+        "normal": 68000,
+        "veteran": 24000
+       },
        "every_ms": {
         "normal": 30000,
         "veteran": 56000
@@ -5678,7 +5681,7 @@
          "yell": 302425
         }
        ],
-       "basis": "derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; each with its own threat list: no fixate, a community tester (retail); text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch). Normal: Scratch Itch (Griffure de démangeaison) starts 6:28.5, 6:56.5, 7:22.7, 7:54.1, 8:23.8, 8:54.5, 9:27.5, 9:54.6, 10:29.0, 10:56.2, about 30 s apart, always 4 s after Bellow and on below 40% too, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
+       "basis": "derived (spell, summon c33837) / reference (3 fleas on both difficulties: a community tester, retail after F2P; each with its own threat list: no fixate, a community tester (retail); text) / guess (cadence); Spell4 58769 \"Scratch Itch\": 10.1 s cast; https://wildstaronline-archive.fandom.com/wiki/Ruins_of_Kel_Voreth and https://web.archive.org/web/2015/http://dulfy.net/2014/07/13/wildstar-veteran-kel-voreth-dungeon-guide/ for the fleas. A flea that touches a Bone Cage is trapped, one that lives to the end of its 20 s Bloodburst splits (veteran). He keeps his facing through the cast and does not turn to the tank (GitHub #2518, a player report of retail). The fleas come out when the cast is done, 10.134 s after it starts (Spell4 castTime; a community tester: the fleas come only after Scratch Itch). Normal: Scratch Itch (Griffure de démangeaison) starts 6:28.5, 6:56.5, 7:22.7, 7:54.1, 8:23.8, 8:54.5, 9:27.5, 9:54.6, 10:29.0, 10:56.2, about 30 s apart, always 4 s after Bellow and on below 40% too, the first about 68 s after the pull, read from the boss's cast bar in a 2015 normal run on the French client (https://www.youtube.com/watch?v=KPJHDmnINTM, Twismero; the in-game clock shows no cut).",
        "provenance": "guess",
        "hold_facing": true,
        "after_cast": {
