@@ -1,5 +1,5 @@
 {
- "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
+ "source": "Quest steps of type 25 (CompleteEvent) whose data is a PathSoldierEvent, a holdout. The client's tables give the event (kind, times, number of waves), the place (the step's marker, where the record has no `place`) and for most records the attackers (Creature2 rows described \"Q<quest> Holdout\" or \"Q<quest> - Holdout\"; where they are not, the record's basis names them); each record gives what a recording shows beyond them. Read by BezgelorData.QuestHoldouts.",
  "holdouts": [
   {
    "objective_id": 5281,
@@ -421,6 +421,90 @@
    },
    "provenance": "reference",
    "basis": "Recording of the quest in the beta, WildStarESP, https://www.youtube.com/watch?v=8k_RcMLynqQ&t=6 (0:06 to 1:27): the charge starts it, the attackers of each of the three waves, 5.0 s from a wave's last kill to the next wave, and Lukov's line. No recording of the released game was found. The ring on the floor, which the recording shows from the start to the end, is Creature2 16585 \"Soldier Holdout Ring - Global Soldier Holdout Unit\", whose display is the model HoldoutRing_01_ORA."
+  },
+  {
+   "objective_id": 10318,
+   "quest_id": 6648,
+   "name": "A Vigilant Defense",
+   "start": {
+    "on": "use",
+    "creature_id": 35857
+   },
+   "look": [0, 10, 8000],
+   "clear_pause_ms": 3250,
+   "points": {
+    "east": [-2158.11, -733.70, -3228.80],
+    "north_east": [-2148.30, -733.20, -3239.30],
+    "north": [-2176.00, -736.30, -3259.60],
+    "far_north": [-2153.60, -735.20, -3259.80]
+   },
+   "waves": [
+    [[31690, 1, "north"], [31690, 1, "east"]],
+    [[31690, 1, "far_north"], [31690, 1, "north_east"]],
+    [[31690, 1, "north"], [31691, 1, "north_east"]],
+    [[31691, 1, "north"], [31690, 1, "north_east"]],
+    [[31930, 1, "north_east"]]
+   ],
+   "defenders": {
+    "creatures": [35859, 35860, 35861, 35862],
+    "at": [
+     [-2196.57, -735.41, -3231.93],
+     [-2184.85, -734.22, -3228.2],
+     [-2190.63, -735.37, -3224.06],
+     [-2189.31, -734.35, -3236.24]
+    ],
+    "arrive": {
+     "from": [
+      [-2161.86, -736.85, -3266.73],
+      [-2155.27, -737.45, -3270.74],
+      [-2154.11, -738.64, -3277.64],
+      [-2149.76, -737.73, -3273.59]
+     ],
+     "speed": 7.5,
+     "look": [
+      [-2200.02, -735.41, -3228.33],
+      [-2180.15, -734.22, -3226.55],
+      [-2185.73, -735.37, -3225.01],
+      [-2186.01, -734.35, -3239.99]
+     ],
+     "pose": 38185
+    },
+    "attacked": {
+     "share": 0.03,
+     "every_ms": 2000,
+     "text_ids": [
+      [491983, 491985, 491986, 491987, 491988],
+      [491997, 491998, 491999, 492000, 492001],
+      [492012, 492013, 492014, 492015, 492016],
+      [492022, 492023, 492024, 492025, 492026]
+     ]
+    },
+    "leave": {
+     "after_ms": 900,
+     "speed": 7.5,
+     "to": [-2224.59, -742.20, -3226.83]
+    }
+   },
+   "lines": [
+    {
+     "on": "won",
+     "creature_id": 35862,
+     "text_id": 324678,
+     "at_ms": 500,
+     "bubble": true
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "look": "derived",
+    "waves": "reference",
+    "clear_pause_ms": "reference",
+    "points": "derived",
+    "defenders": "guess",
+    "lines": "guess"
+   },
+   "provenance": "guess",
+   "basis": "Recording of the released game, Ghost Ravenstorm, \"Ellevar - Lori Nalius\", captured 2018-11-27, https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728 (4:38:48 to 4:40:03): the flare starts it as its cast bar ends, it burns with pink smoke for 8 s (its StandState 10, seen in the client), four Injured Radiant Defenders in the window run in from the north-east, are there 7 to 9 s later (the chua last) and kneel round the flare, none turned to it; five waves (two Darkfang Prowlers 31690, two Prowlers, a Prowler and a Darkfang Hunter 31691, a Hunter and a Prowler, the Darkfang Packleader 31930: the rows described \"Holdout - Dagun - Ellevar Tract 3 Episode 2\"), each next one 3.2 to 3.3 s after the last kill; the attackers go for the defenders and turn on the player who hits them; the defenders cry out as they are attacked; after the victory one speaks, in a bubble and not in the chat, and they run off to the west about 0.9 s after it. No ring is seen on the ground. The defenders are Creature2 35859 to 35862 (\"Injured Radiant Defender - Holdout Def - ... - Q6648\"), their places WorldLocation2 28112 to 28115, in the same order: the recording has the chua (35861) at the third and the mechari (35862) at the fourth. Where they start (28120 to 28123) and where they go (28268) are WorldLocation2 rows no table names, which fit the recording; the order of the start points fits the chua's longer way. The attackers' points are WorldLocation2 23544, 23545, 23546 and 24592, matched to each attacker by the camera's position, worked out from the defenders' places; the Prowler of the third wave is the least sure. Guesses: the pose (Kneel Pose 38185), what a swing costs a defender (3%: in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%), that it swings every 2 s, which defender has which of the four sets of the same lines, and who speaks after the victory."
   }
  ]
 }

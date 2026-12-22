@@ -17,8 +17,9 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
   end
 
   describe "stood in by the marker" do
+    # ("A Vigilant Defense", 6648, event 293, is a quest holdout now: `BezgelorWorld.Scripts.QuestHoldouts`)
     test "the Dominion levelling quests of #343 that still use the marker" do
-      for {quest, event} <- [{6606, 289}, {6890, 313}, {6589, 285}, {6648, 293}] do
+      for {quest, event} <- [{6606, 289}, {6890, 313}, {6589, 285}] do
         o = event_objective(quest, event)
         assert o.locations != [], "quest #{quest}: a marker"
 

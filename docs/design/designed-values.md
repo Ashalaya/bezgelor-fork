@@ -5896,6 +5896,32 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   shows the attackers of one wave at two defenders, not always the nearest.
   Where: `BezgelorData.QuestHoldouts` (`arrive`, `attacked`), `Scripts.PathHoldout` (`defenders_come/2`,
   `attack_defenders/2`). Status: designed.
+- **Quest holdout "A Vigilant Defense" (2026-12-22, #2764):** the defence of 6648 (step 10318, event 293, Ellevar) runs
+  as the quest holdouts above, with defenders. Walking to the marker did the step until then, right after the flare.
+  - From the client: the kind (Defend), the first wave's delay (6 s), the time between waves (30 s), the limit (270 s),
+    the five waves, the Rescue Flare (35857, 3 s to light), the defenders' rows (35859 to 35862, "Injured Radiant
+    Defender - Holdout Def - ... - Q6648"), the attackers' (31690, 31691, 31930) and the defenders' lines (four sets of the
+    same words, text 491983 to 492026; 324678): reference.
+  - From the recording ([Ghost Ravenstorm, 2018](https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728), 4:38:48 to
+    4:40:03, read at 1 to 4 frames a second): lighting the flare starts it, and it burns with pink smoke for 8 s; the four defenders run
+    in and kneel round the flare, none turned to it; the attackers of each wave; 3.2 to 3.3 s from a wave's last death to the next wave; that
+    the attackers go for the defenders, who cry out; one defender's words at the victory, and that they run off to the
+    west about 0.9 s after it; no ring on the ground: reference.
+  - The defenders' places (WorldLocation2 28112 to 28115), where they start (28120 to 28123) and where they go (28268),
+    and where the attackers come in (23544, 23545, 23546, 24592) are rows no other table names. The places and the
+    defenders' rows are in the same order as the recording has the chua and the mechari; with the starts in that order
+    the chua has the longest way, and comes last there too. The attackers' points were matched by the camera's position,
+    worked out from the four places, to 2 to 7 pixels; the Prowler of the third wave is the least sure: derived. The
+    defenders' speed, 7.5 m/s, has them in place 6.6 to 8.7 s after the flare is lit, the recording after 7 to 9 s:
+    derived.
+  - The flare burns in StandState 10 and is out in 0; the others up to 9 show nothing in the client: derived.
+  - Guess: the spell they kneel with ("Kneel Pose" 38185); that a swing costs a defender 3% of its health, every 2 s
+    (in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%);
+    which defender has which of the four sets of lines, and who speaks at the victory. Their sets also have lines of
+    somebody nearly dead ("I'm about to die..."), which are not said.
+  - Not done: in the recording the defenders come in hurt (their rings about three quarters full), and the one hit of the
+    Packleader takes about a quarter of a ring.
+  Where: `designed_quest_holdouts.json`. Status: guess (the guesses), the rest from the client and the recording.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:

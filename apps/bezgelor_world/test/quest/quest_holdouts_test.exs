@@ -78,14 +78,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
   describe "the data" do
     test "each record is a quest's step of type 25 whose event is a holdout with that many waves" do
-      assert Enum.map(QuestHoldouts.all(), & &1.objective_id) |> Enum.sort() == [
-               @memorial_step,
-               elem(@first_console, 0),
-               elem(@second_console, 0),
-               @gate_step,
-               @pool_step,
-               @dusk_step
-             ]
+      # (a quest that is not here has a test file of its own)
+      for step <- [
+            @memorial_step,
+            elem(@first_console, 0),
+            elem(@second_console, 0),
+            @gate_step,
+            @pool_step,
+            @dusk_step
+          ],
+          do: assert(QuestHoldouts.holdout?(step))
 
       for h <- QuestHoldouts.all() do
         {:ok, info} = Info.get(h.quest_id)
@@ -103,11 +105,15 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       end
     end
 
-    test "the attackers are the rows the client's tables describe as the quest's holdout" do
+    test "the attackers are creatures described with the quest's number, named in its basis, or named for the quest elsewhere" do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        # (a creature, not a prop: a prop is CreationTypeEnum 10)
+        assert row[:CreationTypeEnum] == 0, "#{h.name}: #{creature} is no creature"
+
+        # (a row that does not name the quest: the record's basis names the row and says why it is that one)
+        assert row.description =~ ~r/Q#{h.quest_id}\b/ or h.basis =~ ~r/\b#{creature}\b/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
