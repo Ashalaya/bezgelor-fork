@@ -1378,13 +1378,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :visual_only,
           :keep_aura_open,
           :track,
+          :follow_target,
+          :max_height,
           :around,
           :around_players,
           :all_players,
           :skip_proxies,
           :stand,
           :hold_finish_ms,
-          :every_area
+          :every_area,
+          :field,
+          :stand_ms
         ])
       )
 
@@ -1509,6 +1513,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state = update_creatures(state, guids, &CreatureCombat.script_settle(&1, now()))
     Enum.reduce(guids, state, &aggro_spawn(&2, key, &1))
   end
+
+  # (`:idle`: the same, without the attack: it starts a fight only by the usual rules, `CreatureCombat.aggro_target/3`)
+  defp apply_action(state, key, {:settle, who, :idle}, _e),
+    do: update_creatures(state, units(state, key, who), &CreatureCombat.script_settle(&1, now()))
 
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
@@ -1652,6 +1660,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
   end
 
+  # `{:engage, who, target}`: each idle live creature of `who` enters combat with `target`.
+  defp apply_action(state, key, {:engage, who, target}, _e) do
+    case one(state, key, target) do
+      nil ->
+        state
+
+      target_guid ->
+        Enum.reduce(units(state, key, who), state, fn guid, state ->
+          case state.zone_creatures.creatures[guid] do
+            %{ai: %{state: ai_state}} when ai_state not in [:combat, :dead, :evade] ->
+              %{state | zone_creatures: Creatures.enter_combat(state.zone_creatures, guid, target_guid, now())}
+
+            _ ->
+              state
+          end
+        end)
+    end
+  end
+
   defp apply_action(state, key, {:threat_reset, who}, _e),
     do:
       update_creatures(state, units(state, key, who), fn c ->
@@ -1729,6 +1756,17 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           })
 
     state
+  end
+
+  # Held: the unit keeps the pose, and a player who comes into view later is sent it too
+  # (`:held_stand`, `BezgelorProtocol.CreatureView`).
+  defp apply_action(state, key, {:stand_state, who, stand_state, emote_id, :held}, e) do
+    state = apply_action(state, key, {:stand_state, who, stand_state, emote_id}, e)
+    update_creatures(
+      state,
+      units(state, key, who),
+      &Map.put(&1, :held_stand, {stand_state, emote_id})
+    )
   end
 
   defp apply_action(state, key, {:stand_state, who, stand_state}, _e) do
@@ -2421,7 +2459,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.
@@ -2475,6 +2513,25 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # 900 a tick at level 10, retail footage), not the invisible unit's (241). Opt-in: only a boss
   # whose encounter data sets `helpers_inherit` (script flag, Protogames Academy) lends them;
   # every other unit's helpers keep their own stats, as before.
+  # A spawn's `stats_of: guid` names the creature whose offensive stats it casts with, whoever spawned it: a map
+  # script's unit thrown for a boss (the Ruins of Kel Voreth's Exanite Shards hit for Trogun's numbers, 1.4k on
+  # normal, a community tester's retail log). Opt-in: only a spawn that names one.
+  defp inherit_offense(state, _key, guid, _creature_id, %{stats_of: source}) when is_integer(source) do
+    case creature(state, source) do
+      %{entity: %{creature_id: cid} = source_entity} when is_integer(cid) ->
+        own = Map.get(source_entity, :properties) || %{}
+        base = BezgelorWorld.CreatureProperties.properties(cid, source_entity.level || 1)
+        copied = Map.new(@offensive_properties, fn p -> {p, Map.get(own, p) || base[p] || 0.0} end)
+
+        update_creatures(state, [guid], fn c ->
+          %{c | entity: Map.put(c.entity, :properties, Map.merge(Map.get(c.entity, :properties) || %{}, copied))}
+        end)
+
+      _ ->
+        state
+    end
+  end
+
   defp inherit_offense(state, key, guid, creature_id, opts) do
     with true <- opts[:inherit_stats] == true or rankless?(creature_id),
          owner when is_integer(owner) <- owner_of(state, key),
@@ -2591,11 +2648,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A unit that cannot be found (no guid, or a guid with no position: an owner that left the map while its script
   # still runs) spawns nothing.
-  defp spawn_positions(state, key, {:around, who, radius}, count) do
+  defp spawn_positions(state, key, {:around, who, radius}, count),
+    do: spawn_positions(state, key, {:around, who, radius, 0.0}, count)
+
+  # (`{:around, who, radius, angle}`: the ring turned by `angle` radians, so that spawns of one creature each
+  # stand apart instead of all at the ring's first point)
+  defp spawn_positions(state, key, {:around, who, radius, offset}, count) do
     with guid when guid != nil <- one(state, key, who),
          {cx, cy, cz} <- unit_position(state, guid) do
       for i <- 0..(count - 1) do
-        angle = 2 * :math.pi() * i / max(count, 1)
+        angle = offset + 2 * :math.pi() * i / max(count, 1)
         {cx + radius * :math.cos(angle), cy, cz + radius * :math.sin(angle)}
       end
     else
@@ -2730,8 +2792,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             do: c.entity.rotation,
             else: {yaw, pitch, roll}
 
+        # (`stand_ms:` a script that holds the caster longer than its cast bar: Grond's Thrash, a
+        # Multiphase spell without a cast time, which the caster would otherwise walk through)
+        {stand_ms, extra} = Map.pop(extra, :stand_ms, 0)
+
         # (`stand: :phases`: it stands until the spell's last phase, when they outlast its bar: Wrathbone's Flame Breath)
         busy = if Map.get(extra, :stand) == :phases, do: max(spell_busy_ms(spell4_id), phases_ms(spell4_id)), else: spell_busy_ms(spell4_id)
+        busy = max(busy, stand_ms)
 
         # A proxy of a cast the creature has under way (`parent:`, Wrathbone's Instability on his Flamelings) is part of
         # that cast: the caster keeps its facing and stays busy as long as the parent does.
@@ -2743,6 +2810,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
                 c
                 |> put_in([:entity, Access.key(:rotation)], {yaw / 1, pitch, roll})
                 |> Map.put(:casting_until, now + busy)
+                |> then(&if(stand_ms > 0, do: Map.put(&1, :stand_until, now + stand_ms), else: &1))
               end)
 
         # The target's position: telegraphs that land on the target are placed there.

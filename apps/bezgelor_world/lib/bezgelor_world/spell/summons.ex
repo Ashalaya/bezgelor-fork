@@ -94,6 +94,24 @@ defmodule BezgelorWorld.Spell.Summons do
         do: {:summon_creature, caster.guid, summon(effect, t.unit, caster, spell4)}
   end
 
+  @doc """
+  Whether an instance of `world_id` at `difficulty` (0 normal, 1 veteran) puts no `creature_id` for a
+  SummonCreature row: its instance data's `skip_summons` (`{"normal": [creature2 ids], "veteran": [...]}`).
+  Opt-in: an instance without the key skips none. The Ruins of Kel Voreth's normal Bloodsucker Flea casts the
+  same Bloodburst 63099 as the veteran one, whose row summons the veteran Bloodspawn 56575 (about 170,000
+  health at level 25); retail had Bloodspawn on veteran only.
+  """
+  @spec skipped?(integer(), integer(), integer()) :: boolean()
+  def skipped?(world_id, difficulty, creature_id) do
+    case BezgelorData.Instances.for_world(world_id) do
+      %{"skip_summons" => %{} = skip} ->
+        creature_id in List.wrap(skip[if(difficulty == 1, do: "veteran", else: "normal")])
+
+      _ ->
+        false
+    end
+  end
+
   @doc "What a SummonCreature `effect` of `spell4` puts at `at` (a Spell.Unit) for `caster`."
   @spec summon(map(), map(), map(), map()) :: t()
   def summon(effect, at, caster, spell4) do

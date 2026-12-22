@@ -718,17 +718,6 @@
    "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: . Not movers for this step: Creature2 50402 (Mysterious Portal - Drusera Instance 1 - w2173 (Dominion)) is shown only under prerequisite 20634, not to a player on this quest; Creature2 50439 (Mysterious Portal - Drusera Instance 2 - w2189 (Dominion)) is shown only under prerequisite 20645, not to a player on this quest; Creature2 50854 (Mysterious Portal - Drusera Instance 3 - w2352 (Dominion)) is shown only under prerequisite 23605, not to a player on this quest; Creature2 71610 (Alpha Sanctum Access Control -  Auroria - Instance Portal - STH) is an instance portal (InstancePortal 236) the server knows no destination for and shown only under prerequisite 39035, not to a player on this quest; Creature2 56260 (Mysterious Portal - Drusera Instance 5 - w2988 (Dominion)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 109); Creature2 56261 (Mysterious Portal - Drusera Instance 5 - w2988 (Exile)), shown on this quest (prerequisite 26095), has no spawn and no destination the server knows (InstancePortal 110)."
   },
   {
-   "objective": 18150,
-   "quest": 9229,
-   "label": "Scorched Wings [GROUP 20+]: 'Use the teleporter in the Nursery Tower'",
-   "generated": true,
-   "to": null,
-   "provenance": "guess",
-   "rule": "unknown",
-   "basis": "no rule derives the destination (see unknown); to is null, so the server skips the step",
-   "unknown": "no rule derives the destination: no EnterZone objective follows with a map marker, and the step's unit is not an exit teleporter with a direction onward. Directions: WorldLocation2 45553 in zone 0, WorldLocation2 43477 in zone 0."
-  },
-  {
    "objective": 18219,
    "quest": 9501,
    "label": "The Arkship Heist: 'Enter the teleporter in the Enigma Chamber to travel to the Gambler's Ruin'",
@@ -1472,6 +1461,14 @@
    "objective": 16579,
    "quest": 9122,
    "by": "objective_teleports"
+  },
+  {
+   "objective": 18150,
+   "quest": 9229,
+   "by": "eldan",
+   "ids": [
+    "nursery-tower:in"
+   ]
   },
   {
    "objective": 19137,
