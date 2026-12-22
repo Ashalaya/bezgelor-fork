@@ -13131,6 +13131,37 @@ are not listed.
   `Zone.HousingPlugs.sync/1`. Status: designed (the kiosk's creature, the model, the
   height); derived (the grill, the places); crafting at the kiosk and cooking at the
   grill checked in a client.
+- **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
+  three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
+  (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214
+  and Fame 41215, each a "Coin Toss" at the well with a 10 s cooldown and a RavelSignal to
+  retail's server script, and Cancel 71488) and that script's units and texts, all described
+  "Housing - 1x1 Wishing Well". What a wish brought was the server's: a player's comment on the
+  archived Jabbithole page says Love summoned the Friendly Skug, which followed them around the
+  house, Riches gave 75 copper and Fame brought a mail from a "Fan"; a recording shows a Secret
+  Admirer's letter. **Chosen:** each wish has three outcomes, the first two 40% each and the last
+  20% (Love: the Skug, the Secret Admirer's letter, the Old Flame's letter; Fame: the Fan's letter,
+  a Groupie, the Psychotic Stalker; Riches: the Protostar Credit Bureau's letter with the 75
+  copper, a gold pile, the chest); a gold pile pays 1 silver (the small one, below a roll of 0.6)
+  or 2 silver 50 copper and the chest 5 silver, at once, and stands 1.5 m from the player toward
+  the well for a minute; the Skug follows 2.5 m behind the player while they stay in the
+  residence; a Groupie follows 4 m behind for three minutes and says one of her ten lines every
+  20 s; the Stalker comes from 8 m away at the player's level and attacks them for two minutes,
+  with his threat, a dying line and his line for when he kills the player; the letters use the
+  later copies of the client's texts (414915 to 414932). One wish a day for each character at any
+  well (the quest day, from the 10:00 UTC reset, kept in memory: a restart allows another); the bar goes once a wish is made;
+  a character who has wished is told "The Wishing Well has granted your wish for today. Come back
+  tomorrow." by the well and gets no bar; a wish costs nothing. The well unit, a NonPlayer unit
+  drawn as the invisible man (21780), stands at eight places around the fountain's centre (its
+  prop's place, -0.26 m and 0.05 m from the cell's centre along x and z), 5.5 m out and 1 m up,
+  inside the rim: wherever the player stands at the rim, one is within the use's 5 m (Spell4 116)
+  with nothing between them. A single unit in the middle was used from part of the rim only in
+  the client with a hit radius of 4 m (Creature2DisplayInfo 23478), and not at all with 8 m
+  (29604). Its Creature2 display is a smaller well that would stand in the fountain's column.
+  Where:
+  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_unit/2`. Status: guess
+  (the chances, the amounts but the 75 copper, the daily limit, the timings, the display);
+  client check.
 - **The house door is a pair of Activate units the zone spawns from the client's report.**
   The client sends ClientHousingPlaceDecor for the door decor it attached (outside and
   inside, 100 m apart). The zone spawns, at each reported place, Creature2 47115

@@ -50,6 +50,8 @@ defmodule BezgelorWorld.Application do
     BezgelorWorld.Progress.PlayerCache.init()
     # The players in god mode (`/c death god`, a test tool).
     BezgelorWorld.GodMode.init()
+    # The day's wishes at the housing Wishing Wells (Housing.Wishes).
+    BezgelorWorld.Housing.Wishes.init()
 
     # Realm-wide processes; each zone instance owns its own players and creatures.
     base_children = [
