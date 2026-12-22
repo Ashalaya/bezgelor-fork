@@ -62,8 +62,7 @@ defmodule BezgelorWorld.Ability.AmpCoverageTest do
   @dead_procs %{
     0 => [173, 174, 181, 207, 261, 446, 513, 514, 530, 535, 913, 914, 915],
     2 => [515, 553],
-    4 => [654],
-    5 => [800, 880]
+    4 => [654]
   }
 
   defp dead_procs do
