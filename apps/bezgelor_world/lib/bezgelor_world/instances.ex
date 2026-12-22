@@ -33,7 +33,7 @@ defmodule BezgelorWorld.Instances do
 
   alias BezgelorData.Store
   alias BezgelorWorld.Instances.{Manager, Rules}
-  alias BezgelorWorld.LiveEvents
+  alias BezgelorWorld.{LevelScaling, LiveEvents}
 
   alias BezgelorProtocol.Packets.World.{
     ServerGenericError,
@@ -174,6 +174,7 @@ defmodule BezgelorWorld.Instances do
     cid = session[:character_id]
     world_id = location.world_id
     difficulty = Rules.difficulty(Map.get(opts, :difficulty, 0))
+    kind = Rules.kind(world_id)
     # A tutorial, and any instance of one player (a Wurm Tunnel), is the player's own, grouped or not.
     group_id = if Rules.solo?(world_id), do: nil, else: BezgelorWorld.Group.Manager.group_id(cid)
 
@@ -181,10 +182,10 @@ defmodule BezgelorWorld.Instances do
       character_id: cid,
       group_id: group_id,
       world_id: world_id,
-      kind: Rules.kind(world_id),
+      kind: kind,
       difficulty: difficulty,
       prime_level: Map.get(opts, :prime_level, 0),
-      rally: Map.get(opts, :rally, false),
+      rally: Map.get(opts, :rally, false) or LevelScaling.expedition_rally?(kind, difficulty, world_id),
       max_players: Rules.max_players(world_id),
       lockout: Rules.lockout_period(world_id),
       instance_id: Map.get(opts, :instance_id),
