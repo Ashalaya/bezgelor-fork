@@ -1616,6 +1616,13 @@ def main():
                   'basis': ('The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says "Standing near this crowd of citizens will hide you from guards"; the guards tagged the same way are the Watchman 17929, '
                             'the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). "In the northern part of the map, when you approach a group of NPCs, they will transform your character into one of them ... you can pass by enemies without being noticed" (' + ML + '). '
                             'The disguise itself is not modelled: while every living player is within 10 m of a crowd, those guards ignore the group (guess)')},
+        'holocrypts': {
+            'stations': [{'name': 'the abandoned barn', 'position': A(13091), 'yaw': 0.0}],
+            'provenance': 'guess',
+            'basis': ('Where a player who died wakes: by the abandoned barn (WorldLocation2 13091), '
+                      'the instance\'s start before the drop ship (guess, unchanged). '
+                      'The start itself is no place to wake: the ship flies off 10 s after the group arrives, and its parked place is 100 m up in the air'),
+        },
         'council': council(),
         'stages': {str(ev): st for ev, st in STAGES.items()},
     }

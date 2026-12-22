@@ -10065,6 +10065,21 @@
    "provenance": "derived",
    "basis": "Achievement rows of category 95, type 12 (awarded by the script; the client says what for): Rebel, Guerilla and Freedom Fighter (a bronze, silver, gold medal; the last gives title 132), Humanitarian Effort, Cunning Stroke and Martial Glory (All Aboard, Priority Target and Coup de Grace completed), Hycrest Speedster (under 25 minutes), Hycrest Survivalist (no team deaths) and Insurrection Master (both). Revolutionary 3353 (type 7, title 133) follows from the three finales by itself. A better medal also gives those below it, as the public event achievements (type 57) count a medal of at least their tier (guess for these)"
   },
+  "holocrypts": {
+   "stations": [
+    {
+     "name": "the abandoned barn",
+     "position": [
+      -2526.8,
+      -925.82,
+      -1190.93
+     ],
+     "yaw": 0.0
+    }
+   ],
+   "provenance": "guess",
+   "basis": "Where a player who died wakes: by the abandoned barn (WorldLocation2 13091), the instance's start before the drop ship (guess, unchanged). The start itself is no place to wake: the ship flies off 10 s after the group arrives, and its parked place is 100 m up in the air"
+  },
   "council": {
    "provenance": "guess",
    "basis": "Vesna, Ayita and Lysion stand at each rally point where the archived Jabbithole database saw them (reference), before every vote. What they say is the client's LocalizedText (derived): for each vote they argue for the missions it offers, and whose mission is chosen sends the group off. Who says which line, their order and pace are read from the words (guess). After a finale: the captured officers and their guards in the church are the \"Tactical End\" rows (51119-51122) where the archive saw a Lieutenant Feraakh, three Captured Guards and Vesna (reference); Mayor Lysion (51094) and the farmers of the \"Militant End\" rows stand where the exit is (guess), as do the farmers after All Aboard (guess).",

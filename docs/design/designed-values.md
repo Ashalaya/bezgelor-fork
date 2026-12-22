@@ -18089,6 +18089,9 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   test saw the group float; a push with `off_platform: true` takes the drop ship's leave spell away) go (ours). Where:
   `Scripts.HycrestInsurrection.on_public_event_vote/4` (`@skip_to`, `@skip_yaw`, `@skipped_objectives`, `skipped`),
   `Zone.Instance` `carry/4`. Status: guess.
+- **A player who dies in the Hycrest Insurrection, or uses `!stuck`, comes to by the abandoned barn (WorldLocation2 13091).** Basis: ours, the
+  instance's start before the drop ship. The start in the hold cannot serve: the ship has flown off, and its parked place is 100 m up in the
+  air. Where: `routes.holocrypts` of `hycrest-insurrection.json`, `HoloCrypt.instance/2`, `Stuck.destination/1`. Status: guess.
 - **Dawson stands on the drop ship's deck, and a player who leaves it takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
   are client and Jabbithole data (reference); the retail video https://www.youtube.com/watch?v=yzNJAjNUurc shows the jump from the
   hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of
