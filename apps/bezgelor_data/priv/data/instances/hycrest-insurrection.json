@@ -10283,13 +10283,13 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": -53.0,
+        "yaw": 127.0,
         "at": [
          -2510.6,
          -886.46,
          -1802.9
         ],
-        "pitch": -11.8
+        "pitch": 11.8
        },
        {
         "spawn": 48383,
@@ -10298,13 +10298,13 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": -45.1,
+        "yaw": 134.9,
         "at": [
          -2597.99,
          -866.13,
          -1933.3
         ],
-        "pitch": 5.1
+        "pitch": -5.1
        },
        {
         "spawn": 48383,
@@ -10313,13 +10313,13 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": 0.0,
+        "yaw": 180.0,
         "at": [
          -2365.5,
          -867.85,
          -2000.07
         ],
-        "pitch": 3.3
+        "pitch": -3.3
        },
        {
         "spawn": 48383,
@@ -10328,13 +10328,13 @@
         "passive": true,
         "stationary": true,
         "invulnerable": true,
-        "yaw": -95.9,
+        "yaw": 84.1,
         "at": [
          -2272.61,
          -872.76,
          -1905.61
         ],
-        "pitch": 22.2
+        "pitch": -22.2
        },
        {
         "spawn": 51080,

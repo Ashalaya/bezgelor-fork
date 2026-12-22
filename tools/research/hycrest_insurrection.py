@@ -394,9 +394,11 @@ BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful"
 
 # 427 The Thresher Initiative -----------------------------------------------------------------------------------------------------------------
 # The four Basement Entrances: the map has a leaning door of its own at each (reference: the archived Jabbithole database saw ours at the same
-# whole metres), so each stands as that one does: its position, yaw and pitch (derived: the client's map props).
-BASEMENT_DOORS = [([-2510.6, -886.46, -1802.9], -53.0, -11.8), ([-2597.99, -866.13, -1933.3], -45.1, 5.1),
-                  ([-2365.5, -867.85, -2000.07], 0.0, 3.3), ([-2272.61, -872.76, -1905.61], -95.9, 22.2)]
+# whole metres), so each stands as that one does: its position, yaw and pitch (derived: the client's map props). A unit's model is turned half round
+# against a map prop of the same rotation (a unit looks along -Z), so a prop's yaw and pitch become yaw + 180 and -pitch. The door reaches from
+# -0.6 to 3.4 m of its origin along Z: without the half turn it stood in front of the map's (client test).
+BASEMENT_DOORS = [([-2510.6, -886.46, -1802.9], 127.0, 11.8), ([-2597.99, -866.13, -1933.3], 134.9, -5.1),
+                  ([-2365.5, -867.85, -2000.07], 180.0, -3.3), ([-2272.61, -872.76, -1905.61], 84.1, -22.2)]
 # The archived Jabbithole database saw the Basement Exit at (-2505, -922, -1781), 8 m from its anchor WL38793, where one arrives (reference). It
 # keeps whole metres, cut off towards zero (the four Basement Entrances and the Cellar Door against their anchors), so the door stood up to
 # 1 m further into the cellar. The cellar has a door of its own there (prop 1196 of its dressing, at -2505.62, -922.91, -1781.36, yaw 0: derived);
