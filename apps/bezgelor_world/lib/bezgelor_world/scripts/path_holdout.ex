@@ -194,6 +194,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   # Where on the ground a wave's point (`QuestHoldouts`, a wave's `from`) is.
+  defp on_ground({:any, points}), do: Enum.flat_map(points, &on_ground/1)
   defp on_ground({x, z}), do: [{x, z}]
   defp on_ground({x, _y, z}), do: [{x, z}]
 
@@ -426,7 +427,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       :ok
     else
       now = now(ctx)
-      attackers = for {c, _} = a <- Holdout.attackers(s.plan, s.wave), attackable?(c, s, ctx), do: a
+      attackers =
+        Holdout.draw_points(for {c, _} = a <- Holdout.attackers(s.plan, s.wave), attackable?(c, s, ctx), do: a)
+
       ring = Holdout.positions(s.position, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
       spawns =
