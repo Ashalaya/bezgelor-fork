@@ -55,7 +55,18 @@ defmodule BezgelorWorld.Spell.SpellModification do
     148_054,
     # Spellslinger, AMP 277 (57796): "Decreases the cooldown on your Path action by
     # $(smod=425.mod0pctSub)" (17%), on spell group 458.
-    148_947
+    148_947,
+    # The class tier buffs (Spell.Procs), each named by its icon text: Engineer "$(spell=41341) is now
+    # instant" (69557, Bio Shell, group 478, -3000 ms) and "$(spell=41429) is now instant" (70521,
+    # Ricochet, group 494, -1250 ms); Esper "$(spell=36821) is now instant" (78231, Pyrokinetic Flame,
+    # group 586, -1250 ms); Engineer "Next $(spell=41543) is free." (77119, Mortar Strike, base 25739,
+    # -25 Volatility); Esper AMP 57747's Empower, "The Cast Time of Telekinetic Strike and Mind Over Body
+    # are reduced by $(spell=57753.lasdata00)s" (57753, group 609, -250 ms).
+    174_678,
+    179_193,
+    205_149,
+    200_475,
+    208_792
   ]
 
   @doc "The ModifySpell rows that run here."

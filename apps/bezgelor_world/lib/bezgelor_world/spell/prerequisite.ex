@@ -396,8 +396,22 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
   # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
   # Neutralize at that tier (Spell4 59530, rank 5).
+  # The class tier gates of Spell.SpellModification's rows, each "the ability on the bar" (221) and its
+  # rank against the ability's own Spell4 of that tier: 28977 Bio Shell tier 5 (55335, also between 30
+  # and 70 Volatility), 29841 Ricochet tier 5 (54832, the same), 36657 Pyrokinetic Flame (36821, any
+  # rank, with 3 Psi Points), 35940 Mortar Strike tier 5 (55504).
   @type_spell_rank 233
-  @checked_spell_rank [36_465, 37_363, 31_689, 37_389, 38_941]
+  @checked_spell_rank [
+    36_465,
+    37_363,
+    31_689,
+    37_389,
+    38_941,
+    28_977,
+    29_841,
+    36_657,
+    35_940
+  ]
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
