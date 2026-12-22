@@ -1259,12 +1259,23 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # skills, count 5) is not listed: it is done with its demonstrations bar (`Zone.StepBars`). "Meet with Avra Darkos" (The Emissary 5263, QuestObjective 7655, level 23):
   # Avra Darkos 21678, no activate spell or gossip, Beloved to the Exile (167 -> 171, level 10), the step after
   # objectives 0-2; no reports, but players stop at this step.
+  # "Meet Agent Lazilo by the docks" (The Black Hoods 5070, 7460, level 23; GitHub #2466): Agent Lazilo 19924, faction
+  # 171, no activate spell or gossip; the one quest he has, Bug Sweep 5074, opens no dialog for a player who has it
+  # done or can't take it yet. The step's text names another creature of his name (20305).
+  # "Listen to the priests recite the Litany of Korol" (Trial of Devotion 6342, 15974, level 35): the Vigilant Priests
+  # Visello 49414 and Servilia 49415, faction 170, one beside each of the quest's two statues, nothing to press.
   # Designed (docs/design/designed-values.md, Quests).
-  @listed_approach_units %{6_159 => 16_595, 9_737 => 28_198, 14_639 => 28_198, 7_655 => 21_678}
+  @listed_approach_units %{
+    6_159 => [16_595],
+    7_460 => [19_924],
+    7_655 => [21_678],
+    9_737 => [28_198],
+    14_639 => [28_198],
+    15_974 => [49_414, 49_415]
+  }
+  @listed_units @listed_approach_units |> Map.values() |> List.flatten() |> Enum.uniq()
 
-  defp listed_approach_unit?(creature_id),
-    do:
-      creature_id in Map.values(@listed_approach_units)
+  defp listed_approach_unit?(creature_id), do: creature_id in @listed_units
 
   # Units a step is done at by coming up to them though the client could do something with them, by
   # objective: our choice, not retail evidence (docs/design/designed-values.md, Quests). "Find the wedding
