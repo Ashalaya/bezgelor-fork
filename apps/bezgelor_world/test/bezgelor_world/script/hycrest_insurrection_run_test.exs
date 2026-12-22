@@ -323,9 +323,11 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
       for {x, y, z} <- doors,
           do: assert(Enum.any?(38_789..38_792, fn wl -> BezgelorWorld.Script.Context.distance({x, y, z}, Stage.anchor(wl)) < 2 end), "no entrance is at #{x}, #{z}")
 
-      # They lean as the map's own doors do that they are set into.
+      # They lean as the map's own doors do that they are set into (a unit is turned half round against a prop, so its pitch is the other way).
       assert [_, _, _, _] = pitches = for({:spawn, 48_383, _, %{pitch: pitch}} <- Enum.map(actions(zone), &elem(&1, 1)), do: pitch)
-      assert_in_delta Enum.max(pitches), 22.2 * :math.pi() / 180, 0.001
+      assert_in_delta Enum.min(pitches), -22.2 * :math.pi() / 180, 0.001
+      yaws = for({:spawn, 48_383, _, %{yaw: yaw}} <- Enum.map(actions(zone), &elem(&1, 1)), do: yaw)
+      assert_in_delta hd(yaws), 127.0 * :math.pi() / 180, 0.001
       for {_, y, _} <- doors, do: assert(y - basement_y > 30, "an entrance stands in the basement it leads to")
 
       used(zone, player, 48_383)
