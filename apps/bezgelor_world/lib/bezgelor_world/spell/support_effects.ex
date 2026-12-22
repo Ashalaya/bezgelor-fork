@@ -62,6 +62,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   alias BezgelorProtocol.PacketWriter
   alias BezgelorProtocol.Packets.World.ServerCombatLog
   alias BezgelorWorld.Faction
+  alias BezgelorWorld.Group.Manager, as: GroupManager
   alias BezgelorWorld.Spell.{
     AuraEffects,
     CooldownModifier,
@@ -628,8 +629,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     mode = Map.get(effect, :dataBits00, 0)
 
     # Other units are only pushed or pulled when hostile to the caster, but a player's pull also
-    # brings in the allies it reaches (Medic's Extricate: "Restore ... health and Pull N party members",
-    # ForcedMove kind 9 on its telegraph's targets; GitHub #2618).
+    # brings in the members of the player's own group it reaches (Medic's Extricate: "Restore ... health and
+    # Pull N party members", ForcedMove kind 9 on its telegraph's targets; GitHub #2618).
     destination =
       cond do
         t.unit.guid == caster_unit.guid ->
@@ -778,9 +779,19 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   defp ally_pull?(mode, target, caster) do
     (mode in @move_to or mode in @move_pull) and Map.get(caster, :type) == :player and
-      Map.get(target, :type) == :player and not Faction.units_hostile?(caster, target) and
-      healable?(target, caster)
+      Map.get(target, :type) == :player and same_side?(caster, target) and
+      not Faction.units_hostile?(caster, target) and healable?(target, caster)
   end
+
+  # Two players of one group (a raid is one group too), or of one team in a battleground or an arena: a match
+  # puts its teams in no group (`Matching.Manager.match_group/2`).
+  defp same_side?(%{pvp_team: team}, %{pvp_team: team}) when team != nil, do: true
+
+  defp same_side?(%{character_id: caster_id}, %{character_id: target_id})
+       when is_integer(caster_id) and is_integer(target_id),
+       do: target_id in GroupManager.members(caster_id)
+
+  defp same_side?(_caster, _target), do: false
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do
