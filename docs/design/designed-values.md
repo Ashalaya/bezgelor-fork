@@ -1223,9 +1223,12 @@ Within each area the most gameplay-relevant entries come first.
 - **The spells that set a proc off** (dataBits07 a selector, dataBits08 an
   id): 0 a Spell4Base, 1 a Spell4, 2 a spell group, as ModifySpellCooldown's
   selector (read from the client's code, `spell/cooldown_modifier.ex`); 0 and
-  0 is any spell. A hit matches when the Spell4 that landed or the cast its
-  chain began with (the ability a proxy came from) matches; an event without a
-  spell (death, stealth, leaving combat) sets off only procs that name none.
+  0 is any spell, and so is 2 and 0 (6 rows, Warrior Fury's 141744 among
+  them: no Spell4GroupList row holds a group 0, and Fury's twin Indomitable,
+  141806, has 0 and 0 under the same tooltip wording). A hit matches when the
+  Spell4 that landed or the cast its chain began with (the ability a proxy
+  came from) matches; an event without a spell (death, stealth, leaving
+  combat) sets off only procs that name none.
   Basis: the ids under each selector are rows of that table, and the groups
   fit the AMP tooltips (Trigger Fingers' "Quick Draw or Rapid Fire" is group
   558, Laceration's "sword attacks" 300, The Humanity's "Finisher" 236;
