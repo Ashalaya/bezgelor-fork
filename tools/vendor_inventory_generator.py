@@ -13,7 +13,10 @@ when a window opens), so each vendor's record comes from the best source there i
   3. Jabbithole's database (its users' copy, "data reloaded"), which holds the same lists for the vendors
      with no archived page: `tools/ground_truth/jabbithole_dump_vendors.py` matches its vendors to ours by
      name and world, and a vendor it matches gets that list, provenance `reference`, prices in credits as
-     recorded (`retail_price_copper`). For the vendors that also have a page it agrees with the page;
+     recorded (`retail_price_copper`). For the vendors that also have a page it agrees with the page. A vendor
+     neither its world nor a unique name matches, but whose name's Jabbithole vendors all sold the same items
+     (the Settler improvements' vendors, put up by the server beside a depot), gets that list, provenance
+     `derived` (match `stock`);
   4. inference: a list chosen from the vendor's type and item families (the rules below), provenance
      `guess`. The list is filtered before it is written: client rows whose name starts with
      "Deprecated", "DEPRECATED", "zz", "TEST" or "[PH]", or that have no usable buy price
@@ -522,6 +525,13 @@ def archived_from_stock(document):
 
 
 def database_basis(rec, count):
+    if rec['match'] == 'stock':
+        return ('%s (its users\' copy, "data reloaded"): the list every Jabbithole vendor named "%s" sold (%d vendors, '
+                'the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor %d, %s, '
+                'world %s: the %d items it lists, in its order, with the prices it recorded in credits. Collected from '
+                'the retail game by Jabbithole\'s contributors.' % (
+                    DATABASE_BASIS, rec['name'], rec.get('vendors', 0), rec['jabbithole_id'], rec['jabbithole_slug'],
+                    rec['world'] if rec['world'] is not None else 'not named', count))
     return ('%s (its users\' copy, "data reloaded"): vendor "%s" (Jabbithole creature %d, %s, world %s, matched '
             'by %s): the %d items it lists, in its order, with the prices it recorded in credits. Collected from the '
             'retail game by Jabbithole\'s contributors.' % (
@@ -529,8 +539,14 @@ def database_basis(rec, count):
                 rec['world'] if rec['world'] is not None else 'not named', rec['match'], count))
 
 
+def database_provenance(rec):
+    """`reference` for the vendor's own list; `derived` for one matched by stock (its name's list, not its own)."""
+    return 'derived' if rec['match'] == 'stock' else 'reference'
+
+
 def database_from_dump(vendors, records, items_by_id):
-    """creature id -> (basis, items) for the vendors Jabbithole's database matched, and the count of unknown items."""
+    """creature id -> (provenance, basis, items) for the vendors Jabbithole's database matched, and the count of
+    unknown items."""
     out, dropped = {}, 0
     for vendor in vendors:
         rec = records.get(str(vendor['creature_id']))
@@ -539,14 +555,15 @@ def database_from_dump(vendors, records, items_by_id):
         items, unknown = retail_record({'stock': {'value': rec['items']}}, items_by_id)
         dropped += unknown
         if items:
-            out[vendor['creature_id']] = (database_basis(rec, len(items)), items)
+            out[vendor['creature_id']] = (database_provenance(rec), database_basis(rec, len(items)), items)
     return out, dropped
 
 
 def database_from_stock(document):
-    """The same, read back from the database's `reference` records of a committed vendor_stock.json (by creature)."""
-    return {r['creature_id']: (r['basis'], r['items']) for r in document.get('vendor_stock', [])
-            if r['provenance'] == 'reference' and r['basis'].startswith(DATABASE_BASIS)}
+    """The same, read back from the database's records of a committed vendor_stock.json (by creature): `reference`,
+    or `derived` where the list was matched by stock."""
+    return {r['creature_id']: (r['provenance'], r['basis'], r['items']) for r in document.get('vendor_stock', [])
+            if r['provenance'] in ('reference', 'derived') and r['basis'].startswith(DATABASE_BASIS)}
 
 
 def explicit_client_prices(rows):
@@ -568,8 +585,9 @@ def filter_guess_items(items, texts, client_prices, values, stacks=None, sell_sh
 def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, families, categories, types,
                 formula, database=None, sell_share=None):
     """Every vendor's record: NexusForever's captured row (`derived`), else its archived page (`reference`),
-    else its list in Jabbithole's database (`reference`), else the list the rules choose (`guess`).
-    `archived` and `database` map a creature id to that list's (basis, items).
+    else its list in Jabbithole's database (`reference`, or `derived` where every vendor of its name sold one
+    list), else the list the rules choose (`guess`). `archived` maps a creature id to that list's (basis, items),
+    `database` to its (provenance, basis, items).
     """
     database = database or {}
     items_by_id = {i['id']: i for i in items}
@@ -604,8 +622,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
             stock.append(apply_removals(record))
             continue
         elif vendor['creature_id'] in database:
-            record['provenance'] = 'reference'
-            record['basis'], record['items'] = database[vendor['creature_id']]
+            record['provenance'], record['basis'], record['items'] = database[vendor['creature_id']]
             stock.append(apply_removals(record))
             continue
         else:
@@ -642,7 +659,8 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
                 'NexusForever world database vendor rows (entity_vendors.json, one captured vendor)',
                 'archived Jabbithole vendor pages, 2014-2017, collected from the retail game by its contributors, '
                 'with thanks (reference)',
-                "Jabbithole's database, its users' copy, for the vendors with no archived page (reference)",
+                "Jabbithole's database, its users' copy, for the vendors with no archived page (reference), and for a "
+                "vendor it did not see whose name's vendors all sold one list (derived)",
                 'inference from vendor type (guess)',
             ],
         },
