@@ -1038,10 +1038,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp house_changed(_r, _index, _old), do: []
 
   # The house's entity was replaced, and its interior with it: whoever is inside has no floor any more.
-  # Another house has its doors elsewhere, even when it has the same door decor.
+  # Another house has its doors elsewhere, even when it has the same door decor, and the decor on its plot is
+  # where its building is (`Rules.decor_axes/2`).
   defp house_replaced(state, r, 0, old) do
     HousingDoors.put_out(state, r)
-    if old.plug_item_id != r.plots[0].plug_item_id, do: HousingDoors.clear(state), else: state
+
+    if old.plug_item_id != r.plots[0].plug_item_id,
+      do: state |> HousingDoors.clear() |> HousingProps.reconcile(),
+      else: state
   end
 
   defp house_replaced(state, _r, _index, _old), do: state

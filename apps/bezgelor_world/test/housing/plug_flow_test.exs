@@ -714,6 +714,53 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert Instance.get_creature(key, unit) == nil
   end
 
+  # Decor on the house's plot is where the house's building is (`Rules.decor_axes/2`), and another house can be put
+  # up without a change to the decor.
+  test "another house on the plot moves the units of the decor on it", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    rid = Housing.residence_of(owner.id).id
+    {_, state} = Commands.run(["plug", "0", "293"], state)
+    {_, state} = Commands.run(["decor", "add", "1782", "1"], state)
+    [%{id: decor_id}] = Db.load(rid).decor
+
+    entry = %{
+      residence: {1, rid},
+      id: decor_id,
+      decor_type: 4,
+      mannequin: 0,
+      flags: 0,
+      hook_index: 0,
+      plot_index: 0,
+      scale: 1.0,
+      position: {1.0, 2.0, 3.0},
+      rotation: {0.0, 0.0, 0.0, 1.0},
+      decor_info_id: 1782,
+      active_prop_unit_id: 0,
+      parent_id: 0,
+      colour_shift: 0,
+      use_service_token: false
+    }
+
+    at = fn ->
+      {:ok, %{^decor_id => unit}} = call(key, :props)
+      Instance.get_creature(key, unit).entity.position
+    end
+
+    Housing.zone_request(state.session_data, {:decor_update, 1, [entry]})
+    _ = summary(key)
+    {x, y, z} = at.()
+    assert_in_delta x, 1472.0 - 0.676 + 3.0, 0.001
+    assert_in_delta y, -715.0 + 0.796 + 2.0, 0.001
+    assert_in_delta z, 1440.0 + 0.941 - 1.0, 0.001
+
+    {_, _state} = Commands.run(["plug", "0", "295"], state)
+    _ = summary(key)
+    {x, y, z} = at.()
+    assert_in_delta x, 1472.0 - 3.498 + 3.0, 0.001
+    assert_in_delta y, -715.0 - 0.44 + 2.0, 0.001
+    assert_in_delta z, 1440.0 + 4.227 - 1.0, 0.001
+  end
+
   # In a client the T-2 Holo-Target was the hologram inside a bigger cloth dummy, the decor's own model. The client's
   # edit mode stays on after the decorating window is closed, so the owner in it sees no more than a visitor.
   test "the owner and a visitor see a placed Holo-Target's hologram alone, in the edit mode too (#2557)",

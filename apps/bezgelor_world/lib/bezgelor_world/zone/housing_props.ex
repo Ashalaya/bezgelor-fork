@@ -13,8 +13,9 @@ defmodule BezgelorWorld.Zone.HousingProps do
   faction, marked passive: it never aggroes. One whose faction the players may
   attack (the five Holo-Targets, `Props.training_dummy?/1`) is a training dummy
   instead (`Zone.CreatureCombat.training_dummy?/1`): it takes hits and never
-  hits back, and a destroyed one stands again after 10 s. Decor positions are in the residence's own axes; the
-  prop is spawned at the decor's place in the world (`Housing.Rules.world_place/2`). Display infos come from
+  hits back, and a destroyed one stands again after 10 s. Decor positions are in the residence's own axes, or
+  the house building's; the prop is spawned at the decor's place in the world (`Housing.Rules.decor_axes/2`,
+  `world_place/3`). Display infos come from
   `apps/bezgelor_data/priv/data/housing_props.json` (`tools/housing/generate_props.py`).
 
   The client draws the decor and its unit, so one of the two is sent unseen (`Props.drawn_by/1`): the unit with an
@@ -24,7 +25,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
 
   `reconcile/1` brings the props in line with the decor after any change; it
   walks the residence's decor once and only touches the creatures that differ
-  (state: `state.housing.props`, decor id => `%{guid, creature_id, position}`).
+  (state: `state.housing.props`, decor id => `%{guid, creature_id, position, yaw}`).
   """
 
   alias BezgelorData.Housing, as: Data
@@ -54,7 +55,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
     Enum.reduce(want, state, fn {decor_id, w}, st ->
       case Map.get(st.housing.props, decor_id) do
         nil -> spawn_prop(st, r, decor_id, w)
-        %{creature_id: c, position: p} when c == w.creature_id and p == w.position -> st
+        %{creature_id: c, position: p, yaw: y} when c == w.creature_id and p == w.position and y == w.yaw -> st
         _ -> st |> remove(decor_id) |> spawn_prop(r, decor_id, w)
       end
     end)
@@ -71,7 +72,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
         %{creature2IdActiveProp: creature} = row when creature > 0 <- [Data.decor(info_id)],
         display = Props.unit_display(row),
         into: %{} do
-      {position, yaw} = Rules.world_place(d.position, d.rotation)
+      {position, yaw} = Rules.world_place(d.position, d.rotation, Rules.decor_axes(r, Map.get(d, :plot_index)))
       {id, %{creature_id: creature, position: position, yaw: yaw, display_info: display}}
     end
   end
@@ -103,7 +104,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
     case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
       {{:ok, guid}, cs} ->
         cs = if dummy?, do: cs, else: Creatures.update(cs, guid, &passive/1)
-        props = Map.put(state.housing.props, decor_id, %{guid: guid, creature_id: creature, position: {x, y, z}})
+        props = Map.put(state.housing.props, decor_id, %{guid: guid, creature_id: creature, position: {x, y, z}, yaw: yaw})
 
         Logger.info("[Housing] decor #{decor_id} of residence #{r.id}: active prop #{creature} (unit #{guid})", residence_id: r.id)
         :telemetry.execute([:bezgelor, :housing, :active_prop], %{count: 1}, %{action: :spawn, creature_id: creature})

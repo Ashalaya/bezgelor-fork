@@ -13178,8 +13178,13 @@ are not listed.
   `:housing_rest_seconds_per_tick`). Status: designed; client check.
 - **Usable decor spawns its `creature2IdActiveProp`** (537 creatures, 684
   decor) at the decor's place in the world, `{1472 + z, y - 715, 1440 - x}`
-  (`Housing.Rules.world_place/2`), as a passive creature, and removes it when the
-  decor is crated, destroyed or moved (re-spawned at the new position). It is sent
+  (`Housing.Rules.world_place/3`), as a passive creature, and removes it when the
+  decor is crated, destroyed, moved or turned (re-spawned at the new place). Decor on
+  the house's plot (plot index 0: around the house and everything inside it) is read
+  from the house's building instead, as the client does (`0x1404c27a0`): each house's
+  own place, turn and scale, from its plug world's area props (`Rules.decor_axes/2`;
+  derived, not yet looked at in a client; the Construction Yard, which has no such
+  building, keeps the residence's axes). It is sent
   with its Creature2's own faction, Friendly To All (219) for all but the five
   Holo-Targets (65803 to 65807, #2557), whose faction 1277 the players may
   attack: those are training dummies (Combat: creatures, "A training dummy").

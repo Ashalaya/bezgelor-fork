@@ -55,7 +55,10 @@ Two more things kept a placed one from being hit, or from looking right. Both he
 
 * **The unit stood somewhere else.** A decor's position is in the residence's own axes. The unit was placed at
   `{1472 + x, y, 1440 + z}`; the decor is drawn at `{1472 + z, y - 715, 1440 - x}`, a quarter turn round
-  (`Housing.Rules.world_place/2`). The units of all 684 usable decor were some 715 m up in the air.
+  (`Housing.Rules.world_place/3`). The units of all 684 usable decor were some 715 m up in the air. Decor on the
+  house's plot, which includes everything inside the house, is in the axes of the house's building, up to 10 m from
+  the middle of the plot and in two houses not turned (`Housing.Rules.decor_axes/2`, read from the client and its
+  maps; not yet looked at in a client).
 * **Decor and unit are both drawn.** The client draws the decor's own model and its unit's over it. For 344 usable
   decor (people, animals, mannequins) the decor's own model is an invisible box, and the unit is what is seen. For
   most of the others the unit's model is another thing: every chair's is the same leaf chair, every lamp's the same
