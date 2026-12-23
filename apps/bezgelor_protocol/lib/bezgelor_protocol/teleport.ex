@@ -27,7 +27,9 @@ defmodule BezgelorProtocol.Teleport do
   world without the teardown of ServerChangeWorld. The server takes control, sends the
   player's own unit an entity command that puts it at the destination,
   ServerLoadingScreen (the client's loading screen for the world it is in, without
-  the world change), and gives control back (`relocate/2`). The client's movement is
+  the world change), and gives control back (`relocate/2`). A location with
+  `loading_screen: false` goes without ServerLoadingScreen (an entry of
+  `BezgelorWorld.ObjectiveTeleports` can ask for it). The client's movement is
   then ignored until it acknowledges that control (0x0635,
   `BezgelorProtocol.Handler.MovementControlAckHandler`): what it sent before came from
   where it stood. Instanced worlds and a mounted player keep the full world change.
@@ -419,7 +421,7 @@ defmodule BezgelorProtocol.Teleport do
 
     Logger.info(
       "Teleporting #{character.name} (#{character.id}) within world #{spawn.world_id} " <>
-        "zone #{zone_id} to #{inspect(position)} (loading screen, no world change)"
+        "zone #{zone_id} to #{inspect(position)} (#{if location[:loading_screen] == false, do: "no "}loading screen, no world change)"
     )
 
     :telemetry.execute([:bezgelor, :teleport, :in_world], %{count: 1}, %{

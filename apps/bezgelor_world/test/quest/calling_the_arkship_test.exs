@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
   # The first load of world 51 on a loaded machine (`load_timeout`), and the scene's 16 to 46 s.
   @moduletag timeout: 300_000
 
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{PacketReader, PacketWriter}
+  alias BezgelorProtocol.Packets.World.ServerUnitInUse
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.CallingTheArkship
@@ -60,7 +61,13 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
 
     Instance.entity_interact(zone, guid, copy.entity.guid)
     # (ServerUnitInUse: the talk mark and the prompt go)
-    assert_receive {:sent, :server_unit_in_use, _, _}, 3_000
+    own = copy.entity.guid
+
+    {:ok, w} =
+      ServerUnitInUse.write(%ServerUnitInUse{unit_id: own, in_use: true}, PacketWriter.new())
+
+    in_use = PacketWriter.to_binary(w)
+    assert_receive {:sent, :server_unit_in_use, ^in_use, _}, 3_000
     assert objectives(id) == [0, 0], "the talk alone does not do the step"
 
     assert_action(zone, {:say, {:spawned, _}, {:text_id, 165_149}}, 8_000)
@@ -82,6 +89,11 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
 
     # The camera shakes once, at the hit (4 s after the shot) and before she is dead.
     log = Instance.scripts(zone, :log)
+    # She holds her gesture until the hit: it is sent a second time.
+    [first, second] =
+      for %{action: {:visual_effect, _, 1362}, at: at} <- Enum.reverse(log), do: at
+
+    assert second - first > 3_000
     [shot] = for %{action: {:cast, _, 27_300, _, _}, at: at} <- log, do: at
     [shake] = for %{action: {:cast, _, @camera_shake, _, _}, at: at} <- log, do: at
     assert shake - shot > 3_000
@@ -164,11 +176,10 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     refute world in hidden(zone, guid)
     assert length(nancis(zone)) == 1
 
-    trigger(zone, "CallingTheArkship", :on_quest_state_change, [%{guid: guid}, @quest, 1, nil])
-    assert length(nancis(zone)) == 1, "nothing without the open step"
+    Instance.quest_command(zone, guid, {:add, @quest})
+    assert own_nanci(zone, guid)
+    assert world in hidden(zone, guid)
 
-    Instance.leave(zone, guid)
-    guid = arrive(zone, id, [0, 0])
     trigger(zone, "CallingTheArkship", :on_quest_state_change, [%{guid: guid}, @quest, 1, nil])
     assert length(nancis(zone)) == 2, "one copy, however often"
   end
@@ -197,6 +208,12 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     other = 78_000 + System.unique_integer([:positive])
     on_exit(fn -> MemoryStore.reset(other) end)
     arrive(zone, other, [0, 0], 1, @pile)
+
+    # Nor to who has the dummies' quest already.
+    third = 79_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(third) end)
+    MemoryStore.save_quest(third, %{id: 4758, state: 1, flags: 2, objectives: [0], reset: nil})
+    arrive(zone, third, [1, 0], 1, @pile)
     Process.sleep(600)
     assert Enum.count(actions(zone), &match?({_, {:talking_head, _, _}}, &1)) == 1
   end
