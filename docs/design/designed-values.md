@@ -19596,6 +19596,12 @@ don't give, the geometry of places the tables don't anchor and how a mechanic is
   `config :bezgelor_world, :zone_slow_tick_log_every_ms` (nil or 0 logs every slow tick;
   `ZONE_SLOW_TICK_LOG_EVERY_MS`, a number or off, at start; read again by each zone once a second). Status:
   designed, to tune.
+- **Clean-ups on the slow tick line** (2026-12-23). The line counts the zone process's garbage collections longer than
+  **10 ms** since the tick before (`long clean-ups: 2 full 39 ms, 1 small 12 ms`). Basis: in simulated crowds of 100
+  and 120 players a zone of 30,000 creatures cleaned its whole heap 11 to 14 times a second for some 20 ms each, which no
+  line named: a collection gets a line of its own from 100 ms. An ordinary small one takes 1 to 3 ms and is not
+  counted. Where: `BezgelorWorld.Telemetry.SysMonitor`, `config :bezgelor_world, :sys_monitor, count_gc_ms: 10` (at
+  start). Status: designed, to tune.
 
 ## Arenas (the Slaughterdome)
 
