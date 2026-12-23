@@ -191,7 +191,12 @@ defmodule BezgelorCore.SplineTest do
       Process.put(:ai_clock, 7_000)
       assert {:start_patrol, ai} = AI.tick(ai, %{position: here})
       assert hd(ai.movement_path) == here
-      assert {30.0, _, _} = AI.current_position(ai, 60_000)
+
+      # 3 m/s, from the 6 m it had gone: on at once, and at the point at 30 m after 8 s more.
+      for {later, there} <- [{1_000, 9.0}, {8_000, 30.0}] do
+        {x, _, _} = AI.current_position(ai, 7_000 + later)
+        assert_in_delta x, there, 0.2
+      end
     end
 
     test "a pause leaves a fight and a creature without a patrol alone" do
