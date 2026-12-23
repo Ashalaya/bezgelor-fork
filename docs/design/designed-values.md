@@ -11717,10 +11717,15 @@ stated.
   and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
   1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
-  ground: sight lines and chases over it follow the plain city. (4) As a plug with its own ground goes, whoever is
-  in its rectangle with its feet more than 0.3 m from the city's terrain (`@on_the_ground`, the list's own measure) is taken to one of the nearest
-  five safe spots of the socket, none more than 10 m farther than the nearest (`SafeSpots.down/3`, `@spread`, `@spread_m`), and for five seconds no
-  fall counts for anybody in the rectangle (`FallDamage.exempt/3`): a client left its player hanging in the air. Status: designed.
+  ground: sight lines and chases over it follow the plain city. (4) As a plug goes, for five seconds no
+  fall counts for whoever is on a listed place of the next entry, outside the rectangle too, nor, if the plug has its own ground, for anybody in the rectangle (`FallDamage.exempt/3`). Status: designed.
+- **What a plug leaves behind as it goes** (2026-12-22; live-events.md, "The city plugs"). A player on a place that only the decoration
+  makes goes to the nearest place on the city's floor: as the plug goes, and at a login or an arrival while it is not there; nobody else is moved. A place is listed when a
+  player can stand on it with the plugs on (on the capital's main walk, or off it by jumps up to 2 m, an assumption, and drops up to 4 m) and no floor of the plain city is within
+  0.3 m of its height there; or when it is inside a prop of the city that the plug hides. No cell of 0.5 m is listed at a height where one of its corners has a floor of the plain
+  city within 0.3 m, but for 406 at an edge more than 3 m high where none of 64 points has one. The spot is on the plain city's main walk: flat within 0.35 m to 1 m on every side, nothing solid within
+  0.45 m, itself not listed; the nearest one counts, height at three tenths. The shapes are those of the client's props and grounds; live-events.md has the steps. Each socket's places
+  are for one plug with one set of flags. Status: derived, the rule is ours; what retail did is not known. Where: `designed_live_event_after_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`.
 - **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Two choices. (1) A player on
   a place the plug's props fill or wall in goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
   and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m. A
@@ -22918,7 +22923,7 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   entrance on a fourth. While it is up, 72687 stands nowhere, 72667 and 72688 stand 0.15 m higher, on the teleporter's
   disc, and 72699 stands 4 m to the west, beside the entrance (`units` of the plug's row). The heights come from the
   client's collision shapes: derived. Leaving 72687 out and the new place of 72699 are our choice. The holiday vendor
-  72585 keeps its place, 0.14 m deep in the rim of a disc: it stands level with Papa Phineas.
+  72585 stands 0.5 m to the west of its place, on the top of a disc (-884.845): in its place the rim of that disc is 0.14 m over its feet.
 - **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
   capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
 - **Killed.** A shopper or frolicker that a player kills stands again in its place after 30 s (`respawn_time_ms` 30000 on
