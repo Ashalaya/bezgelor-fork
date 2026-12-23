@@ -1452,7 +1452,18 @@
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@sole_kill_units",
+     "ids": [
+      14657,
+      40736
+     ],
+     "issue": "#1926",
+     "reason": "For 14657 (WANTED: Bashing the Beastlord 8110) a kill of Beastlord Renkel 40736 counts and a kill of his pets 40737 and 40738 does not. The quest staying open after the pets' deaths is from a retail recording; Renkel alone being enough is our guess (docs/design/designed-values.md, Quests)."
+    }
+   ],
    "next_experiment": "",
    "coverage": "a :kill of a member of TargetGroup `data` matches"
   },
