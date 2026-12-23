@@ -73,6 +73,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:consume_absorb, guid, amount}` - damage the absorb shield took. Two
       ordered amounts are sent when the primary strike and Multi-Hit use different pools.
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
+    * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
+      landing costs nothing)
     * `{:carry_unit, guid, launch, flight}` - fly a held player along `launch` (`Spell.LaunchLanding`) (the XAS cannon's launch,
       inside the `{:impact, ...}` of its ForcedMove row, so at the row's delayTime)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
@@ -458,6 +460,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:dealt_multi_heal, non_neg_integer(), non_neg_integer(), source()}
           | {:consume_absorb, non_neg_integer(), non_neg_integer() | [pos_integer()]}
           | {:forced_move, non_neg_integer(), tuple()}
+          | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:carry_unit, non_neg_integer(), map(), map()}
           | {:teleport_unit, non_neg_integer(), tuple()}
           | {:delayed_cast, non_neg_integer(), map()}
@@ -1536,7 +1539,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Not for the cast methods whose presses belong to the cast
   # (`CastMethod.repress_belongs_to_cast?/1`: RapidTap's next tap, ChargeRelease's
   # held key), a press that threshold_step/4 turned into a threshold step, or
-  # casts the player didn't start (proxies, procs, activations).
+  # casts the player didn't start (proxies, procs, activations). A field left at its
+  # point (`CastMethod.press_held_ms/1`) goes on by itself: its cooldown says when the
+  # next may be placed.
   defp check_not_casting(caster, spell4, request, threshold, now) do
     base = Map.get(spell4, :base_spell_id)
 
@@ -1545,7 +1550,7 @@ defmodule BezgelorWorld.Spell.Caster do
         not CastMethod.repress_belongs_to_cast?(spell4) and
         Enum.any?(caster.pending, fn {_id, cast} ->
           Map.get(cast.spell4, :base_spell_id) == base and
-            Map.get(cast, :started_at, now) + CastMethod.duration(cast.spell4) > now
+            Map.get(cast, :started_at, now) + CastMethod.press_held_ms(cast.spell4) > now
         end)
 
     if casting?, do: {:already_casting, spell4.id}, else: :ok
@@ -1720,6 +1725,11 @@ defmodule BezgelorWorld.Spell.Caster do
       index > 0 and tool_out_of_reach?(cast, unit, world) ->
         drop(caster, cast_id, cast, [finish_packet(cast_id)])
 
+      # A cast that lives on stacks its caster holds ends when they are spent: each phase of Blow Snow uses one Snow
+      # Storage (`stacks_spent?/2`).
+      index > 0 and stacks_spent?(spell4, unit) ->
+        drop(caster, cast_id, cast, [finish_packet(cast_id)])
+
       true ->
         execute_paid_step(
           caster,
@@ -1735,6 +1745,15 @@ defmodule BezgelorWorld.Spell.Caster do
           last?
         )
     end
+  end
+
+  # Whether the spell's own caster persistence row (Spell4 aura slot, prerequisiteIdCasterPersistence) asks for stacks of an
+  # aura (`Prerequisite.stacks_only?/1`) the caster no longer has. Only such a row ends a cast under way; the other
+  # persistence rows are the auras' (`Spell.AuraEffects`). Blow Snow (77846, prerequisite 36427: stacks of Snow Storage
+  # 77849) is the one spell of several executions with such a row.
+  defp stacks_spent?(spell4, unit) do
+    id = spell4.id |> Store.get_spell4_aura() |> Map.get(:prerequisiteIdCasterPersistence, 0)
+    is_integer(id) and id > 0 and Prerequisite.stacks_only?(id) and not Prerequisite.met?(id, unit)
   end
 
   defp node_broken?(cast, world) do
@@ -2287,6 +2306,7 @@ defmodule BezgelorWorld.Spell.Caster do
            effect_actions ++
            before_restore ++
            go_actions ++
+           SupportEffects.thrown(targets, unit) ++
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++

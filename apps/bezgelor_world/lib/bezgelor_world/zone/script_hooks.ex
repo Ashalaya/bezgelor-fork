@@ -63,6 +63,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   # A cinematic the client never reported finished is over this long after its end.
   @cinematic_grace_ms 15_000
   @visible_range 200.0
+  # CurrencyType 1: Credits.
+  @credits 1
 
   @type effect :: (map(), tuple() -> map())
 
@@ -805,6 +807,55 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   end
 
   @doc """
+  Whether a running public event's script refuses a press of unit `unit_id` (Creature2 `creature_id`) by
+  `guid` before its cast starts: `refuses_use?/3` of the event's module, with the script's state. The
+  refusal is the cast's, sent by the zone (`Zone.Instance`), so the press starts no cast and takes nothing.
+  """
+  def use_refused?(state, guid, creature_id) do
+    s = scripts(state)
+
+    Enum.any?(
+      for(
+        {:public_event, _, module} = key <- Map.keys(s.instances),
+        Code.ensure_loaded?(module) and function_exported?(module, :refuses_use?, 3),
+        do: {module, key}
+      ),
+      fn {module, key} ->
+        case Scripts.get(s, key) do
+          %{state: script_state} -> module.refuses_use?(guid, creature_id, script_state)
+          _ -> false
+        end
+      end
+    )
+  end
+
+  @doc """
+  Whether a script-opened speed pad (Creature2 `creature_id`) may fire now: `pad_open?/2` of every running
+  public event's script that exports it, with the script's state. With no such script running the pad is
+  closed. `Zone.SpeedPads` asks this for the pads whose record says `script_opened`, so a pad whose station
+  is closed gives nothing.
+  """
+  def pad_open?(state, creature_id) do
+    s = scripts(state)
+
+    checks =
+      for(
+        {:public_event, _, module} = key <- Map.keys(s.instances),
+        Code.ensure_loaded?(module) and function_exported?(module, :pad_open?, 2),
+        do: {module, key}
+      )
+
+    # No running script exports the hook: no script opens the pad, so it stays closed.
+    checks != [] and
+      Enum.all?(checks, fn {module, key} ->
+        case Scripts.get(s, key) do
+          %{state: script_state} -> module.pad_open?(creature_id, script_state)
+          _ -> true
+        end
+      end)
+  end
+
+  @doc """
   A player's ClientSideInteraction cast on creature unit `unit_id` failed: the client answered that
   its window failed (CSIResponse 0: a missed tap or timing, the time limit; `Zone.ClientSideInteractions`).
   `on_interaction_failed(player, unit, spell4_id, ctx)` of the unit's own scripts: a minigame whose
@@ -1433,6 +1484,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           :target_visuals,
           :draw_telegraphs,
           :visual_only,
+          :visual_target,
           :keep_aura_open,
           :track,
           :follow_target,
@@ -1511,6 +1563,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp apply_action(state, key, {:patrol, who, points, opts}, _e) do
     opts = Map.new(opts)
+    # `ground: true`: the patrol walks on the terrain (BezgelorData.Terrain) under each point of its legs,
+    # at the waypoint's own height where the map has no terrain there
+    ground = if Map.get(opts, :ground) == true, do: patrol_ground(state.zone_id)
+
+    points =
+      if ground,
+        do: Enum.map(points, fn {x, y, z} -> {x, ground.(x, z, y), z} end),
+        else: points
 
     update_creatures(state, units(state, key, who), fn c ->
       position = CreatureCombat.current_position(c, now())
@@ -1521,7 +1581,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           patrol_waypoints:
             Enum.map(points, &%{position: &1, pause_ms: Map.get(opts, :pause_ms, 0)}),
           patrol_speed: Map.get(opts, :speed, 3.0),
-          patrol_mode: Map.get(opts, :mode, :cyclic)
+          patrol_mode: Map.get(opts, :mode, :cyclic),
+          patrol_ground: ground && fn x, z -> ground.(x, z, elem(position, 1)) end
         )
 
       %{c | ai: ai} |> Map.put(:move, nil) |> then(&put_in(&1.entity.position, position))
@@ -1966,6 +2027,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         state,
         &effect.(&2, {:give_item, &1, item_id, count})
       )
+
+  # `{:give_credits, player, amount}`: credits, as a public event's reward pays them (ServerCombatReward
+  # tells the client the new balance; the Wishing Well's riches: `BezgelorWorld.Scripts.Housing.WishingWell`).
+  defp apply_action(state, key, {:give_credits, player, amount}, effect)
+       when is_integer(amount) and amount > 0,
+       do:
+         Enum.reduce(
+           units(state, key, player),
+           state,
+           &effect.(&2, {:reward, &1, [{:currency, @credits, amount}]})
+         )
+
+  # `{:mail, player, opts}`: a system mail to the player's character (`BezgelorWorld.Mail.send_system/2`
+  # and its options: a creature sender, client text ids, credits).
+  defp apply_action(state, key, {:mail, player, opts}, _e) do
+    for guid <- units(state, key, player),
+        %{character: %{id: cid}} when is_integer(cid) <- [state.player_info[guid]] do
+      BezgelorWorld.Mail.send_system(cid, Keyword.put_new(opts, :source, "script"))
+    end
+
+    state
+  end
 
   defp apply_action(state, key, {:quest_objective, player, type, data, amount}, effect),
     do:
@@ -2612,6 +2695,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
 
           Logger.debug("[Script] Spawned #{creature_id} (#{guid}) at #{inspect(position)}")
+          state = BezgelorWorld.Zone.PassThrough.index_spawned(state, guid, creature_id, {x, y, z})
           state = effect.(state, {:introduce_creature, guid})
           state = inherit_offense(state, key, guid, creature_id, opts)
           state = inherit_difficulty(state, key, guid)
@@ -2892,6 +2976,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     skip = if is_integer(opts[:hold_finish_ms]), do: Map.put(skip, :hold_finish_ms, opts[:hold_finish_ms]), else: skip
 
     parent |> Map.merge(origin) |> Map.merge(at) |> Map.merge(skip)
+  end
+
+  # `fn x, z, fallback_y -> y end`: the terrain height of the world's map under {x, z}, else `fallback_y`.
+  defp patrol_ground(world_id) do
+    case BezgelorData.Terrain.map_name(world_id) do
+      nil -> nil
+      map -> fn x, z, y -> BezgelorData.Terrain.height(map, x, z) || y end
+    end
   end
 
   defp creature_cast(state, guid, spell4_id, target_guid, effect, extra \\ %{}) do

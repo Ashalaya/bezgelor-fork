@@ -203,8 +203,14 @@ defmodule BezgelorProtocol.Handler.WorldEntryHandler do
 
     # `:arriving`: the client has only just loaded (BezgelorWorld.Zone.Arrival).
     # `:daily_seed`: the number its client drew the day's rotating quests from (QuestLog.seed/2).
+    # `:live_plugs`: the live events' plugs the map entry sent (BezgelorWorld.Zone.LiveEventPlugs).
     character =
-      Map.merge(character, %{login: login?, arriving: true, daily_seed: session[:daily_seed]})
+      Map.merge(character, %{
+        login: login?,
+        arriving: true,
+        daily_seed: session[:daily_seed],
+        live_plugs: session[:live_plugs]
+      })
 
     map_entry_ref = session[:map_entry_ref]
 
