@@ -67,6 +67,10 @@ defmodule BezgelorProtocol.Customization do
   **Redrawn (designed):** the character list also redraws a stored look whose visuals differ
   from what `visuals/5` gives its values (characters stored before a fix to the drawing, such
   as v1.2.6's Aurin men's ears), and saves it.
+
+  **No rows, no judgement (designed):** a body without a single row in its index is one the
+  client tables say nothing about, as when CharacterCustomization is missing or still loading.
+  Its look is stored as sent at creation, and the character list leaves it as it is.
   """
 
   import Bitwise
@@ -218,10 +222,14 @@ defmodule BezgelorProtocol.Customization do
   @doc """
   The pairs of `labels`/`values` whose label the index has, and the labels left out:
   `{labels, values, left_out}`, in the order given (see the moduledoc). The lists must be as
-  long as each other.
+  long as each other. An index without rows leaves nothing out.
   """
   @spec index_labels(index(), [non_neg_integer()], [non_neg_integer()]) ::
           {[non_neg_integer()], [non_neg_integer()], [non_neg_integer()]}
+  def index_labels(%{rows: []}, labels, values)
+      when is_list(labels) and is_list(values) and length(labels) == length(values),
+      do: {labels, values, []}
+
   def index_labels(%{pickable: pickable}, labels, values)
       when is_list(labels) and is_list(values) and length(labels) == length(values) do
     {kept, left_out} =
@@ -236,8 +244,8 @@ defmodule BezgelorProtocol.Customization do
   @doc """
   A stored character whose look holds a value its body cannot pick, or whose stored visuals
   are not those `visuals/5` gives its look, gets the kept values and their visuals, saved;
-  any other character, and one with no labels, is returned as it is. A failed save is logged
-  and the character returned unchanged.
+  any other character, one with no labels, and one whose body has no rows in the client
+  tables, is returned as it is. A failed save is logged and the character returned unchanged.
   """
   @spec repair(map()) :: map()
   def repair(character), do: hd(repair_all([character]))
@@ -268,6 +276,9 @@ defmodule BezgelorProtocol.Customization do
 
     repaired
   end
+
+  # Without rows every slot would come out empty and the stored look would be wiped.
+  defp repair(character, %{rows: []}), do: character
 
   defp repair(%{appearance: %{labels: labels, values: values} = appearance} = character, index) do
     {kept, fixes} = normalize(index, labels, values)
