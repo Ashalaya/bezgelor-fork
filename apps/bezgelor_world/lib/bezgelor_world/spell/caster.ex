@@ -3662,11 +3662,19 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # The buffs of channels the player ended before their time (`DesignedLinks.on_early_end/1`).
   # Crowd control and death end casts through `interrupt/4` and give none.
+  # The first pulse starts the cooldown, and it is a message the zone sends itself: a second press
+  # that came with the first is handled before it. Such an end starts the cooldown here, or the buff
+  # would be free.
   defp early_end_buffs(caster, stopped, unit, now) do
     for {_id, %{spell4: spell4} = cast} <- stopped,
         id <- DesignedLinks.on_early_end(spell4),
         reduce: {caster, []} do
       {caster, actions} ->
+        {caster, cooldown} =
+          if Map.get(cast, :went, false),
+            do: {caster, []},
+            else: start_cooldown(caster, spell4, now, unit, cast, :before_go)
+
         request = %{
           spell4_id: id,
           user_initiated: false,
@@ -3675,7 +3683,7 @@ defmodule BezgelorWorld.Spell.Caster do
         }
 
         {caster, more} = cast(caster, request, unit, now)
-        {caster, actions ++ more}
+        {caster, actions ++ cooldown ++ more}
     end
   end
 

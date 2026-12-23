@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{Caster, DamageCalculator, ForcedAction, PlayerProperties}
+  alias BezgelorWorld.Spell.{Caster, DamageCalculator, DesignedLinks, ForcedAction, PlayerProperties}
 
   # The vital Impale spends.
   @suit_power 8
@@ -143,6 +143,26 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
     assert t < 500
   end
 
+  # A macro's two presses, or two that arrive together: the second is handled before the first pulse.
+  for {name, stop} <- [
+        {"another press", quote(do: press(%{spell4_id: 38_779}))},
+        {"the player stopping it", quote(do: &Caster.stop(&1, &2, &3, 0))}
+      ] do
+    test "#{name} before the first pulse gives the buff once, and starts the cooldown" do
+      unit = Map.put(stalker(), :vitals, %{@suit_power => 100.0})
+      {caster, _} = Caster.cast(Caster.new(), %{spell4_id: 60_142, tier: 1}, unit, 0, world())
+      [channel] = Map.keys(caster.pending)
+      assert Caster.remaining_cooldowns(caster, 0) == %{}
+
+      {caster, actions} = unquote(stop).(caster, channel, unit)
+      refute Map.has_key?(caster.pending, channel)
+      assert %{60_142 => left} = Caster.remaining_cooldowns(caster, 0)
+      assert left > 4_000
+      {_caster, timed} = drain(caster, unit, Enum.map(actions, &{0, &1}), [], 10_000)
+      assert length(buffs(timed, 60_150)) == 2
+    end
+  end
+
   # Impale and Punish may be cast while another cast runs (propertyFlags 0x1), Clone and
   # Maelstrom may not; the default attack has a global cooldown of its own.
   for {name, spell} <- [
@@ -206,6 +226,11 @@ defmodule BezgelorWorld.Spell.PreparationBuffsTest do
     {caster, actions} = Caster.stop(caster, channel, stalker(), 100)
     assert caster.pending == %{}
     refute List.keymember?(actions, :schedule, 0)
+
+    # A meal has a buff for its whole channel only.
+    {:ok, meal} = Store.get(:spells, 82_352)
+    assert DesignedLinks.on_finish(meal) != []
+    assert DesignedLinks.on_early_end(meal) == []
   end
 
   describe "the rule" do

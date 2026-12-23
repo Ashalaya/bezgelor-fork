@@ -6337,7 +6337,7 @@
             32954
           ],
           "issue": "#2050",
-          "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full, which only its tooltips say (463323, 514962-514976); no row casts it"
+          "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full or the player ends it early, which only its tooltips say (463323, 514962-514976); no row casts it"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",

@@ -43,6 +43,8 @@ defmodule BezgelorWorld.Combat.PreparationStealthTest do
       # The channel lasts 3 s with pulses every 500 ms, then its buff proxy lands.
       Process.sleep(3_800)
       assert stealthed?(zone, player)
+      # (a refused cast would keep it too)
+      assert Enum.any?(zone_state(zone).player_info[player].auras, fn {_id, a} -> match?({:extra_roll, _, _}, Map.get(a, :forced_action)) end)
     end
   end
 
