@@ -3516,6 +3516,28 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert units(key, SuperBrawl.center_ring()) == []
   end
 
+  test "Super Brawl!: the opponents give no loot and no experience, the challenge's reward is what counts", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, _pappi} = gym(state, owner)
+    stand(key, guid, area, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> boxers(key) != [] end, 3_000)
+    for unit <- guids(boxers(key)), do: assert(paid(key, guid, unit) == {0, []})
+  end
+
+  # What a player gets for unit `unit` at the player's own level: `{the experience, the unit's drops}`.
+  defp paid(key, guid, unit) do
+    level = player_unit(key, guid).level
+    Instance.update_creature(key, unit, &put_in(&1.entity.level, level))
+    before = zone_state(key).player_info[guid].character.total_xp
+    kill(key, guid, unit)
+    drops = Instance.loot_list(GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1)))).drops
+
+    {zone_state(key).player_info[guid].character.total_xp - before,
+     Enum.filter(drops, &(&1.owner == unit))}
+  end
+
   test "Super Brawl!: the Health Powerup heals a hurt player once, and lies there again later", %{
     owner: owner,
     state: state
@@ -3770,6 +3792,15 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     assert wait_until(fn -> not has_aura?(key, guid, 87_325) end, 1_000)
     Process.sleep(1_200)
     refute has_aura?(key, guid, 87_325)
+  end
+
+  test "Squirg Run: the zombies give no loot and no experience, the challenge's reward is what counts", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, _area, _skull} = playground(state, owner)
+    assert wait_until(fn -> length(zombies(key)) == 4 end, SquirgRun.first_ms() + 1_000)
+    for unit <- guids(zombies(key)), do: assert(paid(key, guid, unit) == {0, []})
   end
 
   test "Squirg Run: every zombie down completes it, and the players on the plot are taken to the landing pad", %{

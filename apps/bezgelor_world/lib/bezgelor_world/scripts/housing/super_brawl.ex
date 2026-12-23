@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Scripts.Housing.SuperBrawl do
   The recorded runs are the public event the gym had before the challenge. Designed (docs/design/designed-values.md,
   "Housing plug challenges"): that the challenge plays the event's rounds, the places (`spots/0`,
   `health_spot/0`), the rounds of the three opponents neither run shows, when a used Health Powerup is back
-  (`health_ms/0`), and that a round waits until a living player of the challenge is in the ring.
+  (`health_ms/0`), that a round waits until a living player of the challenge is in the ring, and that the opponents
+  give no loot and no experience: the challenge's reward is what counts.
 
   Logs `[Brawl]`.
   """
@@ -313,7 +314,7 @@ defmodule BezgelorWorld.Scripts.Housing.SuperBrawl do
        faction: @hostile,
        aggro: true,
        birth: true,
-       loot: true,
+       experience: false,
        yaw: :math.pi(),
        tag: :boxer}
     end ++ announced

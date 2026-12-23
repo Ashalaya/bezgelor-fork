@@ -13827,6 +13827,7 @@ are not listed.
   knock-out in **3** has a word of praise. A Health Powerup (65756) floats **2 m** over the floor at the far end; a hurt
   player who walks within **1.5 m** under it gets Replenish Health (75204), and it is back **30 s** later. The ropes cast
   Off the Ropes (75272) every 0.5 s at who stands as high as the ring's floor; an opponent is not thrown again for 15 s.
+  The opponents give no loot and no experience: the challenge's reward is what counts.
   The opponents' spells are in `creature_abilities.json`, each with its provenance. Basis: two whole runs on the test
   server of the public event the gym had before the challenge (PublicEvent 645: 15:00 and the same opponents), a tour of
   the gym, the archived pages of the opponents, the client's spells, texts and target group 13008. Where:
@@ -13834,7 +13835,7 @@ are not listed.
   `designed_challenge_durations.json`. Status: reference (the rounds both runs share, the pause, P.A.P.P.I.'s place and
   lines, the powerup's height, the throw's 15 s); derived (that the challenge plays the event's rounds, and the 15:00); guess
   (the metres of the spots and of the powerup, the rounds of the three unseen opponents, the powerup's return and reach,
-  how often praise comes, that a round waits for a player in the ring).
+  how often praise comes, that a round waits for a player in the ring); designed (no loot and no experience).
 - **Climbing the Pyre (1116, Shade's Pyre).** A player who comes within **3 m** of the first big ledge (2.7 m up) starts it,
   and one who comes within 3 m of the skeleton at the top (76.5 m up) completes it, in **5:00**, the server's default. The
   two units there are the client's Invisible Spawn Points of another housing event (49644, 50186). The pyre's fires do no
@@ -13863,8 +13864,8 @@ are not listed.
   Weapons kill them too. **Three** hazards (75246) of 5 m blind who is in them (87325) and take the element away; the sight
   comes back as the player steps out, though the spell has no end of its own. The last zombie down completes it (the
   challenge has no count, so its kills are not counted one by one), in **3:00**, and **3 s** after a run's end, won or lost,
-  the players on the plot are taken to the residence's landing pad (WorldLocation2 17419). The zombies give no experience.
-  No recording was found. Basis: the client's units, spells and texts (each zombie's row says what it is weak to; 87368
+  the players on the plot are taken to the residence's landing pad (WorldLocation2 17419). The zombies give no
+  loot and no experience. No recording was found. Basis: the client's units, spells and texts (each zombie's row says what it is weak to; 87368
   takes everyone out of the arena; the hint says the stations help to clear the zombies); the cell, which draws a
   machine and a light for each element in its corner. Where: `Housing.PlugChallenges.layout/1`,
   `Scripts.Housing.SquirgRun`, `Challenge.counts?/2`, `designed_challenge_durations.json`. Status: reference (the stations'
