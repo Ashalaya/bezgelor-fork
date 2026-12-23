@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
 
   alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Spell.PlayerProperties
-  alias BezgelorWorld.Zone.{Pets, PlayerAuras}
+  alias BezgelorWorld.Zone.{Mounts, Pets, PlayerAuras}
 
   @guid 0x2000_0001
   @slot 7
@@ -49,6 +49,8 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   @thayd_suit 83_529
   @rocket_bike 39_310
   @bike_bar 320
+  # A mount without a bar.
+  @plain_mount 2_823
 
   defp aura(spell4_id, id, set, extra \\ %{}) do
     Map.merge(
@@ -265,6 +267,49 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
 
     assert press(zone, guid, @vehicle_slot, 1) == :cast
   end
+
+  for {way, suit?} <- [{:logout, false}, {:zone_change, false}, {:zone_change, true}] do
+    test "leaving on the rocket bike (#{way}#{if suit?, do: ", a suit under it"}) hides its bar, once" do
+      zone = start_zone()
+      guid = enter(zone, connection())
+      collect_packets(300)
+      if unquote(suit?), do: put_on(zone, guid, @suit)
+
+      cast(zone, guid, @rocket_bike)
+      assert eventually(fn -> info(zone, guid).mount != nil end, 5_000), "mounted"
+      assert {@vehicle_slot, @bike_bar} in shown(collect_packets(500)), "the bike's bar is not shown"
+
+      leave(unquote(way), zone, guid)
+      assert shown(collect_packets(500)) == [{@vehicle_slot, 0}]
+    end
+  end
+
+  test "leaving on a mount with no bar hides nothing" do
+    zone = start_zone()
+    guid = enter(zone, connection())
+    cast(zone, guid, @plain_mount)
+    assert eventually(fn -> info(zone, guid).mount != nil end, 5_000), "mounted"
+    collect_packets(500)
+
+    leave(:zone_change, zone, guid)
+    assert shown(collect_packets(500)) == []
+  end
+
+  test "another player's ride leaves the bar of the one who goes, and of the one who stays, alone" do
+    zone = start_zone()
+    rider = enter(zone, connection())
+    other = enter(zone, connection(), id: 2)
+    cast(zone, rider, @rocket_bike)
+    assert eventually(fn -> info(zone, rider).mount != nil end, 5_000), "mounted"
+    collect_packets(500)
+
+    leave(:zone_change, zone, other)
+    assert shown(collect_packets(500)) == []
+    assert Mounts.ride_bar(info(zone, rider), @vehicle_slot) == @bike_bar
+  end
+
+  defp leave(:logout, zone, guid), do: Instance.leave(zone, guid)
+  defp leave(:zone_change, zone, guid), do: assert({:ok, _entity, _spells} = Instance.transfer_out(zone, guid))
 
   defp wears?(zone, guid, spell4_id),
     do: Enum.any?(Map.values(info(zone, guid)[:auras] || %{}), &(&1.spell4_id == spell4_id))

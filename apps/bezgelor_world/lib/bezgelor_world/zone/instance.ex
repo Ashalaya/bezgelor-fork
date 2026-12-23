@@ -9812,7 +9812,9 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A player leaving the zone: the bars their auras show go (an aura is not carried from a zone, and a suit's bar
-  # stands in the action bar's place), and their step bar, unless another source holds its slot now.
+  # stands in the action bar's place), their ride's (the rocket bike's, the blimp's: the ride stays behind, and its
+  # dismount is told only to the others), and their step bar, unless another source holds its slot now. Each slot
+  # is hidden once: a suit under a ride has the ride's slot.
   defp bars_left(state, guid) do
     info = Map.get(state.player_info, guid) || %{}
 
@@ -9822,7 +9824,7 @@ defmodule BezgelorWorld.Zone.Instance do
         _ -> []
       end
 
-    slots = Enum.uniq(PlayerAuras.bar_slots(info) ++ step)
+    slots = Enum.uniq(PlayerAuras.bar_slots(info) ++ Mounts.bar_slots(info) ++ step)
     deliver(state, guid, Enum.map(slots, &PlayerAuras.action_bar(guid, &1, 0)))
     state
   end
