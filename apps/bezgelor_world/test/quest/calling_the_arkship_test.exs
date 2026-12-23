@@ -7,12 +7,18 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  # The first load of world 51 on a loaded machine (`load_timeout`), and the scene's 16 to 46 s.
+  @moduletag timeout: 300_000
+
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Scripts.CallingTheArkship
 
   @quest 4926
   @nanci 18_761
+  @mortar 18_784
+  @camera_shake 27_301
   @place {5245.442, -882.4587, -2349.449}
   @kara 18_843
   @kara_at {5193.95, -885.577, -2318.95}
@@ -67,8 +73,41 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     assert eventually(fn -> objectives(id) == [1, 0] end, 3_000), inspect(objectives(id))
 
     refute Enum.any?(actions(zone), fn {_, action} -> inspect(action) =~ "self.visual" end)
+
+    # The camera shakes once, at the hit (4 s after the shot) and before she is dead.
+    log = Instance.scripts(zone, :log)
+    [shot] = for %{action: {:cast, _, 27_300, _, _}, at: at} <- log, do: at
+    [shake] = for %{action: {:cast, _, @camera_shake, _, _}, at: at} <- log, do: at
+    assert shake - shot > 3_000
+    packets = collect_packets_for(1_000)
+
+    assert [cast] =
+             for(
+               {:server_spell_start, <<cast::little-32, _::binary>> = data} <- packets,
+               spell(data) == @camera_shake,
+               do: cast
+             )
+
+    dead = copy.entity.guid
+
+    shaken =
+      Enum.find_index(packets, &match?({:server_spell_go, <<^cast::little-32, _::binary>>}, &1))
+
+    died =
+      Enum.find_index(
+        packets,
+        &match?({:server_entity_death_state, <<^dead::little-32, _::binary>>}, &1)
+      )
+
+    assert died, "no death packet"
+    assert shaken < died
     assert alive?(zone, world), "the world's Nanci is not the one who dies"
     assert world in hidden(zone, guid), "she stays gone for who saw her die"
+
+    # The scene clears up after itself; she stays gone for this player.
+    clear = CallingTheArkship.timings().clear - CallingTheArkship.timings().credit
+    assert eventually(fn -> creatures_of(zone, @mortar, @place, 40.0) == [] end, clear + 5_000)
+    assert world in hidden(zone, guid)
     assert script_errors(zone) == []
   end
 
@@ -86,6 +125,41 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     assert_receive {:sent, :server_cinematic_visual_effect_add, _, _}, 5_000
     refute listener in CreatureViewers.viewers(copy(zone, world).entity.guid)
     refute :server_cinematic_visual_effect_add in Agent.get(heard, & &1)
+
+    # The shot that kills her is the player's own too.
+    assert eventually(fn -> creatures_of(zone, @mortar, @place, 40.0) != [] end, 5_000)
+    [mortar] = creatures_of(zone, @mortar, @place, 40.0)
+    assert mortar.spawn_def[:only_for] == guid
+    refute listener in CreatureViewers.viewers(mortar.entity.guid)
+  end
+
+  test "the scene is bound to Galeras" do
+    assert {CallingTheArkship, nil} in BezgelorWorld.Script.Registry.lookup(:map, 51)
+  end
+
+  test "who leaves in the middle of the scene finds Nanci again and can start it anew", %{
+    id: id,
+    zone: zone
+  } do
+    guid = arrive(zone, id, [0, 0])
+    world = world_nanci(zone)
+    Instance.entity_interact(zone, guid, world)
+    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
+
+    Instance.leave(zone, guid)
+    assert eventually(fn -> copy(zone, world) == nil end, 3_000)
+    guid = arrive(zone, id, [0, 0])
+    refute world in hidden(zone, guid)
+    Instance.entity_interact(zone, guid, world)
+    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
+  end
+
+  # QuestState 7, Ignored: a dropped quest hidden in the quest log.
+  test "who dropped the quest and hid it finds Nanci when they come back", %{id: id, zone: zone} do
+    guid = arrive(zone, id, [1, 0], 7)
+    world = world_nanci(zone)
+    Process.sleep(500)
+    refute world in hidden(zone, guid)
   end
 
   test "a second press during the scene starts nothing", %{id: id, zone: zone} do
@@ -141,6 +215,13 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     on_exit(fn -> MemoryStore.reset(called) end)
     guid = arrive(zone, called, [1, 1], 2)
     refute Enum.any?(company, &(&1 in gated(zone, guid)))
+  end
+
+  # ServerSpellStart: the cast's id (32 bits), then the Spell4 id (18 bits).
+  defp spell(data) do
+    {:ok, _cast, reader} = PacketReader.read_uint32(PacketReader.new(data))
+    {:ok, spell4_id, _} = PacketReader.read_bits(reader, 18)
+    spell4_id
   end
 
   # A connection that only notes the opcodes it is sent.

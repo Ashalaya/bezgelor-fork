@@ -4728,7 +4728,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "scenery",
-   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. Left of her before the Chronicle House: Jabbithole's users saw him at (5195, -2320) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale.",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. North of her before the Chronicle House: Jabbithole's users saw him at (5195, -2320) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale. Which of the troopers' faces he has is ours.",
    "provenance": "reference"
   },
   {
@@ -4753,7 +4753,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "scenery",
-   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. Right of her before the Chronicle House: Jabbithole's users saw him at (5194, -2317) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale.",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. South of her before the Chronicle House: Jabbithole's users saw him at (5194, -2317) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale, then moved 0.4 m into that square metre. Which of the troopers' faces he has is ours.",
    "provenance": "reference"
   },
   {
@@ -4778,7 +4778,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "scenery",
-   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5170, -2299) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is read from that recording.",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5170, -2299) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is estimated from that recording by eye. Which of the troopers' faces he has is ours.",
    "provenance": "reference"
   },
   {
@@ -4803,7 +4803,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "scenery",
-   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5169, -2304) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is read from that recording.",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5169, -2304) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is estimated from that recording by eye. Which of the troopers' faces he has is ours.",
    "provenance": "reference"
   }
  ]

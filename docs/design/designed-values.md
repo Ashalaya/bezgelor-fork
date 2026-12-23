@@ -4713,21 +4713,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   step at once. A recording of the live game (youtube p02b2-jlGXQ, 2016, 0:31 to 0:49, read at a quarter second) shows a
   scene first, and `Scripts.CallingTheArkship` runs it, in ms after her greeting 165147: the player's answer 165148 at
   2,250 (a speech bubble only: the recording's chat has no line of it), her line 165149 at 5,000, the walk to WorldLocation2
-  13617 before the Radio Equipment at 7,500 (3.2 m/s, 10.4 m in 3.25 s), her line 165150 at 11,000, the shot 27300 "Q4926 -
-  Dominion Mortar" at 11,400 (its damage row waits 4 s, and she dies at 15,400), the step at 16,250. Ours: the shot is cast
-  by the "Q4926 - Calling Arkship - Invisible Unit" (18784) at the radio; the script kills her, as the spell has no telegraph
-  row to select her; she cannot be fought; her body goes 25 s after the greeting (the recording looks away before);
+  13617 before the Radio Equipment at 7,500 (10.5 m at 3.2 m/s), her line 165150 at 11,000, the shot 27300 "Q4926 -
+  Dominion Mortar" at 11,400 (its damage row has a delay of 4 s; the hit at 15,400, with
+  the camera shake 27301, and her death right after it), the step at 16,250. Ours: the shot is cast
+  by the "Q4926 - Calling Arkship - Invisible Unit" (18784) at the radio; the script kills her; she starts no fight
+  (passive); her body goes 30 s after the hit, the server's time for the corpse of a unit
+  that does not respawn (the recording last shows it at 0:57, not its going);
   the scene is the player's own copy of her, and the world's Nanci stays out of the view of a player who has done
   the step, until the quest is dropped. Status: reference (lines, order, times), derived (units and spell), designed (the rest).
 - **Sergeant Kara's company in "Calling the Arkship"** (2026-12-23, 4926). Four Granok Troopers (Creature2 36368, "... Q4926
   Cinematic Unit", shown while 4926 is achieved or completed: prerequisite 5681) had no capture. Jabbithole's users saw them at
   (5195, -2320), (5194, -2317), (5169, -2304) and (5170, -2299), whole metres with the rest cut off, and two recordings show
   them: two beside Kara before the Chronicle House (youtube p02b2-jlGXQ, 2:46; nF19CfdTKoQ, 5:53) and two by the landing zone
-  (nF19CfdTKoQ, 6:25). Kara (18843) stands at (5193.95, -2318.95), her back to the wall, 1.1 m from the receiver location
-  13672: seen at (5193, -2318). The places by the wall are measured on the recording with the captured units as the scale; the
+  (nF19CfdTKoQ, 6:25). Kara (18843) stands at (5193.95, -2318.95), her back to the wall, 1.0 m from the receiver location
+  13672: seen at (5193, -2318). The places by the wall are measured on the recording with the captured units as the scale, then moved
+  into the square metre of the sighting (Kara by 0.8 m, the trooper south of her by 0.4 m); the
   two by the landing zone are the middle of the square metre they were seen in, on the terrain. Which of the troopers' faces
   each has is ours. Where: `designed_scenery.json`, `tools/designed_spawns/generate.py` (CORRECTED_PLACES). Status:
-  reference (who and where), designed (faces, the facing by the landing zone).
+  reference (who and where), designed (faces; the facing by the landing zone, estimated
+  from the recording by eye).
 - **Show and Tell runs as the retail recording shows** (2026-12-12, issue #925, GitHub #1585; it replaces the stand-in
   of 2026-12-10, a move into Radu's column, which players stopping at a talking distance never reached: report 2413
   on the 1.2.2 candidate). A recording of the quest on the retail servers ([Wildstar Show And Tell,
@@ -9634,8 +9638,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   and the one in Tempest Refuge (20385, "Lower Secret Door") both cast Spell4 1817, which is Activate only. The upper
   door lands on WorldLocation2 15114, 2.9 m from the lower one; the lower door lands on 15115, 1.7 m from the upper one.
   The two markers are consecutive, unused by any table and carry a facing, as arrivals do. The way down is on a recording
-  of the live game (youtube p02b2-jlGXQ, 2016, at 2:23); the way up is read from the tables alone, and so is the use
-  without the quest. No quest gate. Provenance derived. Where: `objective_teleports.json` (hand-written entries),
+  of the live game (youtube p02b2-jlGXQ, 2016, at 2:23); the way up is read from the tables alone. The entries have no
+  quest gate: the client offers both doors only while their prerequisiteIdAnimState 7360 holds (4926 with its second
+  step done, achieved or completed; not in combat; not while the challenge "Scaling Mount Tempest", 184, runs). The
+  server keeps the last of these itself (`challenge` of the entries): the lower door lands 2.3 m from the finish of that
+  race. An open offer of the race from a group member ends at the landing, as an accepted offer has no start-place check.
+  The upper door lands 26 m from the marker that starts the race, inside the server's 30 m circle: arriving by the door
+  does not start it, walking in or the log does. That is our choice, as no recording shows a player at the lower door who
+  could start it. Provenance derived. Where: `objective_teleports.json` (hand-written entries),
   `Zone.QuestDoorsTest`. Status: designed.
 - **The capital ships to Whitevale** (2026-12-04, replaces the exit units of 2026-12-03). Illium's ship (Creature2
   67494) and Thayd's (67490) are entries of `transport_ships.json` (see "Transport ships"): WorldLocation2 32543 and

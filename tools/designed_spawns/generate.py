@@ -353,7 +353,7 @@ CORRECTED_PLACES = {
                         "stands 4 m before WorldLocation2 14910, on the bunker's bare floor on the side the entrance lands "
                         "players; the location itself is inside the edge of the chopper's landing pad (GitHub #1216)"),
     # "Calling the Arkship" (4926): Sergeant Kara takes it before the Chronicle House. The receiver location (WorldLocation2
-    # 13672) is 1.1 m from where retail showed her: Jabbithole's users saw her at (5193, -2318), whole metres with the rest cut
+    # 13672) is 1.0 m from where she stands here: Jabbithole's users saw her at (5193, -2318), whole metres with the rest cut
     # off, and a recording (youtube p02b2-jlGXQ, 2:46) shows her there between two Granok Troopers (36368,
     # designed_scenery.json), her back to the wall. The rule left her facing along the wall.
     (51, 18843, 4926): ((5193.95, -885.577, -2318.95),
