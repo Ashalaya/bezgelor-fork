@@ -418,8 +418,10 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
                ]
              } = SpellPacketDecode.effect_result_announce(packet)
 
+      assert {:absorb_hit, 2, absorb, hit.source} in actions
       assert {:consume_absorb, 2, absorb} in actions
-      assert {:damage, 2, dealt, hit.source} in actions
+      damage_source = Map.merge(hit.source, %{damage_type: 1, periodic: false})
+      assert {:damage, 2, dealt, damage_source} in actions
 
       assert for({:consume_shield, 2, amount} <- actions, do: amount) ==
                if(shield_used > 0, do: [shield_used], else: [])
