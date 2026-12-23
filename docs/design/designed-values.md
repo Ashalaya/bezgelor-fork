@@ -9740,14 +9740,19 @@ messages; everything below is ours.
   door's targets or activating its surface entrance. Status: designed.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
   at each hub's resource map places, or 6 in a 35-unit ring around each depot
-  when it has none; one item per activation, back after 60 s; spawned once
-  per zone when a Settler enters an episode with hubs. Where:
-  `path/settler.ex`, `zone/path_hooks.ex`. Status: designed. Still the only
-  source for the 16 hub resource items no world-data spawn drops (see Loot,
-  "Settler hub resource drops"); redundant for the 11 the archive places.
+  when it has none; one item per activation, 2 with a 20% chance (a community
+  tester's retail recording shows a double collect,
+  https://youtu.be/nnWrAKr0vxw?t=73; no client table gives the rate), back
+  after 60 s; spawned once per zone when a Settler enters an episode with
+  hubs. A material item goes to the supply satchel first, as a harvested or
+  looted material does, not straight to the bags. Where: `path/settler.ex`,
+  `zone/path_hooks.ex`, `zone/player_paths.ex` `give_items/2`. Status:
+  designed. Still the only source for the 16 hub resource items no
+  world-data spawn drops (see Loot, "Settler hub resource drops"); redundant
+  for the 11 the archive places.
 - **Settler builds:** a tier's resource costs taken from the supply satchel and
   the bags together, satchel first (the client counts both, WildStar64.exe
-  0x1403ac840; looted resources go to the satchel, gathered ones to the bags;
+  0x1403ac840; looted and gathered resources go to the satchel while it has room;
   `Crafting.Payment`, GitHub #993). A tier costs what the depot window shows
   (`Settler.price/5`, GitHub #993): its own cost plus that of every lower tier
   above the one that stands, per improvement group and for the whole zone; once
@@ -9757,18 +9762,22 @@ messages; everything below is ours.
   for some (derived: 0x140684a40, 0x1406848f0). It stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
-  the depot when built and every 30 s while it stands, except a spell that puts
-  up an action bar of its own (the Attribute, Resistance and Combat Aid
-  selectors, the Bazooka Dispenser), which only its station casts, on the player
-  who uses it (`SettlerStructures.cast_by_use?/2`, report 3305). An effect of that spell
+  the depot when built and every 30 s while it stands, except the activation
+  spell of the unit that stands for the tier, which only that station casts, on
+  the player who uses it (`SettlerStructures.cast_by_use?/2`, report 3305, GitHub
+  2580; client: the station's activation spell is the tier's display spell, a
+  2 s cast within 3 units, and the buff has 10 to 60 minutes of its own). An effect of that spell
   whose row names no duration holds for 35 s from each cast, one pulse and a
   margin: it ends soon after the player leaves the station's area or the
   improvement ends (`Settler.hold_ms/0`, `Spell.AuraEffects.bounded/2`;
   2026-12-19). Two single-use button bars stay until used. The build credits the
   builder's hub mission with contributionValue + perTierBonusContributionValue
   x tier and civil service tasks within 15 units of the depot. Improvements
-  are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:
-  designed.
+  are zone memory (lost on restart). BuildResult 0 built, 1 refused; a group
+  with pathSettlerImprovementGroupIdOutpostRequired is refused until that
+  group stands (Vendbot 9000 after the Invasion Point, 74 groups; client
+  table, retail recording), with a chat line that names it: the client's window
+  only closes on a result (`BuildMap.lua`). Status: designed.
 - **Settler structures** (2026-12-05): while an improvement stands, its
   structure stands too, and goes when it ends; building another tier replaces
   it. The structure of a tier is the creature whose activation spell is the
@@ -9787,9 +9796,29 @@ messages; everything below is ours.
   40752 "Mailbox - Settler Improvemnt" and Creature2 18829, "Settler Template -
   Improvement - Settler Mailbox", put up as a mailbox by its CreationTypeEnum
   12). It stands at the group's
-  display point when that is more than 3 units from the depot, else on a
-  7-unit ring round the depot, each group at its own angle, on the terrain;
-  each unit faces the depot. Status: designed. `Path.SettlerStructures`.
+  display point when that is more than 3 units from the depot and no other
+  depot of the world stands nearer to it, else on a 7-unit ring round the
+  depot, each group at its own angle, on the terrain; each unit faces the
+  depot. Status: designed. `Path.SettlerStructures`.
+  - **Whose the display point is:** the client names the place, so it is taken
+    however far it is: units were seen at theirs up to 47.5 units from the
+    depot (a taxi, group 1131), and eight groups with a structure have a point
+    72 to 192 units away and 200 or more from every other depot (the
+    sprinklers 2516, 2519 and 2556, the healing fields 2366 and 2367, the
+    Sanctuary 1042, the bank box 1460, the Aurin War Council 1453). For 39
+    groups the point is within 25 units of another depot and 66 to 2,874
+    from their own: 56601 and 56602 name each other's, 29761 one 391 units off,
+    52347 one 904, Farside's 28999 to 29003 that of the depot's other place.
+    Two of those were seen, both at their own depot: the mailbox of 1045, 6
+    units from it (its point is 167 away), and the unit of 2465, 33 units from
+    it (207). So the point of another depot is not taken. Basis: derived from
+    the client's WorldLocation2 and the depots' places.
+  - **Groups of one depot with the same display point** (56593's eight, 13 units
+    from it) stand on the same 7-unit ring round that point, 5.4 units apart.
+  - **Height on the ring:** the terrain, up to 6 units above or below the depot;
+    only 0.5 below for a depot that stands more than 0.75 above its own terrain,
+    which is on a floor (233 depots with a station are within 0.7 of their
+    terrain, 23 are 1.0 or more above).
 - **Settler depot of Savage Coast** (2026-12-19): the depot (Creature2 24882,
   "Scrap Part Repository") of hub mission 1155 on Crimson Isle, which the
   captured world data lacks, stands at the display point of its three
@@ -9797,6 +9826,29 @@ messages; everything below is ours.
   stand within 1 m of theirs, and faces as that point says, turned half round
   (146 of the 282; a choice for the rest). Where: `SETTLER_DEPOT_MISSIONS` in
   `tools/designed_spawns/generate.py`. Status: derived.
+- **Settler vendors, banks, mailboxes, taxis and guards** (2026-12-20, GitHub
+  2580): the display spells of these tiers ("Merchant - Settler Improvemnt -
+  JGP - Tier 1" 40746 and its kin) have no effects and no creature names them,
+  so nothing went up when they were built. They stand where Jabbithole's users
+  saw them, within 40 units of the depot
+  (`settler_structure_sightings.json`, reference, written by
+  `tools/ground_truth/jabbithole_settler_structures.py`: Quartermaster Dorne
+  beside the Pikefall Expedition depot in Algoroc). Designed: which sighting
+  is which improvement (the kind of structure read from the group's name and
+  display spell, and the creature's name and description; else a shared name
+  or telling word), which Creature2 row of a name (the tier it names, then
+  the depot's zone words, then the lowest id), the median of the sightings
+  as the place, the terrain height when within 2 units of the sighting's,
+  each unit facing the depot. 14 units whose recorded point is above the
+  ground, 0.5 below a floor or in a rock stand at a corrected one, on the
+  client's floor (derived; `corrections` in `settler_structures.json`, the
+  recorded point beside it as `sighted_at`). A tier with no matching sighting puts up the
+  unit every sighted tier of its display spell was, when at least 3 were seen
+  and all agree (the file's "display_spells": the Settler Digital Bank Box
+  18838 of all 41 sighted banks, the Settler Mailbox 18829 of all 32 sighted
+  mailboxes), on the ring; else nothing, listed under "unmatched". Status:
+  reference (positions, units), designed (matching, the agreement rule).
+  `Path.SettlerStructures.stand/6`.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the
@@ -11875,9 +11927,15 @@ stated.
   Basis: issue 1710 (her vendor did not open) and the other reputation
   affiliations of the map, which take the same type name pattern. Her stock is a
   `guess` list of the reputation type's rules, like the other reputation vendors
-  without a page. Where: `tools/npc_vendors.py` `AFFILIATION_VENDOR_TYPE`,
+  without a page; the list Jabbithole's database recorded for her stays in the
+  file (next entry). Where: `tools/npc_vendors.py` `AFFILIATION_VENDOR_TYPE`,
   `npc_vendors.json`, `vendor_stock.json`. Status: designed. The other unmapped
   reputation affiliations are not decided here.
+- **Reputation vendors keep the goods they have; the recorded lists stay in the file for later.** Jabbithole's database
+  recorded the lists of 38 vendors that have no archived page (type `reputation`, and Mika 10004). They keep the list
+  of their type, with a few goods of the recorded list added. The recorded list stays whole in the record under
+  `recorded`, which nothing serves. Where: `tools/vendor_inventory_generator.py` `REPUTATION_TYPES`, `ADDED_GOODS`,
+  `keep_recorded_list`; `vendor_stock.json`. Status: designed (the added goods), reference (the recorded lists).
 - **A creature whose affiliation the client marks as a reputation vendor is a
   vendor**, filed as `reputation` when the affiliation map in
   `tools/npc_vendors.py` does not name it: the affiliation's minimap marker is
@@ -11908,6 +11966,13 @@ stated.
   plausible rather than empty. Where: `tools/vendor_inventory_generator.py`,
   `vendor_stock.json` (provenance guess), `vendor.ex` `stock/1`. Status:
   guess (replaced vendor by vendor as pages are found).
+- **A vendor Jabbithole did not see sells the one list its name's vendors sold**, where neither its world nor a
+  unique name picks a vendor of Jabbithole's database. Where two or more vendors of the name agree the list is
+  labelled derived (12 vendors, the Settler improvements' Tech-Totem vendors among them); where the database has one
+  vendor of the same name only, nothing confirms that ours sold the same, so the list is labelled guess (49 vendors).
+  Vendors of one name with different lists give none. Where: `tools/ground_truth/jabbithole_dump_vendors.py` `pick`,
+  `tools/vendor_inventory_generator.py` `database_provenance`, `vendor_stock.json`. Status: derived, or guess as
+  labelled (our choice: two vendors that agree are the least that counts as more than a guess).
 - **Twelve goods are left out of the generated (guess) vendor lists.** Twelve cooking and tradeskill goods
   (items 4081, 4082, 4083, 4085, 4086, 4088, 4089, 4473 and 4601 to 4604) have no client buy price and are sold in
   stacks of 20. A guessed list no longer offers such a row; 40 vendor lists lose these twelve rows and nothing else
