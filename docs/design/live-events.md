@@ -199,10 +199,11 @@ HousingDecorInfo 2464) at six different players' houses; the reading and what is
 
 Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
-places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
+places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 has both: the captured
+machines hang over the street, and one of ours stands on the ground at each marker until the suit's Jet Boost lifts players.
 Effects and emote loops the client draws without a unit are still unknown to us, except where a
 unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: Winterfest
-adds 290 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 206 to Thayd; the zone's creature
+adds 305 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 216 to Thayd; the zone's creature
 tick walks every creature unless `CREATURE_TICK_CULL` is set (off by default). For the 58 units of the crowd the tick was timed on a
 machine with four cores, with none, 10 and 30 simulated players in each capital, one run each with the crowd and without it: no
 rise that stands out from the scatter between runs. The crowd sends 24 to 26 messages a second to 10 players, 69 to 78 to 30. The other
