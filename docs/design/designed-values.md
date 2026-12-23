@@ -2223,8 +2223,12 @@ Within each area the most gameplay-relevant entries come first.
   Basis: the tooltip ("At the end of the channel"), Stalker
   players' memory of cancelling Preparation at once for its buff, and the
   retail logs, where the buff comes 0.4 to 1.6 s after Clone or Maelstrom was
-  used. The logs do not show casts, so they do not prove it: they would also fit
-  a channel that those two abilities leave running.
+  used. The logs do not show casts, but their Suit Power levels speak against a full
+  channel before most of these buffs. A full channel adds 6 every 0.5 s (effect
+  119323) to a normal rise of 21 to 22 a second, about 33 together. In the 3 s
+  before the buff the level rose by 17 and 18 a second twice in a raid log and by
+  14 to 29 seven times in a log against a dummy; once, at 33, it fits a full
+  channel (measured by the change's author on graphs with a point about every 0.3 s).
   Each is a second roll at its own chance when the usual critical hit
   or deflect roll failed (the tooltips: "an additional Critical Hit opportunity
   with a 8% chance"); neither Strikethrough nor the victim's crit avoidance lowers
