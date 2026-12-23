@@ -1221,6 +1221,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp proc_trigger(trigger, _spell4), do: trigger
 
   defp proc_filter(0, 0), do: nil
+  # The group selector with no group (Warrior Fury 141744): no Spell4 is in group 0, so none is named.
+  defp proc_filter(2, 0), do: nil
   defp proc_filter(selector, id), do: {selector, id}
 
   # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,

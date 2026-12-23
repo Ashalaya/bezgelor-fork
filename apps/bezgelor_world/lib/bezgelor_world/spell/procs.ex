@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Spell.Procs do
   A proc may name the spells whose hit sets it off: dataBits07 a selector and
   dataBits08 an id, read as ModifySpellCooldown reads its dataBits00 and 01
   (`Spell.CooldownModifier.matches?/3`, from the client's code): 0 a Spell4Base,
-  1 a Spell4, 2 a spell group (Spell4GroupList). Of the 3,498 Proc rows, 1,350
+  1 a Spell4, 2 a spell group (Spell4GroupList). Of the 3,498 Proc rows, 1,344
   name a group, 90 a Spell4 and 39 a Spell4Base; the rest (selector 0, id 0)
   take any spell. The reading fits the names: the 39 ids of selector 0 are
   Spell4Base rows (Arcane Missiles, Mending Probes, Collider), the ids of
@@ -84,6 +84,11 @@ defmodule BezgelorWorld.Spell.Procs do
   spells: the class abilities' and creatures' direct attacks, not the procs' own
   damage spells) is the "direct hit" of Cheap Shot and Bloodlust; a tooltip says
   so outright: "When you take direct damage" (129693, group 333).
+
+  Selector 2 with id 0 (6 rows) names no group and takes any spell too: no
+  Spell4GroupList row holds a group 0. The Warrior's Fury (141744) is one,
+  "Taking damage grants an Empower"; its twin Indomitable (141806, "Taking
+  damage grants a Defense") is the same row with selector 0.
 
   The spell of a hit is the Spell4 whose effect landed and the cast that started
   its chain (`:root_spell4_id`, the ability a proxy came from); either matching
