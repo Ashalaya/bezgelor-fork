@@ -11263,18 +11263,35 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   100 customisations, 200 bones in [-10, 10]. Where:
   `handler/character_create_handler.ex`. Status: designed (name rules are not
   the client's).
-- **A customisation value the race and sex cannot wear becomes the label's lowest
-  value.** A value that no enabled CharacterCustomization row of the race and sex (or
-  of race 0) names gives no body visual, so the character entered the world without
-  the slots it feeds (an Aurin woman sent Skin Color 19, where she has 1 to 10, had
-  no face or skin). Such a value is replaced by the lowest value those rows name for
-  the label, at creation and, for characters stored before, when the character list
-  is built (the row is saved). A label with no rows for the race and sex is kept as
-  sent; bones are never changed. Basis: NexusForever refuses the creation instead
+- **A customisation value the body cannot pick becomes the first value of the
+  label's list.** The list is the client's creation-screen list: the values the
+  enabled CharacterCustomization rows of the race and sex name, of rows that draw a
+  body slot and whose labels are of no faction or the character's (a Human man's labels
+  19, 21 and 23 are the Dominion's, 20, 22 and 24 the Exiles'). Race 0's rows are not used: the
+  client never offers or draws them for a race. A value outside the list gives the
+  client no row to draw, so the character entered the world without the slots it
+  feeds (an Aurin woman sent Skin Color 19, where she has 1 to 10, had no face or
+  skin). Such a value is replaced by the list's first value for the label, at creation
+  and, for characters stored before, when the character list is built; the list also
+  redraws a stored look whose body slots differ from what the client table draws (the
+  row is saved, once). A stored label the list does not have is kept as sent; bones
+  are never changed. Basis: NexusForever refuses the creation instead
   (`CustomisationManager.Validate`, CreateFailed), which tells the player nothing
   about which option to change; how the client comes to send such values (its
   appearance codes are one way in) is not traced. Where:
   `BezgelorProtocol.Customization`. Status: designed, NF deviation.
+- **A label the body's list does not have is not stored.** The client never sends
+  one, as far as traced: its look starts as the first value of every label of its
+  index, and its `SetLookLabel` (decompiled client, 0x1400310b0) drops a label the
+  index lacks; its three callers all go through that check (other writers of the
+  look's labels and the copy into the message are not traced). Creation and the
+  stylist leave such a label out and log it (the stylist still refuses one of the
+  other faction, as NexusForever does). v1.2.6 stored up to 15 labels, race 0's and
+  the other faction's included, on starter characters (the ready-made characters of a
+  disposable test world, and the bot roster's); the starters now get their index's 6
+  to 8, and those stored before keep theirs until their next stylist save. Where:
+  `Customization.index_labels/3`, `handler/character_create_handler.ex`,
+  `appearance/stylist.ex`. Status: designed.
 - **A stylist is not a vendor unless its stock is known.** The seven Protostar Appearance
   Modificators (Creature2 activationFlags 0x1000) are in the vendor tables with a `guess` list
   of bags; offered as vendors, they opened that shop instead of the client's appearance
@@ -11287,12 +11304,15 @@ Research and evidence: `docs/research/2026-10-11-social.md`. Tunables are
   offers (an enabled CharacterCreation row of the faction, race, sex and class; Chua are men only); a new race or sex is paid in service
   tokens only (NexusForever prices it in tokens but also accepts credits, where it costs only
   the changed labels); a look with nothing changed is not saved; with the same race and sex, a label the character
-  has must stay (the client sends the labels of its race and sex, the set it was created with); a value counts as one the race
-  and sex can wear when an enabled row of the race and sex names it (race 0's rows only for a label the race has none of:
-  skin color 8 is in a race 0 facial-hair row but in no Human man's skin row, and gives no skin); a look must keep head and
-  body skin, eyes, hair and body type (ItemSlots 24, 25, 26, 28, 70; a few value pairs have no row for one, such as a Draken
-  man's face 7 with eye color 7); a value the character already
-  has is kept even without a price row. The payment and the saved look are one transaction: a look
+  has must stay, of those its body's list has (the client sends the labels of its index; a stored label outside it,
+  as v1.2.6's starter characters have, is not one the client sends); a changed value must be in the body's list, the
+  creation screen's (race 0's rows are not used, and labels of the other faction are not in it); a label outside the
+  list is left out, as above. A look need not have every body part: the client's window offers every value of its
+  list and draws the look from the same rows, so a look with no row for a part (an Aurin man's face 9 has no eyes, a
+  Draken man's face 7 with eye color 7 none either) is what its preview showed, and is saved as such. A value the
+  list offers with no CharacterCustomizationSelection price row is sold at 0, as the client's stylist screen prices
+  it (checked in game): the client tables have one, the Dominion Chua man's body type (label 25) 100. A value the
+  character already has is kept even without a price row. The payment and the saved look are one transaction: a look
   that is not stored, or a save that raises, takes nothing. No ServerCharacterAppearanceResult is sent (NexusForever sends none; the client's
   window does not listen for its event). Where: `appearance/stylist.ex`. Status: designed, NF
   deviation.
