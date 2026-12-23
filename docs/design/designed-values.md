@@ -10547,6 +10547,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   step done, achieved or completed; not in combat; not while the challenge "Scaling Mount Tempest", 184, runs). The
   server keeps the last of these itself (`challenge` of the entries): the lower door lands 2.3 m from the finish of that
   race. An open offer of the race from a group member ends at the landing, as an accepted offer has no start-place check.
+  A run of it begun after the door's use and before the landing ends there too, as given up.
   The upper door lands 26 m from the marker that starts the race, inside the server's 30 m circle: arriving by the door
   does not start it, walking in or the log does. That is our choice, as no recording shows a player at the lower door who
   could start it. Provenance derived. Where: `objective_teleports.json` (hand-written entries),
