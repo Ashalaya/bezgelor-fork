@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   alias BezgelorDb.{Accounts, Characters, Realms}
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Housing.{Commands, PlugChallenges}
   alias BezgelorWorld.{Instances}
   alias BezgelorWorld.Instances.Manager
@@ -356,17 +357,16 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     Instance.player_moved(key, guid, {x, y, z}, nil)
     assert wait_until(fn -> unlocked?(key, guid, @hooch) end, 3_000)
 
-    for _ <- 1..2 do
+    jump = fn ->
       Process.sleep(450)
       Instance.player_moved(key, guid, {x, y + 1.5, z}, nil)
       Process.sleep(450)
       Instance.player_moved(key, guid, {x, y, z}, nil)
     end
 
+    for _ <- 1..2, do: jump.()
     assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @hooch)) end, 3_000)
-
-    # At 20 the spigot counts; the bucket out of turn does not.
-    :ok = Instance.activity(key, {:challenge, guid, :advance, @hooch, 18})
+    :ok = Instance.activity(key, {:challenge, guid, :advance, @hooch, 17})
 
     plot =
       HousingPlugs.challenge_plots(zone_state(key))
@@ -379,8 +379,25 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
       ])
     end
 
+    [spigot] = units(key, @spigot)
+    drain = 626_205
+
+    # At 19 the spigot is out of turn: the Datachron says that the grapes come first.
+    signal.(@spigot)
+    assert said(626_208, vat.entity.guid, 1_000)
+    refute said(drain, spigot.entity.guid, 0)
+    assert running(key, guid, @hooch).count == 19
+
+    # The 20th jump sends the player to the spigot. A further jump and the bucket out of turn count
+    # nothing, and each has it said again.
+    jump.()
+    assert said(drain, spigot.entity.guid, 2_000), "nothing said at 20"
+    assert running(key, guid, @hooch).count == 20
+
+    jump.()
+    assert said(drain, spigot.entity.guid, 2_000), "nothing said at a jump after the 20th"
     signal.(48_559)
-    Process.sleep(200)
+    assert said(drain, spigot.entity.guid, 1_000), "nothing said at the bucket out of turn"
     assert running(key, guid, @hooch).count == 20
 
     signal.(@spigot)
@@ -2617,6 +2634,20 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     refute completed?(key, guid, @defender)
     assert wait_until(fn -> not has_aura?(key, guid, TowerDefender.powers()) end, 2_000)
     assert wait_until(fn -> units(key, TowerDefender.portal()) == [] end, 2_000)
+  end
+
+  # Was the Datachron's line of text `id`, said by the unit `unit_id`, sent within `timeout` ms?
+  defp said(id, unit_id, timeout) do
+    {:ok, text} = BezgelorData.get_text(id)
+    line = %ServerChat{channel_type: 23, text: text, unit_id: unit_id}
+    {:ok, w} = ServerChat.write(line, BezgelorProtocol.PacketWriter.new())
+    want = BezgelorProtocol.PacketWriter.to_binary(w)
+
+    receive do
+      {:"$gen_cast", {:send_packet, :server_chat, ^want}} -> true
+    after
+      timeout -> false
+    end
   end
 
   # Was the banner of text `id` sent within `timeout` ms?

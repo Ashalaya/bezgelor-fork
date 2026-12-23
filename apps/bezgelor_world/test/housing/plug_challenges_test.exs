@@ -526,8 +526,9 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
     end
 
     test "a unit used out of turn has the Datachron say again the step it waits for" do
-      # Before the Spigot there is nothing to say; then the bucket, the still, the prompted unit.
-      assert BathtubHooch.waiting_text(20, nil) == nil
+      # The jumps, the spigot, the bucket, the still, then the prompted unit; nothing after the last.
+      assert BathtubHooch.waiting_text(19, nil) == 626_208
+      assert BathtubHooch.waiting_text(20, nil) == 626_205
       assert BathtubHooch.waiting_text(21, nil) == 360_816
       assert BathtubHooch.waiting_text(22, nil) == 441_820
       assert BathtubHooch.waiting_text(23, @gauge) == 441_846
@@ -535,12 +536,17 @@ defmodule BezgelorWorld.Housing.PlugChallengesPlaceTest do
       assert BathtubHooch.waiting_text(27, @oven) == nil
     end
 
+    test "no step of the brew is without a line" do
+      for n <- 1..26, do: assert(BathtubHooch.waiting_text(n, @oven), "nothing to say at #{n}")
+    end
+
     test "each line names the unit to use next, which says it" do
       assert BathtubHooch.waiting(21, nil) == {360_816, @bucket}
       assert BathtubHooch.waiting(22, nil) == {441_820, @still}
       assert BathtubHooch.waiting(23, @oven) == {441_821, @oven}
       assert BathtubHooch.waiting(26, @gauge) == {441_846, @gauge}
-      assert BathtubHooch.waiting(20, nil) == nil
+      assert BathtubHooch.waiting(1, nil) == {626_208, 49_012}
+      assert BathtubHooch.waiting(20, nil) == {626_205, @spigot}
       assert BathtubHooch.waiting(27, nil) == nil
     end
   end
