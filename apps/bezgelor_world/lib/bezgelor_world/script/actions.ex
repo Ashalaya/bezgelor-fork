@@ -215,6 +215,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:leave_instance, player}` - out of the instance, to where the player came in from
     * `{:teleport, player, location}` - `%{world_id, position, rotation}` or
       `{:world_location, id}` (WorldLocation2)
+    * `{:objective_teleport, player, objective_id}` - the move of a quest step
+      (`BezgelorWorld.ObjectiveTeleports`) that `on_objective_teleport` kept back
     * `{:cinematic, player, module}` - play a `BezgelorWorld.Cinematic`,
       queued per player (NF `CinematicManager.QueueCinematic`)
     * `{:leave_vehicle, who}` - players get out of the world vehicle they sit in, where it
@@ -327,7 +329,7 @@ defmodule BezgelorWorld.Script.Actions do
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
-            evade set_health kill door advance_objective quest_objective teleport cinematic
+            evade set_health kill door advance_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state award
