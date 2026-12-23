@@ -7492,6 +7492,20 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   takes the first free place on a 3-unit ring round it. Basis: the 134 captured
   beacons of such missions stand within 0.3 units of that location for half
   and 1.0 for nine in ten. Status: derived.
+- **Seven path missions get the units they lacked** (2026-12-23, #3057, player report 3533). The capture has five of the
+  six Lopp Burrows "RESCUE OP: Buried Treasure Seekers" (2303) counts, two of the three objects of "OPERATIONS: Lingering
+  Night" (1851) and two of the six panels of "OPERATIONS: Ikthian Probe Data" (3162), so none of the three could be
+  finished in one round. `SIGHTED_MISSION_UNITS` of the tool places the others where the archive saw them (Datacube
+  creatures 7214 and 29085, 7968, 6231 and 30355): three burrows (eight in all; a recording of the live game marks two
+  more while the sixth is dug up), the Photo Album, and five panels, each on the control panel of the client's own map
+  that stands in the sighting's square metre. On Farside the import had merged sightings less than 25 m apart, and "RESCUE
+  OP: Exotic Extraterrestrials" (1563, 1676) had five of its eight cages and "DEMOLITION: Meteor Demolisher" (1533, 1603)
+  three of its six charges: step 6 of `tools/spawn_importer/jabbithole_spawns.py` (`CLOSE_UNITS`) puts the merged ones
+  back. Heights are the client's own floor, or the prop's for a unit that stands on a prop of the map (the archive's web copy
+  has none). Respawn 300 s, as the captured units.
+  Checked by `test/bezgelor_world/path/mission_units_test.exs` for the activation missions of the ten worlds it
+  loads; 2450, whose target 48878 has no Creature2 row, has none of its units. Status: reference (the
+  places), derived (the heights, the panels' props).
 - **Givers, receivers and objective targets the captures lack get the client's
   own pointer** (2026-10-16, the level 1-15 coverage audit): the sweep found
   121 quest creatures and path mission targets no world data spawns. A receiver

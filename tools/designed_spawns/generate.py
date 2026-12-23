@@ -53,6 +53,8 @@ where the quest says they are, from the client's own tables:
   * path mission targets (Assassinate, Demolition, Rescue, SWAT, Explorer
     ActivateChecklist): the mission's own location rows (PathMission
     worldLocation2Id00-03);
+  * path mission targets the capture has too few of, where the Jabbithole archive saw the others
+    (SIGHTED_MISSION_UNITS: Lopp Burrows of 2303, the album of 1851, data panels of 3162), provenance reference;
   * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
     (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
   * a Scientist ScanChecklist mission whose area (a location with a radius) the capture never saw:
@@ -598,6 +600,35 @@ def spawn_target(o, count):
     if o.get('type') in CHECKLIST_TYPES and count <= MAX_CHECKLIST_UNITS:
         return count
     return min(count, MAX_SPAWNS_PER_OBJECTIVE)
+# Path mission targets the capture has too few of, at the places the Jabbithole archive saw the others: mission ->
+# (creature, area id, how the archive is cited, places). A place is (position, facing, prop): x and z are the middle of
+# the archive's square metre and y the client's own floor there, or, for a unit that is a prop of the client's map, the
+# prop's own place, facing and id (ActivePropId).
+SIGHTED_MISSION_UNITS = {
+    # "RESCUE OP: Buried Treasure Seekers" (Wilderrun) counts six Lopp Burrows; the capture has the five in the north of
+    # Crushstone Cavern. The archive has eight: those five and three in the south. A recording of the live game
+    # (youtube.com/watch?v=PQ_c7IiRzyk, 2015, 1:13:12) marks two more burrows while the sixth is dug up, so eight stood
+    # at once. (The captured five stand 0.0 to 0.6 m above the cavern's floor.)
+    2303: (39625, 1402, 'Datacube creatures 7214 and 29085', [
+        ((3407.5, -872.97, -4704.5), 0.0, None),
+        ((3438.5, -873.69, -4695.5), 0.0, None),
+        ((3444.5, -874.85, -4718.5), 0.0, None),
+    ]),
+    # "OPERATIONS: Lingering Night" (Celestion) counts a Stuffed Yeti, a Science Trophy and a Photo Album, one each; the
+    # capture lacks the album.
+    1851: (34284, 0, 'Datacube creature 7968', [((3657.5, -840.06, -2702.5), 0.0, None)]),
+    # "OPERATIONS: Ikthian Probe Data" (Ellevar) counts six Ikthian Data Panels; the capture has two of the archive's
+    # seven. Both are control panels of the Diluvian Depths' own layout, bound to them; the other five sightings are the
+    # square metres of five more such panels, taken here with their places and ids.
+    3162: (53122, 37, 'Datacube creatures 6231 and 30355', [
+        ((-615.654, -653.561, -3634.041), -1.7285, 23394688136181),
+        ((-623.960, -659.391, -3579.064), -0.8829, 23901494277109),
+        ((-787.932, -640.856, -3562.202), -2.4824, 24743307867125),
+        ((-742.818, -639.404, -3518.494), -1.2864, 24953761264629),
+        ((-597.648, -643.388, -3406.065), 0.1739, 23429047874549),
+    ]),
+}
+MISSION_UNIT_RESPAWN_MS = 300_000   # the captured ones' own
 # Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
 # and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
 SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
@@ -2658,6 +2689,20 @@ def main():
             continue
         place_on(w['worldId'], beacons[0], [w], 0, 1, 0, 'beacon',
                  'path mission %s beacon at the mission location (WorldLocation2 %d)' % (mid, w['ID']), 0)
+
+    # Missions that count more units than the capture has, where the Jabbithole archive saw the others.
+    for mid, (cid, area, cited, spots) in sorted(SIGHTED_MISSION_UNITS.items()):
+        w = wl[path_mission_rows[mid]['worldLocation2Id00']]
+        for i, (pos, yaw, prop) in enumerate(spots):
+            if not place(w['worldId'], cid, pos, area or w['worldZoneId'], 0, 'activate',
+                         "Jabbithole's database (%s): a place its users saw this unit path mission %d counts, %d of the "
+                         '%d the capture lacks; %s' % (cited, mid, i + 1, len(spots),
+                                        "on the map's own prop there" if prop else "the height is the client's floor"),
+                         MISSION_UNIT_RESPAWN_MS, repeat=True, provenance='reference'):
+                sys.exit('path mission %d: the unit %d at %s stands on another one' % (mid, cid, pos))
+            out[-1]['rotation'] = [yaw, 0.0, 0.0]
+            if prop:
+                out[-1]['active_prop_id'] = prop
 
     # Settler hubs whose depot (the unit a Settler builds at) the captures lack: the depot stands at the display point
     # of its improvement groups (PathSettlerImprovementGroup worldLocation2IdDisplayPoint), where the captured ones do
