@@ -4790,16 +4790,18 @@
     },
     "18": {
       "errors": [],
-      "handled": 32,
+      "handled": 30,
       "routes": {
-        "event": 32
+        "event": 30
       },
       "rows": 35,
-      "unhandled_count": 3,
+      "unhandled_count": 5,
       "unhandled_sample": [
         3673,
         4061,
-        13114
+        13114,
+        14376,
+        14578
       ]
     },
     "19": {
@@ -4885,19 +4887,21 @@
     },
     "22": {
       "errors": [],
-      "handled": 508,
+      "handled": 506,
       "routes": {
-        "location": 502,
+        "location": 500,
         "ride": 1,
         "spell_effect": 2,
         "zone_area": 3
       },
       "rows": 511,
-      "unhandled_count": 3,
+      "unhandled_count": 5,
       "unhandled_sample": [
         6652,
         6656,
-        13975
+        13975,
+        14205,
+        14577
       ]
     },
     "23": {
@@ -5305,11 +5309,11 @@
     },
     "5": {
       "errors": [],
-      "handled": 1062,
+      "handled": 1060,
       "routes": {
         "equip": 12,
         "escort": 10,
-        "event": 509,
+        "event": 507,
         "follows_previous": 6,
         "location": 316,
         "purchase": 1,
@@ -5322,7 +5326,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 494,
+      "unhandled_count": 496,
       "unhandled_sample": [
         1962,
         1978,
