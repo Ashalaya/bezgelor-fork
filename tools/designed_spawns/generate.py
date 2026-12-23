@@ -542,6 +542,45 @@ ACTIVE_PROPS = {
     (1061, 56099, 9177): 6067010,
     (1061, 56100, 9177): 6067002,
 }
+# The near end of a pair of teleport consoles whose far end the capture has: the console's activate spell sets a player
+# down in the room (its Teleport effect's WorldLocation2), and the far console's spell sets them down here again. Quest ->
+# (console, far console, where the first lands, where the second lands, height, why).
+# "Batteries Not Included" (9585, step 18308): the Tech-Cache Mu (63661) stands in a room 820 m over the Bio-Mech Facility
+# of Grimvault that has no other way in; the capture has the far console (63679) and not this one (63668).
+TELEPORT_CONSOLES = {
+    9585: (63668, 63679, 46843, 46844, -1115.48,
+           "on the Eldan teleporter pad of the client's map (its top at y -1117.18), as high over it as the captured console "
+           "over the floor of the room (1.70 m)"),
+}
+# The clues to the three codes of "Batteries Not Included" (9585, step 18308). No capture, marker or archived page has
+# them; what they say (LocalizedText 596843, 596879 to 596881; Scripts.TechCacheClues) names the cache each is for, so
+# each stands on the open floor beside it. The four crystals (named 2, 12, 72 and 432) are on the four crystals the
+# client's map has round Tech-Cache Omega, on the side away from it. (world, creature, position, zone, height kept, why).
+CACHE_CLUES = {
+    9585: [
+        (1061, 63737, (1852.39, -936.84, -2208.6), 2128, False,
+         "what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m "
+         "from it: guess"),
+        (1061, 63741, (-1348.0, -1117.65, -3905.2), 4262, False,
+         "the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: "
+         "guess"),
+        (1061, 63747, (-1352.5, -1117.65, -3910.2), 4262, False,
+         "the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess"),
+        (1061, 63739, (-1351.0, -1117.65, -3911.2), 4262, False,
+         "the notes speak of a console with a code: beside the explorer: guess"),
+        (1061, 63740, (3325.5, -926.25, -6699.0), 2953, False,
+         "the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on "
+         "the floor below it: guess"),
+        (1061, 63663, (3336.38, -916.2, -6728.13), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+        (1061, 63664, (3319.27, -916.2, -6719.28), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+        (1061, 63665, (3328.22, -916.2, -6702.27), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+        (1061, 63736, (3345.23, -916.2, -6711.12), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+    ],
+}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -3031,6 +3070,42 @@ def main():
 
     quest_portals = place_quest_portals()
     print('portal_link: %d unit(s) placed: %s' % (len(quest_portals), quest_portals), file=sys.stderr)
+
+    def place_teleport_consoles():
+        """Stand the consoles of TELEPORT_CONSOLES by where their pair sets a player down, as the captured one stands by where
+        a player arrives beside it: as far, on the same side of the way they face, turned and tilted as much."""
+        def yaw(row):
+            return 2 * math.atan2(row['facing1'], row['facing3'])
+
+        for qid, (cid, far, there, here, height, why) in sorted(TELEPORT_CONSOLES.items()):
+            there, here = wl[there], wl[here]
+            seen = [s for z in world_zone_spawns() if z['world_id'] == there['worldId']
+                    for s in z['object_spawns'] + z['creature_spawns'] if s['creature_id'] == far]
+            if len(seen) != 1:
+                sys.exit('TELEPORT_CONSOLES: the capture has %d of the console %d, not 1' % (len(seen), far))
+            dx, dz = seen[0]['position'][0] - there['position0'], seen[0]['position'][2] - there['position2']
+            turn = yaw(here) - yaw(there)
+            away = math.atan2(dx, dz) + turn
+            reach = math.hypot(dx, dz)
+            pos = (here['position0'] + reach * math.sin(away), height, here['position2'] + reach * math.cos(away))
+            if place(here['worldId'], cid, pos, here['worldZoneId'], qid, 'exit',
+                     'by where the console of the room it leads to (Creature2 %d) sets a player down (WorldLocation2 %d), as '
+                     'the captured one stands by where a player arrives (%d); %s' % (far, here['ID'], there['ID'], why), 0):
+                was = seen[0]['rotation']
+                out[-1]['rotation'] = [round(was[0] + turn, 6), round(was[1], 6), round(was[2], 6)]
+                out[-1]['keep_height'] = True
+
+    place_teleport_consoles()
+
+    def place_cache_clues():
+        for qid, clues in sorted(CACHE_CLUES.items()):
+            for world, cid, pos, zone, kept, why in clues:
+                if not place(world, cid, pos, zone, qid, 'clue', why, 0, provenance='guess'):
+                    sys.exit('CACHE_CLUES: creature %d of quest %d has no room at its place' % (cid, qid))
+                if kept:
+                    out[-1]['keep_height'] = True
+
+    place_cache_clues()
 
     # A creature none of the client's rows places, where Jabbithole's users saw it for that quest
     # (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py: the median of its

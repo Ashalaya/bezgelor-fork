@@ -4308,6 +4308,13 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info(:housing_challenge_units, state),
     do: {:noreply, BezgelorWorld.Zone.HousingPlugs.sync_challenge_units(state, &script_effect/2)}
 
+  # A plug with units only some steps of a quest show came or went. (A player whose quests are still loading
+  # gets theirs with them.)
+  def handle_info(:housing_plug_gates, state) do
+    guids = for {guid, %{gated_units: _}} <- state.player_info, do: guid
+    {:noreply, Enum.reduce(guids, state, &refresh_gates(&2, &1))}
+  end
+
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
@@ -9976,7 +9983,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp refused_by_script?(state, guid, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
       %{entity: %{creature_id: creature_id}} when is_integer(creature_id) ->
-        ScriptHooks.use_refused?(state, guid, creature_id)
+        ScriptHooks.use_refused?(state, guid, creature_id, unit_id)
 
       _ ->
         false

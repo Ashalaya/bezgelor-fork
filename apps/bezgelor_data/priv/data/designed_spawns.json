@@ -55209,6 +55209,261 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 63663,
+   "entity_type": 10,
+   "position": [
+    3336.38,
+    -916.2,
+    -6728.13
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63664,
+   "entity_type": 10,
+   "position": [
+    3319.27,
+    -916.2,
+    -6719.28
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63665,
+   "entity_type": 10,
+   "position": [
+    3328.22,
+    -916.2,
+    -6702.27
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63668,
+   "entity_type": 10,
+   "position": [
+    -1349.989,
+    -1115.48,
+    -3908.063
+   ],
+   "rotation": [
+    -1.101516,
+    0.733583,
+    -0.000857
+   ],
+   "area_id": 4262,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "exit",
+   "basis": "by where the console of the room it leads to (Creature2 63679) sets a player down (WorldLocation2 46844), as the captured one stands by where a player arrives (46843); on the Eldan teleporter pad of the client's map (its top at y -1117.18), as high over it as the captured console over the floor of the room (1.70 m)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63736,
+   "entity_type": 10,
+   "position": [
+    3345.23,
+    -916.2,
+    -6711.12
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63737,
+   "entity_type": 10,
+   "position": [
+    1852.39,
+    -936.84,
+    -2208.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2128,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m from it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63739,
+   "entity_type": 10,
+   "position": [
+    -1351.0,
+    -1117.65,
+    -3911.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 21364,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the notes speak of a console with a code: beside the explorer: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63740,
+   "entity_type": 10,
+   "position": [
+    3325.5,
+    -926.25,
+    -6699.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on the floor below it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63741,
+   "entity_type": 10,
+   "position": [
+    -1348.0,
+    -1117.65,
+    -3905.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63747,
+   "entity_type": 10,
+   "position": [
+    -1352.5,
+    -1117.65,
+    -3910.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 25811,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 63334,
    "entity_type": 10,
    "position": [
