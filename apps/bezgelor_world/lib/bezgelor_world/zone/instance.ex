@@ -1788,7 +1788,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # And units a player no longer sees once their own checklist bit is set (a freed scanbot).
     state = Map.put(state, :checklist_gates, VisibilityGates.checklist_index(zone_creatures))
-    # Units only one faction sees: the derived returns of the one-way ships.
+    # Units only one faction sees: the derived returns of the one-way ships, and the Soldier beacons
+    # with visibility prerequisite 18 or 19.
     state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
 
     state = SpeedPads.install(state, SpeedPads.index(zone_creatures))
