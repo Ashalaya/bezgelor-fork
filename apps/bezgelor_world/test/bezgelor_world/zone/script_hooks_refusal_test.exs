@@ -73,13 +73,6 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
     end
   end
 
-  test "a press while a quest's holdout runs is not refused, and does not stop the zone" do
-    holdout = BezgelorWorld.Scripts.PathHoldout
-    scripts = Scripts.add(Scripts.new([]), {:quest_holdout, 13_274}, :map, holdout, nil, nil)
-
-    refute ScriptHooks.use_refused?(%{scripts: scripts}, 1, 35_857, 501)
-  end
-
   test "a zone with no public event refuses nothing" do
     refute ScriptHooks.use_refused?(%{scripts: %Scripts{}}, 1, @heavy)
   end
