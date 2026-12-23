@@ -197,7 +197,17 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
     {px, py, pz} = panel.entity.position
     BezgelorWorld.Zone.Instance.player_relocated(zone, guid, {px + 1.0, py, pz}, {0.0, 0.0, 0.0})
     _ = BezgelorWorld.Zone.Instance.info(zone)
-    BezgelorWorld.Zone.Instance.activate_unit(zone, guid, panel.entity.guid, :plain)
+
+    # (`:cast`, as the client sends it for a unit with an activate spell: the use counts for the panel step)
+    BezgelorWorld.Zone.Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
+
+    steps = fn ->
+      Enum.find_value(MemoryStore.load(id), &(&1.id == @quest && Enum.take(&1.objectives, 3)))
+    end
+
+    assert eventually(fn -> steps.() == [1, 0, 0] end, 8_000),
+           "the panel did not count: #{inspect(steps.())}"
+
     assert eventually(fn -> match?([_], all(zone, @mark_1)) end, 5_000), "no Mark I"
 
     # Off to the lab's door on the surface, 230 m away (the time scale makes the 30 s 3 s).
@@ -211,16 +221,8 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
     assert eventually(fn -> all(zone, @mark_1) == [] end, 12_000), "Mark I stayed"
     assert creatures_of(zone, 18_412, ExoLab14Purifiers.middle(), 80.0) == []
 
-    assert eventually(
-             fn ->
-               match?(
-                 %{objectives: [0 | _]},
-                 Enum.find(MemoryStore.load(id), &(&1.id == @quest))
-               )
-             end,
-             5_000
-           ),
-           "the panel step did not go back"
+    assert eventually(fn -> steps.() == [0, 0, 0] end, 5_000),
+           "the panel step did not go back: #{inspect(steps.())}"
   end
 
   test "the event's reset or failure clears the room; its success leaves the shutdown to the panel" do

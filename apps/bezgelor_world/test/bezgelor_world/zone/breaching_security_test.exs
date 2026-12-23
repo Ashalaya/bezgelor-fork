@@ -237,4 +237,59 @@ defmodule BezgelorWorld.Zone.BreachingSecurityTest do
     assert eventually(fn -> match?(%{state: 2, objectives: [1, 1, 1]}, quest(id)) end, 8_000),
            "the second use of the panel did not count: #{inspect(quest(id))}"
   end
+
+  test "a second player who uses the panel after Mark II's death gets a run of their own, and both can finish",
+       %{id: id, zone: zone} do
+    accept(id, [0, 0, 0])
+    guid = join(zone, id, @at_panel)
+    damage(zone, to_mark_2(zone, id, guid).entity.guid, guid, 10_000_000)
+    assert eventually(fn -> quest(id).objectives == [1, 1, 0] end, 4_000), inspect(quest(id))
+    # Security Avatar Shutdown is at its last step, the panel.
+    assert eventually(fn -> open_steps(zone) == [@event_panel_objective] end, 4_000),
+           inspect(event(zone))
+
+    other = 70_000 + System.unique_integer([:positive])
+    MemoryStore.reset(other)
+    on_exit(fn -> MemoryStore.reset(other) end)
+    accept(other, [0, 0, 0])
+    newcomer = join(zone, other, @at_panel)
+
+    # One use of the panel does both: it ends the running event (980), then the script starts the event anew for the
+    # newcomer. The other way round the start would have found the event running and the new run had none.
+    use_panel(zone, newcomer)
+
+    assert eventually(fn -> quest(other).objectives == [1, 0, 0] end, 8_000),
+           inspect(quest(other))
+
+    assert eventually(
+             fn -> match?(%{status: :active}, event(zone)) and open_steps(zone) == [4681] end,
+             2_000
+           ),
+           "the newcomer's run has no event: #{inspect(event(zone))}"
+
+    # The first player's last step is the panel still, whoever's run it is.
+    use_panel(zone, guid)
+
+    assert eventually(fn -> match?(%{state: 2, objectives: [1, 1, 1]}, quest(id)) end, 8_000),
+           "the first player could not finish: #{inspect(quest(id))}"
+
+    damage(zone, hostile(zone, @mark_1).entity.guid, newcomer, 10_000_000)
+    damage(zone, hostile(zone, @mark_2).entity.guid, newcomer, 10_000_000)
+
+    assert eventually(fn -> quest(other).objectives == [1, 1, 0] end, 4_000),
+           inspect(quest(other))
+
+    use_panel(zone, newcomer)
+
+    assert eventually(fn -> match?(%{state: 2, objectives: [1, 1, 1]}, quest(other)) end, 8_000),
+           "the newcomer could not finish: #{inspect(quest(other))}"
+  end
+
+  # The event's objectives that are open now.
+  defp open_steps(zone),
+    do:
+      for(
+        %{id: step, status: :active} <- Map.get(event(zone) || %{}, :objective_states, []),
+        do: step
+      )
 end
