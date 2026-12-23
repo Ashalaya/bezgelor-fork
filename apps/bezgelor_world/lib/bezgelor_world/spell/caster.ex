@@ -209,7 +209,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # group's cooldowns reset as the cast begins). Ruins of Kel Voreth: Trogun's Surge of Primal Fire 58767 (proxied
   # by his Clobber / Smash / Volcanic Strike while he carries Essence of Primal Fire: AoE constraints 566, 360
   # degrees, 0-200 m, 40 targets; a community tester saw it hit for about 2k next to his swing).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767]
+  # ... and the Bruiser Bot's Blitz ("Blitz damage", tiers 1-9: 5 targets within 5 m of it).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767, 51_322] ++ Enum.to_list(56_367..56_374)
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -2145,7 +2146,7 @@ defmodule BezgelorWorld.Spell.Caster do
         designed =
           if last?,
             do:
-              Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}) ++
+              Enum.map(DesignedLinks.on_finish(spell4), &Map.put(aimed_command(spell4, targets, unit), :spell4_id, &1)) ++
                 Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}),
             else: []
 
@@ -5241,13 +5242,16 @@ defmodule BezgelorWorld.Spell.Caster do
       # dataBits00 cast dataBits01 (the Engineer's "Artillery Bot - Player Cast - Barrage": the
       # Artillerybot of 42814 casts its target finder 49502). The zone finds the pets.
       type == @effect_pet_cast_spell ->
+        # The foe the player's cast took, for a press with no unit targeted.
+        taken = Enum.find_value(targets, 0, &if(&1.unit.guid != caster_unit.guid, do: &1.unit.guid))
+
         pet_casts =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
               Map.get(effect, :dataBits00, 0) > 0 and Map.get(effect, :dataBits01, 0) > 0,
               do:
                 {:pet_cast, t.unit.guid, Map.get(effect, :dataBits00),
-                 Map.get(effect, :dataBits01)}
+                 Map.get(effect, :dataBits01), taken}
 
         {targets, actions ++ pet_casts, proxies}
 
@@ -6354,6 +6358,18 @@ defmodule BezgelorWorld.Spell.Caster do
   # 700 ms), while his Exanite Weapon's proxies keep their timing (Ruins of Kel Voreth).
   defp delays_proxy?(%{delay_proxies: [_ | _] = ids}, proxied), do: Map.get(proxied, :spell4_id) in ids
   defp delays_proxy?(unit, _proxied), do: delays_proxies?(unit)
+
+  # What a bot's button commands its bot with is cast at the one unit the button took (`DesignedLinks.aimed_command?/1`):
+  # its target, which comes first, else the foe it found. A foe nearer than the target is in the button's shape too,
+  # and made the bot act twice. With no unit taken it is cast on the caster, as any designed link.
+  defp aimed_command(spell4, targets, unit) do
+    with true <- DesignedLinks.aimed_command?(spell4),
+         %{unit: %{guid: guid}} <- Enum.find(targets, &(&1.unit.guid != unit.guid)) do
+      %{target_id: guid}
+    else
+      _ -> %{}
+    end
+  end
 
   # A point of a ProxyLinearAE line that the zone casts from a helper unit at the point: the client
   # draws such a spell's caster rows on its caster, wherever the server says it lands (Spew

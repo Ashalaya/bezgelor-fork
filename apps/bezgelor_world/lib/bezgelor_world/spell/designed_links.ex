@@ -54,7 +54,17 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       20884; "Player Cast - Blitz", 34410; "Strobe - Targeting", 58362): its PetCastSpell row
       has that tier's bot cast its attack (35123: summon 42814, target finder 49502), and no
       row casts it. Cast on the caster, at the same tier, when the button's spell executes
-      (`bot_command/1`). The Repair Bot's Shield Boost (35657) commands its bot itself.
+      (`on_finish/1`). The Repair Bot's Shield Boost (35657) commands its bot itself.
+
+    * Blitz (Spell4Base 21192, the Bruiser Bot's button; tiers 35501, 56334-56341): its tooltip
+      (281281) "interrupts the target and
+      `$(spell=83018.aoetc)` foes within `$(spell=83018.aoeMax)`m, then commands your Bruiser Bot
+      to leap to the target, dealing `$(eff=120819.input0pct)` physical damage and Taunting up to
+      `$(spell=51322.aoeTc)` foes". So its command, which proxies the interrupt 83018 and has the
+      bot cast its "AoE finder", whose proxy is the leap "Force Move" (21195), is cast at the unit
+      Blitz took (`aimed_command?/1`), and on the caster only when it took none.
+      "Blitz - Proxy Damage" (55469) proxies 51322, the damage and the Taunt: cast by the bot when
+      its leap has executed (`on_finish/1`). Each in the tier of the spell before it.
 
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
@@ -88,11 +98,39 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     60_002 => [70_662]
   }
 
+  # An Engineer bot's ability button (Spell4Base) -> the Spell4Base that commands the bot.
+  @bot_commands %{
+    34_051 => 20_884,
+    21_192 => 34_410,
+    47_569 => 58_362
+  }
+
+  # The buttons whose command is cast at the unit the button took (see the moduledoc).
+  @aimed_commands [21_192]
+
+  # Blitz's leap -> its damage and Taunt (see the moduledoc).
+  @blitz_leap %{21_195 => 55_469}
+
+  @doc "Is what a Spell4Base's cast casts when it finishes (`on_finish/1`) cast at the unit it took?"
+  @spec aimed_command?(map()) :: boolean()
+  def aimed_command?(spell4), do: Map.get(spell4, :base_spell_id) in @aimed_commands
+
+  defp same_tier(links, %{base_spell_id: base} = spell4) when is_map_key(links, base) do
+    case Store.get_spell4_for_tier(links[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
+      _ -> []
+    end
+  end
+
+  defp same_tier(_links, _spell4), do: []
+
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
     base = Map.get(spell4, :base_spell_id)
-    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4) ++ bot_command(spell4)
+
+    Map.get(@links, base, []) ++
+      volatility(base) ++ food(spell4) ++ same_tier(@bot_commands, spell4) ++ same_tier(@blitz_leap, spell4)
   end
 
   def on_finish(_spell4), do: []
@@ -211,22 +249,6 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   end
 
   def unaimed(_spell4, _proxies), do: []
-
-  # An Engineer bot's ability button (Spell4Base) -> the Spell4Base that commands the bot.
-  @bot_commands %{
-    34_051 => 20_884,
-    21_192 => 34_410,
-    47_569 => 58_362
-  }
-
-  defp bot_command(%{base_spell_id: base} = spell4) when is_map_key(@bot_commands, base) do
-    case Store.get_spell4_for_tier(@bot_commands[base], Map.get(spell4, :tier_index) || 1) do
-      {:ok, %{id: id}} -> [id]
-      _ -> []
-    end
-  end
-
-  defp bot_command(_spell4), do: []
 
   defp volatility(base), do: Map.get(@volatility_links, base, [])
 

@@ -4875,7 +4875,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:modify_vital, _, _, _}), do: true
   defp state_action?({:vital_share, _, _, _}), do: true
   defp state_action?({:reputation_gain, _, _, _, _}), do: true
-  defp state_action?({:pet_cast, _, _, _}), do: true
+  defp state_action?({:pet_cast, _, _, _, _}), do: true
   defp state_action?({:modify_cooldown_of, _, _, _, _, _}), do: true
   defp state_action?({:dealt_crit, _, _, _}), do: true
   defp state_action?({:recent_event, _, _}), do: true
@@ -4930,12 +4930,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # PetCastSpell (Spell.Caster): the owner's pets of that summon spell cast the spell, at the
-  # owner's target when it has one (the bots' "target finder" spells pick their own), else at
+  # owner's target when it has one, else at the foe the owner's cast took (`taken`), else at
   # themselves. A pet that is gone or dead does nothing.
-  defp apply_state_action(state, _guid, {:pet_cast, owner, summon_spell4_id, spell4_id}) do
+  defp apply_state_action(state, _guid, {:pet_cast, owner, summon_spell4_id, spell4_id, taken}) do
     case state.player_info[owner] do
       %{} = info ->
-        target = Map.get(info, :target) || 0
+        target = if (Map.get(info, :target) || 0) > 0, do: info.target, else: taken
 
         info
         |> Map.get(:pets, %{})
@@ -5642,7 +5642,26 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # A pet that dies goes as a dismissed one does; nobody is credited with a kill (Zone.Pets). A quest's
+  # companion (no power owner) falls as any creature does, and leaves its body.
   defp hurt_creature(state, target_guid, attacker_guid, amount) do
+    case Pets.power_owner(state, target_guid) do
+      nil -> hurt_other_creature(state, target_guid, attacker_guid, amount)
+      owner -> hurt_pet(state, owner, target_guid, attacker_guid, amount)
+    end
+  end
+
+  defp hurt_pet(state, owner, target_guid, attacker_guid, amount) do
+    {result, zone_creatures} = Creatures.damage(state.zone_creatures, target_guid, attacker_guid, amount, now())
+    state = %{state | zone_creatures: zone_creatures}
+
+    case result do
+      {:ok, :killed, _} -> {result, Pets.died(state, owner, target_guid)}
+      _ -> {result, state}
+    end
+  end
+
+  defp hurt_other_creature(state, target_guid, attacker_guid, amount) do
     before =
       get_in(state.zone_creatures.creatures, [target_guid, :entity, Access.key(:health)]) || 0
 

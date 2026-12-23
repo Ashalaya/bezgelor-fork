@@ -326,6 +326,8 @@ defmodule BezgelorWorld.Spell.Unit do
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
       # A script's `untargetable` flag: no spell takes it as a target (`attackable?/1`).
       untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
+      # An Engineer's bot (`Zone.Pets`).
+      bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
       # A script's `cc_immune` flag: crowd control from others does not land, but an interrupting one still interrupts
       # (Spell.AuraEffects; Script.EncounterSpec `cc_immune`).
       cc_immune?: get_in(creature_state, [Access.key(:script_flags, %{}), :cc_immune]) == true,
@@ -377,11 +379,13 @@ defmodule BezgelorWorld.Spell.Unit do
   `BezgelorWorld.Zone.SceneProps`: the Skywatch hologram, the dead of a scene), nor a unit a
   script made `untargetable` (Gromka's Fire Totems: a cast meant for her is not spent on them), nor the unit a
   ground cast placed at its point (`BezgelorWorld.Spell.FieldUnit`).
+  Of the class pets, an Engineer's bots can be attacked (`Zone.Pets`).
   """
   @spec attackable?(map()) :: boolean()
   def attackable?(%{scene_prop?: true}), do: false
   def attackable?(%{untargetable?: true}), do: false
   def attackable?(%{field_unit?: true}), do: false
+  def attackable?(%{bot?: true}), do: true
 
   def attackable?(%{entity_type: type}),
     do:

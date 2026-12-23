@@ -6320,6 +6320,16 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@blitz_leap",
+          "ids": [
+            21195,
+            55469
+          ],
+          "issue": "#238",
+          "reason": "The Bruiser Bot's leap (21195) casts Blitz - Proxy Damage (55469) of its tier, the damage and the Taunt tooltip 281281 names; no client row links them, so a rule would need the client's link"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@unaimed",
           "ids": [
             26865,

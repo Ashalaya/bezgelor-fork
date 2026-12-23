@@ -1761,6 +1761,29 @@ Within each area the most gameplay-relevant entries come first.
   non-player caster (GameFormula 712). Level 20, base Assault Power: a Phantom hits for about
   60 before mitigation (57 on its own). Applies to every class pet (bots, Geist). Where:
   `zone/pets.ex`, `zone/instance.ex` `update_creature_caster/3`. Status: designed (owner's call).
+- **The Bruiser Bot's Blitz casts what its tooltip says.** Its button's spell (Spell4Base 21192: 35501,
+  56334-56341) has only a visual row. Two links are restored, each in the tier of the spell before it: the button's
+  spell casts "Player Cast - Blitz" (base 34410) at the unit it took, which interrupts (83018) and has the bot cast
+  its leap; the leap (base 21195) casts "Proxy Damage" (base 55469), whose proxy is the damage and the Taunt (51322,
+  56367-56374), taken round the bot by its constraints (5 foes, 5 m). Basis: tooltip 281281, which names the rows of
+  83018 and 51322. Where: `spell/designed_links.ex`, `spell/caster.ex`. Status: designed (link).
+- **The creatures a bot's Taunt holds attack the bot.** For the Taunt's 4 s the bot is their target; it is on no threat
+  list, so they then go back to their highest threat, and its damage stays its owner's threat. Basis: the Taunt's
+  caster is the bot (its row reduces damage to everyone else); a player's account of retail. Where:
+  `zone/creatures.ex` `with_taunting_pet/4`. Status: designed.
+- **An Engineer's bot can be attacked, and takes 10% of area damage.** A damage row that does not aim at the cast's
+  primary target (targetFlags without 0x2) counts as area damage; a creature's auto-attack aims at it and does its full
+  damage. Basis: a player's account of retail: bots were quite tanky to area attacks, so that one lagging behind its
+  owner was not killed in one hit, and less so, but serviceable, against auto-attacks. No client row or patch note
+  found gives a share; 10% is a guess. The other class pets take no attack. Where: `spell/damage_calculator.ex`
+  `area_multiplier/2`, `spell/unit.ex` `attackable?/1`. Status: designed (guess).
+- **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
+  Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of
+  2013 and 2014 say that bots scale with the Engineer's stats and describe them as another pool of health; no source
+  gives the share. Where: `zone/pets.ex` `with_owner_health/2`, `recover/4`. Status: designed (guess).
+- **A bot at 0 health is gone and can be summoned again at once** (its button's 1 s cooldown, from the client). Basis:
+  AMP text 531897 ("Taking damage that kills your bot"). A guide from before launch gives a 15 s cooldown on a bot's
+  death; no client row has it, so it is not applied. Where: `zone/pets.ex` `died/3`. Status: designed.
 - **A pet attacks only what its owner's own spells could hurt** (the owner's rule C4: "bots attack only
   what the player could attack", until a source turns up): on the attack order and in every stance, the
   target must pass `Spell.Caster.damageable?/2` for the owner (an attackable unit, `Spell.Unit.attackable?/1`,
