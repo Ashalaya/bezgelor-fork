@@ -5799,7 +5799,7 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A pet that dies goes as a dismissed one does; nobody is credited with a kill (Zone.Pets). A quest's
+  # A bot that dies goes as a dismissed one does; nobody is credited with a class pet's death (Zone.Pets). A quest's
   # companion (no power owner) falls as any creature does, and leaves its body.
   defp hurt_creature(state, target_guid, attacker_guid, amount) do
     {state, amount} = spare_held_pet(state, target_guid, attacker_guid, amount)
@@ -5815,9 +5815,17 @@ defmodule BezgelorWorld.Zone.Instance do
     state = %{state | zone_creatures: zone_creatures}
 
     case result do
-      {:ok, :killed, _} -> {result, Pets.died(state, owner, target_guid)}
+      {:ok, :killed, _} -> {result, pet_killed(state, owner, target_guid)}
       _ -> {result, state}
     end
+  end
+
+  # A killed bot is gone at once, and its button summons it again. Another class pet, which takes no attack in play,
+  # lies where it fell until it is dismissed (a Phantom of Spectral Swarm).
+  defp pet_killed(state, owner, guid) do
+    if Pets.bot?(get_in(state.zone_creatures.creatures, [guid, :spawn_def, :pet])),
+      do: Pets.died(state, owner, guid),
+      else: stop_dead_creature_casts(state, guid)
   end
 
   defp hurt_other_creature(state, target_guid, attacker_guid, amount) do

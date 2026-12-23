@@ -918,10 +918,14 @@ defmodule BezgelorWorld.Zone.Pets do
     |> sync_bot_limiter(owner)
   end
 
-  # Each tick: a bot hurt in a fight is whole again once its owner is out of combat. (A quest's companion is not.)
+  # Each tick: a bot hurt in a fight is whole again once its owner is out of combat. (A quest's companion is not, nor a
+  # bot whose death is held, `Zone.Instance` `hold_pet_death/3`.)
   defp recover(state, owner, guid) do
     zone_creatures =
       case state.zone_creatures.creatures[guid] do
+        %{pending_death: _} ->
+          state.zone_creatures
+
         %{entity: %{health: health, max_health: max}, spawn_def: %{pet: pet}} when health < max ->
           if MapSet.member?(state.players_in_combat, owner) or not bot?(pet),
             do: state.zone_creatures,

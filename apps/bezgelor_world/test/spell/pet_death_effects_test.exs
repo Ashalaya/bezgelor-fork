@@ -116,14 +116,12 @@ defmodule BezgelorWorld.Spell.PetDeathEffectsTest do
       refute hurt?(zone, foe)
     end
 
-    # No attack takes a class pet as a target yet (`Unit.attackable?/1`, entity type 24), so the bot
-    # stands in as a plain creature (type 0): the rest of the hit is the spell pipeline's own.
-    test "a creature's attack that kills the bot sets it off", ctx do
+    test "a creature's attack that kills the bot sets it off, and then the bot is gone", ctx do
       %{zone: zone, owner: owner} = ctx
       take_amp(zone, owner)
       bot = summon_bot(zone, owner, @artillerybot)
-      foe = foe_beside(ctx, bot, 3.0)
-      make_attackable(zone, bot)
+      foe = foe_beside(ctx, bot, 3.0, 50)
+      one_hit_left(zone, bot)
       flush_sent()
 
       creature_attack(zone, foe, bot)
@@ -135,16 +133,33 @@ defmodule BezgelorWorld.Spell.PetDeathEffectsTest do
       )
 
       assert creature(zone, bot).ai.state != :dead
-      eventually(fn -> dead?(zone, bot) end, 3_000, "the bot never died")
+      eventually(fn -> creature(zone, bot) == nil end, 3_000, "the bot never went")
+      assert pets(zone, owner) == []
       assert explosions(@self_destruct) == [bot]
       assert hurt?(zone, foe)
+    end
+
+    test "a bot whose death is held is not made whole meanwhile", ctx do
+      %{zone: zone, owner: owner} = ctx
+      take_amp(zone, owner)
+      bot = summon_bot(zone, owner, @artillerybot)
+      # Nobody fights the owner: a bot that is only hurt would be whole at the next tick.
+      kill(zone, bot, owner)
+
+      for _ <- 1..4 do
+        held = creature(zone, bot)
+        assert held == nil or held.entity.health == 1
+        Process.sleep(100)
+      end
+
+      eventually(fn -> creature(zone, bot) == nil end, 3_000, "the bot never went")
     end
 
     test "a creature's attack on a bot without the AMP kills it at once and harms nothing", ctx do
       %{zone: zone, owner: owner} = ctx
       bot = summon_bot(zone, owner, @artillerybot)
-      foe = foe_beside(ctx, bot, 3.0)
-      make_attackable(zone, bot)
+      foe = foe_beside(ctx, bot, 3.0, 50)
+      one_hit_left(zone, bot)
       flush_sent()
 
       creature_attack(zone, foe, bot)
@@ -389,9 +404,9 @@ defmodule BezgelorWorld.Spell.PetDeathEffectsTest do
         user_initiated: false
       })
 
-  defp foe_beside(%{zone: zone, world_id: world_id}, pet, distance) do
+  defp foe_beside(%{zone: zone, world_id: world_id}, pet, distance, level \\ @foe_level) do
     {x, y, z} = creature(zone, pet).entity.position
-    spawn_creature(world_id, {x + distance, y, z}, health: @foe_health, level: @foe_level)
+    spawn_creature(world_id, {x + distance, y, z}, health: @foe_health, level: level)
   end
 
   defp pets(zone, owner),
@@ -404,12 +419,13 @@ defmodule BezgelorWorld.Spell.PetDeathEffectsTest do
           Instance.damage_creature(zone, pet, attacker, creature(zone, pet).entity.health)
       )
 
-  # One hit from death, and it deflects none (33, 101: deflect).
-  defp make_attackable(zone, pet) do
+  # One hit from death, and it deflects none (33, 101: deflect). Its maximum too: out of combat a bot that has lost
+  # health is whole again at the next tick.
+  defp one_hit_left(zone, pet) do
     :ok =
       Instance.update_creature(zone, pet, fn c ->
-        c = put_in(c.spawn_def.entity_type, 0)
-        %{c | entity: %{c.entity | health: 1} |> Map.put(:properties, %{33 => 0.0, 101 => 0.0})}
+        entity = %{c.entity | health: 1, max_health: 1}
+        %{c | entity: Map.put(entity, :properties, %{33 => 0.0, 101 => 0.0})}
       end)
   end
 
