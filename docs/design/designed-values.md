@@ -387,9 +387,9 @@ Within each area the most gameplay-relevant entries come first.
   and Seek-N-Slaughter's Homing Missile hit him (playtest, 2026-12-09). Basis: designed. Where: `Script.Encounter`
   (`hazard_faction/2`), the data's `hazard.faction`. Status: designed.
 - **A creature's self-cast with no telegraph takes its AoE targets round it for Blade-Wind's Shock 40599,
-  Wrathbone's Ground and Pound 76742 / 82381 and Super-Invulnotron's Pillar - Damage 77139.** Basis: derived
-  (the spells have no telegraph and target areas round the caster; they hit nobody otherwise). Where:
-  `Spell.Caster` `@round_caster_spells`. Status: designed.
+  Wrathbone's Ground and Pound 76742 / 82381, Super-Invulnotron's Pillar - Damage 77139 and the Esper's Companion's
+  heal 42223.** Basis: derived (the spells have no telegraph and target areas round the caster; they hit nobody
+  otherwise). Where: `Spell.Caster` `@round_caster_spells`. Status: designed.
 - **Rating percentages are kept within 0 and their formula's cap**; crit
   severity is at least 100%; ShieldMitigationMax is used within 0-100%.
   NF caps only the top, so a debuffed (negative) glance amount or shield
@@ -443,6 +443,34 @@ Within each area the most gameplay-relevant entries come first.
   rectangle 5 to 62.5 m behind; Earthen Wave 77707, its 8 m tiles every 8 m inside its 48 m
   strip; 9 of 12 such spells exactly, the other 3 within 2 m). Where: `spell/linear_proxy.ex`,
   `spell/caster.ex`. Status: designed.
+- **ModifySpell** (Spell4Effects type 55) through `Spell4Modification`, as the client applies it
+  (WildStar64.exe 1.7.8.16042: selection 0x1405da6b0, dataBits00 a Spell4Base or else dataBits01 a
+  spell group; the player's rows per Spell4, ordered by parameter, priority and type, 0x1403fcb30;
+  the rebuild 0x1403d4210 and each row's delta 0x1403d6d70). Per priority the deltas of its rows,
+  each against the value the priority starts from, are added; a type 2 row bounds their sum.
+  Type 0 `(data00 - 1) x base + data01`, only down and not below data02 with data03 set, only up
+  and not above data02 without; type 1 the same with `(data00 - 1) x current`, bound data01 and
+  flag data02; type 3 data00. Parameters read: 0 cast time, 3 cooldown, 8 and 9 the innate costs.
+  Our choices: a stacked aura counts once per stack (Neutralize's tooltip, "for each stack"; the
+  client's own count per stack is not established), the results are rounded to whole numbers,
+  and only the rows checked against a tooltip that names their Spell4Modification row run
+  (`@rows`: Neutralize's debuff, the Stalker's Utility AMPs 852 to 854 and Unfair Advantage (865),
+  the Spellslinger's AMP 277; the class tier buffs Bio Shell and Ricochet tier 5 "is now instant", Pyrokinetic Flame "is
+  now instant" at 3 Psi Points, Mortar Strike tier 5 "Next Mortar Strike is free" and the Esper AMP
+  57747's Empower, each with its On Start or AMP proc row enabled in `spell/procs.ex` and its rank
+  gate read in `spell/prerequisite.ex`). "Next Mortar Strike is free" lasts its 5 s: no row
+  removes it when Mortar Strike is cast. Nano Field's and Barrier's rows keep their own handling.
+  ModifySpellEffect (type 56) through `Spell4EffectModification` folds the same way (delta
+  0x1403d6f20, rebuild 0x1403d4910) on the effect rows its row selects (0x1405d8ea1: dataBits00 an
+  effect row or dataBits01 an effect group, every modification row; with dataBits04 set, dataBits02
+  a Spell4Base or dataBits03 a spell group, the modification rows of each effect's type);
+  parameters read: 4 the duration, 6 to 15 dataBits00 to 09, read as SpellEffectType says. A
+  further stack folds after the ones before it, so a row's bound holds for the stacks together
+  (our choice). Verified rows: Void Touch's buff, Combat Tactics, Can't Stop, Won't Stop and
+  Smackdown's tier 8 Kinetic Energy drain cut, the Engineer's Hardened Armor, Provocation Boost
+  and Empowered Eradication, the Electro-Drill, Atomic Slash and Mind Burst Empowers. Where:
+  `spell/spell_modification.ex`, `spell/vital.ex`, `spell/caster.ex`. Status: designed (the
+  formula is the client's; the row list and the rounding are ours).
 - **ModifySpellCooldown** modes and selectors, as the client applies the effect
   (WildStar64.exe 1.7.8.16042: factory 0x140718120 case 0x49, init 0x1405d9850
   copying dataBits00-03, apply 0x1405d9930 -> 0x14046b7f0 -> 0x14046b920; the
@@ -617,6 +645,30 @@ Within each area the most gameplay-relevant entries come first.
   HarvestUnit has no movement in the client data (Creature2 CreationTypeEnum 5, no movement or path); whether retail's
   server refused the cast on it or only ignored the move is not in the data. Where:
   `BezgelorWorld.Spell.SupportEffects`. Status: designed.
+- **Disguise: a disguised player shows the creature's model and none of its own item visuals** (2026-12-21). A
+  Disguise row (Spell4Effects type 31) names a Creature2 in `dataBits02` ("Q6665 - Veggie Disguise", Spell4 34861:
+  the Veggie Carrot Sprout 30453). The client builds no effect object of its own for type 31 (effect factory
+  0x140718120), so the model comes from the server: ServerEntityVisualUpdate and ServerEntityCreate carry the
+  creature's Creature2DisplayInfo (and the update its Creature2), and the client builds the model from it instead of
+  from race and sex (0x140466ec0). Ours: while a Disguise aura lasts, every visual update of the player carries the
+  newest disguise's Creature2 and the first Creature2DisplayInfo of its display group, and no item visuals, because
+  the client attaches each one to whatever model the unit has (0x140466d20) and the creature's display brings its own
+  items; a hoverboard the player rides stays. When the last disguise ends, the player's own look is sent again. Not
+  chosen: keeping the gear on the creature model (no capture says retail did), and the server message 0x08A8
+  (CreatureId and DisplayInfo alone; its handler 0x1403dc010 is read but not captured), because the next visual
+  update would clear the display it set. Where: `Zone.DisguiseAuras`, `EquipmentRefresh.visual_update/3`,
+  `Zone.Instance` (the player's create, pilot visuals). Status: client (the fields and the model), designed (no item
+  visuals; the first group entry), not checked against a retail capture.
+
+- **Vegging Out: the Veggie Disguise ends when the quest is handed in or abandoned** (2026-12-23). The disguise (Spell4
+  34861, quest 6665) has no duration, and the shroom that gives it (Creature2 30920) is offered only to a player who is
+  not under it (Prerequisite 18105), so by the tables alone the player stays a sprout until they cancel the buff. Retail
+  ended it: the client has "Celestion - Tract 1 - Q6665 - Veggie Disguise Remove Visuals" (Spell4 53224), a visual (27714,
+  the one after the disguise's own 27713) and no effect row, which only a server script can have cast. When it did is not
+  in the data. Ours: on the hand-in, and when the quest is no longer running for any other reason (abandoned, failed),
+  the aura is taken off and 53224 plays on the player; one who cancelled the disguise before sees nothing. Not chosen: at
+  the last step, since nothing says the player walked back to the giver in their own look.
+  Where: `Scripts.VeggingOut`. Status: reference (that it is taken off, and its visual), designed (the moment).
 
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
@@ -662,6 +714,21 @@ Within each area the most gameplay-relevant entries come first.
   that Daze off them. Ours: the same group keeps CCState 23 of every spell off its holder. The other rows of the
   Dazing spell (damage, Endurance) still land, and so does every other state. Where: `Spell.AuraEffects`
   (`daze_immune?/1`). Status: client (the group, Sprint's condition), designed (the rule for every other Daze).
+- **Emergency listens on the allies round the Medic** (2026-12-22, GitHub #2783). The Medic AMP Emergency's augment
+  spell (58932, tooltip 515542: "When an ally within 15m of you takes damage that puts them below 30% health, restore
+  ... health to them. Can only occur every 1s per ally") lasts until removed, and its Proc row (147326: trigger 16,
+  targetFlags 4, target prerequisite 13985 "health at most 30%", once in 1000 ms, casting the heal 60822) is aimed at
+  the allies its AoE constraints take (431: the 10 nearest, 0-15 m). It is cast once, as the AMP goes on: the allies who
+  stood there kept the proc for good, and nobody who came later got it. Ours: the row goes on the Medic, where it listens
+  for nothing, and every 250 ms (the creature tick) the zone puts the proc on the units the constraints take then and
+  takes it off the others. The one second is each ally's own; an ally that leaves with it still running keeps the proc
+  until it is over (it cannot fire meanwhile), so coming back does not start a new one. A unit carries one such proc,
+  from the Medic who came first (stack group 2218 has a cap of 1 across casters); it stands beside the unit's own
+  Emergency, not instead of it. The allies are those of every other ally area spell (`SupportEffects.healable?/2`), not
+  the Medic itself. Only row 147326: no other AMP has a lasting Proc row aimed at telegraph targets only. Where:
+  `BezgelorWorld.Zone.AllyListeners`, `Spell.Caster` (`ally_listener_row/2`, `ally_listener_targets/3`), `Spell.Auras`
+  (`scope/3`). Status: client (spells, range, count, threshold, window), designed (the sweep and its period, the kept
+  window, one proc a unit). The client is sent no buff for it on the ally; not checked in a client.
 - **A "yourself or an ally" spell the server aims at a foe lands on no one** (2026-12-13). Spell4TargetMechanics 4
   sends a player's press of such a spell (Mind Over Body, Phantasmal Armor) to the player when a foe is targeted, and
   that stays. A cast the server makes at another unit (a Proxy row's spell cast at each unit it hit, a periodic
@@ -876,7 +943,8 @@ Within each area the most gameplay-relevant entries come first.
   0x1403afc0c-0x1403afc27). That such a press also leaves the running cast is
   our reading of the flag, not a client rule that was read. Basis: the owner's
   decision (2026-12-05) for the rule; the client's cast check for the exception.
-  Where: `spell/caster.ex` `end_channels/4`, `spell/cast_method.ex`
+  Preparation is the one channel that such a press does end (its own entry).
+  Where: `spell/caster.ex` `end_channels/5`, `spell/cast_method.ex`
   `cast_while_casting?/1`. Status: designed (exception derived).
 - **Stack types (Spell4StackGroup.stackTypeEnum):** 0 and 2 count a group's
   applications per caster, 1 and 3 across casters; 4 and 5 (and group 2, the
@@ -896,6 +964,15 @@ Within each area the most gameplay-relevant entries come first.
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
   `add_application/3`, `size_only?/1`. Status: designed; derived (the Scale casts,
   from the client code).
+- **Fatal Wounds is kept per caster and ticks as it lands** (2026-12-21). Its periodic proxy 40935
+  (Stalker AMP 798) is in group 707 (cap 1, type 1), which the stack-type reading above would share across
+  casters. Retail keeps one copy per Stalker: in a WildStar Logs raid report (Bonedoctor Muburu kill, four
+  Stalkers) three or four Stalkers' Fatal Wounds tick on the boss in 35 of 39 seconds. A Stalker's own
+  re-application still replaces their copy (cap 1). Its first tick lands with it, then one a second: in a
+  solo WildStar Logs report all 74 applications deal a tick within 40 ms. The row's delayTime is 0; the other
+  spell in group 707 (77959, an adventure copy) has delayTime 1000. Where: `spell/auras.ex`
+  `@per_caster_groups`, `@tick_on_landing`. Status: retail logs (only group 707 and spell 40935; the other
+  type-1 groups and periodic auras are unchanged).
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
@@ -938,6 +1015,8 @@ Within each area the most gameplay-relevant entries come first.
   | Razor Disk | 221395 | 739364 |
   | Evasive | 229930 | 766311 |
   | Gunslinger | 149167 | 525554 |
+  | Swiftness (Speed Burst) | 148125 | 550335 |
+  | Empower (Piercing Shots) | 96025 | Piercing Shots AMP tooltip: "4% per stack" |
 
   Empower from Power Hitter (effect 147730, text 550776) uses the same flat
   rule. Cornered is a refresh-only control at cap one. Medic Power Charge
@@ -1160,6 +1239,22 @@ Within each area the most gameplay-relevant entries come first.
   themselves off, and two damage procs could set each other off. Where:
   `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
   designed.
+- **A cast's main target that stands in its area counts as one hit for Unstable Volatility and Duelist**
+  (2026-12-23, GitHub #1203). Such a unit takes a damage row for both roles twice. Unstable Volatility (57424)
+  counts hits, every third one bursts, and Duelist (57777) rolls 50% on each, so one landing would have given
+  them two. Now the second landing, as one of the area's units, sets neither off. Its damage is as before, and
+  the zones of one blast still count one hit each. Where: `spell/caster.ex` `mark_second_entry/2`,
+  `spell/procs.ex` `@counted_hit_amps`. Status: designed; the tooltips say "landing a hit".
+- **A player's instant proc executes with the hit or heal that set it off**
+  (2026-12-22, GitHub #2911), so the conditions of the next hit see what it
+  did. A cast with a delay keeps its timer, and a creature's procs go through
+  the zone's mailbox as before. Basis: Unstable Volatility (57424) marks the
+  foe below 2 stacks (Prerequisite 23512) and bursts at exactly 2 (23513),
+  and its tooltip (532092) bursts on reaching the cap of 3 (Spell4StackGroup
+  1218). Hits handled before the first one's proc took the marks to 3, where
+  neither fires. No recording shows the order. Where: `zone/instance.ex`
+  `cast_hit_proc/4`. Status: client (stacks, conditions), designed (the order,
+  for every such proc).
 - **Class On Start passives: the Warrior's (46707), selected rows of the
   Engineer's (58450) and Medic's (52081), the Stalker's deflect row
   (70634), and the Spellslinger's critical-hit row (69704)**, on world
@@ -1399,6 +1494,16 @@ Within each area the most gameplay-relevant entries come first.
   dataBits06 to dataBits08 (flags, none set on Tether Mine) are not read; the trap's duration does
   not hold its cast's ServerSpellFinish. Basis: the 64 SummonTrap rows and Tether Mine's tooltip
   (311984). Where: `spell/traps.ex`, `zone/traps.ex`. Status: designed.
+- **A SummonTrap whose spell only raises a vital is a pickup for its owner alone**: when every row
+  of dataBits01's spell is a VitalModifier with a positive amount, no foe sets the trap off; its
+  living owner does, within dataBits04 plus 1 m (the reach a foe is noticed at) and meeting
+  dataBits05, and gets the spell once. That is the Stalker AMP Make It Rain's Suit Power Spark
+  (41232, +20 Suit Power; prerequisite 15239, under the AMP's 41220) and the deprecated Medic
+  globes (43602). A spark is taken at full Suit Power too: its prerequisite has no such condition,
+  where the globes' 17483 asks for fewer than 4 Actuators. That another Stalker with the AMP cannot
+  take it is our choice; the tables do not say. Basis: the SummonTrap rows and the AMP's tooltip
+  (359341). Where: `spell/traps.ex`, `zone/traps.ex`, `Zone.Instance.trap_collector/5`. Status:
+  designed.
 - **A Tether is anchored on the unit its cast comes from, and cuts a creature's moves at its
   circle**: from the client, CCState 20's length is the CCStateSet row's CCStateAdditionalData
   (dataBits07) `dataFloat00`, else GameFormula 988 (10 m; 0x45de60), and the client holds its own
@@ -1590,11 +1695,18 @@ Within each area the most gameplay-relevant entries come first.
   Status: from the tables (each factor), designed (overlap).
 - **Stealth:** creatures don't aggro on stealthed players, and a player who
   stealths in a fight stays in it: the creature keeps them on its threat list
-  and goes on swinging at them, the hit breaking their stealth by the trigger 16
-  rule (`spell/procs.ex`: Stealth On 38784 casts "Cancel Stealth for Assassin"
-  72838). Stealth only keeps a fight from starting. A user cast breaks stealth
-  unless its Spell4.spellCastStealthChange is 2 (0 and 1 break it). Damage
-  cancels stealth only with the data's AMP proc (59389), not by default. Basis
+  and goes on swinging at them. Stealth only keeps a fight from starting. A user
+  cast breaks stealth unless its Spell4.spellCastStealthChange is 2 (0 and 1
+  break it). A unit's hit that takes health breaks a stealth whose effect row has
+  dataBits02 0 (GitHub #2911): Stealth On 38784 has one such row (83834) without
+  the Assassin AMP (59389) and one with 1 (95774) with it, whose text 570537 says
+  that after a time "taking damage will no longer break you out of Stealth". In
+  the AMP's first 3 s the trigger 16 proc 178239 still cancels it (72838). The
+  rows of 1 hold through damage, as the texts naming rows 95779 (Tactical
+  Retreat's own stealth 38913) and 149014 (Clone Stealth 61259) say. Our choice:
+  a hit absorbed whole, a fall, damage by no unit (drowning) and a drain of
+  health that is no hit do not break it, and a hit the Stalker's own spell deals
+  to the Stalker does; no source settles those. Basis of the fight going on
   (GitHub #2509): the innate's own text (760695, 760696, Spell4 46073 and 46074)
   reads "Enter Stealth, making you invisible to foes unless detected. Reduces
   Movement Speed by ... No cooldown while out of combat", so the innate has a
@@ -1614,9 +1726,35 @@ Within each area the most gameplay-relevant entries come first.
   ThreatModification 34298 (and "Clear Aggro" 75992, 75768), Void Slip's plane
   change, and the "Gadget - Vanish" 52608 below. Where:
   `zone/creature_combat.ex` `live_players/3` and `fight/3`,
-  `zone/instance.ex` `aura_action/3` (`:cast_started`). Status: designed (the
-  fight goes on, the break rule), from the tables (damage), reference (the
-  texts).
+  `zone/instance.ex` `aura_action/3` (`:cast_started`) and
+  `break_stealth_on_hit/4`. Status: designed (the fight goes on, the cast break
+  rule, which damage counts), derived (dataBits02, from the rows and their
+  texts), reference (the texts).
+- **An attack from stealth keeps the stealth it broke, for its own effects:**
+  stealth ends as the cast starts, before its effects run, so the cast carries
+  what it found. Every row of the cast with a caster prerequisite on stealth
+  (type 116) reads that, and so do its hits' proc conditions on a spell held
+  only in stealth (Blood Rush's row 91515, prerequisite 37089: under 79269).
+  So, at every tier with such rows, a Stalker's Frenzy casts its Stealth
+  Protection (row 160494) and Nano Field its Guard (row 160465); Neutralize
+  lands row 201909 (coefficient 0.8149) instead of 84049 (0.6149); an Impale
+  that is not from behind (prerequisite 5735) casts 39427 (0.7942) instead of
+  39426 (0.722); and a Shred that is not from behind lands, from Spell4 tier 5
+  (59232) up, the row that pierces 0.38 of the target's armor (59248's 141976
+  instead of 180658). From behind, Impale and Shred had the stronger row
+  already. The casts it proxies carry the stealth too; periodic ticks do not. A
+  cast that keeps stealth (spellCastStealthChange 2, such as Ruin 38841) reads
+  the caster as it is. Only the first pulse of a channel has the broken
+  stealth: Frenzy's rows run on every pulse, and its tooltip gives one 5 s
+  absorb. Every phase of a cast that is not a channel has it, as one attack:
+  Impale's damage rows are in its second phase (phaseFlags 2). A later press is
+  a new cast and has none, such as Shred's second hit (59240). Basis: the rows
+  can apply to an attack that
+  breaks stealth only if they see the stealth before it goes. Where:
+  `spell/caster.ex` `opener/4`, `spell/procs.ex` `stealth_spells/2`,
+  `zone/instance.ex` `as_opener/2`. Status: from the tables (the rows),
+  designed (the first pulse of a channel, every phase of another cast, the
+  scope).
 - **A stealth that drops combat, "Gadget - Vanish" (52608):** the holder is
   dropped from every creature's threat list as the stealth lands, as Void
   Slip's plane change does, so a fight it was the only attacker in ends. Its
@@ -1641,7 +1779,36 @@ Within each area the most gameplay-relevant entries come first.
   own (a ground cast keeps the point the client named): 26 of the client's
   spells. The same reading for every row type would turn on 8,837 spells,
   damage and heal proxies among them, and waits for a survey, as the creature
-  rule does. Where: `spell/caster.ex` `round_caster/2`. Status: designed.
+  rule does (the next entry reads a part of them). Where: `spell/caster.ex`
+  `round_caster/2`. Status: designed.
+- **A cast the server makes for a player at the player, of a spell whose area
+  starts at its caster, takes its AoE target constraints circle round the
+  player** (2026-12-21, GitHub #2911). From the Grave's heal 57807, Final
+  Salvo's absorb 61169, Meltdown 60796, Urgency's 41704 and 41705, My Turn's
+  Stun 41021 and Rejuvenating Rain's heal 43206 have no Spell4Telegraph row,
+  a 360 degree Spell4AoeTargetConstraints circle and rows aimed at telegraph
+  targets (0x4), so with no point they reached nobody but the caster. Their
+  Spell4TargetMechanics row is the caster itself (targetType 2), and the
+  tooltips that give a count or a radius print that row's ("$(spell=41704.aoeTc)
+  foes within $(spell=41704.aoeMax)m"). Applies to a cast that is not a press, at the
+  player or at no unit, of a spell with that mechanic whose telegraph rows all
+  harm, heal, set a crowd control state or overload the shield: 1,302 of the
+  client's spells. Not read: a spell with a telegraph row of its own, also
+  in a phase that has none; Proxy and other rows (False Retreat's return
+  39252 looks for one unit within 100 m, and the Spell4Base column that names
+  it is not extracted), a spell with an AoE target prerequisite, and a
+  mechanic that counts the caster (0x20: Companionship 42223, the Engineer's
+  57469). The caster is not one of the count: "restore ... health to self and
+  $(spell=43206.aoeTc) allies" is the Engineer and 2 allies. Where:
+  `spell/aoe_targets.ex` `starts_at_caster?/1`, `spell/caster.ex`
+  `round_caster/2`. Status: derived (the mechanic, the rows and the tooltips);
+  which row types are read is designed.
+- **The on-death spell of a player who is not held goes off before the death**
+  (2026-12-21, GitHub #2911). Final Salvo's DelayDeath (56710, mode 2) has no
+  hold time, so its spell started and the death that followed at once ended it
+  with every other cast in progress. An instant one now executes before the
+  hit is taken. Where: `zone/instance.ex` `last_cast/4`. Status: derived
+  ("Taking damage that kills you will grant a ... Absorb Shield").
 - **Mental Boon's ticks take their allies round the Esper:** the area spells its
   periodic Proxy casts (36562, 36618 to 36621 and their tiers) place no telegraph
   either. The tooltip gives whom they are for, "yourself and
@@ -1772,6 +1939,25 @@ Within each area the most gameplay-relevant entries come first.
   tier's ability tooltip names that spell's damage row (tier 2: 132866 of 55682). Before, the
   Phantoms swung with their model's attack, Shadow Peep's 4495 (Moxie and Assault Power only),
   and hit for 0. Where: `zone/pets.ex` `pet_attack/1`. Status: designed (link).
+- **The Stalker's Clone has a rotation:** it casts its own tier's Slash - Base every 1.25 s (three
+  slashes, at the Proxy rows' 133, 433 and 733 ms), Precision Strike every 5 s, and Pounce w/ Snare
+  at a target out of the slash's reach and within Pounce's 25 m, once in its 15 s cooldown. Basis: each
+  tier's tooltip names the three spells' effect rows and gives the times; range, cooldown and delays are
+  the spells' own. Before, it swung one model attack. Ours: the strike goes first, at once on reaching
+  the target; one cast a tick, so a slash due with a strike goes on the next tick; an attack up to 500 ms
+  late keeps its beat; and a slash never becomes Shred's second hit (38766), which Slash - Base's
+  Spell4Thresholds row names. The tooltip's Knockdown is not done. Where: `zone/pets.ex`
+  `pet_rotation/1`, `zone/creature_combat.ex` `rotate/3`, `spell/caster.ex` `threshold_step/4`.
+  Status: derived (spells and times), designed (order and beat).
+- **The Figment AMP's Figment attacks with "Esper - Figment - Auto Attack - Tier 1" (41906) every
+  1000 ms:** the AMP's tooltip (text 364188) says the Figment deals that spell's damage row (94422)
+  "per second". Before, it swung its model's attack (Shadow Peep's 4495 and 4496) every 2.5 s. The
+  minimum attack interval below stays for every other pet and creature; the Figment's attack
+  animation reaches its hit at 334 ms, well inside the second. Its SummonPet row (93950) lasts 12 s
+  where the tooltip says 10 s (the duration of 93951), so a Figment with a target all its life
+  attacks up to 12 times, not 10; that lifetime is the client's row and is kept. Where:
+  `zone/pets.ex` `pet_attack/1`, `@attack_intervals`. Status: designed (link), interval derived
+  from the tooltip; not checked in a client.
 - **A pet casts with its owner's power:** its unit for its own casts takes the owner's unit
   properties over its own (`Zone.Pets.with_owner_power/2`), so a pet's hit is what the summoning
   ability's tooltip prints, which the client computes with the player as the caster. Basis: the
@@ -1982,6 +2168,24 @@ Within each area the most gameplay-relevant entries come first.
   duration (Geist 15 s) expires. Where: `zone/pets.ex`,
   `zone/creature_combat.ex` `pet_tick/4` (`@pet_follow_distance`,
   `@pet_follow_stop`). Status: designed, to tune.
+- **A Tier 4 bot's summon buffs the Engineer and the bot** (#2911). The tiers' texts name the buffs: Artillerybot
+  (491666, "Grant yourself and your Artillerybot an Empower", Spell4 56265: Multi-Hit Severity +5%), Bruiserbot
+  (491706, "Grant yourself and" the bot "a Defense", 56308: Glance Mitigation +5%), Repairbot (491774, "Grant yourself
+  and Repairbot increased Shield Mitigation", 55852: +15%). The spells are named "Engineer - <Bot> - Tier 4", last
+  until removed and have one row, on their own caster; no row of a summon casts them. Ours: when the bot appears, its
+  owner and the bot each cast the buff on themselves, from displayed Tier 4 (Spell4 tier index 5) up. The owner's ends
+  when the bot goes, for whatever reason, and a new summon starts it again with one stack (stack group 1220, two per
+  caster: one for each of two bots). That it ends has a basis in the client: each bot has a spell "Engineer - <Bot> -
+  Remove T4 Buff" (56266, 56309, 56016) whose SpellForceRemove row names the buff's Spell4Base (36079, 36082, 35999);
+  no effect row casts those either, so when it ends is ours. The two casts are the server's own, not presses, and like
+  every triggered cast they skip the cast prerequisites (`Spell.Caster` `check_cast_prerequisites/6`). That changes
+  nothing here: the caster prerequisite of all three buffs is 15375, "not under Spell4 34428 and not under 35655", the
+  "[DEPRECATED]" summons of the Disruptor Bot and the old Repair Bot. No effect row casts those two (the rows that name
+  them are PetCastSpell, orders to their pets), so no Engineer or bot is under one. The Diminisherbot's
+  Tier 4 (56022) has the same kind of text and spell and is not linked yet. Where:
+  `BezgelorWorld.Spell.DesignedLinks.bot_buff/1`, `zone/pets.ex` `drop_bot_buffs/3`, `zone/instance.ex`
+  (`:summon_pet`). Status: client (spells, amounts, recipients, the cast prerequisite), designed (the link, and when it
+  ends), not checked in a client.
 - **Each pet has its own place beside its owner:** the first place none of the owner's other pets
   holds, of any summoning spell (the Artillerybot and the Bruiser Bot are two spells, so each was
   the first of its own and both stood, followed and went to Go To on one point: owner's report,
@@ -2183,6 +2387,43 @@ Within each area the most gameplay-relevant entries come first.
   Basis: derived (the link), designed (the moment: the tooltip says the buff
   comes after eating). Where: `spell/food_buffs.ex`, `spell/designed_links.ex`
   `on_finish/1`. Status: derived, designed.
+- **Preparation gives its buff when its channel ends, early or not** (issue 2050).
+  The Stalker's Preparation (Spell4Base 32921) promises an Empower and
+  a Defense "at the end of the channel" (texts 463323, 514962-514976). Both are effects of
+  one buff, also named Preparation: the two ForcedAction rows of
+  "Preparation - Proxy Buff" (Spell4Base 32954: Spell4 50237, tiers 2-9
+  60148-60155; 8% for 4 s, 1% and 0.5 s more a tier), which no client row casts.
+  The same tier is cast on the caster when the channel's last pulse executes, or
+  at once when the player ends the channel early.
+  Retail combat logs show the buff up for 4.0 s and 5.5 s, the rows of tiers 1 and
+  4. Any cast of the player's own ends the channel, also those that may be cast
+  while another cast runs (Impale, Punish), the default attack, using an
+  item and a dash, which leave other channels running. A second press of Preparation and
+  sprinting do not end it. A held key's repeats wait for it. Crowd control, death and leaving
+  the zone end it without the buff. An end before the first pulse starts the 15 s cooldown too.
+  Basis: the tooltip ("At the end of the channel"), Stalker
+  players' memory of cancelling Preparation at once for its buff, and the
+  retail logs, where the buff comes 0.4 to 1.6 s after Clone or Maelstrom was
+  used. The logs do not show casts, so those four buffs would also fit a
+  channel that the two abilities leave running. Suit Power levels in two of the logs
+  support an early end. A full channel adds 6 every 0.5 s (effect 119323); on top of the
+  usual rise of 21 to 22 a second that is about 33. In the 3 s before ten buffs, with
+  Punish's gains and the moments of spending left out, the level rose by 17 and 18 a
+  second (raid log) and by 14 to 29 seven times and 33 once (dummy log). These are estimates
+  by the change's author from graphs with a point about every 0.3 s; one of the four
+  buffs above is among the ten. Not known: how much of the usual rise goes on during a
+  channel, and whether the level reached its cap.
+  Each of the two effects is a second roll at its own chance when the usual critical hit
+  or deflect roll failed (the tooltips: "an additional Critical Hit opportunity
+  with a 8% chance"); neither Strikethrough nor the victim's crit avoidance lowers
+  it (no evidence). The critical hit effect also applies to heals, which use the same critical hit
+  roll. Where: `spell/designed_links.ex` `on_finish/1`,
+  `on_early_end/1` and `any_cast_ends?/1`, `spell/caster.ex` `end_channels/5` and
+  `early_end_buffs/4`, `spell/forced_action.ex` `extra_rolls/2`,
+  `spell/damage_calculator.ex` `extra_roll?/3`. Status: derived
+  (the link, chances and durations), designed (the second roll as the reading of
+  "additional opportunity", what ends the channel and which ends give the buff, what
+  lowers the rolls).
 - **Crowd control in the combat log (CombatLogCCState) carries two values of
   ours.** An entry for a state that goes is sent with removed set and
   CCStateApplyRulesResult 10: the client's enum ends at 9
@@ -3677,6 +3918,16 @@ table or NF data has drop rates) and **to tune**.
   It is fired after the finisher has paid its Psi Points (tooltip text 364214). Where:
   `BezgelorWorld.Spell.EsperProcs`. Status: designed
   (trigger reading and moment), client (stacks, points).
+- **"Interrupted" for the interrupt AMPs (proc triggers 236 and 206: Concerted Effort, Payback, Shock & Awe) means a cast with
+  a duration was stopped, on a player as on a creature.** An instant cast that only waits for its execution does not count.
+  Basis: ours, the rule a creature's interrupt already had. Where: `Spell.Caster.under_way?/1`, `zone/instance.ex`
+  `interrupt_player_cast/3`. Status: designed.
+- **The class AMPs on using an ability act once a cast** (2026-12-22, #2874). Their procs name trigger 10 too, and
+  it is fired for them once for each Spell4 the holder casts, not with each of its phases or pulses: one Runic
+  Healing (four phases, 500 ms apart) gives Holy Roller one stack and rolls Clarity's 10% once. Mental Overflow and
+  Neutralize's debuff keep every execution. Basis: the tooltips ("Using a Support Ability grants 1 stack", "Using
+  an ability grants a 10% chance"); no recording was found. Where: `spell/procs.ex` `@cast_amps`,
+  `zone/instance.ex`. Status: designed.
 - **Tactician: moving takes the buff, standing still 0.5 s re-arms it** (2026-12-11, report 2302, issue 1700). The
   A change of position under 0.05 m between two reports counts as the client's jitter at rest, not as a step (designed).
   AMP (57745) has Proc rows on triggers 11 and 214, whose meaning no source gives. We read 11 as "the holder moved"
@@ -3691,6 +3942,16 @@ table or NF data has drop rates) and **to tune**.
   purpose, until each is checked. Known limit: 77183's 1 s delay is a delayed cast, not an aura, so 77179 cannot
   cancel it; an Esper who starts moving within that second gets the buff until the next position report (about
   250 ms), when trigger 11 takes it again.
+- **Telekinetic Strike and Mind Over Body: standing still is the cast's own state** (2026-12-21, GitHub #2911).
+  From tier 4 on both do more "while standing still for the full cast" (tooltip texts 507892, 507793): a row for a
+  caster under 77165 or 77237 (prerequisites 35955, 36007) and a lower one for a caster who is not (35956, 36008).
+  The Esper's On Start spell removes the two on proc trigger 11 (rows 200694, 201501), but no row puts them on and
+  their own rows (200656, 201494) have no duration. We give a cast its marker when it begins, take it at the first
+  position more than 0.05 m from where the cast began (Tactician's step; turning is not a step), and let only that
+  cast's effect rows read it, so nothing is left after a cancel or for the next cast. A caster the server moved
+  during the cast has not stood still. The marker is not an aura on the player: the client is not told of it. An
+  Esper still coming to a stop as the cast begins does not get the bonus. Where: `BezgelorWorld.Spell.StandingStill`.
+  Status: designed (when it is given and lost, the step), client (rows, amounts, "full cast").
 - **B-I-N-G-O, Quick Response and Follow Through** (2026-12-08). Their procs name triggers 49, 49 and 27, whose
   meaning no source gives. We read 49 as a critical hit landed and 27 as a hit landed, for these spells only, with the
   spell groups the rows name (builders 235, damage finishers 252, assault finishers 608), which match the tooltips
@@ -3705,6 +3966,14 @@ table or NF data has drop rates) and **to tune**.
   first row works; heals do not fire trigger 27, so the second does not yet. Where: `BezgelorWorld.Spell.Procs`
   (`@only_spells`). Status:
   designed (trigger reading), client (spells, effects).
+- **Critical Priority** (2026-12-22, GitHub #2911). The Medic AMP 718 (Spell4 58984) puts the mark 79899 on the foe;
+  the mark's Proc row 210907 names trigger 252 and casts the Empower 79900 at the event's other unit. We read 252 as
+  a Multi-Hit taken by the holder, the counterpart of 251 (a Multi-Hit dealt). The attacker must be the mark's owner
+  or in the owner's group (tooltip 533126: "Whenever you or your party members land a Multi-Hit on this foe"); that a
+  raid counts is our choice.
+  The row's prerequisite 39937 names effect 221103, the Empower's 1 s Fluff, and is read as that effect alone, so
+  the 8 s Empower can be renewed after 1 s. Where: `BezgelorWorld.Spell.Procs`, `Zone.Instance`
+  `multi_hit_taken_procs/4`. Status: designed (trigger reading, raid), client (spells, effects, times, group rule).
 
 - **Focus pool: 1000** for Esper, Medic and Spellslinger, regenerating 1.1%
   of the pool per second in and out of combat (UnitProperty2 default 0.011 for
@@ -3762,6 +4031,9 @@ table or NF data has drop rates) and **to tune**.
   on not having the Stance Dancer AMP 59092) is a stance-switch dump, not a
   decay. Where: `spell/vital.ex` `@decay_delay_ms`, `@decay_rate`,
   `@decaying_classes`. Status: designed, to tune.
+- **Neutralize casts its Suit Power cost debuff (Spell4 58664)** when it executes: its
+  tooltip says each use raises the Suit Power cost by 5 for 8 s and stacks, but no row of
+  Neutralize casts the debuff. Where: `spell/designed_links.ex` `@links`. Status: designed.
 - **Pulse Blast casts "Add 15 Volatility" (Spell4 42148)** when its last phase
   executes. The tooltip names it but no table links it. Where:
   `spell/designed_links.ex` `@links`. Status: designed.
@@ -21845,6 +22117,13 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `Spell.AuraEffects` (`own_cc?/4`, `activate_spell?/1`). Status: established (the rows and the activate spells in the
   client tables), designed (that a unit's activate spell holds its player as a creature's own row holds a creature);
   whether the client then holds the player in the cannon and launches it is not checked in a client.
+- **The Root of the Medic's Acerbic Injection lands on the Medic, for its row's 2 s** (AMP 767, augment 59034, whose proc
+  casts 60841 on the Medic below 30% health). Its row 147526 (state 2, `targetFlags` 1, 2 s) is one of the 408 spells'
+  rows above that stayed out, but the AMP's tooltip states it: "When dropping below 30% health you become Rooted and
+  restore ... health" (text 532905). The row is taken by its id, since nothing in it tells it from the rows of the other
+  class abilities, which stay as before. The Medic's own CC resilience does not shorten it. Where: `Spell.AuraEffects`
+  (`own_root?/4`). Status: established (the row and the tooltip), designed (that resilience does not shorten it); that
+  the client holds the Medic in place is not checked in a client.
 - **The zone flies a player its own spell holds when a launch row falls due, along the launcher's facing, to
   the ground.** A ForcedMove row of a player's activate spell (kind 0, 1 or 3, at least 5 m, `delayTime` above 0)
   that falls due inside a timed CCState row aimed at the caster alone (`delayTime` to `delayTime` + `durationTime`) is
@@ -22047,10 +22326,37 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   spell whose SummonPet made the pet (Artillerybot 42814, Repair Bot 42810, Bruiser Bot 42894), dataBits01 the spell
   the pet casts ("Engineer - Artillery Bot - Player Cast - Barrage" 35123: the Artillerybot casts its target finder
   49502). Every row is on the caster (targetFlags 1). The zone has the owner's pets of that summon cast the spell
-  (`{:pet_cast, owner, summon, spell}`), at the owner's target when it has one, else at the pet itself (designed: the
-  data names no target; the bots' target finder spells pick their own). No pet, nothing. dataBits03-05 (1, 1, 1 on the
-  command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the AMP's prerequisite as their
-  CasterApply, so they only cast with the AMP taken.
+  (`{:pet_cast, owner, summon, spell, taken}`): at the owner's target when the owner may hurt it and the summon's button
+  reaches it, else at the unit the owner's cast took, else at the pet itself (`Zone.Instance` `pet_cast_target/5`;
+  designed: the data names no target, and the bots' target finder spells pick their own). No pet, nothing.
+  dataBits03-05 (1, 1, 1 on the command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the
+  AMP's prerequisite as their CasterApply, so they only cast with the AMP taken. A spell that takes its targets round its caster
+  (`Spell.Caster.round_caster_spell?/1`) is cast at the pet whatever the owner has targeted: the Esper's Companion's
+  heal (42222 ticks 87631, whose row has the pet cast 42223) has no telegraph, a target mechanic that starts at the
+  caster and AoE constraints 789 (360 degrees, 60 m, 1 target, MissingMostHealth), so it heals the ally missing the
+  most health, the Esper included (derived). A pet's direct heal restores health and counts as its owner's, as its
+  damage does; it makes no threat (designed). Another creature's direct heal lands as its own (Kel Voreth's entry). A pet can heal
+  itself and whom its owner can (`:heals_as`, `Zone.Pets.with_owner_power/2`, `Spell.SupportEffects.healable?/2`): a
+  player of the other faction, and in a match the owner and its team but not the opponents or their pets (designed:
+  the pet unit has the character's own faction and no match team). PvP Power does not add to a pet's heal.
+- **Pet on-death effects** (2026-12-22). A pet that is killed holding a mode 2 DelayDeath (Spell4Effects 121) casts
+  its spell where it stands, as its owner's, stays at 1 health for the row's hold and then dies by the same blow; more
+  hits in the hold change nothing, and each spell goes off once per death. A dismissed pet does not die and casts
+  nothing, nor does one whose time is up (but see tier 8 below). A bot is gone as soon as it dies, and it is not made
+  whole during the hold when its owner leaves combat. Another dead class pet neither attacks nor moves, and lies where
+  it fell until it is dismissed. Where: `Zone.Instance` `hold_pet_death/3`, `pet_killed/3`. Two uses:
+  - Self-Destruct (AMP 400, Spell4 57468): 60615 (57470 after 500 ms, 5 foes within 10 m) is a PetCastSpell row of
+    58755 to 58804 for each bot and tier, under prerequisite 24257 (the AMP). No row casts those spells, so the bots
+    cast 60615 on themselves while the owner meets the prerequisite, on the summon and when the AMPs change
+    (`Zone.Pets.death_effects/1`). The other rows of 58755 are not cast, among them 62745 (57469, a heal on death)
+    under 23531, another AMP's. Status: derived (the rows); that the server cast them so is our reading. A bot
+    can be attacked, so this goes off in play; no attack reaches a Phantom (`Spell.Unit.attackable?/1`).
+  - Spectral Swarm tier 8: a Phantom's bites (55690, 55698) put the effect (55715, 5 foes within 5 m) on it. A Phantom
+    also dies, 9 s after its summon, when its life runs out: "Esper - Spectral Swarm - Death Explosion - Despawn"
+    (77094) is twice the caster's maximum health in damage to itself after 9,000 ms, and no row casts it
+    (`Spell.DesignedLinks.life_end_ms/1`). That death credits nobody, and a Phantom that has bitten nothing dies
+    without exploding. Status: derived (the row's name, damage and delay); its link to the tier 8 summon (55681) is a
+    guess from the names.
 - **Nooks' Warm Brew** (2026-12-05). The pot by the Northern Wilds wreckage fire (Creature2 51019, activate spell
   1817) is offered by the client once "Wreckage Refuge" (8961) is completed and the player is not under "Feeling Warm"
   (Spell4 50277; `prerequisiteIdAnimState` 20943). Nothing in the client data applies the buff, whose text is "You now

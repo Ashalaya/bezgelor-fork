@@ -229,7 +229,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   `opts[:defer_shield]` leaves the rolled damage unsplit for a delayed hit.
   Apply `apply_shield/2` to the target's snapshot at impact.
 
-  `opts[:no_deflect]` skips the deflect roll and nothing else.
+  `opts[:no_deflect]` skips the deflect rolls (the usual one and Preparation's own) and nothing else.
 
   `opts[:exact]` lands the effect's own value (times `opts[:share]`), rounded
   up, and nothing else: no deflect, spread, armor, taken multiplier,
@@ -321,7 +321,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     # (Blunder, on the attacker: `Spell.ForcedAction`)
     blunder = Map.get(attacker, :deflected_chance, 0.0)
 
-    if not Keyword.get(opts, :no_deflect, false) and success?(max(deflect - strikethrough, 0.0) + blunder, random) do
+    if not Keyword.get(opts, :no_deflect, false) and
+         (success?(max(deflect - strikethrough, 0.0) + blunder, random) or extra_roll?(victim, :deflect, random)) do
       :deflect
     else
       base =
@@ -1007,7 +1008,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   defp crit(attacker, victim, damage, random, forced? \\ false) do
     rate = rating_percent(attacker, @rating_crit_chance_increase) - rating_percent(victim, @rating_crit_chance_decrease)
 
-    if forced? or (rate > 0 and success?(rate, random)) do
+    if forced? or (rate > 0 and success?(rate, random)) or extra_roll?(attacker, :crit, random) do
       # A crit never deals less than the hit (severity at least 100%);
       # critical mitigation shrinks the bonus.
       severity = max(rating_percent(attacker, @rating_crit_severity_increase), 1.0)
@@ -1015,6 +1016,16 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
       {round(damage * (1.0 + bonus)), @critical}
     else
       {damage, @hit}
+    end
+  end
+
+  # An "additional opportunity" at a crit or a deflect (the Stalker's Preparation buff,
+  # `Spell.ForcedAction.extra_rolls/2`): a second roll at its own chance when the usual one failed.
+  # Neither Strikethrough nor the victim's crit avoidance lowers it (designed).
+  defp extra_roll?(unit, kind, random) do
+    case unit do
+      %{extra_rolls: %{^kind => chance}} -> success?(chance, random)
+      _ -> false
     end
   end
 

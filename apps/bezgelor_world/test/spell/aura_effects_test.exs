@@ -211,13 +211,22 @@ defmodule BezgelorWorld.Spell.AuraEffectsTest do
     refute BezgelorWorld.Spell.Prerequisite.met?(36425, player(7, vitals: %{9 => 20.0}))
   end
 
-  # Damage cancels stealth only with the AMP 59389 ("Stalker - Utility - C7 -
-  # T3": the proc's caster prerequisite 31325); casting breaks it per spell.
-  test "Stealth On: a stealth aura until removed; the damage-cancel proc needs its AMP" do
-    stalker = player(5)
-    landed = for {_, a} <- auras(run(%{spell4_id: 38784}, stalker)), do: a
-    assert Enum.any?(landed, &(&1[:stealth] == true and &1.duration == 0))
+  # The Assassin AMP 59389 ("Stalker - Utility - C7 - T3") swaps the stealth row damage breaks
+  # (83834, dataBits02 0) for one it does not (95774, 1), and adds the 3 s damage-cancel proc.
+  test "Stealth On: a stealth aura until removed, which damage breaks without the Assassin AMP" do
+    landed = for {_, a} <- auras(run(%{spell4_id: 38784}, player(5))), do: a
+
+    assert [%{effect_id: 83_834, duration: 0, breaks_on_damage: true}] =
+             Enum.filter(landed, & &1[:stealth])
+
     refute Enum.any?(landed, &match?(%{proc: %{trigger: 16}}, &1))
+
+    with_amp = for {_, a} <- auras(run(%{spell4_id: 38784}, player(5, auras: [59_389]))), do: a
+
+    assert [%{effect_id: 95_774, duration: 0, breaks_on_damage: false}] =
+             Enum.filter(with_amp, & &1[:stealth])
+
+    assert Enum.any?(with_amp, &match?(%{proc: %{trigger: 16}, duration: 3_000}, &1))
   end
 
   # AggroImmune (77): the holoring speed boost (82414, 8.8 s, targetFlags 1) keeps creatures

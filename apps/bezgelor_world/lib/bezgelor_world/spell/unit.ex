@@ -296,10 +296,15 @@ defmodule BezgelorWorld.Spell.Unit do
       # A creature script's opt-in: its spells' delayed Proxy effects land after their delay (Spell.Caster).
       # (true, or a list of the proxied Spell4 ids that wait: Spell.Caster)
       # So does an ore wurm (Zone.OreWurms): Spew Ore's points fall one after another, over 4.5 s.
+      # So does a pet with a rotation (Zone.Pets.pet_rotation/1): the clone's three slashes, 300 ms apart.
       delay_proxies:
         (case get_in(creature_state, [Access.key(:script_flags, %{}), :delay_proxies]) do
-           [_ | _] = ids -> ids
-           flag -> flag == true or Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
+           [_ | _] = ids ->
+             ids
+
+           flag ->
+             flag == true or Map.has_key?(creature_state, :pet_rotation) or
+               Map.has_key?(Map.get(creature_state, :spawn_def) || %{}, :ore_wurm)
          end),
       # A creature script's opt-in: the Proxy rows that would cast these spells cast nothing, the script
       # casts them itself where and when they land (Spell.Caster; the Cyclopean Parasite's Splattering Slime,

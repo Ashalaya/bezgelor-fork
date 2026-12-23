@@ -436,8 +436,36 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # 37389 holds the Medic's On Start row 210374 to Annihilation at its fourth tier (Spell4 60022).
   # 38941 holds Neutralize's tier 4 "Punish resets the cost increase" (row 218741 of its debuff, 58664) to
   # Neutralize at that tier (Spell4 59530, rank 5).
+  # The class tier gates of Spell.SpellModification's rows, each "the ability on the bar" (221) and its
+  # rank against the ability's own Spell4 of that tier: 28977 Bio Shell tier 5 (55335, also between 30
+  # and 70 Volatility), 29841 Ricochet tier 5 (54832, the same), 36657 Pyrokinetic Flame (36821, any
+  # rank, with 3 Psi Points), 35940 Mortar Strike tier 5 (55504), 44288 Electro-Drill tier 5 (87986, its
+  # Empower reaching Quick Burst and Bio Shell).
+  # 36072 is Target Acquisition's tier 9 (54788: "hits up to N foes", the marker's Proxy row 201945 to 69513)
+  # and 37033 Atomic Spear's tier 5 (50162: "Each Glance increases damage dealt by the next Atomic Spear", the
+  # Proxy row 228532 to its counter 58556), each the ability on the bar and its rank.
   @type_spell_rank 233
-  @checked_spell_rank [36_465, 37_363, 31_689, 37_389, 38_941]
+  @checked_spell_rank [
+    36_465,
+    37_363,
+    31_689,
+    37_389,
+    38_941,
+    28_977,
+    29_841,
+    36_657,
+    35_940,
+    44_288,
+    36_072,
+    37_033
+  ]
+
+  # Spell191 (191, "Spell requirement not met"): the Spell4 the unit is casting right now (a cast time or a
+  # channel; 0 when it casts nothing) equals / differs from `value`. Read from the data: Bosun Octog's Ink
+  # Bomb (36613) persists while "191 = 41872", his own "Ink Shield - Dance 2"; Payback (AMP 494) acts on an
+  # interrupted cast while "191 = 0" (17704), which holds right after the interrupt. The unit's field is
+  # `:casting_spell4_id` (`Spell.Caster.casting_spell4_id/1`); a unit without it casts nothing.
+  @type_casting_spell 191
 
   # Every type with a rule below (the semantic registry's consumers list,
   # apps/bezgelor_data/priv/semantics/prerequisites.json, names this module for them).
@@ -477,6 +505,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
                    @type_action_set_spell_base,
                    @type_faction,
                    @type_base_faction,
+                   @type_casting_spell,
                    @type_spell_stack,
                    @type_spell_stack_by_other,
                    @type_positional,
@@ -886,6 +915,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
     end
   end
 
+  # Health (1) and ShieldCapacity (3) are the unit's own fields, not resource vitals (`Vital.current_and_max/2`):
+  # Fortify's Defenses last "While Shields are active" (7216, Shield above 0); read from the vitals they were
+  # always 0. Six conditions name them (7216, 26442, 26446 and 37434 Shield: Fortify, Bolt Caster Tier 9;
+  # 3467 Health, deprecated).
+  defp condition_met?({@type_vital, comparison, vital, value}, unit) when vital in [1, 3] do
+    {current, _max} = Vital.current_and_max(unit, vital)
+    compare_value(comparison, current, value)
+  end
+
   defp condition_met?({@type_vital, comparison, vital, value}, unit),
     do: compare_value(comparison, Vital.value(unit, vital), value)
 
@@ -1130,6 +1168,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # rows, 30100 (Exile) and 30101 (Dominion), OR it with BaseFaction to choose
   # the Engineer's bot. Checking the temporary faction here can select both models.
   defp condition_met?({@type_faction, _comparison, _object_id, _value}, _unit), do: false
+
+  defp condition_met?({@type_casting_spell, comparison, _object_id, value}, unit)
+       when comparison in [@equal, @not_equal],
+       do: compare_value(comparison, Map.get(unit, :casting_spell4_id) || 0, value)
 
   # Stealth (116): the unit is (not) stealthed.
   defp condition_met?({@type_stealth, comparison, _object_id, _value}, unit) do
