@@ -51,6 +51,8 @@ defmodule BezgelorWorld.PublicEvent.AbilitiesTest do
         do: {guid, p.spell4_id, p.source_id, p.add}
   end
 
+  defp music(out), do: for({:music, guid, spell, on?} <- out, do: {guid, spell, on?})
+
   defp transitions(out), do: for({:transition, t} <- out, do: t)
 
   test "without the key no shortcut is sent, and a cast of any spell credits nothing" do
@@ -143,6 +145,23 @@ defmodule BezgelorWorld.PublicEvent.AbilitiesTest do
              {0x2000_0001, @medicine, 773, false},
              {0x2000_0002, @medicine, 773, false}
            ]
+  end
+
+  test "the event's music is put on each member who joins, and taken off at the leaving, the logout and every end" do
+    {e, out} = PublicEvent.new(Data.template(142), definition(%{"music" => 83_876}), 0)
+    assert music(out) == []
+
+    {e, out} = PublicEvent.join(e, @player, 0)
+    assert music(out) == [{@player.guid, 83_876, true}]
+
+    off = [{@player.guid, 83_876, false}]
+    for reason <- [:left_area, :logout], do: assert(music(elem(PublicEvent.leave(e, @player.guid, reason), 1)) == off)
+    for result <- [:success, :failure], do: assert(music(elem(PublicEvent.finish(e, result, 10), 1)) == off)
+    assert music(elem(PublicEvent.reset(e, 10), 1)) == off
+
+    # an event without music has none
+    {e, _} = PublicEvent.new(Data.template(142), definition(), 0)
+    assert music(elem(PublicEvent.join(e, @player, 0), 1)) == []
   end
 
   test "an inactive objective has no shortcut and an inactive one is not credited" do

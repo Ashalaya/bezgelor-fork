@@ -12,6 +12,8 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       capital, and by one player alone; each is told once that the event succeeded and is paid once, in the packets
       and in the database.
 
+  The event's music is heard by its members alone, from their joining to their leaving or the end.
+
   What a win pays is the open-world events' pay (`BezgelorWorld.PublicEvent.Rewards`): the hits are the
   contribution, 10 points each, and 100 points are gold.
 
@@ -30,6 +32,10 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
   @moduletag timeout: 400_000, ownership_timeout: 400_000
 
   @toss_snowball 80_191
+  # The event's music, an endless aura; and the top of Kel Voreth in Auroria (WorldZone 1363).
+  @music 83_876
+  @auroria 1363
+  @kel_voreth {-1356.7, -800.0, -342.7}
   # ServerQuestSpellShortcut's reason for a public event objective.
   @event_objective 3
   # A throw's cast (0.25 s) and cooldown (3 s), and a little for the way.
@@ -161,6 +167,63 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
     assert meter(alone, city) == {0, 40}
     assert_paid_once(alone, city)
     TestClient.close(alone.client)
+  end
+
+  # World 22 is the whole continent in one zone process: Illium, and Auroria far away from it.
+  test "the event's music is for those who take part: a player in Auroria doesn't hear Illium's run", %{port: port} do
+    city = @illium
+    zone = capital(city)
+
+    {ring, ring_id} = enter(port, city, {4.0, 0.0, 3.0})
+    {far, far_id} = enter(port, %{city | zone: @auroria, at: @kel_voreth}, {0.0, 0.0, 0.0})
+    assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+
+    assert until(fn -> music?(zone, ring_id) end), "the player in the ring doesn't hear the event's music"
+
+    refute music?(zone, far_id),
+           "a player in Auroria, #{far_away(city)} m from the ring, hears the Snowtron Smash's music (Spell4 #{@music})"
+
+    # out of the ring, back in, and the end of the run
+    {x, y, z} = city.at
+    Instance.player_moved(zone, EntityId.player(ring_id), {x + 200.0, y, z}, {0.0, 0.0, 0.0})
+    assert until(fn -> not music?(zone, ring_id) end), "the music goes on for the player who left the ring"
+
+    Instance.player_moved(zone, EntityId.player(ring_id), {x + 4.0, y, z}, {0.0, 0.0, 0.0})
+    assert until(fn -> music?(zone, ring_id) end), "no music for the player who came in during the run"
+
+    assert :ok = Instance.activity(zone, {:stop, city.event, :failure})
+    assert until(fn -> not music?(zone, ring_id) end), "the music goes on after the run"
+    refute music?(zone, far_id)
+
+    TestClient.close(ring)
+    TestClient.close(far)
+  end
+
+  # Is the event's music, an aura, on the character?
+  defp music?({world, instance}, character_id) do
+    %{player_info: players} = :sys.get_state(Instance.via_tuple(world, instance), 60_000)
+    auras = get_in(players, [EntityId.player(character_id), :auras]) || %{}
+    Enum.any?(auras, fn {_id, aura} -> aura.spell4_id == @music end)
+  end
+
+  # (a capital's state is large: asked for once a second)
+  defp until(fun, tries \\ 12) do
+    cond do
+      fun.() ->
+        true
+
+      tries <= 1 ->
+        false
+
+      true ->
+        Process.sleep(1_000)
+        until(fun, tries - 1)
+    end
+  end
+
+  defp far_away(%{at: {x1, _, z1}}) do
+    {x2, _, z2} = @kel_voreth
+    round(:math.sqrt((x1 - x2) * (x1 - x2) + (z1 - z2) * (z1 - z2)))
   end
 
   defp player(port, city, offset) do

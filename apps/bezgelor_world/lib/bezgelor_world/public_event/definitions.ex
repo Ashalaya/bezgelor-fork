@@ -48,6 +48,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       credits the objective once per such creature. With `"once_per_unit": true` the
       credit is once per unit (a unit reached again credits nothing); each unit of
       a listed creature is its own credit.
+    * `music` - the event's own music, the Spell4 of an endless aura: each member has it from joining to leaving, or
+      to the event's end.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
@@ -238,6 +240,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       alongside: int_map(e["alongside"], & &1),
       succeed_with: int_map(e["succeed_with"], & &1),
       abilities: int_map(e["abilities"], &ability/1),
+      music: e["music"],
       credit:
         int_map(e["credit"], fn c ->
           %{

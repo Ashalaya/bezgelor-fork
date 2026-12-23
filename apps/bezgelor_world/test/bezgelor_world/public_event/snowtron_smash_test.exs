@@ -133,6 +133,9 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
         assert %{^throwing => %{spell4_id: 80_191, creatures: []}} = d.abilities
         assert map_size(d.abilities) == 1
 
+        # its own music, for its members
+        assert d.music == 83_876
+
         # the Snowtron is the pilot objective's unit and the event spawns it
         assert [%{objective: ^pilot, creature_ids: [^snowtron]}] = d.units
         assert [%{creature_id: ^snowtron, count: 1}] = d.spawns
@@ -458,6 +461,30 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
 
       refute_receive {:sent, :server_public_event_end, _, _}, 1_500
       refute_received {:sent, :server_experience_gained, _, _}
+      assert script_errors(zone) == []
+    end
+
+    test "the music is a member's: from joining, also late, to leaving, and off with the festival" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      {x, y, z} = d.anchor
+      player = enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+
+      # in the same zone, far from the ring
+      far = enter(zone, connection(), id: 7_702, position: {x + 1_700.0, y, z}, health: 100_000_000)
+
+      await_packet(:server_public_event_start, 5_000)
+      assert eventually(fn -> music_aura?(zone, player) != nil end, 5_000)
+      assert music_aura?(zone, far) == nil
+
+      # the far one comes to the ring during the run, the first one leaves it
+      Instance.player_moved(zone, far, near(stand(d)), {0.0, 0.0, 0.0})
+      Instance.player_moved(zone, player, {x + 130.0, y, z}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> music_aura?(zone, far) != nil end, 5_000)
+      assert eventually(fn -> music_aura?(zone, player) == nil end, 5_000)
+
+      LiveEvents.override("winterfest", :off)
+      assert eventually(fn -> music_aura?(zone, far) == nil end, 5_000)
       assert script_errors(zone) == []
     end
 
@@ -827,7 +854,7 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
     |> get_in([guid, :auras])
     |> Kernel.||(%{})
     |> Enum.find_value(fn {_id, aura} ->
-      if aura.spell4_id == BezgelorWorld.Scripts.SnowtronSmash.music(), do: aura
+      if aura.spell4_id == 83_876, do: aura
     end)
   end
 

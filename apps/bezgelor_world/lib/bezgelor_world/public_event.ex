@@ -13,6 +13,7 @@ defmodule BezgelorWorld.PublicEvent do
       definition: creature id, count, position, radius)
     * `{:despawn_units, guids}` - remove the event's spawned units
     * `{:reward, guid, character_id, tier, contribution}` - the end-of-event reward
+    * `{:music, guid, spell4_id, on?}` - the event's music (the definition's `music`, an aura) for one member, on or off
     * `{:vote_finished, vote_id, winner}`
 
   The design follows NexusForever's `PublicEvent`, `PublicEventTeam`,
@@ -351,7 +352,7 @@ defmodule BezgelorWorld.PublicEvent do
 
         {e,
          [{:send, player.guid, start_packet(e, team, now)} | unit_markers(e, player.guid)] ++
-           ability_shortcuts(e, player.guid, true) ++ rookie_out}
+           ability_shortcuts(e, player.guid, true) ++ music(e, player.guid, true) ++ rookie_out}
     end
   end
 
@@ -371,6 +372,15 @@ defmodule BezgelorWorld.PublicEvent do
     for {id, ability} <- Map.get(e.definition, :abilities, %{}),
         match?(%{status: :active}, e.objectives[id]),
         do: {:send, guid, ability_shortcut(id, ability, add)}
+  end
+
+  # The event's music for a member: from the joining to the leaving, or to the end. Nobody else hears it: a zone is a
+  # whole continent.
+  defp music(e, guid, on?) do
+    case Map.get(e.definition, :music) do
+      nil -> []
+      spell4_id -> [{:music, guid, spell4_id, on?}]
+    end
   end
 
   # One objective's ability, added or removed, for every member (nil: the objective has no ability).
@@ -456,8 +466,8 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   @doc """
-  A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`), then ServerPublicEventLeave
-  with the reason (`:left_area`, `:logout`).
+  A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`) and the event's music
+  (`music`), then ServerPublicEventLeave with the reason (`:left_area`, `:logout`).
   """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
@@ -470,6 +480,7 @@ defmodule BezgelorWorld.PublicEvent do
 
         {%{e | members: members},
          ability_shortcuts(e, guid, false) ++
+           music(e, guid, false) ++
            [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
     end
   end
@@ -2033,7 +2044,7 @@ defmodule BezgelorWorld.PublicEvent do
           reward_thresholds: e.thresholds
         }
 
-        [{:send, guid, end_packet}] ++
+        [{:send, guid, end_packet} | music(e, guid, false)] ++
           if(result == :success, do: [{:reward, guid, cid, tier, contribution}], else: [])
       end
 

@@ -1092,6 +1092,16 @@ defmodule BezgelorWorld.Zone.PublicEvents do
       else: pay_reward(state, id, guid, character_id, tier, contribution, ts, effect)
   end
 
+  # The event's music for a member, on or off, the way a script's `{:apply_aura, ...}` and `{:remove_aura, ...}` do it.
+  defp apply_item(state, _id, {:music, guid, spell4_id, on?}, ts, effect) do
+    change =
+      if on?,
+        do: {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}},
+        else: {:remove_aura, guid, spell4_id}
+
+    {if(Map.has_key?(state.player_info, guid), do: effect.(state, change), else: state), ts}
+  end
+
   # A run was completed (`PublicEvent.run_completed/1`): what it pays each member, the pay of the run's medal
   # (`PublicEvent.Run.payout/2`), through the reward path, so the player sees the usual gain. The event pays
   # it once, when it completes.
