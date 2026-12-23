@@ -10,8 +10,8 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7815 of 10031 (78%) | 49 |
-| Prerequisites | 273 | 64 | 26 | 143 | 40 | 43069 of 49184 (88%) | 3 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7820 of 10031 (78%) | 49 |
+| Prerequisites | 273 | 64 | 26 | 143 | 40 | 43073 of 49184 (88%) | 3 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128139 of 131010 (98%) | 67 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1315 of 3703 (36%) | 247 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
@@ -29,8 +29,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/quest_objectives.json`](../../apps
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **7815 of 10031** (78%);
-* rows of established or probable values: **7733 of 9648** (80%);
+* all rows: **7820 of 10031** (78%);
+* rows of established or probable values: **7738 of 9648** (80%);
 * special cases: **50** registered; the lint finds 49 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -63,7 +63,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 28 | Unknown28 | hypothesis | 5 | 60% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 29 | Unknown29 | unknown | 2 | 0% |  |
 | 31 | Unknown31 | unknown | 260 | 0% |  |
-| 32 | VirtualCollect | probable | 709 | 90% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3` +1 |
+| 32 | VirtualCollect | probable | 709 | 91% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3` +1 |
 | 33 | CraftSchematic | probable | 215 | 34% | `BezgelorWorld.Tradeskills.QuestHooks` |
 | 35 | SpellSuccess3 | hypothesis | 10 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
 | 36 | SpellSuccess4 | hypothesis | 6 | 100% | `BezgelorWorld.Zone.PlayerQuests.spell_succeeded/4`, `BezgelorWorld.Quest.Abilities` |
@@ -85,7 +85,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 2 | KillCreature | 26 of 598 | 0 | 4772, 5294, 5322, 6231, 6235, 6239, 6243, 6246 |
 | 3 | TalkTo | 9 of 350 | 0 | 3908, 4062, 6206, 6207, 6213, 6214, 6215, 6216 |
 | 4 | CollectItem | 90 of 327 | 0 | 1277, 1278, 1279, 1280, 1957, 1959, 1960, 2337 |
-| 5 | ActivateEntity | 484 of 1556 | 0 | 1962, 1978, 2932, 2933, 3095, 3096, 3097, 3098 |
+| 5 | ActivateEntity | 483 of 1556 | 0 | 1962, 1978, 2932, 2933, 3095, 3096, 3097, 3098 |
 | 8 | KillTargetGroups | 12 of 498 | 0 | 1891, 8561, 9259, 17640, 18869, 18871, 18873, 18981 |
 | 9 | ActivateEntity2 | 1 of 18 | 0 | 2365 |
 | 11 | SpellSuccess | 4 of 128 | 0 | 9882, 15816, 16525, 16577 |
@@ -97,7 +97,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 21 | GatheResource | 1 of 10 | 0 | 8774 |
 | 22 | EnterArea | 3 of 511 | 0 | 6652, 6656, 13975 |
 | 23 | ActivateTargetGroup | 7 of 96 | 0 | 6653, 6657, 8323, 9393, 9819, 12978, 12979 |
-| 32 | VirtualCollect | 69 of 709 | 0 | 6807, 8037, 8584, 8832, 9554, 12655, 12656, 12663 |
+| 32 | VirtualCollect | 65 of 709 | 0 | 6807, 8037, 8584, 8832, 9554, 12655, 12656, 12663 |
 | 33 | CraftSchematic | 141 of 215 | 0 | 8054, 8055, 8056, 8057, 8058, 8059, 8062, 8063 |
 | 38 | ObtainSchematic | 972 of 2520 | 0 | 10615, 10616, 10617, 10618, 10619, 10620, 10621, 10622 |
 | 41 | PvPKills | 2 of 2 | 0 | 18918, 19379 |
@@ -184,7 +184,7 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **43069 of 49184** (88%);
+* all conditions: **43073 of 49184** (88%);
 * conditions of established or probable values: **42288 of 42473** (100%);
 * special cases: **8** registered; the lint finds 3 per-id code paths in the implementation (0 unlisted).
 
