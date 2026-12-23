@@ -233,11 +233,12 @@ server, 2026-12-22; whether a step ends it is not known). So whoever is in the p
 same full world change: one of the nearest five of the socket's safe spots, all of which are floor of the plain city with a way out. On the
 city's ground is who has its feet within 0.3 m of the terrain (`BezgelorData.Terrain`). The server does not know the plug's ground or the
 city's buildings, so who stands on a stair, a roof or a paved floor of the city there is moved too; without a terrain file everybody in the
-rectangle is. The dead are moved once they live again there; a taxi's rider, somebody who is on the city's ground or out of the rectangle by then,
-and somebody whose ground is back because the event began again, are not. A fall meanwhile costs no health: for five seconds none counts
+rectangle is. The dead are moved once they live again there; somebody who is on the city's ground or out of the rectangle by then,
+and somebody whose ground is back because the event began again, are not. A taxi's rider is not moved in flight, but once after a landing on
+raised floor in the rectangle (the pad in 2298 is one). Who stands on a prop that goes with a plug of flags 62, or on one outside the rectangle, is not moved. A fall meanwhile costs no health: for five seconds none counts
 for whoever is in the rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`).
 
-Somebody who logged out up there and comes back after the event is not moved. It comes in where it stood, and a fall from there is as from any height:
+Somebody who logged out up there, or left for an instance from there, and comes back after the event is not moved. It comes in where it stood, and a fall from there is as from any height:
 the first 15 m cost nothing, each metre more 2.5 % of the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets
 higher than 13.9 m over the city's ground; with a double jump at most 19.7 m (2296), which costs 12 %. Whether its client lets it fall before it takes a step has
 not been seen.
