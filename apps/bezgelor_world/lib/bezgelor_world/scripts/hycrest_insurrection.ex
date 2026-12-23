@@ -65,6 +65,13 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   @loop_reach 90.0
   @aboard_check_ms 2_000
   @aboard_checks 10
+  # Once the ship's door is open a player may jump: one who arrives then is looked after for these last checks only (6 s),
+  # so that its jump is not taken for a fall.
+  @door {418, "door"}
+  @aboard_checks_open 3
+  # How often one player is put back into the hold: a client that never loads the ship must land in the end, or the
+  # intro, which waits for everybody at the barn, would never be over.
+  @put_backs 5
   # The drop ship (a parked platform that sets off in the intro: a player put back into its hold is put on it, wherever it is).
   @drop_ship 17_722
   @set_down_ms 300
@@ -144,6 +151,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
       bypass_asked: false,
       skipped: false,
       watched: MapSet.new(),
+      put_back: %{},
       scene_auras: MapSet.new(),
       hidden: %{},
       unseen: false,
@@ -160,7 +168,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   # During the intro each arriving player is watched for a while: one who fell through the drop ship is put back in its hold.
   def on_add_to_map(%{type: :player} = player, ctx) do
     s = state(ctx)
-    # (once per player: the teleport back into the hold adds the player to the map again)
+    # (once per arrival: a player who leaves, or whose client loads the world again, is forgotten, `on_remove_from_map/2`)
     # (only a player who arrives in the hold, the instance's start: not one put elsewhere in the instance, a GM's
     # teleport to a stage)
     in_hold? =
@@ -175,7 +183,7 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
     # screen; a unit the server moves does not fall)
     aboard =
       if watch?,
-        do: [{:timer, {:aboard, player.guid, 1}, @aboard_check_ms}, {:timer, {:set_down, player.guid}, @set_down_ms}],
+        do: [{:timer, {:aboard, player.guid, first_check(s)}, @aboard_check_ms}, {:timer, {:set_down, player.guid}, @set_down_ms}],
         else: []
 
     s = if watch?, do: %{s | watched: MapSet.put(s.watched, player.guid)}, else: s
@@ -201,6 +209,25 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
+
+  # A player who is gone is forgotten: it has the same unit id when it comes back (a relog, or out of the instance and in
+  # again), and is then held in the ship as at its first arrival. The ship has flown on by then, and nothing else would
+  # keep the player in the air.
+  @impl true
+  def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
+    s = state(ctx)
+
+    if MapSet.member?(s.watched, guid) do
+      checks = for n <- 1..@aboard_checks, do: {:cancel_timer, {:aboard, guid, n}}
+      {[{:cancel_timer, {:set_down, guid}} | checks], %{s | watched: MapSet.delete(s.watched, guid)}}
+    else
+      :ok
+    end
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
+
+  defp first_check(s), do: if(MapSet.member?(s.fired, @door), do: @aboard_checks - @aboard_checks_open + 1, else: 1)
 
   # Is the player over the drop ship's loop (Spline2 4643)?
   defp on_the_loop?(player) do
@@ -387,25 +414,28 @@ defmodule BezgelorWorld.Scripts.HycrestInsurrection do
   defp carrier_progress(s), do: {[], s}
 
   # A player who arrived in the hold and is now far below it, while the intro runs, fell through the ship (it was not
-  # loaded yet): back into the hold. The checks stop after `@aboard_checks`; the earliest jump the intro asks for comes after
-  # Dawson's 20 s briefing.
+  # loaded yet): back into the hold, `@put_backs` times at most. The checks stop after `@aboard_checks`; the earliest jump
+  # the intro asks for comes after Dawson's 20 s briefing.
   defp aboard(s, guid, n, ctx) do
     next = if n < @aboard_checks, do: [{:timer, {:aboard, guid, n + 1}, @aboard_check_ms}], else: []
 
     intro? = MapSet.member?(s.live, @intro) and not s.skipped
+    put_back = Map.get(s, :put_back, %{})
+    times = Map.get(put_back, guid, 0)
 
     case Context.player(ctx, guid) do
       _ when not intro? ->
         :ok
 
-      %{position: {_, y, _}, alive?: true} when y < @hold_y - @fell_m ->
+      %{position: {_, y, _}, alive?: true} when y < @hold_y - @fell_m and times < @put_backs ->
         Logger.info("[Adventure] Hycrest Insurrection: player #{guid} fell through the drop ship, back into the hold",
           zone_id: @world
         )
 
         mechanic("intro", "back into the hold")
         # (onto the ship wherever it has flown: the hold's place on its deck)
-        [{:teleport, guid, {:on_platform, {:creature_id, @drop_ship}, @hold}}] ++ next
+        {[{:teleport, guid, {:on_platform, {:creature_id, @drop_ship}, @hold}}] ++ next,
+         Map.put(s, :put_back, Map.put(put_back, guid, times + 1))}
 
       %{} when next != [] ->
         next

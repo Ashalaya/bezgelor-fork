@@ -2,7 +2,8 @@ defmodule BezgelorWorld.Script.HycrestWakeTest do
   @moduledoc """
   Where a player of the Hycrest Insurrection wakes: by the abandoned barn (WorldLocation2 13091), on the ground. The
   instance's start is the hold of the drop ship, which flies off 10 s after the group arrives: its place is then 100 m up
-  in the air, and the fall from there takes all the health.
+  in the air. Where the server has the world's terrain file, the fall from there takes all the health
+  (`Zone.FallDamage`); without the file no fall is counted.
   """
   use ExUnit.Case, async: true
 

@@ -18321,7 +18321,8 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   air. Where: `routes.holocrypts` of `hycrest-insurrection.json`, `HoloCrypt.instance/2`, `Stuck.destination/1`. Status: guess.
 - **A player who enters the Hycrest Insurrection after its intro is put down by the barn 0.3 s after arriving**, where a group that
   skips the intro lands. Basis: ours. The instance's start is in the drop ship, which flies on for the whole run; the intro's hold
-  no longer runs, and a client that has not loaded the ship yet lets the player fall 100 m. Counted as in the ship: within 10 m of
+  no longer runs, and a client that has not loaded the ship yet lets the player fall 100 m (that kills only where the server has the
+  terrain file of `AdventureHycrest`; without it no fall is counted). Counted as in the ship: within 10 m of
   the hold's height and 90 m of the middle of its loop (Spline2 4643). Where: `Scripts.HycrestInsurrection.on_add_to_map/2`
   (`@loop_centre`, `@loop_reach`). Status: guess.
 - **Dawson stands on the drop ship's deck, and a player who leaves it takes no fall damage for 20 s.** Basis: the ship (17722), its spline (4643), the start (WorldLocation2 13390) and Dawson riding it
@@ -18329,10 +18330,12 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   hatch and a fall of about 6 s without damage; a player who steps off gets the adventure's rocket pack, Spell4 47734 (3 s of
   GravityMultiplier 0.1, derived), held 5 s instead of the client row's 3 s and fired 0.8 s into the fall (a client test against the retail video;
   `spell_effect_overrides.json`, `platform.leave_spell_delay_ms`). Parking, Dawson's spot on the deck (-2541.33, -827.42, -1148.27, yaw -95.57: measured in a client test
-  against a retail video), the 20 s, and putting back into the hold a player who is 15 m below it in the first 20 s of the
-  intro (the client may place the player before it has loaded the ship) are ours. Where: `hycrest-insurrection.json` spawn
+  against a retail video), the 20 s, and putting back into the hold a player who is 15 m below it in the first 20 s after
+  arriving, during the intro (the client may place the player before it has loaded the ship) are ours. So are: each arrival
+  counts, also that of a player who comes back; a player is put back 5 times at most; one who arrives once the ship's door is
+  open is looked after for 6 s only, so that its jump is not taken for a fall. Where: `hycrest-insurrection.json` spawn
   `hyc-intro-dropship` (`platform.parked`, `platform.fall_grace_ms`, `platform.leave_spell`), `Zone.Platforms`, `Zone.FallDamage`,
-  `Scripts.HycrestInsurrection` (`aboard`). Status: guess.
+  `Scripts.HycrestInsurrection` (`aboard`, `@put_backs`, `@aboard_checks_open`). Status: guess.
 - **The Caretaker's welcome in the drop ship.** When the first player arrives, the Caretaker (56685 "The Caretaker Disguise -
   Adventure Intro") stands in the hold, the group turns green (Transimulator Synchronization, 57750: the adventure hub's spell, which a client test against the video showed to be the look; the intro's own 62968 did not show it) and two communicator lines
   play (client texts 534606, 534607, as a retail video shows them; reference); then he goes, the group desynchronizes (63103) and

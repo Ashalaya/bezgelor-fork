@@ -321,6 +321,66 @@ defmodule BezgelorWorld.Script.HycrestIntroTest do
       assert_in_delta back_y, y, 1.0
     end
 
+    defp holds(zone, player), do: for({_, {:push, ^player, {:on_platform, _, _, _}, _}} <- actions(zone), do: player)
+    defp put_backs(zone, player), do: for({_, {:teleport, ^player, _}} <- actions(zone), do: player)
+
+    # The intro runs, the ship has set off, and the player leaves and comes back with the same unit id, at the place in
+    # the world where it was.
+    defp come_back(zone, at, before \\ fn -> :ok end) do
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+      assert eventually(fn -> length(holds(zone, player)) == 1 end, 3_000), "the first arrival was not held in the hold"
+      trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "takeoff"}, nil])
+      before.()
+      Process.sleep(1_500)
+      Instance.remove_entity(zone, player)
+      ^player = enter(zone, connection(), position: at, character: %{level: 15})
+      assert public_events(zone)[418].status == :active
+      player
+    end
+
+    test "a player who comes back during the intro is held in the hold of the ship again, wherever it has flown", %{zone: zone} do
+      %{position: at} = start()
+      player = come_back(zone, at)
+
+      assert eventually(fn -> length(holds(zone, player)) == 2 end, 3_000),
+             "the player who came back was left in the air: the ship has flown on"
+
+      {:ok, hold, _turned} = Instance.carried_point(zone, @ship, at)
+      now_at = Instance.player_position(zone, player)
+      assert now_at != at
+      # (put where the hold will be 2 s later)
+      assert Context.distance(now_at, hold) < 12.0, "#{inspect(now_at)}, the hold is at #{inspect(hold)}"
+
+      # (and looked after as at the first arrival)
+      {x, y, z} = now_at
+      Process.sleep(2_300)
+      Instance.player_moved(zone, player, {x, y - 40.0, z}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> put_backs(zone, player) != [] end, 5_000), "the player fell and was not put back"
+    end
+
+    test "a player who comes back once the ship's door is open may jump: after 6 s it is not put back", %{zone: zone} do
+      %{position: {x, y, z} = at} = start()
+      player = come_back(zone, at, fn -> trigger(zone, "HycrestInsurrection", :on_timer, [{:stage, 418, "door"}, nil]) end)
+
+      Process.sleep(6_800)
+      Instance.player_moved(zone, player, {x, y - 40.0, z}, {0.0, 0.0, 0.0})
+      Process.sleep(3_000)
+      assert put_backs(zone, player) == []
+    end
+
+    test "a player whose client never loads the ship is put back five times, then lands", %{zone: zone} do
+      %{position: {x, y, z} = at} = start()
+      player = enter(zone, connection(), position: at, character: %{level: 15})
+      assert eventually(fn -> length(holds(zone, player)) == 1 end, 3_000)
+      Process.sleep(2_300)
+      Instance.player_moved(zone, player, {x, y - 40.0, z}, {0.0, 0.0, 0.0})
+      assert eventually(fn -> match?({_, low, _} when low < y - 30.0, Instance.player_position(zone, player)) end, 2_000)
+      for _ <- 1..8, do: trigger(zone, "HycrestInsurrection", :on_timer, [{:aboard, player, 1}, nil])
+      assert eventually(fn -> length(put_backs(zone, player)) >= 5 end, 3_000)
+      Process.sleep(2_500)
+      assert length(put_backs(zone, player)) == 5
+    end
+
     test "a player who stays in the hold is left there", %{zone: zone} do
       %{position: at} = start()
       enter(zone, connection(), position: at, character: %{level: 15})
