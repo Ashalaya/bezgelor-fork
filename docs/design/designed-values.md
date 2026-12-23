@@ -12969,12 +12969,23 @@ ListType 0) and NF's (the residence property 35, "<name>'s House", the
 Construction Yard on plot 0, 100 decor per message, the random list of 50)
 are not listed.
 
-- **A character owns a residence from level 14**, created at the first map
-  entry at that level (or by `!house`, a visit home or an admin action);
+- **A character owns a residence from level 14**, created when it reaches
+  that level (or, at any level, by `/c house` or an admin action);
   ServerHousingBasics carries its id, which makes the House recall entry and
   the Stuck window's Home button appear. NF creates it on the first teleport
-  there and has no level. Basis: period knowledge (housing opened at 14).
+  there and has no level. Basis: the client's text 753893 ("When you reach
+  level 14, a Protostar employee will contact you and instruct you to visit
+  your capital city in order to get your own house").
   Where: `Housing.min_level/0` (`config :bezgelor_world, :housing_min_level`).
+  Owning the residence is the unlock, not the level: retail also sold a house
+  before 14 (the same text goes on to the In-Game Store), so the ways home
+  check the residence alone. Below 14 without one, nothing the player does makes
+  it (`Housing.own_residence/2`, #1687): a decor item used stays in the bags and
+  Take me home from another residence leaves the player there, both with the
+  client's "You are not a homeowner." (result 5); a visitor who logs in after
+  the host's residence closed appears where it came from. The client has the
+  text and the result; that retail answered these two requests with it is our
+  choice.
   Status: designed; client check.
 - **One zone instance per residence (instance owner `{:residence, id}`),
   joined by visitors, exempt from the instance creation limit, unloaded 600 s
@@ -14508,10 +14519,9 @@ Nexus Survival Kit, had been salvaged into materials).
   a housing decor (Item2HousingDecor), and the opening sends the decor
   straight to the crate (the recording says "sent to your Crate"); only
   the pack's own two decor items go there, decor from any other bag stays
-  in the bags. Side effect, kept as `add_item_to_crate` already works for
-  any decor item: the crate step makes the opener's residence when the
-  character has none. When the crate refuses (the owned-decor limit is
-  reached) the item stays in the bags. Hats: seen only at level 50 and for
+  in the bags. When the crate refuses (the owned-decor limit is reached,
+  or the opener has no residence yet, below level 14) the item stays in
+  the bags. Hats: seen only at level 50 and for
   light and medium armour (Merrymaker's Cover, Reveler's Cap, Reveler's
   Cover). Inferred from the item rows (provenance guess, basis Item2 85494
   to 85528): heavy armour has the Carouser's Cap and Hat (no Cover exists
