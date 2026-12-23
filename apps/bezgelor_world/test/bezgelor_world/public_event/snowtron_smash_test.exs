@@ -417,6 +417,27 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "the snowball's button goes when the player walks out of the ring, comes back with them, and goes at the end" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      assert await_button_change() == {80_191, 4809, 1}
+
+      {x, y, z} = d.anchor
+      Instance.player_moved(zone, player, {x + 130.0, y, z}, {0.0, 0.0, 0.0})
+      assert await_button_change() == {80_191, 4809, 0}
+      await_packet(:server_public_event_leave, 3_000)
+
+      Instance.player_moved(zone, player, near(stand(d)), {0.0, 0.0, 0.0})
+      assert await_button_change() == {80_191, 4809, 1}
+
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
+      assert await_button_change() == {80_191, 4809, 0}
+      await_packet(:server_public_event_end, 6_000)
+      assert script_errors(zone) == []
+    end
+
     test "a won run ends and pays once, whatever is thrown after it" do
       zone = event_zone()
       d = Definitions.get(733)
@@ -793,6 +814,16 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
     after
       timeout -> flunk("no objective update for #{objective_id} within #{timeout} ms")
     end
+  end
+
+  # The next change of a button on the event tracker: `{spell, objective, 1 for added or 0 for removed}`.
+  defp await_button_change do
+    data = await_packet(:server_quest_spell_shortcut, 6_000)
+    {:ok, spell, reader} = PacketReader.read_bits(PacketReader.new(data), 18)
+    {:ok, 3, reader} = PacketReader.read_bits(reader, 3)
+    {:ok, objective, reader} = PacketReader.read_uint32(reader)
+    {:ok, add, _} = PacketReader.read_bits(reader, 1)
+    {spell, objective, add}
   end
 
   defp near({x, y, z}, dx \\ 3.0, dz \\ 3.0), do: {x + dx, y, z + dz}

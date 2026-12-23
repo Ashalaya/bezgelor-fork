@@ -45,6 +45,12 @@ defmodule BezgelorWorld.PublicEvent.AbilitiesTest do
         do: {p.spell4_id, p.reason, p.source_id, p.add}
   end
 
+  # The shortcuts sent to one player: `{guid, spell, objective, add}`.
+  defp own_shortcuts(out) do
+    for {:send, guid, %World.ServerQuestSpellShortcut{} = p} <- out,
+        do: {guid, p.spell4_id, p.source_id, p.add}
+  end
+
   defp transitions(out), do: for({:transition, t} <- out, do: t)
 
   test "without the key no shortcut is sent, and a cast of any spell credits nothing" do
@@ -110,6 +116,33 @@ defmodule BezgelorWorld.PublicEvent.AbilitiesTest do
     {e, out} = PublicEvent.finish(e, :failure, 10)
     assert e.status == :failure
     assert [{@medicine, 3, 773, false} | _] = shortcuts(out)
+  end
+
+  test "the shortcut goes with a member who leaves, and with everybody when the event is reset" do
+    {e, _} = PublicEvent.new(Data.template(142), ability_definition(), 0)
+    {e, _} = PublicEvent.join(e, @player, 0)
+    {e, _} = PublicEvent.join(e, %{@player | guid: 0x2000_0002, character_id: 2}, 0)
+
+    for {reason, code} <- [left_area: 3, logout: 0] do
+      {left, out} = PublicEvent.leave(e, @player.guid, reason)
+
+      assert [{guid, @medicine, 773, false}] = own_shortcuts(out)
+      assert guid == @player.guid
+
+      assert [%World.ServerPublicEventLeave{reason: ^code}] =
+               for({:send, _, %World.ServerPublicEventLeave{} = p} <- out, do: p)
+
+      # not a member any more: nothing is sent a second time
+      assert {^left, []} = PublicEvent.leave(left, @player.guid, reason)
+    end
+
+    {e, out} = PublicEvent.reset(e, 10)
+    assert e.members == %{}
+
+    assert Enum.sort(own_shortcuts(out)) == [
+             {0x2000_0001, @medicine, 773, false},
+             {0x2000_0002, @medicine, 773, false}
+           ]
   end
 
   test "an inactive objective has no shortcut and an inactive one is not credited" do

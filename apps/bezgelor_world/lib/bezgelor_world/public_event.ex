@@ -366,7 +366,7 @@ defmodule BezgelorWorld.PublicEvent do
       add: add
     }
 
-  # Every active objective's ability, for a member who joins (its own packets).
+  # Every active objective's ability, for a member who joins (`add`) or leaves (its own packets).
   defp ability_shortcuts(e, guid, add) do
     for {id, ability} <- Map.get(e.definition, :abilities, %{}),
         match?(%{status: :active}, e.objectives[id]),
@@ -455,7 +455,10 @@ defmodule BezgelorWorld.PublicEvent do
     end)
   end
 
-  @doc "A member leaves (NF `LeaveEvent`): ServerPublicEventLeave with the reason (`:left_area`, `:logout`)."
+  @doc """
+  A member leaves (NF `LeaveEvent`): the abilities it has on the tracker go (`abilities`), then ServerPublicEventLeave
+  with the reason (`:left_area`, `:logout`).
+  """
   @spec leave(t(), non_neg_integer(), atom()) :: {t(), out()}
   def leave(%__MODULE__{} = e, guid, reason) do
     case Map.pop(e.members, guid) do
@@ -466,7 +469,8 @@ defmodule BezgelorWorld.PublicEvent do
         code = if reason == :logout, do: @reason_logout, else: @reason_left_area
 
         {%{e | members: members},
-         [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
+         ability_shortcuts(e, guid, false) ++
+           [{:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: code}}]}
     end
   end
 
@@ -2140,10 +2144,13 @@ defmodule BezgelorWorld.PublicEvent do
     end
   end
 
-  @doc "End without packets or rewards (the zone stops, or nobody stayed): units go."
+  @doc """
+  End without a result or rewards (the zone stops, or nobody stayed): the members leave, with their abilities, and the
+  units go.
+  """
   def reset(%__MODULE__{} = e, now) do
     spawned = for {guid, %{spawned: true}} <- e.units, do: guid
-    leaves = for {guid, _} <- e.members, do: {:send, guid, %World.ServerPublicEventLeave{event_id: e.id, reason: @reason_left_area}}
+    leaves = Enum.flat_map(e.members, fn {guid, _} -> elem(leave(e, guid, :left_area), 1) end)
     # (the units stay until the event leaves the zone, as in `finish/3`: their scripts hear the end)
     {%{e | status: :failure, finished_at: now, members: %{}, virtual_items: %{}},
      leaves ++ [{:despawn_units, spawned}, {:transition, {:finished, :reset}}]}
