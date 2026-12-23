@@ -13,7 +13,7 @@ Of the **29,580** pieces of generated data on this page, **5,551** (18.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,121 | 47.7% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,908 | 33.5% |
 
-Besides the data, 2,924 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 724 of them are guesses or still to be tuned.
+Besides the data, 2,927 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 727 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -131,8 +131,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 105 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 27 / 69 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 406 / 1,083 |
-| **All** | 5,551 | 14,121 | 9,908 | 33.5% | 724 / 2,924 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 409 / 1,086 |
+| **All** | 5,551 | 14,121 | 9,908 | 33.5% | 727 / 2,927 |
 
 ## Combat and classes
 
@@ -7866,7 +7866,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,083 entries in the [designed-values register](../design/designed-values.md): 406 guess or to tune, 586 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
+1,086 entries in the [designed-values register](../design/designed-values.md): 409 guess or to tune, 586 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7899,7 +7899,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Leap runes | 1 | 0 | 1 | 0 | 0 |
 | Live event world auras: the Winterfest skies (2026-12-22) | 5 | 0 | 5 | 0 | 0 |
-| Logging, testing and tooling | 8 | 6 | 2 | 0 | 0 |
+| Logging, testing and tooling | 9 | 7 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
 | Metrics endpoint | 3 | 1 | 2 | 0 | 0 |
 | Network and session | 26 | 3 | 19 | 3 | 1 |
@@ -7930,7 +7930,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The Bay of Betrayal (adventure, Level 1 and 2) | 28 | 27 | 0 | 0 | 1 |
 | The Dust Stalker (quest 4516, "Boss Xagg's Due") | 4 | 1 | 3 | 0 | 0 |
 | The Field Kit addon (ICComm requests) | 12 | 4 | 8 | 0 | 0 |
-| The Hycrest Insurrection (adventure, Level 1 and 2) | 48 | 24 | 23 | 0 | 1 |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | 50 | 26 | 23 | 0 | 1 |
 | The Malgrave Trail (adventure, Level 1 and 2) | 27 | 18 | 8 | 0 | 1 |
 | The Siege of Tempest Refuge (adventure, Level 1 and 2) | 26 | 19 | 2 | 0 | 5 |
 | The SuperMall split: its own live event, off in 1.2.7 (2026-12-20) | 8 | 0 | 8 | 0 | 0 |
@@ -8048,6 +8048,7 @@ The guesses and the values still to tune:
 | Logging, testing and tooling | Stalled zone report | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log, one line per zone every 10 s | designed, to tune |
+| Logging, testing and tooling | Clean-ups on the slow tick line | designed, to tune |
 | Login notices (character select and in game) | Character select shows the titles of the first 3 active notices | guess, to tune in the client test |
 | Login notices (character select and in game) | In game they arrive 5 s after the login world entry | guess, to tune in the client test |
 | Metrics endpoint | Histogram bounds of the exported duration metrics. | to tune once there is a week of data |
@@ -8219,6 +8220,8 @@ The guesses and the values still to tune:
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Arsenax Severus (ambush) stands by at the mill's door, untouched, until his 24 ambushers are down; they come six at a time from the field outside; he leaves ... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Raid Warning: the three skiffs are open at once; the attackers go by the order they are disarmed in (Tracker and two Lizards, Officer and two Guardbots, thre... | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Priority Target: the Security Controls are two desks and a panel of the client's map (`prop`), two Shatterforce Troopers at each; the Church Door force field... | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | Priority Target: both Shatterforce Vanguards (17932, 52719) are of faction 1452, the Dominion's soldiers in Hycrest. | guess |
+| The Hycrest Insurrection (adventure, Level 1 and 2) | Coup de Grace: Lieutenant Feraakh's death counts for 1829 also when he falls before anyone has been to "Find Arsenax Severus" (1828). | guess |
 | The Hycrest Insurrection (adventure, Level 1 and 2) | Who says what between the stages and in them. | the words derived, speakers, order and pace guess, but for All Aboard's (reference... |
 | The Malgrave Trail (adventure, Level 1 and 2) | Cadences: the first cast of an ability 5 to 12 s after the pull, repeating every 14 to 30 s, in the order of the archived list. | guess |
 | The Malgrave Trail (adventure, Level 1 and 2) | Gurk and Murk: Grund Smash (Gurk) and Reckless Charge (Murk) are cast though the archived page does not list them; when one dies the other mourns (Spell4 395... | guess |
