@@ -3772,7 +3772,8 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:hide_spent_after_visual, guid, unit_id, connection, incarnation}, state) do
     with %{connection: ^connection} <- state.player_info[guid],
          %{incarnation: ^incarnation} <- Creatures.get(state.zone_creatures, unit_id, now()) do
-      {:noreply, hide_spent_unit(state, guid, unit_id)}
+      state = update_in(state.player_info[guid], &Map.delete(&1, :used_look))
+      {:noreply, state |> hide_spent_unit(guid, unit_id) |> hide_gated_unit(guid, unit_id)}
     else
       _ -> {:noreply, state}
     end
@@ -10013,6 +10014,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp apply_activation(state, guid, unit_id, hide_delay) do
     log_activation(state, guid, unit_id)
     quests = quests_before_use(state, guid)
+    state = used_look(state, guid, unit_id, hide_delay)
     state = harvest_cast_done(state, guid, unit_id)
     state = LoreHooks.activated(state, guid, unit_id, :cast)
 
@@ -11602,6 +11604,14 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The unit a player has just used whose spell's visual still plays on it (`hide_delay`): its gate, which the use itself
+  # may close, takes it from view with the use (`{:hide_spent_after_visual, ...}`), not before (`show_gate_changes/5`).
+  defp used_look(state, guid, unit_id, delay)
+       when delay > 0 and is_map_key(state.player_info, guid),
+       do: update_in(state.player_info[guid], &Map.put(&1, :used_look, unit_id))
+
+  defp used_look(state, _guid, _unit_id, _delay), do: state
+
   defp hide_after_activation(state, guid, unit_id, 0), do: hide_spent_unit(state, guid, unit_id)
 
   defp hide_after_activation(state, guid, unit_id, delay) do
@@ -11880,7 +11890,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # one whose own activate spell moves the player (`ObjectiveTeleports.teleport_spell?/1`: the Hull Door
   # of Fortune's Fool, 24438, of 5578; report 2757). Nor are
   # the Explorer Door's levers of First Strike Mine (`Scripts.ExplorerDoor.lever?/1`, 3930): the door shuts
-  # again and they open it.
+  # again and they open it; nor the Sticky Ball that swings the player up to the Queen's Den
+  # (`Scripts.EightLeggedHeelTurn.ball?/1`, 9188 and 9191).
   # A unit counted for a public event objective is used as one a quest recorded
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
@@ -11911,6 +11922,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
+        not BezgelorWorld.Scripts.EightLeggedHeelTurn.ball?(creature_id) and
         not PortalPads.switch?(Map.get(state, :portal_pads, []), creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and
@@ -12070,7 +12082,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # A unit out by its own checklist bit with a look of its own for done (the freed scanbot) goes
     # once that look has played, as a spent one does (`hide_spent_unit/4`). Another goes now.
-    for unit_id <- gone do
+    # (The unit whose use closed the gate goes when its spell's visual is over: `used_look/4`.)
+    for unit_id <- gone, unit_id != Map.get(info, :used_look) do
       if done_look_gate?(state, unit_id),
         do: Process.send_after(self(), {:done_look_over, info.guid, unit_id}, @done_look_ms),
         else: hide_from_view(connection, unit_id)
