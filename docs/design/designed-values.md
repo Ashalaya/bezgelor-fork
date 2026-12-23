@@ -4788,7 +4788,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   speeder and ends at the Grimhold Quarantine Zone camp, 31.2 m from the marker of "Escape the blast" (12933,
   WorldLocation2 26072, radius 1), 906 m; its node times end at 36 s, inside the step's 60 s limit. A route's end
   is now measured to an objective marker less the 15 m the server counts a small marker in (`MARKER_RADIUS`,
-  `ObjectiveRules` `@min_radius`), in both generators; no other vehicle or ride record changes. The end of the ride
+  `ObjectiveRules` `@min_radius`), in both generators; no other vehicle or ride record changes. (Since 2026-12-23
+  `tools/vehicle_routes` takes the marker's own radius, at least 15 m: 75500 and 75504 have a route through it.) The end of the ride
   does "Escape the blast" (`escort_routes.json`, a `ride`), and the step stays a place too (its marker step): a
   player who missed the ride or reached the camp another way escapes as well, as for the EnterArea above. Ours: the
   twin rule (the client does not link the two units), that the rider sits in the twin rather than on the unit they
@@ -5164,8 +5165,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   logout mid-ride saves the destination, as a taxi flight does. The 12 vehicles of
   the 1-15 quests all have a client spline (derived, the generator's rule
   `spline`: an unused Spline2 that starts within 30 m of the vehicle and ends
-  within 40 m of the quest's receiver, an objective marker or a following
-  quest's place): the Stinger 5470 to Tempest Refuge, the Fire Suppressor 9066
+  within 40 m of the receiver of the quest or of a following one, or of the
+  circle one of their objective markers counts in): the Stinger 5470 to Tempest Refuge, the Fire Suppressor 9066
   over Emberwood to the Shrine of the Guardian, the Greenbough Guardian 9447 to
   Woodhaven, the Hoverbikes 10208 and 10209 to Wayfarer's Passage's
   destination, the Thayd tours 22053, 22091, 22092 and the Illium tours 22113,
@@ -5193,7 +5194,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   speed it was driven at (the Spline2 tables have no speed: frameTime is
   distance), where the rider gets off (the spline's last travelled node,
   brought down onto the units standing below when it hovers more than 3 m above
-  them: the Fire Suppressor's ends 8.6 m above the shrine), and that the rider
+  them: the Fire Suppressor's ends 8.6 m above the shrine; Ish'amel's Leaky
+  Blimp lets its rider off in the air, at the last but one of its travelled
+  nodes, with no turn and no descent: "Places of the Pugilists, the
+  Drunkards and Ish'amel's Leaky Blimp"), and that the rider
   rides alone (others see the copy too, and the vehicle stays parked for them).
   What would settle it: a recording of a retail ride (how fast it went, whether
   others saw it leave, where the rider got off), or the client's handling of
@@ -7620,14 +7624,51 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `tools/ground_truth/jabbithole_virtual_collect.py` from Jabbithole's database; matched to Creature2
   by name and world). Jabbithole does not tie a creature to one objective, so a quest with several such
   steps gives them the same units. Status: reference (the units), designed (counting them for the step).
-- **Marauder pieces dropped as loot** (2026-12-05, 10587 and 10592). The Pantaloons (VirtualCollect 21444 and
-  21460, VirtualItem 1227) and the Boots (21458 and 21462, VirtualItem 1228) are steps with no TargetGroup; the
-  Clothesline (75495, 75485) and the Footlocker (75358, 75359) stand in for them. **Our choice:** using one of
-  these units drops the piece as a loot pinata (LootItemType VirtualItem) for that player alone, and looting it
-  completes the step. The use itself counts for nothing, and a piece waiting on the ground is not dropped
-  again. Nothing goes in the bags. Basis: recordings of the retail quest (guess); the client tables do not link
-  the units to a drop. Where: `quest/objective_rules.ex` (`@looted_objectives`), `zone/loot.ex`
-  (`virtual_dropped/4`). Status: designed.
+- **Marauder pieces dropped as loot** (2026-12-05, 10587 and 10592; all four pieces since 2026-12-23, #2962). The
+  Pantaloons (VirtualCollect 21444 and 21460, VirtualItem 1227), the Gloves (21457 and 21463, 1226), the Boots (21458
+  and 21462, 1228) and the Jacket (21459 and 21461, 1223) are steps with no TargetGroup; the Clothesline (75495,
+  75485), the Pugilist (75497, 75489), the Footlocker (75358, 75359) and the Drunkard (75496, 75487) stand in for
+  them. Using the Clothesline or the Footlocker, or winning the window of the Pugilist (87571 rapid tap) or the
+  Drunkard (87572 metronome), drops the piece as a loot pinata (LootItemType VirtualItem) for that player alone, and looting it completes the step. The use itself counts
+  for nothing, and a piece waiting on the ground is not dropped again. Nothing goes in the bags. Basis: the two
+  recordings named in the next entry (4:36 to 5:20 of the first, 0:13 to 1:21 of the second), where each piece flies
+  out, lies there and counts when it is picked up; the
+  client tables do not link the units to a drop. Where: `quest/objective_rules.ex` (`@looted_objectives`),
+  `zone/loot.ex` (`virtual_dropped/4`). Status: designed after recordings.
+- **The Marauder disguise** (2026-12-23, 10587 and 10592, #2962). The client has it as Spell4 87488 to 87492 ("Pirate
+  Disguise", stage 0 to 4: an outfit, and a ReputationModify of the camp's Marauders, Faction2 797 or 437) and names
+  nothing that casts them. From two recordings of the Exile quest (youtube d3ipZtLiIOY, 2016-08-23, and 0PnJ8oTtf8Y,
+  captured 2016-08-17): stage 0 goes on as the quest is accepted (2:29 of the first), each piece picked up brings the
+  next stage in place of the last, and the disguise stays on after the hand-in (6:16; 2:04) and on Palaver Point
+  through "Walk Like a Pirate Day". From the jacket on (5:19; 1:20) the tracker offers the costume (87513) on the line
+  of the blimp ride. **Our choice**, as no recording shows it: dropping the quest takes the disguise off (dropping the
+  one after it does not); a player without it gets the stage their pieces call for with the next piece, on accepting
+  the quest after, or at the next change of zone or subzone in worlds 22, 51 and 3519 (a login and a change of world
+  are one) while 10587, 10592 or the quest after them (10588, 10593) is under way, and not after that; with the ride
+  done, the costume's button is on the invitation's line. The client's own: stages 1 to 3 end under a quarter of the
+  holder's health, so at death too (`prerequisiteIdTargetPersistence` 13851); stage 0, stage 4 and the costume do not.
+  Where:
+  `scripts/pirate_disguise.ex`, `quest/abilities.ex` (`@costume_lines`). Status: designed after recordings.
+- **Places of the Pugilists, the Drunkards and Ish'amel's Leaky Blimp** (2026-12-23, #2962 and #2960). None was
+  captured. In Deadstar Ravine two Pugilists and five Drunkards stand where the recordings show them: the camera of
+  a frame was solved from the captured cages and footlockers in it, the unit's place read on the terrain (about 2 m),
+  and the way four of the Drunkards lie (about 45 degrees; the fifth's, by the southern cages, is our choice). The
+  Drunkards lie asleep on their backs (`stand_state` 2, Emotes 32) with green Zs over the head on both recordings; the
+  Zs are VisualEffect 6523, which the captured sleepers wear (`BezgelorData.CreatureVisualEffects`).
+  Robbed, he lies without his coat for 4 s (1:18 of the second recording): the Disguise rows of 87572, whose conditions
+  43916 and 43920 (IsCreature) are checked now, with 43918 and 43919 of the Pugilist's 87571 (`Spell.Prerequisite`).
+  In Grimvoid Landing, of which no recording was found, the same number stand by the clotheslines, the footlockers and
+  the Redmoon Recruiter within the steps' markers (guess: our choice of spots; a recording of the camp would settle it). The blimps stand at the markers of "Ride in Ish'amel's Leaky Blimp" (WorldLocation2 53134
+  and 53133), where Spline2 22897 and 22896 start. Both splines end 25 m over the terrain beside the camp, with no
+  platform or prop of the client's map under them; the splines of the other routes in `vehicle_routes.json` end at most
+  13 m over the terrain. Each of the two has a single numbered node (Spline2Node `eventId` 1), the last but one of its
+  travelled nodes. **Our reading** (guess, on no recording): there the rider is let
+  off and falls 21 m (27 m for the Dominion) without fall damage, and the blimp flies on. Boarding counts the ride,
+  for the quests that name the blimp later (10590, 10599) too; coming to its marker does not
+  (`ObjectiveRules.ride_steps/0`); after the boarding the blimp is out of its rider's view for a minute (guess, our
+  choice: `respawn_time_ms` 60000, as the Hot Rod to Hycrest has), as every spent quest unit is for its respawn time. Where:
+  `designed_scenery.json`, `vehicle_routes.json` (`let_off_event`), `BezgelorWorld.VehicleRoutes`,
+  `BezgelorProtocol.TaxiFlight`. Status: derived, guess where said.
 - **Something Old, New, Eldan, and Blue (5546): talking to Ram hands over the map** (2026-12-10, report 2264). Step 1,
   "Get the Old Lopp Map from Treasure Hunter Ram" (8211), is a TalkTo of Ram 24362. The hidden step behind it (8340,
   flags 0x108, text "get the something old - invisible") is a VirtualCollect of VirtualItem 287 (the map) over

@@ -6154,6 +6154,211 @@
    "role": "scenery",
    "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
    "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75489,
+   "entity_type": 0,
+   "position": [
+    -4730.0,
+    -935.44,
+    79.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39874,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Pugilist (Marauder Gloves, 21463), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53100 and 14 m from the clothesline. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75489,
+   "entity_type": 0,
+   "position": [
+    -4746.0,
+    -949.75,
+    252.0
+   ],
+   "rotation": [
+    -1.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39874,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Pugilist (Marauder Gloves, 21463), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53102 and 14 m from the clothesline. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4748.0,
+    -935.62,
+    112.0
+   ],
+   "rotation": [
+    0.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53100 and 12 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4752.0,
+    -935.88,
+    52.0
+   ],
+   "rotation": [
+    2.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53100 and 20 m from the Redmoon Recruiter (75357). Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4818.0,
+    -949.5,
+    254.0
+   ],
+   "rotation": [
+    -1.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53102 and 10 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4760.5,
+    -952.09,
+    229.0
+   ],
+   "rotation": [
+    1.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53102 and 10 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75487,
+   "entity_type": 0,
+   "position": [
+    -4762.0,
+    -950.12,
+    428.0
+   ],
+   "rotation": [
+    -2.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1324,
+   "display_info": 39873,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10592): the Grimvoid Drunkard (Marauder Jacket, 21461), never captured and on no recording found. Stands in Grimvoid Landing, within the step's marker WorldLocation2 53101 and 10 m from a footlocker. Our choice of spots, as many units as the Exile twin (10587) has; a recording of this camp would settle it. Height from the terrain. Asleep on the back (stand state 2), as the Exile twin.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 22,
+   "creature_id": 75500,
+   "entity_type": 0,
+   "position": [
+    -3993.77,
+    -850.353,
+    -476.306
+   ],
+   "rotation": [
+    1.953,
+    0.0,
+    0.0
+   ],
+   "area_id": 483,
+   "display_info": 39875,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10592,
+   "role": "activate",
+   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10592's optional \"Ride in Ish'amel's Leaky Blimp\" (21482), never captured, at the step's marker WorldLocation2 53133, 5.6 m from the first node of Spline2 22896, its route (vehicle_routes.json); facing along it.",
+   "provenance": "derived"
   }
  ]
 }
