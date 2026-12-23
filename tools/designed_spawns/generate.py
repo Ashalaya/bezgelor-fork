@@ -2395,28 +2395,6 @@ def main():
 
     place_cast_path_units()
 
-    # A receiver the captures put high above the ground, where the player's client shows no floor
-    # (Spatial Anomaly 5684: Researcher Zum stands 75 m above the terrain, 'No platform, no one to turn
-    # the quest into', a client test on 2026-11-30): a second copy on the ground beside the ground place
-    # the step completes at (designed; quest -> (WorldLocation2 of that place, metres east of it)). The
-    # captured spawn stays; the hand-in works at either.
-    GROUND_RECEIVERS = {5684: (24644, 3.0)}
-
-    def place_ground_receivers():
-        for qid, (loc_id, east) in sorted(GROUND_RECEIVERS.items()):
-            w = wl.get(loc_id)
-            qrec = [c for c in receivers.get(qid, []) if c in creatures]
-            if not w or not qrec or qid not in quests:
-                continue
-            spot = point_marker((w['position0'] + east, w['position1'], w['position2']), 0.0, w['worldZoneId'])
-            spot['worldId'] = w['worldId']
-            place_on(w['worldId'], receiver_for(qid, qrec), [spot], 0, 1, qid, 'receiver',
-                     'quest %d receiver on the ground (WorldLocation2 %d, %d m east): the receiver location '
-                     'stands %d m above the terrain, where the client shows no floor: guess'
-                     % (qid, loc_id, east, 75), 0)
-
-    place_ground_receivers()
-
     # The unit a quest's teleporter step uses, missing from the capture, whatever the quest's level or zone (the
     # coverage test of objective_teleports.json fails while a teleporter step moves nobody): its own activate spell
     # moves the player, and it stands on one of its objective's QuestDirection locations, named here because the

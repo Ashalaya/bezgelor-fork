@@ -9521,20 +9521,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   entry, with **5 s** for 123191. It also starts for a player within `escort_start_range` of the end of the way (rule
   1 of "Escorts and tours"). It replaces the walk at 3 m/s and the spells 24881 and 79423 that the escort script gave
   a follower at the foot of its two rises (2026-12-05). Where: as above. Status: designed.
-- **Spatial Anomaly (5684): finished on the ground** (2026-11-30, production reports 26, 114, 126, 182, bez-012g):
-  the only step, "Follow the Spatial Anomaly and Try to Catch It" (8476), completes at a marker beside Researcher Zum
-  (creature 25378, captured at y -864.3) 75 m above the terrain; no ramp, creature or anomaly in the client data
-  leads there (the quest's own buffs, Spell4 51694 and 31091, have no caster). The first design lifted the player
-  to that marker; a client test on a test server found no platform and no Zum to hand in to ("the client shows no
-  floor"). Designed now, all on the ground: standing within 15 m of WorldLocation2 24644 (the Tier 1 discovery spot
-  at the foot of the plateau, where the reporters stood) completes the step (`designed_quest_areas.json`,
-  `"also": true`). Since 2026-12-05 (player reports 683, 951) the ground under the marker the map shows completes it
-  too: within **40 m** of WorldLocation2 18214 sideways and up to **90 m** below it (`columns`). A player who goes to
-  the marker's x and z stands 26 m from 24644, outside its 15 m. Guess: 40 m takes in that spot and a captured
-  guard's ground 18 m south; what stands under the marker in the client is not known. Zum has a second spawn 3 m east of that spot, on the ground (`GROUND_RECEIVERS` in
-  `tools/designed_spawns/generate.py`; the captured spawn stays); `/c tp next` goes to the ground spot
-  (`travel_locations`), never to the marker in the air. No lift. Provenance guess. Where: `designed_quest_areas.json`,
-  `designed_spawns.json`, `Quest.DesignedAreas`, `Quest.Info`, `TeleportShortcuts`. Status: designed.
+- **Spatial Anomaly (5684): finished on the plateau again** (2026-12-23, GitHub #977): from 2026-11-30 the step also
+  completed on the ground (within 15 m of WorldLocation2 24644, and from 2026-12-05 in a column of 40 m under the
+  marker 18214) and Researcher Zum had a second spawn there, since nothing led up to the plateau (production reports
+  26, 114, 126, 182, 683, 951) and a client test, before the anomaly was there, found no floor on it. The recordings
+  show the player reach it with the residues' jump and hand in there, and the client's own geometry has the floor: the
+  prop `prp_rock_deradune_craggypillars_001.m3`, 0.01 m under Zum's captured spawn and some 8 m or more about the
+  marker (`tools/placement_check`). The stand-ins are gone: the step completes at its marker (18214, 15 m), the
+  hand-in is the captured Zum's. Where: `Quest.ObjectiveRules.at_location?/3`. Status: reference (recordings: the step
+  and the hand-in on the plateau); designed (the 15 m, a general rule).
 - **Objective teleports, generated (2026-11-30, bez-8ta3).** `tools/objective_teleports/generate.py` reads every
   teleporter step (an objective whose text, creature links spelled out, says to use, take, enter, ride, launch, go
   through or activate a teleporter, transporter, portal, teleport pad or transport ship) and keeps the hand-written

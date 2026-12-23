@@ -41819,31 +41819,6 @@
   },
   {
    "world_id": 870,
-   "creature_id": 25378,
-   "entity_type": 0,
-   "position": [
-    -7713.555,
-    -935.975,
-    -602.192
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1227,
-   "display_info": 26316,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 4,
-   "respawn_time_ms": 0,
-   "quest_id": 5684,
-   "role": "receiver",
-   "basis": "quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess",
-   "provenance": "guess"
-  },
-  {
-   "world_id": 870,
    "creature_id": 24982,
    "entity_type": 0,
    "position": [
