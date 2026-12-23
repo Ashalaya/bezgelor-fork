@@ -5701,6 +5701,106 @@
    "role": "scenery",
    "basis": "Direweb Weaver, the third of the group of two Chittering Direwebs (54937, captured) in the eastern passage of the Queen's Den, as a recording of the retail quest An Eight-Legged Heel-Turn shows it; the capture lacks it. Stands where Jabbithole's users saw a Weaver (52 sightings within 15 m); floor height from the client's geometry; facing and respawn as the captured Weavers'",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5195.17,
+    -885.577,
+    -2320.95
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 26051,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. North of her before the Chronicle House: Jabbithole's users saw him at (5195, -2320) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale. Which of the troopers' faces he has is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5194.95,
+    -885.577,
+    -2317.2
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 26055,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. South of her before the Chronicle House: Jabbithole's users saw him at (5194, -2317) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale, then moved 0.4 m into that square metre. Which of the troopers' faces he has is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5170.5,
+    -888.375,
+    -2299.5
+   ],
+   "rotation": [
+    -1.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1101,
+   "display_info": 26052,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5170, -2299) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is estimated from that recording by eye. Which of the troopers' faces he has is ours.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5169.5,
+    -888.313,
+    -2304.5
+   ],
+   "rotation": [
+    -1.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1101,
+   "display_info": 26053,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5169, -2304) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is estimated from that recording by eye. Which of the troopers' faces he has is ours.",
+   "provenance": "reference"
   }
  ]
 }

@@ -158,6 +158,13 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
   end
 
   describe "a step in progress" do
+    test "Calling the Arkship: the talk with Nanci counts when her scene ends" do
+      {:ok, result} = Objective.explain(4926, 0, snap(%{log: in_progress(4926), world_id: 51}))
+      assert [%{counts: counts} | _] = Objective.data(result).objectives
+      assert counts =~ "Technician Nanci"
+      assert counts =~ "when her scene ends"
+    end
+
     test "says what it counts, how many are left and that the creatures are near you" do
       {id, _title, info} = kill_quest()
       [o | _] = info.objectives

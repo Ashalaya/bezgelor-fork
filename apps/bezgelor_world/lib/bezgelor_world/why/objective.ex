@@ -321,6 +321,12 @@ defmodule BezgelorWorld.Why.Objective do
        "reaches the Radiant Med Outpost, not when you do. One can follow you at a time.", false}
   end
 
+  # Calling the Arkship: Nanci's scene (`BezgelorWorld.Scripts.CallingTheArkship`).
+  defp counts_text(%{id: 6960}, _ids) do
+    {"Talk to Technician Nanci behind the Chronicle House. It counts when her scene ends, about 16 seconds later.",
+     false}
+  end
+
   # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
   defp counts_text(%{id: 8930}, _ids) do
     {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>
