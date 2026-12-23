@@ -101,6 +101,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
   alias BezgelorWorld.Spell.ThreatControl
 
+  # Scene states a script puts on its players until it takes them off: the client's own flavor
+  # spells for a scripted scene. Hycrest's intro: "Transimulator Synchronization" (57750, the
+  # adventure hub's: a Fluff row until removed, the green hologram, its persistence a hub quest
+  # and zone; 62968, the intro's: DisableCinematic 26 aimed at the player itself) while the
+  # Caretaker speaks. A CCState row of one lands on the player that casts it, and no persistence
+  # prerequisite takes one off: the script does. Designed (docs/design/designed-values.md).
+  @scene_spells [57_750, 62_968]
+
   @effect_vital_modifier 0x01
   @effect_heal_shields 0x76
   @effect_cc_state_set 0x04
@@ -296,9 +304,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   Does an AggroImmune (77) row, once bounded by its spell's duration, keep creatures off its
   holder? Only with an end: 51 of the 67 rows last 1 to 60 s (and 62737 has its spell's
   10 s). The other 16 last until removed, and their removers are other spells (the
-  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle the server has no
-  model of (Hycrest's "Piloting Security Bot" 49814, which the adventure's script applies
-  and nothing takes off): live, they would leave a player ignored by every creature until a
+  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle's end (Hycrest's
+  "Piloting Security Bot" 49814, which `Zone.Mounts.aggro_immune?/1` stands in for): live, they would leave a player ignored by every creature until a
   zone change. Designed (docs/design/designed-values.md, "AggroImmune").
   """
   @spec aggro_immune_row?(map()) :: boolean()
@@ -393,7 +400,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # countdown) and a row of a unit's own activate spell on the unit a player used
       # (`used_unit_cc?/4`: the Pugilist knocked down); otherwise CC needs a hostile target.
       not hostile?(t.unit, caster) and not self_cc?(t.unit, caster) and not used? and
-          not own_cc?(t, effect, spell4, caster) ->
+          not own_cc?(t, effect, spell4, caster) and not scene_cc?(t, caster, spell4) ->
         acc
 
       InterruptArmor.interrupt?(cc) and InterruptArmor.blocks?(t.unit) ->
@@ -434,7 +441,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         aura = aura(effect, effect_id, spell4, caster, extra)
 
         aura =
-          if own_cc?(t, effect, spell4, caster), do: aura, else: CCResilience.scale(aura, t.unit)
+          if own_cc?(t, effect, spell4, caster) or scene_cc?(t, caster, spell4),
+            do: aura,
+            else: CCResilience.scale(aura, t.unit)
 
         case aura do
           nil ->
@@ -992,6 +1001,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # caster itself tests both against that unit, so Power Charge's combat gate
   # (903, prerequisite type 28) removes its stacks when the player leaves
   # combat, as Spell Surge's buff goes below 25 Spell Power (36425).
+  defp persistence(_effect, %{id: id}) when id in @scene_spells, do: []
+
   defp persistence(effect, spell4) do
     row = BezgelorData.Store.get_spell4_aura(spell4.id)
 
@@ -1197,6 +1208,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp ride_spell?(spell4, caster),
     do: Map.get(spell4, :id) in (Map.get(caster, :ride_spells) || [])
+
+  defp scene_cc?(t, caster, spell4),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) in @scene_spells
 
   @doc """
   Does the activate spell `spell4_id` hold its player caster (`own_cc?/4`: a timed CCState row aimed
