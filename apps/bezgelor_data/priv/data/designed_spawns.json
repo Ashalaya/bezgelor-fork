@@ -54604,9 +54604,9 @@
    "creature_id": 54977,
    "entity_type": 0,
    "position": [
-    5037.263,
-    -829.66,
-    -3933.441
+    5089.6328,
+    -830.2781,
+    -3792.6746
    ],
    "rotation": [
     0.0,
@@ -54621,7 +54621,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9188,
    "role": "kill",
-   "basis": "objective 17668 marker WorldLocation2 43401 (kill of 1)",
+   "basis": "objective 17668 marker WorldLocation2 43401 (kill of 1); corrected by hand: WorldLocation2 43397 (radius 1), the first entry of the step's QuestDirection 2006, in the inner hall of the Queen's Den, where a recording of the retail quest shows her and Jabbithole's users saw her (54 sightings); the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -54629,12 +54629,12 @@
    "creature_id": 56364,
    "entity_type": 10,
    "position": [
-    5040.263,
-    -827.987,
-    -3933.441
+    5077.6484,
+    -831.2731,
+    -3796.3511
    ],
    "rotation": [
-    0.0,
+    -1.468559,
     0.0,
     0.0
    ],
@@ -54646,7 +54646,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9188,
    "role": "activate",
-   "basis": "objective 17669 marker WorldLocation2 43401 (activate of 1)",
+   "basis": "objective 17669 marker WorldLocation2 43401 (activate of 1); corrected by hand: WorldLocation2 43573 (radius 1), the first entry of the step's QuestDirection 2022, on the floor of the Queen's Den's inner hall, where Jabbithole's users saw it, facing as that row does; the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -62025,7 +62025,7 @@
    "creature_id": 56244,
    "role": "receiver",
    "quest_id": 9188,
-   "reason": "no receiver location in Quest2, and no other source row"
+   "reason": "BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)"
   },
   {
    "creature_id": 56272,

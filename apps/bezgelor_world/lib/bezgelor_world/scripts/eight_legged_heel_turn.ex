@@ -1,0 +1,169 @@
+defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
+  @moduledoc """
+  "An Eight-Legged Heel-Turn" (Quest2 9188, The Defile; GitHub #3060): who the player frees
+  from the cocoon in the Queen's Den, Kit Brinny. They take the quest in, and stand in no world until
+  then. Modelled on a recording of the Dominion's twin
+  ([Mirta, Part 36, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4576)); what is read off it, what is derived and
+  what is a guess is in docs/design/designed-values.md, Quests. In this script:
+
+    * they appear where the cocoon was 0.9 s after the last step is done, for that player alone;
+    * at the hand-in the client's second creature of them, the "runner", takes their place, says their line, and runs out
+      of the den 3.3 s later.
+
+  A player who comes back into the world with the quest still to hand in finds them there; dropping the quest or leaving
+  the world takes them away. `Syra` speaks the two lines of the spider the quest has the player kill.
+  """
+  use BezgelorWorld.Script, map: [1061]
+
+  alias BezgelorWorld.Script.Context
+
+  # QuestState: every step done, and handed in.
+  @achieved 2
+  @completed 3
+
+  @appear_ms 900
+  @run_ms 3_300
+  @speed 6.0
+
+  # No spell damages them and they start no fight: a player of the other faction, to whom they are hostile, is not sent
+  # them.
+  @inert %{untargetable: true, passive: true}
+
+  # From the inner hall to the den's mouth through its eastern passage. Every leg is clear in the
+  # client's collision geometry for a body of 0.5 m (tools/traversal/world_trace.py).
+  @way_out [
+    {5086.0, -831.93, -3842.0},
+    {5092.0, -831.53, -3852.0},
+    {5095.0, -831.93, -3859.0},
+    {5099.0, -831.25, -3867.0},
+    {5099.0, -830.7, -3873.0},
+    {5098.0, -830.4, -3880.0},
+    {5092.0, -830.8, -3884.0},
+    {5086.0, -830.85, -3888.0},
+    {5073.0, -830.15, -3901.0},
+    {5066.0, -831.41, -3906.0},
+    {5063.0, -831.83, -3906.0},
+    {5053.0, -831.77, -3917.0},
+    {5042.0, -830.15, -3927.0}
+  ]
+
+  # `at` and `yaw`: the cocoon's own (WorldLocation2 43573).
+  @freed %{
+    9188 => %{
+      creature_id: 56_244,
+      runner_id: 56_737,
+      at: {5077.648, -831.273, -3796.351},
+      yaw: -1.468559,
+      line: 536_689,
+      path: [{5080.0, -831.93, -3808.0}, {5080.0, -831.93, -3835.0} | @way_out]
+    }
+  }
+
+  @impl true
+  def on_quest_state_change(%{guid: player}, quest, new, _old, ctx)
+      when is_map_key(@freed, quest) do
+    cond do
+      new == @achieved ->
+        appear_soon(player, quest)
+
+      new == @completed and there?(ctx, player, quest) ->
+        gone(player, quest) ++ run(player, quest)
+
+      true ->
+        gone(player, quest)
+    end
+  end
+
+  def on_quest_state_change(_player, _quest, _new, _old, _ctx), do: :ok
+
+  # The unit comes by the timer here too: the player's client is sent the creatures around it after this.
+  @impl true
+  def on_add_to_map(%{type: :player, guid: player}, ctx) do
+    for {quest, _freed} <- @freed,
+        Context.quest_state(ctx, player, quest) == @achieved,
+        action <- appear_soon(player, quest),
+        do: action
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  @impl true
+  def on_remove_from_map(%{type: :player, guid: player}, _ctx) do
+    for {quest, _freed} <- @freed, action <- gone(player, quest), do: action
+  end
+
+  def on_remove_from_map(_entity, _ctx), do: :ok
+
+  @impl true
+  def on_timer({:appear, player, quest}, _data, ctx) do
+    if Context.quest_state(ctx, player, quest) == @achieved and not there?(ctx, player, quest),
+      do: stand({:freed, player, quest}, @freed[quest].creature_id),
+      else: []
+  end
+
+  # One leg of the way out after another; the runner is gone at its end.
+  def on_timer({:run, player, quest}, {_from, []}, _ctx),
+    do: [{:despawn, {:spawned, {:runner, player, quest}}}]
+
+  def on_timer({:run, player, quest} = timer, {from, [to | path]}, _ctx) do
+    ms = round(1000 * Context.distance(from, to) / @speed)
+
+    [
+      {:move_to, {:spawned, {:runner, player, quest}}, to, @speed},
+      {:timer, timer, ms, {to, path}}
+    ]
+  end
+
+  def on_timer(_name, _data, _ctx), do: :ok
+
+  # -- helpers -------------------------------------------------------------------------------------
+
+  defp there?(ctx, player, quest), do: Context.spawned(ctx, {:freed, player, quest}) != []
+  defp appear_soon(player, quest), do: [{:timer, {:appear, player, quest}, @appear_ms}]
+
+  defp stand({_who, player, quest} = tag, creature_id) do
+    freed = @freed[quest]
+
+    [
+      {:spawn, creature_id, freed.at, only_for: player, tag: tag, yaw: freed.yaw},
+      {:set_flags, {:spawned, tag}, @inert}
+    ]
+  end
+
+  defp run(player, quest) do
+    freed = @freed[quest]
+    tag = {:runner, player, quest}
+
+    stand(tag, freed.runner_id) ++
+      [
+        {:say, {:spawned, tag}, {:line, freed.line}},
+        {:timer, {:run, player, quest}, @run_ms, {freed.at, freed.path}}
+      ]
+  end
+
+  defp gone(player, quest) do
+    [
+      {:cancel_timer, {:appear, player, quest}},
+      {:cancel_timer, {:run, player, quest}},
+      {:despawn, {:spawned, {:freed, player, quest}}},
+      {:despawn, {:spawned, {:runner, player, quest}}}
+    ]
+  end
+end
+
+defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn.Syra do
+  @moduledoc """
+  Syra, Queen of the Direweb (54977), whom "An Eight-Legged Heel-Turn" has the player kill: the lines the recording
+  shows as the fight starts and as she dies (LocalizedText 615344 and 615349).
+  """
+  use BezgelorWorld.Script, creature: [54_977]
+
+  @fight 615_344
+  @dies 615_349
+
+  @impl true
+  def on_enter_combat(_target, _ctx), do: [{:say, :self, {:line, @fight}}]
+
+  @impl true
+  def on_death(_killer, _ctx), do: [{:say, :self, {:line, @dies}}]
+end
