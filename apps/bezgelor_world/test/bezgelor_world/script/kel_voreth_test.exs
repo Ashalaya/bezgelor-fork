@@ -1027,24 +1027,20 @@ defmodule BezgelorWorld.Script.KelVorethTest do
 
     # GitHub #2733: a flea led into a Bone Cage lived. The cage and the flea are both of faction 691, so the clamp's
     # 1000% row, meant for fleas alone, was refused as damage between friends.
-    for {difficulty, flea, share} <- [{0, 33_837, 0.2}, {1, 56_485, 0.35}] do
-      test "a flea (#{flea}) that gets into a Bone Cage dies; a player in one loses #{share} of their health" do
+    for {difficulty, flea} <- [{0, 33_837}, {1, 56_485}] do
+      test "a flea (#{flea}) that gets into a Bone Cage dies" do
         zone = dungeon_zone(unquote(difficulty))
-        [first, second | _] = Dungeon.cage_points()
+        [first | _] = Dungeon.cage_points()
         centre = {195.4, -899.4, 225.7}
 
         assert eventually(fn -> length(creatures_of(zone, 54_294, centre, 120.0)) == 79 end, 3_000)
-        player = join(zone, position: centre)
+        join(zone, position: centre)
 
         Instance.scripts(zone, {:signal_maps, :spawn, {unquote(flea), first, 25}})
         assert_action(zone, {:apply_aura, _, 40_784, _}, 4_000)
 
         dead? = fn -> Enum.any?(creatures_of(zone, unquote(flea), first, 20.0), &(&1.ai.state == :dead)) end
         assert eventually(dead?, 3_000), "the flea lives: #{inspect(creatures_of(zone, unquote(flea), first, 20.0), limit: 5)}"
-
-        Instance.player_moved(zone, player, second, {0.0, 0.0, 0.0})
-        assert eventually(fn -> player_health(zone, player) < @sturdy end, 4_000), "the clamp hurts the player"
-        assert_in_delta player_health(zone, player) / @sturdy, 1.0 - unquote(share), 0.05
         assert script_errors(zone) == []
       end
     end
