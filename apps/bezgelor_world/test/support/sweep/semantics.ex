@@ -109,10 +109,11 @@ defmodule BezgelorWorld.Sweep.Semantics do
       BezgelorWorld.Scripts.OpeningDoors.scripted_objective?(o.id) ->
         :quest_script
 
-      o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
+      # A step its script names as its own (`use BezgelorWorld.Script, objectives: [...]`): the rules below do not do it.
+      BezgelorWorld.Script.Registry.owned_objective?(o.id) ->
         :quest_script
 
-      o.type == @complete_event and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
+      o.type == @complete_event and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         :quest_script
 
       o.type == @complete_event and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
@@ -124,7 +125,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
       o.type == @complete_event and BezgelorWorld.Scripts.HoldTheLine.handles?(o.id) ->
         :quest_script
 
-      o.type == @complete_event and BezgelorData.QuestHoldouts.holdout?(o.id) ->
+      BezgelorData.QuestHoldouts.holdout?(o.id) ->
         :quest_script
 
       o.type == @complete_event and
@@ -170,9 +171,14 @@ defmodule BezgelorWorld.Sweep.Semantics do
         :learn
 
       true ->
-        event_route(o, ctx)
+        event_route(o, ctx) || script_route(o)
     end
   end
+
+  # A step a map script does itself (`BezgelorWorld.Script`, its option `objectives:`): "Remain in the circle until the
+  # ritual is complete" (8994, `BezgelorWorld.Scripts.CalmwaterRitual`).
+  defp script_route(o),
+    do: if(BezgelorWorld.Script.Registry.owned_objective?(o.id), do: :quest_script)
 
   defp event_route(o, ctx) do
     # A kill objective (8, 16) may name a FactionIdGroup: the creatures of its factions
@@ -186,7 +192,8 @@ defmodule BezgelorWorld.Sweep.Semantics do
          Map.get(ctx.members, Map.get(o, :target_group, 0), []) ++
          ObjectiveRules.virtual_collect_text_units(o) ++
          (o |> ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat()) ++
-         faction_members ++ ObjectiveRules.event_use_units(o))
+         faction_members ++
+         ObjectiveRules.event_use_units(o) ++ ObjectiveRules.designed_use_units(o.id))
       |> Enum.reject(&(&1 == 0))
       |> Enum.uniq()
 
@@ -205,7 +212,8 @@ defmodule BezgelorWorld.Sweep.Semantics do
   # activation prompt, not a datacube or a vehicle to board, no auto attack:
   # `ObjectiveRules.inert_scenery?/1`) has nothing to press or
   # cast at, so it is activated only by passing through it, when an objective says so
-  # (`ObjectiveRules.pass_through_unit?/1`), or, a harvest node (Creature2 CreationTypeEnum 5), by
+  # (`ObjectiveRules.pass_through_unit?/1`) or its pad record does (`activates`,
+  # `BezgelorWorld.Zone.SpeedPads`), or, a harvest node (Creature2 CreationTypeEnum 5), by
   # gathering it (`BezgelorWorld.Zone.Harvest`). Before bez-ie6 the zone credited every inert unit
   # a player came near, and this counted all of them.
   @harvest_node 5
@@ -213,6 +221,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
   defp possible?(:activate, c) do
     not ObjectiveRules.inert_scenery?(c) or ObjectiveRules.pass_through_unit?(c) or
       ObjectiveRules.touch_collectable?(c) or
+      match?(%{activates: true}, BezgelorWorld.Zone.SpeedPads.record(c)) or
       match?({:ok, %{CreationTypeEnum: @harvest_node}}, Store.get_creature_full(c))
   end
 

@@ -4657,9 +4657,10 @@
       "handled": 1143,
       "routes": {
         "escort": 1,
-        "event": 1060,
+        "event": 1056,
         "location": 5,
         "quest_ability": 21,
+        "quest_script": 4,
         "spell_effect": 56
       },
       "rows": 1187,
@@ -4787,7 +4788,8 @@
       "errors": [],
       "handled": 32,
       "routes": {
-        "event": 32
+        "event": 30,
+        "quest_script": 2
       },
       "rows": 35,
       "unhandled_count": 3,
@@ -4810,13 +4812,13 @@
     },
     "2": {
       "errors": [],
-      "handled": 573,
+      "handled": 572,
       "routes": {
-        "event": 570,
+        "event": 569,
         "quest_ability": 1,
         "spell_effect": 2
       },
-      "rows": 599,
+      "rows": 598,
       "unhandled_count": 26,
       "unhandled_sample": [
         4772,
@@ -4882,7 +4884,8 @@
       "errors": [],
       "handled": 508,
       "routes": {
-        "location": 502,
+        "location": 500,
+        "quest_script": 2,
         "ride": 1,
         "spell_effect": 2,
         "zone_area": 3
@@ -4927,15 +4930,15 @@
     },
     "25": {
       "errors": [],
-      "handled": 151,
+      "handled": 152,
       "routes": {
         "event": 1,
-        "public_event": 137,
-        "quest_script": 11,
+        "public_event": 104,
+        "quest_script": 45,
         "spell_effect": 1,
         "undriven": 1
       },
-      "rows": 151,
+      "rows": 152,
       "unhandled_count": 0,
       "unhandled_sample": []
     },
@@ -4977,7 +4980,8 @@
       "errors": [],
       "handled": 341,
       "routes": {
-        "event": 339,
+        "event": 338,
+        "quest_script": 1,
         "spell_effect": 1,
         "undriven": 1
       },
@@ -5300,16 +5304,16 @@
     },
     "5": {
       "errors": [],
-      "handled": 1061,
+      "handled": 1072,
       "routes": {
         "equip": 12,
         "escort": 10,
-        "event": 509,
+        "event": 506,
         "follows_previous": 6,
-        "location": 315,
+        "location": 313,
         "purchase": 1,
-        "quest_ability": 19,
-        "quest_script": 2,
+        "quest_ability": 18,
+        "quest_script": 19,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
@@ -5317,7 +5321,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 495,
+      "unhandled_count": 484,
       "unhandled_sample": [
         1962,
         1978,

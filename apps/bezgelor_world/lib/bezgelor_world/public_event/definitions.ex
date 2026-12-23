@@ -48,6 +48,9 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       credits the objective once per such creature. With `"once_per_unit": true` the
       credit is once per unit (a unit reached again credits nothing); each unit of
       a listed creature is its own credit.
+    * `music` - the event's own music, the Spell4 of an endless aura: each member has it from joining to leaving, or
+      to the event's end (a member who died has it again on standing up). An id that is no spell is logged as the zone
+      loads, and plays nothing.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.
@@ -65,7 +68,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       from its own. For two steps under one countdown, of which the client shows the second when the first is done (All
       Aboard: "Plant Explosives inside the Transport", then "Wait for Ayita Sinnatus to spring the trap").
     * `live_event` - the live event (docs/design/live-events.md) the event runs with
-      (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`. The
+      (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`, and
+      one that runs as it goes off is reset (not one of a whole instance, `scope`: the SuperMall). The
       client tables carry the link for a holiday's event only as `liveEventIdLifetime`, which is 0 on
       every open-world event the server runs, so a holiday event names its live event here by hand
       (Winterfest's Snowtron Smash, 733 and 776).
@@ -246,6 +250,7 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       alongside: int_map(e["alongside"], & &1),
       succeed_with: int_map(e["succeed_with"], & &1),
       abilities: int_map(e["abilities"], &ability/1),
+      music: e["music"],
       credit:
         int_map(e["credit"], fn c ->
           %{

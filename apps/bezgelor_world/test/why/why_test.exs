@@ -325,17 +325,29 @@ defmodule BezgelorWorld.WhyTest do
     test "a unit the player's quest ability is for says so first, before its peace (Rowsdower at Stake 7000)" do
       # Retest r12 N6: an Exile at 0/3 on QuestObjective 12751 targeted a Rowsdower and read only
       # "at peace with you, so you cannot attack it". Rowsdower Roundup (36312, 15 m) is the step's
-      # tool: it works on 32882 (faction 367) and on 33385 and 33411 (faction 368).
+      # tool: it works on the wild 32882 (faction 367, neutral); 33385 and 33411 (faction 368) are friendly already,
+      # as a rounded-up one is, and it does not work on them.
       open = QuestLog.new([%{id: 7000, state: 1, flags: 2, objectives: [0, 0, 0], reset: nil}])
 
-      for {creature_id, faction} <- [{32_882, 367}, {33_385, 368}, {33_411, 368}] do
-        target = creature(%{creature_id: creature_id, name: "Rowsdower", faction: faction, level: 9})
+      for {creature_id, faction, works?} <- [
+            {32_882, 367, true},
+            {33_385, 368, false},
+            {33_411, 368, false}
+          ] do
+        target =
+          creature(%{creature_id: creature_id, name: "Rowsdower", faction: faction, level: 9})
+
         {lines, _, _} = Why.run("", snap(%{level: 9, log: open, target: target}))
         text = Enum.join(lines, "\n")
         # The first line after the heading, ahead of whatever it says about attacking or clicking it.
         assert [_heading, first | _] = lines, "#{creature_id}: #{text}"
         assert first =~ "Your quest ability for"
-        assert first =~ "within 15 m, press the button beside that step on the quest tracker"
+
+        if works?,
+          do:
+            assert(first =~ "within 15 m, press the button beside that step on the quest tracker"),
+          else: assert(first =~ "does not work on it: it is already friendly to you")
+
         refute first =~ "<text"
       end
 

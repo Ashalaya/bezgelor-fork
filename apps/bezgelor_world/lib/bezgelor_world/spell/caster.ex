@@ -272,6 +272,7 @@ defmodule BezgelorWorld.Spell.Caster do
   # Creature2: 8,194 of 8,658 spells have the row, always on the primary target,
   # targetFlags 2). When the spell succeeds on the unit, the unit was used.
   @effect_activate 0x07
+  @fluff 0x11
   @incendiary_grenade_activate 43_805
   # Spell4Visual 6562 attaches VisualEffect 9280 to the shack for 2 seconds.
   @incendiary_grenade_visual_ms 2_000
@@ -2481,6 +2482,23 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | activated: Enum.take(activated, @activated_kept)}, Enum.reverse(kept)}
   end
 
+  # The used unit stays before the player while the spell's own short visual plays on it: a Fluff row on the target with
+  # a duration (Freeing, 64848: 1000 ms, in which the web cocoon bursts). A longer one is a state, not the use's look.
+  @used_look_max_ms 2_000
+
+  defp unit_activated(player, unit, %{id: spell4_id}) do
+    looks =
+      for %{effectType: @fluff, targetFlags: flags, durationTime: ms} <- Store.get_spell4_effects(spell4_id),
+          Bitwise.band(flags, 2) != 0,
+          is_integer(ms) and ms in 1..@used_look_max_ms,
+          do: ms
+
+    case looks do
+      [] -> {:unit_activated, player, unit}
+      _ -> {:unit_activated, player, unit, Enum.max(looks)}
+    end
+  end
+
   defp activation_target({:unit_activated, _player, unit}), do: unit
   defp activation_target({:unit_activated, _player, unit, _hide_delay}), do: unit
   defp activation_target(_action), do: nil
@@ -2504,6 +2522,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # Effects longer than this (ForcedMove dataBits03 reaches 180,000,000 ms in the tables)
   # don't keep a cast open; an aura of the cast still does (`finish_due/4`).
   @max_finish_hold 60_000
+  # Web Slinging (61382): its thread (Spell4ClientMissile 7978, 2500 ms) is gone as the player takes off in a recording
+  # of the retail servers, and the client draws it until the Finish. Held for the 2 s of its ForcedMove row, the thread
+  # trailed the player through the whole flight; the flight itself does not need the cast.
+  @web_slinging 61_382
   # Re-check a cast's auras this long after the latest of them should have run out, and
   # this often while one lasts until removed.
   @aura_margin 100
@@ -2517,6 +2539,8 @@ defmodule BezgelorWorld.Spell.Caster do
   the execution already waited, at most #{@max_finish_hold} ms. 0 for an instant hit.
   """
   @spec finish_hold(map()) :: non_neg_integer()
+  def finish_hold(%{id: @web_slinging}), do: 0
+
   def finish_hold(spell4) do
     longest =
       spell4.id
@@ -2810,8 +2834,6 @@ defmodule BezgelorWorld.Spell.Caster do
         end
     end
   end
-
-  @fluff 0x11
 
   defp pays_in_phase?(cast, phase) do
     case CastMethod.cost_phases(cast.spell4) do
@@ -4140,6 +4162,11 @@ defmodule BezgelorWorld.Spell.Caster do
   # the effects, waits for the earliest effect's delay; effects with later
   # delays aren't staggered further.
   #
+  # A spell whose rows only take a unit away (DespawnUnit) does not wait for their delay: the zone
+  # waits it out (`Spell.UnitEffects`), and the client plays the Go-stage visuals at the Go. "Level
+  # Up and Leave" (35262, Tender Kaiya) has a burst of light then, and a golden light with a start
+  # delay of its own, 5 s, as she goes. Held back as well, its Go would come 5 s late.
+  #
   # A player's ServerSpellGo no longer waits (`early_go?/2`): the client plays
   # the spell's Go visuals (the weapon trail, the swing sound) when the Go
   # arrives, so a Go held for the delay put them a quarter second behind the
@@ -4148,11 +4175,14 @@ defmodule BezgelorWorld.Spell.Caster do
   # ServerSpellGo tells the client to hold their numbers back as long (EffectInfo
   # DelayTime, `target_infos/4`), and proxies and the Finish wait for it too, so
   # the damage comes exactly when it did.
+  @effect_despawn_unit 0x61
+
   defp effect_delay(spell4) do
-    spell4.id
-    |> Store.get_spell4_effects()
-    |> Enum.map(&(Map.get(&1, :delayTime) || 0))
-    |> Enum.min(fn -> 0 end)
+    effects = Store.get_spell4_effects(spell4.id)
+
+    if Enum.all?(effects, &(Map.get(&1, :effectType) == @effect_despawn_unit)),
+      do: 0,
+      else: effects |> Enum.map(&(Map.get(&1, :delayTime) || 0)) |> Enum.min()
   end
 
   # Does this cast's ServerSpellGo go out at once rather than after the effect delay? Only a
@@ -5296,7 +5326,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
                 {%{t | effects: t.effects ++ [info]}, [action | activations]}
               else
-                {t, [{:unit_activated, caster_unit.guid, t.unit.guid} | activations]}
+                {t, [unit_activated(caster_unit.guid, t.unit.guid, spell4) | activations]}
               end
             else
               {t, activations}
@@ -5423,8 +5453,10 @@ defmodule BezgelorWorld.Spell.Caster do
         {targets, actions ++ learns, proxies}
 
       # Disembark: each player it hits leaves its mount (the Riding Licenses end with it, so the
-      # next summon rides at the new speed).
-      type == @effect_disembark ->
+      # next summon rides at the new speed). Firefly Flourish's row (35740) asks its caster not to be
+      # on a hoverboard (prerequisite 38811), so a rider of one keeps it.
+      type == @effect_disembark and
+          Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         dismounts =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
@@ -6752,18 +6784,24 @@ defmodule BezgelorWorld.Spell.Caster do
   # gathered and removed instead (Zone.Harvest.destroyed/4, Zone.Creatures).
   defp quiet_node_break(d, %{entity_type: 5, creature_id: creature_id} = victim) do
     if BezgelorData.BurrowedNodes.burrowed?(creature_id) and not Map.get(victim, :scurried?, false) do
-      d = %{d | killed_target: false}
-
-      case d do
-        %{multi_hit: %{} = multi} -> %{d | multi_hit: Map.put(multi, :killed_target, false)}
-        _ -> d
-      end
+      not_killed(d)
     else
       d
     end
   end
 
+  # Nor is one that gives up instead of dying (a script's `yields_at:`), however large the hit.
+  defp quiet_node_break(d, %{yields?: true}), do: not_killed(d)
   defp quiet_node_break(d, _victim), do: d
+
+  defp not_killed(d) do
+    d = %{d | killed_target: false}
+
+    case d do
+      %{multi_hit: %{} = multi} -> %{d | multi_hit: Map.put(multi, :killed_target, false)}
+      _ -> d
+    end
+  end
 
   defp land_damage(victim, caster_unit, effect, spell4, info, opts) do
     # The hit's spell, for the procs that name the spells setting them off (Spell.Procs).
