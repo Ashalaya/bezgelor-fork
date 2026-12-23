@@ -49,7 +49,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       credit is once per unit (a unit reached again credits nothing); each unit of
       a listed creature is its own credit.
     * `music` - the event's own music, the Spell4 of an endless aura: each member has it from joining to leaving, or
-      to the event's end.
+      to the event's end (a member who died has it again on standing up). An id that is no spell is logged as the zone
+      loads, and plays nothing.
     * `script_activates` - objectives of the sequence that do not activate by themselves when the step before
       them is done: a script activates them (`{:public_event, :activate, ...}`) when their moment comes (a
       gather objective that waits for the group to be carried to its room). The sequence goes on from them.

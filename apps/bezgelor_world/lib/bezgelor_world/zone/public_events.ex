@@ -29,6 +29,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
   alias BezgelorWorld.PublicEvent.{Definitions, Rewards, Run}
   alias BezgelorWorld.Instances.Rules, as: InstanceRules
   alias BezgelorWorld.Quest.{ContentSteps, ObjectiveRules, QuestLog, Relations}
+  alias BezgelorWorld.Spell.Auras
   alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
 
   @tick_ms 1_000
@@ -73,6 +74,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
         nil -> Definitions.for_world(state.zone_id)
         list -> list
       end
+      |> Enum.map(&drop_unknown_music/1)
 
     now = now()
 
@@ -90,6 +92,24 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     put(state, %__MODULE__{definitions: Map.new(defs, &{&1.id, &1}), next_timer: next})
   end
+
+  # A cast of a spell nobody knows does nothing and says nothing: a wrong `music` is told once, as the zone loads, and
+  # the event runs without it.
+  defp drop_unknown_music(%{music: music} = d) when music != nil do
+    case BezgelorData.get_spell(music) do
+      {:ok, _} ->
+        d
+
+      :error ->
+        Logger.warning(
+          "[PublicEvent] #{name(d.id)} (#{d.id}): its music, Spell4 #{inspect(music)}, is no spell"
+        )
+
+        %{d | music: nil}
+    end
+  end
+
+  defp drop_unknown_music(d), do: d
 
   defp jitter(0), do: 0
   defp jitter(ms), do: :rand.uniform(ms)
@@ -351,6 +371,7 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
       state
       |> end_with_live_event(id, effect)
+      |> keep_music(id, effect)
       |> tag_static_units(id, effect)
       |> update_members(id, effect)
       |> tick_event(id, now, effect)
@@ -377,6 +398,30 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
       _ ->
         state
+    end
+  end
+
+  # The event's music again for each member who is awake and has it no more: death ends it with the player's other timed
+  # auras, and a player who joined dead never got it.
+  defp keep_music(state, id, effect) do
+    case get(state).events[id] do
+      %PublicEvent{status: :active, definition: %{music: music}, members: members}
+      when music != nil ->
+        silent = for {guid, _} <- members, awake_without?(state, guid, music), do: guid
+        apply_out(state, id, Enum.map(silent, &{:music, &1, music, true}), effect)
+
+      _ ->
+        state
+    end
+  end
+
+  defp awake_without?(state, guid, spell4_id) do
+    case {state.player_info[guid], state.entities[guid]} do
+      {%{ghost: nil} = info, %Entity{health: health}} when health > 0 ->
+        spell4_id not in Auras.spell_ids(Map.get(info, :auras, %{}))
+
+      _ ->
+        false
     end
   end
 

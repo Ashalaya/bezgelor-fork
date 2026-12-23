@@ -464,6 +464,20 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "a wrong music id is told once, as the zone loads" do
+      d = Definitions.get(733) |> soon() |> Map.put(:music, 999_999_999)
+
+      log =
+        ExUnit.CaptureLog.capture_log(fn ->
+          zone = zone([d])
+          enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+          await_packet(:server_public_event_start, 5_000)
+          assert eventually(fn -> match?(%{733 => %{members: 1}}, public_events(zone)) end, 5_000)
+        end)
+
+      assert length(String.split(log, "Spell4 999999999, is no spell")) == 2
+    end
+
     test "the music is a member's: from joining, also late, to leaving, and off with the festival" do
       zone = event_zone()
       d = Definitions.get(733)
@@ -485,6 +499,44 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
 
       LiveEvents.override("winterfest", :off)
       assert eventually(fn -> music_aura?(zone, far) == nil end, 5_000)
+      assert script_errors(zone) == []
+    end
+
+    test "a member who dies has the music again on standing up, and so has one who came to the ring dead" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      {x, y, z} = d.anchor
+      member = enter(zone, connection(), position: near(stand(d)))
+      late = enter(zone, connection(), id: 7_702, position: {x + 1_700.0, y, z})
+      outside = enter(zone, connection(), id: 7_703, position: {x + 1_700.0, y, z})
+      await_packet(:server_public_event_start, 5_000)
+      assert eventually(fn -> music_aura?(zone, member) != nil end, 5_000)
+
+      for player <- [member, late, outside], do: Instance.death_admin(zone, player, :kill)
+      assert eventually(fn -> music_aura?(zone, member) == nil end, 5_000)
+
+      # (the dead are members of an event as the living are)
+      Instance.player_moved(zone, late, near(stand(d)), {0.0, 0.0, 0.0})
+      assert eventually(fn -> match?(%{733 => %{members: 2}}, public_events(zone)) end, 5_000)
+      assert music_aura?(zone, late) == nil
+
+      for player <- [member, late, outside], do: Instance.death_admin(zone, player, :revive)
+
+      assert eventually(fn -> music_aura?(zone, member) != nil end, 3_000),
+             "the member who died and stood up in the ring has no music"
+
+      assert eventually(fn -> music_aura?(zone, late) != nil end, 3_000),
+             "the player who came dead and stood up in the ring has no music"
+
+      # who stands up elsewhere in the zone gets none
+      assert {:ok, %{health: health}} = Instance.get_entity(zone, outside)
+      assert health > 0
+      assert music_aura?(zone, outside) == nil
+
+      # and it goes with the run, once and for all
+      :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
+      assert eventually(fn -> music_aura?(zone, member) == nil end, 5_000)
+      assert eventually(fn -> music_aura?(zone, late) == nil end, 5_000)
       assert script_errors(zone) == []
     end
 
