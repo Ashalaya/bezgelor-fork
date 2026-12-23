@@ -3583,6 +3583,12 @@ table or NF data has drop rates) and **to tune**.
   It is fired after the finisher has paid its Psi Points (tooltip text 364214). Where:
   `BezgelorWorld.Spell.EsperProcs`. Status: designed
   (trigger reading and moment), client (stacks, points).
+- **The class AMPs on using an ability act once a cast** (2026-12-22, #2874). Their procs name trigger 10 too, and
+  it is fired for them once for each Spell4 the holder casts, not with each of its phases or pulses: one Runic
+  Healing (four phases, 500 ms apart) gives Holy Roller one stack and rolls Clarity's 10% once. Mental Overflow and
+  Neutralize's debuff keep every execution. Basis: the tooltips ("Using a Support Ability grants 1 stack", "Using
+  an ability grants a 10% chance"); no recording was found. Where: `spell/procs.ex` `@cast_amps`,
+  `zone/instance.ex`. Status: designed.
 - **Tactician: moving takes the buff, standing still 0.5 s re-arms it** (2026-12-11, report 2302, issue 1700). The
   A change of position under 0.05 m between two reports counts as the client's jitter at rest, not as a step (designed).
   AMP (57745) has Proc rows on triggers 11 and 214, whose meaning no source gives. We read 11 as "the holder moved"

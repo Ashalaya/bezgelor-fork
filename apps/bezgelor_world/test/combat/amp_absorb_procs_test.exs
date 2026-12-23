@@ -16,8 +16,8 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorData.{Amps, Store}
-  alias BezgelorWorld.Spell.{DamageCalculator, Procs, Unit}
-  alias BezgelorWorld.Zone.{Instance, PlayerResources}
+  alias BezgelorWorld.Spell.{AuraEffects, DamageCalculator, Procs, Unit}
+  alias BezgelorWorld.Zone.{Instance, PlayerAuras, PlayerResources}
 
   @moduletag timeout: 120_000
 
@@ -42,6 +42,8 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
 
   @yeti_swing 3_941
   @yeti_damage_effect 42_521
+  # Additional Nature Over Time: a primary-target damage tick without a direct hit.
+  @npc_dot 25_206
 
   setup do
     packet_log()
@@ -240,6 +242,44 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
       fn -> has?(ctx, engineer, @defense) end,
       2_000,
       "no Defense (#{@defense}) after the absorb was destroyed; the engineer's auras: #{inspect(ids(ctx, engineer))}"
+    )
+  end
+
+  test "Defense Protocol: a damage-over-time tick that destroys the absorb brings the Defense too", ctx do
+    slinger = holder(ctx, 997, nil, @spellslinger)
+    engineer = holder(ctx, 998, @defense_protocol, @engineer)
+    give_absorb(ctx, slinger, engineer)
+    foe = attacker(ctx)
+
+    {:ok, spell4} = Store.get(:spells, @npc_dot)
+    [effect] = Store.get_spell4_effects(@npc_dot)
+    caster = Unit.from_creature(creature(ctx.zone, foe))
+
+    aura =
+      AuraEffects.aura(effect, System.unique_integer([:positive]), spell4, caster, %{
+        periodic: %{effect: effect, spell4: spell4, caster: caster, tick_ms: effect.tickTime}
+      })
+
+    # One point of absorb left and a tick already due, put through the zone's own tick.
+    :sys.replace_state(via(ctx.zone), fn state ->
+      now = System.monotonic_time(:millisecond)
+
+      state =
+        update_in(state.player_info[engineer][:absorbs], fn pools ->
+          Map.new(pools, fn {id, pool} -> {id, %{pool | amount: 1}} end)
+        end)
+
+      {info, _, _} = PlayerAuras.apply(state.player_info[engineer], engineer, aura, now - effect.tickTime)
+      {:noreply, state} = Instance.handle_info({:creature_tick, 1}, put_in(state.player_info[engineer], info))
+      state
+    end)
+
+    assert absorb_left(ctx, engineer) == 0, "the tick did not destroy the absorb"
+
+    eventually(
+      fn -> has?(ctx, engineer, @defense) end,
+      2_000,
+      "no Defense (#{@defense}) after a tick destroyed the absorb; the engineer's auras: #{inspect(ids(ctx, engineer))}"
     )
   end
 end
