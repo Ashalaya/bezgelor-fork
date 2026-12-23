@@ -479,7 +479,7 @@ STAGES[426] = {
 }
 DEFS[426] = {'sequence': [[207], [1767]], 'counts': {'1767': 25}, 'credit': {}}
 BASIS[426] = ('Objectives 207 (meet Ayita Sinnatus, TG8522 = 56411 "T3 Merciful", at WL13109: on the steps of the mill, looking out) then 1767 (survive the ambush; flag 0x10) (derived). '
-              'Two retail videos (reference): the tracker counts "[25 remaining] Survive the Ambush" (https://www.youtube.com/watch?v=B48tvnxukb0&t=352s); Arsenax Severus stands at the mill\'s door beside Ayita, untouched, until '
+              'Two retail videos (reference): the tracker counts the attackers still left, 25 at the start (https://www.youtube.com/watch?v=B48tvnxukb0&t=352s); Arsenax Severus stands at the mill\'s door beside Ayita, untouched, until '
               'one remains (t=372s, t=376s; also https://www.youtube.com/watch?v=fU8VxLH47Ag&t=975s): 24 Dominion Ambushers and him; at half his health he is immune, says that they win this round and is gone (26.7k of 58.9k when it shows, B48tvnxukb0 t=395s). '
               'The ambushers come from where the archived Jabbithole database saw them, outside the mill (reference); that they come in four waves of six, the next when one is down, is a guess (about six are seen at once, t=366s). '
               'Ambusher 17954 has 18,780 health (reference, ' + JH + 'dominion-ambusher-33). No buff spell of his exists in the tables, so there is nothing to dispel (guess).')
