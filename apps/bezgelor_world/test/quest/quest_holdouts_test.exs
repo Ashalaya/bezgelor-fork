@@ -236,9 +236,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
     test "no attacker is the unit its record starts with, its ring, or one who takes a pose, walks or leaves in it" do
       for h <- QuestHoldouts.all() do
+        # (who gets up where an attacker fell is that attacker: Master Rodaeus of Gruesome Secrets)
+        leavers = Enum.reject(h.leavers, &(&1.body == &1.creature_id))
+
         others =
           [QuestHoldouts.starter(h), h.ring] ++
-            Enum.map(h.poses ++ h.walks ++ h.leavers, & &1.creature_id)
+            Enum.map(h.poses ++ h.walks ++ leavers, & &1.creature_id)
 
         for %{spawns: spawns} <- h.waves,
             {creature, _} <- spawns,
