@@ -109,7 +109,9 @@ jobs:
         run: mix format --check-formatted || echo "WARNING - formatting differs; this does not fail the job."
       - name: Wait for PostgreSQL
         run: timeout 90 bash -c 'until (exec 3<>"/dev/tcp/$POSTGRES_HOST/$POSTGRES_PORT") 2>/dev/null; do sleep 1; done'
+      # A step over its limit fails and the logs are still kept; a job over its limit is cancelled and keeps none.
       - name: Run the public test suites
+        timeout-minutes: 40
         run: ./scripts/test_all.sh --db --no-oracle --no-client-data
       # test_all.sh does not list this app.
       - name: Run the event stream tests
