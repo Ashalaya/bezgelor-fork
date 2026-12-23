@@ -6333,12 +6333,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Each wave comes as a pack from another of WorldLocation2 27403 to 27407, five rows in a row 26 to 48 m from the rock:
     derived (the directions compared in the client).
   - Designed: those who come from one point stand 2.5 m apart there, across their way (`Holdout.abreast/2`; for every
-    holdout); which way the assistant faces; that he comes back 60 s after a death (`respawn_time_ms` in
-    `designed_scenery.json`; a talk target of the designed spawns does not come back); that the canimid go for the
-    players only (in the recording they hurt the assistant a little, and nothing came of it); that a lost holdout waits
+    holdout); that he comes back 60 s after a death (`respawn_time_ms` in
+    `designed_scenery.json`; a talk target of the designed spawns does not come back); that a lost holdout waits
     for him to be talked to again: standing on the rock does not start it, as for Holt in "Gallow's Departed".
+  - The canimid go for the assistant (his target frame, 39:40 to 39:49: 22.8k, 21.6k, 21.4k, 20.4k, and 22.8k again within
+    5 s after the wave is dead): reference. Designed: that a Yearling's hit costs him 5% and a Runt's 1%, one every 2 s,
+    and that he is whole again at once 2 s after a wave. Guess: that a Burrower's costs 5%, and that he can't die of it
+    (his event is not of the Defend kind, and nothing in the recording comes near it).
+  - He goes from the player's view as the step is done (40:47, within half a second), and calls 25 s later that he moved
+    back to camp (CommunicatorMessages 3519, which the client rings itself): reference. That his gate is Prerequisite
+    13631, 7166 achieved or completed (`Zone.VisibilityGates`, `@designed`): derived.
   Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `BezgelorWorld.Path.Holdout` `@abreast_m` (2.5 m), the
-  rest as above. Status: the client and the recording, designed (as listed).
+  rest as above. Status: guess (the guesses), designed (as listed), the rest from the client and the recording.
 - **Quest holdout "Recognition of Faith" (2026-12-22, #1562):** "Protect the Provisions" of 6606 (Ellevar, step 10425, event
   289) runs as the quest holdouts above. Walking up to the Provisions did the step until then.
   - From the client: the kind, the first wave's delay (2.5 s), the time between waves (25 s), the limit (150 s), the
@@ -6952,7 +6958,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
   a holdout defends can't be hurt by players"). Without `attacked` (the next entry) the attackers go only for the
   players who take part.
-  Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
+  Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/4`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
 - **Quest holdout "Brawn and Brains" (2026-12-21, #1470):** the two steps of 9183, the fourth pillar (17859, event 581)
   and the fifth (17860, event 582), run as the quest holdouts above, with defenders. Walking to a pillar did the step until

@@ -1371,6 +1371,11 @@
     "southwest": [912.7, 3940.0],
     "southeast": [988.0, 3946.7]
    },
+   "defenders": {
+    "starter": true,
+    "attacked": {"share": 0.01, "every_ms": 2000, "shares": {"57036": 0.05, "57038": 0.05}},
+    "mends_ms": 2000
+   },
    "waves": [
     [[57036, 1, "south"], [57035, 1, "south"]],
     [[57035, 3, "east"]],
@@ -1388,10 +1393,11 @@
     "points": "derived",
     "clear_pause_ms": "reference",
     "lines": "reference",
-    "ring": "derived"
+    "ring": "derived",
+    "defenders": "guess"
    },
-   "provenance": "derived",
-   "basis": "A recording of the released game, read at 1 to 5 frames a second: Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1 (2015), https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369 (39:29 to 40:47). The holdout starts as the Assistant Jr. Field Marketing Agent (34967) is talked to on top of the rock; he says two lines, 0.4 s and 6.4 s later. Five waves, by the name plates and their health (Runt 11.8k, Yearling 15.8k, Burrower 24.3k: the rows described \"Q7166 - Witherdust ...\"): a Yearling and a Runt, three Runts, a Yearling and two Runts, five Runts, a Burrower and two Runts. The next wave came 4.7 to 5.0 s after a wave was dead, four times. Each wave comes as a pack from one side, and no two from the same: the five directions, read against the cacti and the ridge of the rock and compared with the same view in the client, are those of WorldLocation2 27404 (south), 27403 (east), 27405 (west), 27407 (south-west) and 27406 (south-east), five rows in a row, 26 to 48 m from the rock, that no other step names. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "provenance": "guess",
+   "basis": "A recording of the released game, read at 1 to 5 frames a second: Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1 (2015), https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369 (39:29 to 40:47). The holdout starts as the Assistant Jr. Field Marketing Agent (34967) is talked to on top of the rock; he says two lines, 0.4 s and 6.4 s later. Five waves, by the name plates and their health (Runt 11.8k, Yearling 15.8k, Burrower 24.3k: the rows described \"Q7166 - Witherdust ...\"): a Yearling and a Runt, three Runts, a Yearling and two Runts, five Runts, a Burrower and two Runts. The next wave came 4.7 to 5.0 s after a wave was dead, four times. Each wave comes as a pack from one side, and no two from the same: the five directions, read against the cacti and the ridge of the rock and compared with the same view in the client, are those of WorldLocation2 27404 (south), 27403 (east), 27405 (west), 27407 (south-west) and 27406 (south-east), five rows in a row, 26 to 48 m from the rock, that no other step names. The canimid go for the assistant: his target frame reads 22.8k, then 21.6k, 21.4k and 20.4k (of 22.8k) in the first wave, a Yearling and a Runt, and 22.8k again within 5 s after it is dead. That the drops of 1.0 to 1.2k (5%) are the Yearling's and the one of 0.2k (1%) the Runt's, that a Burrower hits as a Yearling, one hit every 2 s, and that he is whole again at once 2 s after a wave are our reading. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 12928,

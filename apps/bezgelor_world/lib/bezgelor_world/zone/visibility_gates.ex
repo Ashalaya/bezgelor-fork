@@ -101,6 +101,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   Caretaker", #1300). That the later copy takes over there is our reading of the two rows. A player who
   still has a quest to hand in to A keeps A in view (`stand_ins/3`).
 
+  34967, the Assistant Jr. Field Marketing Agent on the rock of "Hazard Pay" (7166, "Holdout Version"), goes as the
+  defence is won: in a recording of the quest he is gone within half a second of the step (Kaos Sverige, 2015,
+  https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2447), and calls 25 s later that he moved back to camp
+  (CommunicatorMessages 3519, whose condition is 7166 achieved). His gate is `{:not, 13631}`, 13631 being 7166 achieved
+  or completed; no client table names it for him, so that he uses it is our reading. The Assistant at the camp is 42626.
+
   The earlier copy of a pair can be hidden once the later copy shows: the Exo-Lab Artemis Zin,
   26072, is hidden once 50949's gate (19189: 8826 achieved, completed or its objective done) is
   met, so one copy stands. Its gate is `{:not, 19189}`. Not 5861's completion: 26072 also gives
@@ -267,7 +273,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     65_056 => 33_049,
     63_555 => 33_048,
     64_847 => 33_048,
-    64_887 => 33_048
+    64_887 => 33_048,
+    # The Assistant Jr. Field Marketing Agent on his rock: gone once Hazard Pay is achieved.
+    34_967 => {:not, 13_631}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
