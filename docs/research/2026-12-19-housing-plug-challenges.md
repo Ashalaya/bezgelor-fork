@@ -87,6 +87,9 @@ Bucket (48559, activate 1589, 2,000 ms, 3 m), the Still (39158, 41309 "Filling t
 (49012) at the vat. Texts 360816 "Collect the juice in a bucket!", 441820 "Bring the Juice to the still!", 441821
 "Stoke the fire to keep it hot!", 441846 "Release some pressure to prevent explosions!" and 441850 "Add more juice
 to the still!" have three variants each (441855, 441968, 441977; 441848, 441969, 441972; 441856, 441974, 441975).
+Two more lines fit the first steps: 626208 "Stomp grapes into juice." and 626205 "Drain the juice by using the spigot
+outside the tub!". No client table names them, as none names the others, and the notes above have no line at
+those steps. Their ids are far above the others', so they were probably added later than the recording of 2014.
 The vat itself is scenery: nothing in the client counts a jump.
 
 ### Rider on the Storm (631) and Grounding the Storm (743): the client tables

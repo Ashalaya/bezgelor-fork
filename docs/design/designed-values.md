@@ -13332,8 +13332,12 @@ are not listed.
   above the ground, rises at most 0.60 m between two looks (a first rule, a rise over the lowest point stood on,
   counted that walking). The first jump starts the challenge. After 20 jumps the units count in
   the order of the recording and the wiki: the Spigot (21), the Collection Bucket (22), the Still (23), then the
-  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. A unit
-  out of turn counts nothing and has the Datachron say again the step it waits for: the use key stays on the
+  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. At 20 the
+  Datachron says "Drain the juice by using the spigot outside the tub!" (text 626205, with the Spigot as its unit),
+  and again at each further jump until the Spigot is used: a player's report (#1020, report 3630) has the count
+  stuck partway, most likely here, where nothing was said. A unit
+  out of turn counts nothing and has the Datachron say again the step it waits for, which before the 20th jump is
+  "Stomp grapes into juice." (626208): the use key stays on the
   unit last used while it is in reach (the Oven's and the Gauge's uses reach 10 m), so a player at another unit
   may use the wrong one without meaning to. Each step sends the client's line for the next one on the
   Datachron, with the unit to use as the line's unit, so that the client may draw it as a text bubble over that
@@ -13341,7 +13345,9 @@ are not listed.
   Basis: the
   retail recording and the wiki's description; the client's units, activate spells and texts. Where:
   `Scripts.Housing.BathtubHooch`, `HoochStation`. Status: designed (the jump test, the random choice, the repeated
-  line, the line's unit); reference (the order, the texts).
+  line, the line's unit, when 626205 and 626208 are said: no table names them and our notes of the recording have no
+  line at those steps);
+  reference (the order, the texts).
 - **Rider on the Storm (631, Whirlwind).** The Whirlwind's cell (world 1786) holds only grass and bushes, the
   nearest 3.6 m from its centre. The funnel (Malgrave Dustwind, 37662, drawn 48.6 m high: its model's 24.3 m by
   its header bounds at modelScale 2) stands at the centre, on the ground. 24 Air-Infused Crystals (37718) hang
