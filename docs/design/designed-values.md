@@ -19234,6 +19234,15 @@ don't give, the geometry of places the tables don't anchor and how a mechanic is
   to 2 s at a time while its ticks stayed under 200 ms, and nothing said which message held it up. Where:
   `BezgelorWorld.Zone.SlowMessages` (a `:sys` debug function given to `GenServer.start_link/3`; two clock reads a
   message), `config :bezgelor_world, :zone_slow_message_ms` (nil turns it off). Status: designed, to tune.
+- **Stalled zone report** (2026-12-22). When the `zone_stalled` alert is raised (no tick for 5 s, checked every 10 s), a
+  separate process logs what the zone's process is doing, `[ZoneStall] zone W/I, look N of 2: <status> in <function>, queue
+  ..., reductions ..., heap ...; stack: ...`: **two looks, 1 s apart**, each with a limit of **2 s**, at most **one report per
+  zone every 10 minutes** and **20 zones per check**. Basis: a test zone gave no answer for 10 s and nothing said why, since
+  `[ZoneSlow]` names a message only when it has ended; two looks tell a loop (reductions rise) from a wait. The limits
+  keep a server that stalls as a whole from filling its log. A logged stack holds **20 calls** in production (`config
+  :phoenix, :stacktrace_depth`; the runtime's default is 8), as in development: a wait for the database has nine library
+  calls and more before the first of ours. Where: `BezgelorWorld.Telemetry.StallReport`,
+  `Telemetry.Alerts` `@stall_report_every_ms`, `@stall_reports_per_check`. Status: designed, to tune.
 - **Slow zone tick log** (2026-12-11). A zone tick reads the clock between its parts and, when it takes **40 ms** or
   longer, logs `[ZoneSlow] zone W/I: tick took N ms (creature_tick ..., units ..., casts ..., scripts ..., auras ...,
   players ..., loot ..., player_views ..., other ...; players P, creatures C; since the last tick: view_diff N ms xK,
