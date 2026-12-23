@@ -4525,7 +4525,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   crystals 26215, described "Q5887 and Q5888 - Crystalized Water - Quest Objective", gave nothing. They have no activate
   spell or prompt, and wear the model (Creature2ModelInfo 1265, display group 24862) of the Loftite Crystals 13120 that
   5076 collects "by jumping through it"; players report that jumping into them counted in retail. Passing through one
-  counts one sample, once per crystal, and it leaves that player's view, as a pass-through unit does (above). A search of
+  counts one sample and it leaves that player's view, as a pass-through unit does (above); it counts again for them once
+  its respawn time (300 s) has passed. A search of
   the captured units whose description names a quest with a VirtualCollect step, and that no column of the quest names,
   found no other collectable without a use. Not built: the step's extractor bot (26428, Spell4 31895). Where:
   `quest/objective_rules.ex` `@extra_credit_units`, `@jump_crystals`. Status: designed.
