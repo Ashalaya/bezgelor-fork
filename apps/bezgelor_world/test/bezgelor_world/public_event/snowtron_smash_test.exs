@@ -464,6 +464,21 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "a festival switched off leaves an event of a whole instance alone: the SuperMall ends its visits itself" do
+      # the mall's event names its festival and is a whole instance's
+      assert %{live_event: "supermall", scope: :instance} = Definitions.get(679)
+
+      d = Definitions.get(733) |> soon() |> Map.put(:scope, :instance)
+      zone = zone([d])
+      enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+
+      LiveEvents.override("winterfest", :off)
+      # (longer than the two ticks that would end it)
+      refute_receive {:sent, :server_public_event_leave, _, _}, 2_500
+      assert %{733 => %{status: :active, members: 1}} = public_events(zone)
+    end
+
     test "a wrong music id is told once, as the zone loads" do
       d = Definitions.get(733) |> soon() |> Map.put(:music, 999_999_999)
 
