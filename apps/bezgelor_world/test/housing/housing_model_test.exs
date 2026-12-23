@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
   alias BezgelorWorld.Housing
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Creatures, Instance}
 
   @moduletag timeout: 120_000
 
@@ -66,6 +66,57 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
     refute_received {:teleport_to, _}
   end
 
+  test "a player in combat stays, and is told" do
+    {zone, character, quest} = city("Illium", 14)
+    {:ok, _residence} = Housing.ensure_residence(character)
+    {guid, unit} = beside_hologram(zone, character, "Illium")
+
+    # In combat as the zone counts it: on a creature's threat list.
+    {_, _, {x, y, z}, _} = @cities["Illium"]
+    Instance.creature_enter_combat(zone, place(zone, {x + 3.0, y, z}), guid)
+
+    assert eventually(
+             fn -> MapSet.member?(zone_state(zone).players_in_combat, guid) end,
+             4_000
+           )
+
+    Instance.activate_unit(zone, guid, unit, :cast, 7)
+    assert_receive {:sent, :server_chat, _, _}, 5_000
+    # (the use was taken: the quest's step counts)
+    assert eventually(fn -> objectives(character.id, quest) == [1, 1, 4, 1] end, 4_000)
+    refute_receive {:teleport_to, _}, 500
+  end
+
+  # A creature that stands at `position`; its unit.
+  defp place(zone, {x, y, z}) do
+    test = self()
+
+    :sys.replace_state(pid(zone), fn state ->
+      spawn_def = %{
+        entity_type: 0,
+        creature_id: 2,
+        position: [x, y, z],
+        rotation: {0.0, 0.0, 0.0},
+        area_id: 0,
+        display_info: 0,
+        outfit_info: 0,
+        faction1: 219,
+        faction2: 219,
+        respawn_time_ms: 0
+      }
+
+      {{:ok, guid}, creatures} = Creatures.spawn_dynamic(state.zone_creatures, spawn_def)
+      send(test, {:placed, guid})
+      %{state | zone_creatures: creatures}
+    end)
+
+    assert_receive {:placed, guid}
+    guid
+  end
+
+  defp zone_state(zone), do: :sys.get_state(pid(zone))
+  defp pid({world, instance}), do: GenServer.whereis(Instance.via_tuple(world, instance))
+
   # A city's zone, and a character of its faction with the city's quest at its last step. (The zone first: the database
   # connection it shares with the test is made with it, and only what is written on that one is there for it.)
   defp city(name, level) do
@@ -95,6 +146,12 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
 
   # The player stands by the hologram and uses it, as the client does: `{the player's unit, the hologram's}`.
   defp use_hologram(zone, character, name) do
+    {guid, unit} = beside_hologram(zone, character, name)
+    Instance.activate_unit(zone, guid, unit, :cast, 7)
+    {guid, unit}
+  end
+
+  defp beside_hologram(zone, character, name) do
     {_, _, {x, y, z} = at, _} = @cities[name]
     near = {x + 1.5, y, z}
 
@@ -110,7 +167,6 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
     [%{entity: %{guid: unit}}] = creatures_of(zone, @hologram, at, 1.0)
     Instance.player_moved(zone, guid, near, {Telegraph.angle_to(near, at), 0.0, 0.0})
     _ = collect_packets(300)
-    Instance.activate_unit(zone, guid, unit, :cast, 7)
     {guid, unit}
   end
 

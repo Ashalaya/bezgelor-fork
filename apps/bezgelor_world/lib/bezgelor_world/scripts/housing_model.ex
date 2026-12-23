@@ -10,15 +10,25 @@ defmodule BezgelorWorld.Scripts.HousingModel do
   asks for level 14 (prerequisite 24216), at which a character gets its residence.
 
   The trip is Recall - House's own, without its cast and cooldown: the residence's entrance, and the exit pad
-  leads back to the hologram. A player without a residence stays and is told. The step counts before the trip
+  leads back to the hologram. A player without a residence stays and is told, and so does one in combat, as at
+  the exit pad (`Zone.HousingExit`). The step counts before the trip
   (`Zone.Instance`), and the hologram stays in view after it (`unit?/1`).
   """
   use BezgelorWorld.Script, creature: [26_350], name: "HousingModel"
+
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
+  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Zone.HousingExit
 
   @doc "Is it the Housing Model? The zone does not hide it as a spent quest unit."
   def unit?(creature_id), do: creature_id == 26_350
 
   @impl true
-  def on_activate(%{guid: player}, _unit, :activate, _ctx), do: [{:go_home, player}]
+  def on_activate(%{guid: player}, _unit, :activate, ctx) do
+    if Context.in_combat?(ctx, player),
+      do: [{:packet, player, ServerChat.system(HousingExit.combat_message())}],
+      else: [{:go_home, player}]
+  end
+
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 end

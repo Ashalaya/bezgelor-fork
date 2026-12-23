@@ -13218,9 +13218,10 @@ are not listed.
   Sky Plot" (552554, 552563), "Interact with the handy Housing Model to teleport to your new plot of land!" (232428, 268800)
   and the last step of "Housing of the Future" (QuestObjective 18081 and 18082); its activate spell (Spell4 116) has
   only an Activate effect. The trip is Recall - House's, without its 10 s cast or its cooldown, and the exit pad leads
-  back to the hologram. A player without a residence stays and gets the chat line of Recall - House. Where:
+  back to the hologram. A player without a residence stays and gets the chat line of Recall - House; one in combat stays
+  and gets the exit pad's (text 61374). It stays in view after the quest step it counts for. Where:
   `Scripts.HousingModel`, the script action `:go_home`. Status: reference (what the use does); designed (the arrival
-  point is Recall - House's, the refusal's text).
+  point is Recall - House's, the refusals and their texts).
 - **The pad refuses a player in combat** with text 61374 ("You cannot use this
   teleporter while you are in combat."), the client's own text for teleporters;
   the housing bar's Escape does not check. Status: designed.
