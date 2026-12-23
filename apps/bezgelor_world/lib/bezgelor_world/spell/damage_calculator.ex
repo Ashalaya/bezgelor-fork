@@ -229,6 +229,8 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
   `opts[:defer_shield]` leaves the rolled damage unsplit for a delayed hit.
   Apply `apply_shield/2` to the target's snapshot at impact.
 
+  `opts[:no_deflect]` skips the deflect roll and nothing else.
+
   `opts[:exact]` lands the effect's own value (times `opts[:share]`), rounded
   up, and nothing else: no deflect, spread, armor, taken multiplier,
   vulnerability, Multi-Hit, crit, glance or shield share. For a gathering
@@ -319,7 +321,7 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     # (Blunder, on the attacker: `Spell.ForcedAction`)
     blunder = Map.get(attacker, :deflected_chance, 0.0)
 
-    if success?(max(deflect - strikethrough, 0.0) + blunder, random) do
+    if not Keyword.get(opts, :no_deflect, false) and success?(max(deflect - strikethrough, 0.0) + blunder, random) do
       :deflect
     else
       base =
