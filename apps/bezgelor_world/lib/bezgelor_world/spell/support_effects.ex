@@ -19,9 +19,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       buff (ServerSpellBuffsAdd) belongs to the aura framework.
     * ForcedMove (3) on the caster: moves it dataBits02 metres (a float, 20 for
       Gate) along its facing, as `{:forced_move, guid, position}`; the zone moves
-      it and tells everyone (ServerEntityCommand SetPosition). A trampoline's kind 11 row is
-      listed for a player instead, for the client's jump: when a non-player unit casts it that is
-      not hostile to the player or whose spell does no damage, one row per cast (`lifts_player?/4`).
+      it and tells everyone (ServerEntityCommand SetPosition). A row of kind 6, 7, 11, 14 or 15 is
+      listed for a player instead, whose client flies it: when the player casts it on itself, or a
+      non-player unit does that is not hostile to the player or whose spell does no damage, one row
+      per cast (`lifts_player?/5`).
     * ProxyRandomExclusive (96): casts one of up to five spells (dataBits00,
       02, 04, ...), each with a weight (01, 03, 05, ...): the Spellslinger's
       auto-attack picks Pistol Shot 1 or 2 at 50/50.
@@ -73,7 +74,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     PersonalSpellModifiers,
     Unit
   }
-  alias BezgelorWorld.Zone.{HealThreat, SpeedPads}
+
+  alias BezgelorWorld.Zone.HealThreat
 
   @effect_forced_move 0x03
   # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
@@ -358,19 +360,16 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
-  # A trampoline's launch (ForcedMove kind 11, the arc in dataBits06): the row is only listed in
-  # ServerSpellGo, which the player's own client turns into the jump
-  # (docs/research/2026-10-13-leap-landing.md). The server moves nothing: the rider's own movement
-  # says where it goes. A player
-  # is listed when the caster is a non-player, non-pet unit of the world, and either it is not
-  # hostile to the player (`Faction.units_hostile?/2`, the rule combat uses) or its spell does no damage
-  # (`damaging_spell?/2`: no Damage-type row in it or in a spell it proxies). A hostile boss's damaging
-  # knock-up is not listed; a harmless one is listed for everyone. A player's own rows (class self-buffs
-  # and proxies) are dropped, and the pads' own spells (`SpeedPads.pad_spell?/1`, cast by the player on
-  # itself when it crosses the pad) stay listed. A cast lists one kind 11 row for a player, the first in effect order, so a spell
-  # with several (71951 has six) cannot stack its jumps.
+  # A move the player's own client flies (ForcedMove kinds 6, 7, 11, 14 and 15, `lifts_player?/5`): the row is only
+  # listed in ServerSpellGo, which the client turns into the move (docs/research/2026-10-13-leap-landing.md). The
+  # server moves nothing: the rider's own movement says where it goes. A player is listed for a cast of its own (a
+  # pad's spell it casts when it crosses the pad, `Zone.SpeedPads`, the Jet Boost of a power suit's bar, a toy), and
+  # for one of a non-player, non-pet unit of the world that is not hostile to it (`Faction.units_hostile?/2`, the rule
+  # combat uses) or whose spell does no damage (`damaging_spell?/2`: no Damage-type row in it or in a spell it
+  # proxies). A hostile boss's damaging knock-up is not listed. A cast lists one such row for a player, the first in
+  # effect order, so a spell with several (71951 has six) cannot stack its jumps.
   def apply(@effect_forced_move, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
-    if lifts_player?(effect, t, spell4, caster_unit) do
+    if lifts_player?(effect, t, spell4, caster_unit, elem(acc, 0)) do
       {targets, actions, proxies} = acc
       info = %{entry: effect, effect_unique_id: effect_id}
 
@@ -497,34 +496,77 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
-  # Is a kind 11 (trampoline) row listed for the player it lands on.
+  # The kinds whose place only the player's client works out (its ForcedMove, WildStar64.exe 1.7.8 0x1405d6c10):
+  # 11 an arc along the unit's facing; 6, 7 and 14 along the way the unit is moving at that moment (its velocity,
+  # +0x1120), so a unit that stands still goes nowhere; 15 an arc to a unit (`flown_to/3`).
+  @along_velocity [6, 7, 14]
+  @arc_to_unit 15
+  @client_flown [11, @arc_to_unit | @along_velocity]
+  # dataBits05 bit 1: the unit a move is measured from is the caster, else the cast's primary target.
+  @toward_caster 0x01
+
+  # Is a row of those kinds listed for the player it lands on.
   defp lifts_player?(
-         %{dataBits00: 11} = effect,
+         %{dataBits00: kind} = effect,
          %{unit: %{type: :player} = unit} = t,
          spell4,
-         caster_unit
-       ) do
+         caster_unit,
+         targets
+       )
+       when kind in @client_flown do
     cond do
       already_lifted?(t, effect) -> false
-      # The spell of a pad, cast by the player who crossed it (Zone.SpeedPads), is always listed.
-      unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id)) -> true
+      kind == @arc_to_unit and flown_to(effect, targets, caster_unit) in [nil, unit.guid] -> false
+      unit.guid == caster_unit.guid -> true
       true -> world_caster?(caster_unit, unit, Map.get(spell4, :id))
     end
   end
 
-  # A kind 14 row (a leap along the way the player is running) of a pad's spell: the Torine Leap Runes of
-  # Surf's Way Up (`Zone.SpeedPads`). The client flies it as it does a kind 11 jump. Any other kind 14 row
-  # is moved as before.
-  defp lifts_player?(%{dataBits00: 14}, %{unit: %{type: :player} = unit}, spell4, caster_unit),
-    do: unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id))
+  defp lifts_player?(_effect, _t, _spell4, _caster_unit, _targets), do: false
 
-  defp lifts_player?(_effect, _t, _spell4, _caster_unit), do: false
+  # The unit a kind 15 row goes to. Not the unit it moves: the client divides by the distance between the two.
+  defp flown_to(effect, targets, caster_unit) do
+    if Bitwise.band(Map.get(effect, :dataBits05) || 0, @toward_caster) != 0,
+      do: caster_unit.guid,
+      else: Enum.find_value(targets, &(Bitwise.band(&1.flags, 0x02) != 0 and &1.unit.guid))
+  end
 
-  # A cast lists one kind 11 row per player: a later row of the same spell is not listed again.
+  # A cast lists one of these rows per player: a later row of the same spell is not listed again.
   defp already_lifted?(t, effect) do
     spell_id = Map.get(effect, :spellId)
-    Enum.any?(t.effects, &match?(%{entry: %{dataBits00: 11, spellId: ^spell_id}}, &1))
+
+    Enum.any?(
+      t.effects,
+      &match?(%{entry: %{dataBits00: kind, spellId: ^spell_id}} when kind in @client_flown, &1)
+    )
   end
+
+  @doc """
+  The players a cast throws, from the rows listed for its targets: `{:thrown, guid, delay_ms, ms}`, the row's delay
+  before the arc begins (`delayTime`) and the arc's time. The first landing after such a throw costs no health
+  (`BezgelorWorld.Zone.FallDamage.thrown/5`). A foe's throw is not among them, that of a unit which is neutral in the
+  player's view and hates players included: whoever it throws lands as after any fall, unless the spell itself protects.
+  """
+  @spec thrown([map()], map()) ::
+          [{:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}]
+  def thrown(targets, caster_unit) do
+    for %{unit: %{type: :player} = unit, effects: effects} <- targets,
+        %{entry: row} <- [Enum.find(effects, &client_flown?/1)],
+        unit.guid == caster_unit.guid or not foe?(unit, caster_unit),
+        do: {:thrown, unit.guid, Map.get(row, :delayTime) || 0, Map.get(row, :dataBits03) || 0}
+  end
+
+  # Whom the unit's casts can hurt, by the rule combat uses, but not a Friendly To All unit's: there the rule reaches
+  # every player for the sake of its scripted hazards (`Faction.units_hostile?/2`), and the unit is no foe.
+  defp foe?(player, unit) do
+    Faction.units_hostile?(unit, player) and
+      not Faction.friendly_to_all_faction?(Map.get(unit, :faction))
+  end
+
+  defp client_flown?(%{entry: %{effectType: @effect_forced_move, dataBits00: kind}}),
+    do: kind in @client_flown
+
+  defp client_flown?(_effect), do: false
 
   # The caster is a unit of the world (not a player, nor a player's pet), and either not hostile to the
   # player or casting a spell that does no damage.
@@ -740,7 +782,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   #   8, 13   - a target pulled to the caster; the caster itself to its primary
   #             target (8 on the caster: Rip Blink to Target, Shadow Step,
   #             Burrowed Ambush, the creatures' lunging Bite and Strike)
-  # Others (5 knock-up, 11 trampoline, 2 warp) move nothing horizontally.
+  # Kinds 6, 7, 11, 14 and 15 on a player are its own client's to fly (`lifts_player?/5`). The rest (2 warp,
+  # 5 knock-up, and those five on another unit) move nothing here.
   @move_forward [0, 1, 3]
   @move_away [4, 12]
   @move_to [9, 10]

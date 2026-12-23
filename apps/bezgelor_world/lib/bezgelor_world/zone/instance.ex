@@ -173,6 +173,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # The tick message carries the monotonic microsecond it is due at, for its lateness.
   @creature_tick_us @creature_tick_ms * 1_000
 
+  # Room for the binaries the zone keeps outside its heap, in words, before the VM cleans the zone's whole heap because
+  # of them (it rounds this up to 9.6 MB). The VM's own least is 46,422 words (363 kB). The terrain cells of the zone's
+  # lines of sight (`BezgelorData.Terrain.heights/2`, up to 1,024 of 578 bytes) alone are more than that, and as they
+  # stay, each clean-up leads to the next: some 11 a second, 23 ms each, and after each a small one that copies the
+  # whole heap again (25 ms). Together that was half the zone's time.
+  @min_bin_vheap_words 1_000_000
+
   # A zone's first ticks after it has loaded add no lateness sample: a zone that is still settling
   # (tables built by the first message that needs them, other zones loading beside it) is warming
   # up, not late. 12 ticks are 3 s; after them the zone is measured as ever.
@@ -1709,6 +1716,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def init(opts) do
+    # Only a process itself can set this (as a spawn option alone the VM ignores it).
+    Process.flag(:min_bin_vheap_size, @min_bin_vheap_words)
     zone_id = Keyword.fetch!(opts, :zone_id)
     instance_id = Keyword.fetch!(opts, :instance_id)
     zone_data = Keyword.get(opts, :zone_data, %{})
@@ -4883,6 +4892,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:heal_threat, _, _, _}), do: true
   defp state_action?({:consume_absorb, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
+  defp state_action?({:thrown, _, _, _}), do: true
   defp state_action?({:carry_unit, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
@@ -5424,6 +5434,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # (A wurm under the ground bursts up where it is moved to: Zone.OreWurms.surfaced/2.)
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
     do: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
+
+  # A move the player's own client flies (`Spell.SupportEffects.thrown/2`): its landing costs nothing.
+  defp apply_state_action(state, _guid, {:thrown, target, delay_ms, ms}),
+    do: BezgelorWorld.Zone.FallDamage.thrown(state, target, delay_ms, ms)
 
   # The launch of a player held by its own spell (the XAS cannon, `Spell.SupportEffects`): the zone
   # carries it, its client included, as it does a script's push. A player who left or died
@@ -6510,6 +6524,10 @@ defmodule BezgelorWorld.Zone.Instance do
       # A ForcedMove row that moves the creature itself (Pounce, a charge, a blink to its
       # target: Spell.SupportEffects), as a player's cast does.
       {:forced_move, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
+      # A trampoline's launch: the thrown player's landing costs nothing.
+      {:thrown, _, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
       # A cooldown change its cast puts on another unit (CooldownReset, ModifySpellCooldown on a target: the
