@@ -20394,7 +20394,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   70902 (Spell4 80397) and 72523 (83529), and both show an Exile ActionBarShortcutSet 1646, whose button 83760 names
   the base of the second only (58803); Illium's set 1639 has 80398, which names the first's (55929). The bar stands in
   the action bar's place, so an Exile in 70902 could not get their own abilities back before leaving the zone. Basis:
-  the client's Spell4Effects rows (SpellForceRemove). Where: `Scripts.SnowblowerSuit`. Status: designed.
+  the client's Spell4Effects rows (SpellForceRemove). Where: `Scripts.SnowblowerSuit`, `Scripts.SnowblowerSuitOff`.
+  Status: designed.
+  The suit also comes off by itself at the sixth jumpstart (#3059): seen in a recording of the retail quest (an Exile in
+  Thayd, https://www.youtube.com/watch?v=nmeGwN544fg&t=300, 5:01, the own bar back 0.4 s after the sixth charge, no
+  press of the third button). That Illium's does the same is derived: its steps are built alike. That it also
+  goes when the quest is dropped or fails before that is ours: the recording does not show it.
 - **A ride's bar goes before a suit's in the VehicleBar** (2026-12-22). The rocket bike's set 320 and the blimp's 249
   stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
   ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
