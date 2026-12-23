@@ -11500,6 +11500,17 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   (`@max_cells`, `heights/2`); test `bezgelor_data/test/terrain_cells_test.exs`. Basis: guess (not
   measured against production's fights). Status: guess, to tune.
 
+- **A zone's process has room for 1,000,000 words of binaries outside its heap** before the VM cleans its
+  whole heap because of them. The VM's least is 46,422 words (363 kB), and it goes back to that however much the
+  process keeps. The terrain cells above come to 592 kB, so once a zone's fights had looked over some 640 cells, every
+  second garbage collection cleaned the whole heap, and the one between copied it again. Basis: measured, simulated crowd of 120 players for 6 minutes in
+  Auroria, one start each: 2,231 whole-heap collections (15 % of the time, all but 3 for the binaries) without it, 7
+  (0.1 %, none for the binaries) with it; ticks started late by 1,175 ms and 31 ms (p95). The number leaves room for
+  ten times what the zone kept there. Memory: the zone held no more binaries with it (0.55 MB old, 0.58 MB new at most;
+  0.51 and 0.57 without), as its heap fills up and is cleaned long before. The VM rounds the number up to 9.6 MB and
+  uses it for old and new ones apart, so some 19 MB of garbage a zone is the worst case (calculated). Where: `BezgelorWorld.Zone.Instance` (`@min_bin_vheap_words`); test
+  `bezgelor_world/test/bezgelor_world/zone/instance_memory_test.exs`. Status: designed, measured.
+
 ## Movement: position save
 
 - **A place is mid-air when its step moved the height by more than 1 m, or a fall run is under way** (the
