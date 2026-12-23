@@ -217,6 +217,10 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec ride_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def ride_bar(info, slot), do: shown_bar(info[:mount], slot) || shown_bar(info[:taxi], slot)
 
+  @doc "The ShortcutSet slots the player's own ride shows a bar in (`ride_bar/2`)."
+  @spec bar_slots(map() | nil) :: [non_neg_integer()]
+  def bar_slots(info), do: if(ride_bar(info, @vehicle_slot), do: [@vehicle_slot], else: [])
+
   @doc "Do idle creatures leave the pilot of `mount` alone (`@aggro_immune_vehicles`)?"
   @spec aggro_immune?(map() | nil) :: boolean()
   def aggro_immune?(%{creature_id: creature_id}), do: creature_id in @aggro_immune_vehicles

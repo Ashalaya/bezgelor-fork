@@ -407,7 +407,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     Orbital Strike 45405 and of the tower spells 45452, 45459 and 45460, one share of the target's health for
   #     each kind. Unchecked, every Osun took all three. No other spell's rows name them.
   @type_is_creature 38
-  @checked_is_creature [36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005]
+  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  @checked_is_creature [36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005, 22_204, 38_919]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.
@@ -815,6 +816,7 @@ defmodule BezgelorWorld.Spell.Prerequisite do
         :instance_difficulty,
         :creature_id,
         :faction,
+        :base_faction,
         :health,
         :max_health,
         :items,
@@ -1101,12 +1103,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   defp condition_met?({@type_unknown64, comparison, slot, value}, unit),
     do: compare_value(comparison, Vital.value(unit, 5 + slot), value)
 
-  # Faction243 / BaseFaction250 (NexusForever names): the unit's faction
-  # (Dominion 166, Exile 167) compared with the value. The Engineer's bots pick
-  # their faction's model this way (30100 Dominion, 30101 Exile).
-  defp condition_met?({type, comparison, _object_id, value}, unit)
-       when type in [@type_faction, @type_base_faction],
-       do: compare_value(comparison, Map.get(unit, :faction), value)
+  # BaseFaction (250) reads the original faction at unit +0x110. A match or a
+  # FactionSet aura changes the current faction (type 4) but leaves this one alone.
+  defp condition_met?({@type_base_faction, comparison, _object_id, value}, unit),
+    do: compare_value(comparison, Map.get(unit, :base_faction) || Map.get(unit, :faction), value)
+
+  # The client's type 243 handler (0x140001ba0) returns zero. Its only two
+  # rows, 30100 (Exile) and 30101 (Dominion), OR it with BaseFaction to choose
+  # the Engineer's bot. Checking the temporary faction here can select both models.
+  defp condition_met?({@type_faction, _comparison, _object_id, _value}, _unit), do: false
 
   # Stealth (116): the unit is (not) stealthed.
   defp condition_met?({@type_stealth, comparison, _object_id, _value}, unit) do
@@ -1825,8 +1830,6 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   end
 
   # The checks achievements read (the unit is `BezgelorWorld.Progress.Engine`'s):
-
-  # (BaseFaction 250 is handled with Faction 243 above.)
 
   # NexusForever PrerequisiteCheckPath: the active path (`value`) equals the
   # unit's; NotEqual (14 rows) as the client reads it (FUN_14049fd50).
