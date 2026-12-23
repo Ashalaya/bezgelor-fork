@@ -5759,8 +5759,8 @@ defmodule BezgelorWorld.Zone.Instance do
       # What it leaves for their collecting steps, read before the kill moves their quests: a step this kill opens
       # wants the next one.
       bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
-      state = Loot.virtual_killed(state, guid, creature, bags)
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key))
+      state = Loot.virtual_killed(state, guid, creature, bags)
       state = refresh_imbued(state, guid)
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
@@ -9551,6 +9551,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # Save the pickup in this zone operation. A cast to ourselves can land behind a
+  # departure already in the mailbox, leaving the player without the bag or its credit.
+  @doc false
+  def virtual_looted(state, guid, virtual_id, count, source),
+    do: update_quests(state, guid, &PlayerQuests.virtual_looted(&1, virtual_id, count, source))
+
   # Run a PlayerQuests function for a player and send what it produced. Its
   # level (which experience can raise) is kept on the entity too. An activation can
   # start a visual after its progress packet but before quest visibility changes.
@@ -9856,11 +9862,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> refresh_imbued(guid)
   end
-
-  # `count` pieces of a virtual item the player got (Zone.Loot.virtual_dropped/5, virtual_killed/4): progress of the
-  # VirtualCollect steps they count for (PlayerQuests.virtual_looted/4).
-  defp quest_event(state, guid, {:virtual_item_looted, virtual_id, count, source}),
-    do: update_quests(state, guid, &PlayerQuests.virtual_looted(&1, virtual_id, count, source))
 
   defp quest_event(state, guid, {:account_item_taken, item_id}),
     do: update_quests(state, guid, &PlayerQuests.redeemed(&1, item_id))

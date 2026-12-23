@@ -151,6 +151,16 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       assert PlayerQuests.kill_drops(player([]), @crawler, nil) == []
     end
 
+    test "a bag left over at achievement or hand-in gives no further progress" do
+      for state <- [:achieved, :completed] do
+        info = player([{@deep_fry, [60, 5]}])
+        info = put_in(info.quests.quests[@deep_fry].state, QuestLog.state(state))
+        assert PlayerQuests.kill_drops(info, @crawler, nil) == []
+        {after_pickup, []} = PlayerQuests.virtual_looted(info, @legs, 5, :kill)
+        assert after_pickup.quests == info.quests
+      end
+    end
+
     test "a unit whose item is loot of its use leaves nothing when it dies" do
       refute KillDrops.drops?(%{type: 32, id: 21_444})
       refute KillDrops.drops?(%{type: 8, id: 1})
@@ -231,6 +241,29 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
 
       assert eventually(fn -> hd(quest(id).objectives) == bag.drop.count end, 3_000),
              "the bag of #{bag.drop.count} gave #{inspect(quest(id))}"
+    end
+
+    test "a pickup followed immediately by leaving the zone saves the pieces", %{id: id, zone: zone} do
+      accept(id)
+      [spider | _] = creatures_of(zone, @crawler, {0.0, 0.0, 0.0}, 100_000.0)
+      guid = enter(zone, connection(), id: id, position: spider.entity.position, health: 1_000_000)
+      damage(zone, spider.entity.guid, guid, 10_000_000)
+      assert eventually(fn -> length(bags(zone)) == 1 end, 3_000)
+      [bag] = bags(zone)
+      pid = GenServer.whereis(Instance.via_tuple(elem(zone, 0), elem(zone, 1)))
+
+      # Queue both messages before the zone processes the pickup.
+      :sys.suspend(pid)
+
+      try do
+        Instance.loot(zone, guid, {:loot_item, bag.id})
+        Instance.remove_entity(zone, guid)
+      after
+        :sys.resume(pid)
+      end
+
+      assert bags(zone) == []
+      assert quest(id).objectives == [bag.drop.count, 0]
     end
 
     test "a player with the kill's credit who stands too far away gets the pieces at once", %{

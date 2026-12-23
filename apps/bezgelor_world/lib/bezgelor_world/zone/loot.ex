@@ -499,8 +499,9 @@ defmodule BezgelorWorld.Zone.Loot do
     if can_fetch?(state, guid, unit, resting_place(unit, state, [guid], config), config) do
       place_virtual(state, guid, unit, bags, :kill)
     else
-      for {id, pieces} <- bags, do: virtual_looted(guid, id, pieces, :kill)
-      state
+      Enum.reduce(bags, state, fn {id, pieces}, state ->
+        BezgelorWorld.Zone.Instance.virtual_looted(state, guid, id, pieces, :kill)
+      end)
     end
   end
 
@@ -520,10 +521,6 @@ defmodule BezgelorWorld.Zone.Loot do
     profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
     place_drops(state, party, drops, unit, Config.get(), profile)
   end
-
-  # To the zone itself, after the message it is in: the pickup is quest progress.
-  defp virtual_looted(guid, virtual_id, count, source),
-    do: GenServer.cast(self(), {:quest_event, guid, {:virtual_item_looted, virtual_id, count, source}})
 
   defp drop_for_party(state, party, profile, creature, config) do
     classes = for g <- party.members, c = char_field(state, g, :class), do: c
@@ -996,7 +993,7 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        virtual_looted(recipient, virtual_id, count, source)
+        state = BezgelorWorld.Zone.Instance.virtual_looted(state, recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(
