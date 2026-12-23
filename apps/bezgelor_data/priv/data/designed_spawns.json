@@ -29135,12 +29135,12 @@
    "creature_id": 34846,
    "entity_type": 0,
    "position": [
-    2718.81,
-    -1072.5,
-    1200.353
+    2714.5,
+    -1072.25,
+    1184.5
    ],
    "rotation": [
-    0.0,
+    -2.057829,
     0.0,
     0.0
    ],
@@ -29152,20 +29152,20 @@
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
-   "provenance": "derived"
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3); corrected by hand: where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, side by side; that they face the crystal is our placement (#2586)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 34846,
    "entity_type": 0,
    "position": [
-    2718.81,
-    -1072.399,
-    1179.568
+    2724.5,
+    -1072.563,
+    1177.5
    ],
    "rotation": [
-    0.0,
+    -3.116718,
     0.0,
     0.0
    ],
@@ -29177,20 +29177,20 @@
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
-   "provenance": "derived"
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3); corrected by hand: where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, side by side; that they face the crystal is our placement (#2586)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 34846,
    "entity_type": 0,
    "position": [
-    2736.81,
-    -1072.373,
-    1189.96
+    2734.0,
+    -1072.2,
+    1183.5
    ],
    "rotation": [
-    0.0,
+    2.183491,
     0.0,
     0.0
    ],
@@ -29202,8 +29202,8 @@
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
-   "provenance": "derived"
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3); corrected by hand: where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, side by side; that they face the crystal is our placement (#2586)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

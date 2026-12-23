@@ -308,6 +308,14 @@ CORRECTED_PLACES = {
                         "WorldLocation2 28535, where a recording of the retail quest shows her (2 m)"
                         ", in front of the Godwood Root, facing as that row does", 0.234878),
     (1061, 38720, 7668): ((3162.0, -973.5, 821.0), BARREL_SEEN, 'reference'),
+    # "The Calmwater Ritual" (5853), objective 8895: the rule stood the three Lightning-Chanters (34846) all round the circle.
+    # A recording of the retail quest (F2_qgcXwiBA, 2018) shows exactly three, side by side,
+    # with the gong players opposite; Jabbithole's users and Datacube have them at (2724, 1177), (2714, 1184) and (2734, 1183)
+    # (whole metres, cut), 12 m from the marker's centre at 60 degrees from each other (#2586). On the terrain.
+    (51, 34846, 5853): ([(2724.5, -1072.563, 1177.5), (2714.5, -1072.25, 1184.5), (2734.0, -1072.2, 1183.5)],
+                        "where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, "
+                        "side by side; that they face the crystal is our placement (#2586)",
+                        [(-3.116718, 0.0, 0.0), (-2.057829, 0.0, 0.0), (2.183491, 0.0, 0.0)], 'reference'),
     # "Redmoon's Ruin" (5577), objective 8222 "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard"
     # (ActivateTargetGroupChecklist, 6 of the 10 Fuses 24284, 24389-24397): the rule stood the ten Fuses (Red X, no
     # capture) on rings 3 to 12 m round the centres of the four markers (WorldLocation2 17781-17784, radius 73 to

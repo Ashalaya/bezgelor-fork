@@ -57,6 +57,14 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
 
   defp first_step(result), do: hd(result.objectives)
 
+  test "the ritual of The Calmwater Ritual says to stay in the circle" do
+    log = QuestLog.new([%{id: 5853, state: 1, flags: 0, objectives: [5, 3, 0], reset: nil}])
+    {:ok, result} = Objective.explain(5853, 2, snap(%{log: log}))
+    text = inspect(result, printable_limit: :infinity)
+    assert text =~ "Stay in the ritual circle"
+    refute text =~ "I can't tell from the game data"
+  end
+
   test "a step that is a holdout says that its waves count" do
     for holdout <- BezgelorData.QuestHoldouts.all() do
       {:ok, info} = Info.get(holdout.quest_id)

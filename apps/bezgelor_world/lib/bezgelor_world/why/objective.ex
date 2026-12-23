@@ -294,6 +294,12 @@ defmodule BezgelorWorld.Why.Objective do
        "plushies land on counts. Board it again if the flight ends before you are done.", false}
   end
 
+  # The Calmwater Ritual: BezgelorWorld.Scripts.CalmwaterRitual.
+  defp counts_text(%{id: 8994}, _ids) do
+    {"Stay in the ritual circle until the ritual is complete (100 seconds). If you are outside it for " <>
+       "more than 10 seconds, or die, the ritual starts again when you are back.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

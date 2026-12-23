@@ -5305,16 +5305,16 @@
     },
     "5": {
       "errors": [],
-      "handled": 1062,
+      "handled": 1072,
       "routes": {
         "equip": 12,
         "escort": 10,
         "event": 509,
         "follows_previous": 6,
-        "location": 316,
+        "location": 315,
         "purchase": 1,
         "quest_ability": 19,
-        "quest_script": 2,
+        "quest_script": 13,
         "redeem": 1,
         "reputation": 3,
         "ride": 10,
@@ -5322,7 +5322,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 494,
+      "unhandled_count": 484,
       "unhandled_sample": [
         1962,
         1978,
