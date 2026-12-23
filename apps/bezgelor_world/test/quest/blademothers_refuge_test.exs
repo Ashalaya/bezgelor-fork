@@ -11,6 +11,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
   alias BezgelorProtocol.Packets.World.ServerUnitInUse
+  alias BezgelorWorld.Cinematic.TresayneIntro
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
 
@@ -19,6 +20,13 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   @event 452
   @stone 40_981
   @sybil 58_572
+  @tresayne 40_958
+  # Before Tresayne's throne in the Everpool Sanctum.
+  @throne {2188.7, -706.9, -3437.0}
+  # "Helping the Haven", which needs this one
+  @next 7977
+  # Quest2Reward: Maiden's Grips (27044), one of those to choose from
+  @reward 4096
   # WorldLocation2 32819, the step's marker: the stone, in the centre of the arena.
   @site {1254.028564, -753.62738, -3156.219727}
   @beside {1258.0, -753.63, -3152.0}
@@ -188,6 +196,74 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     assert script_errors(zone) == []
   end
 
+  describe "the hand-in to Tresayne Toria" do
+    test "completes the quest at once and plays her introduction to that player, once", %{
+      id: id,
+      zone: zone
+    } do
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      test = self()
+      bystander = spawn_link(fn -> forward(test) end)
+      enter(zone, connection(bystander), id: other, position: @throne, character: [level: 37])
+
+      guid = hand_in(zone, id)
+
+      # Cinematic 83, 48.167 s, cancel mode 2 (it can be skipped).
+      assert <<7::little-16, 2::little-16, 48_167::little-32, 83::little-16, _::binary>> =
+               await_packet(:server_cinematic_notify, @patience)
+
+      await_packet(:server_cinematic_complete, @patience)
+      # The client has said nothing yet: the quest does not wait for it.
+      assert state(id) == 3
+      refute_received {:bystander, :server_cinematic_notify}
+
+      Instance.quest_complete(zone, guid, @quest, @reward, false)
+      refute_packet(:server_cinematic_notify, 1_000)
+      assert plays(zone) == 1
+      assert script_errors(zone) == []
+    end
+
+    test "the next quest can be taken while it plays, by a client that never reports its end", %{
+      id: id,
+      zone: zone
+    } do
+      guid = hand_in(zone, id)
+      await_packet(:server_cinematic_complete, @patience)
+      {:ok, _} = Instance.quest_command(zone, guid, {:add, @next})
+      # (it has no step: taken, it is achieved)
+      assert eventually(fn -> state(id, @next) == 2 end, @patience)
+      assert state(id) == 3
+      assert script_errors(zone) == []
+    end
+
+    test "skipping it leaves the quest completed and plays nothing again", %{id: id, zone: zone} do
+      guid = hand_in(zone, id)
+      await_packet(:server_cinematic_complete, @patience)
+      # ClientCinematicState: Ended
+      Instance.cinematic_state(zone, guid, 3)
+      refute_packet(:server_cinematic_notify, 1_000)
+      assert state(id) == 3
+      assert script_errors(zone) == []
+    end
+
+    test "a player who leaves the game while it plays comes back with the quest completed, and no scene",
+         %{
+           id: id,
+           zone: zone
+         } do
+      guid = hand_in(zone, id)
+      await_packet(:server_cinematic_complete, @patience)
+      Instance.remove_entity(zone, guid)
+      assert state(id) == 3
+
+      enter(zone, connection(), id: id, position: @throne, character: [level: 37])
+      refute_packet(:server_cinematic_notify, 1_000)
+      assert plays(zone) == 1
+      assert script_errors(zone) == []
+    end
+  end
+
   test "the stone does nothing before Deathbringer Sybil is spoken with", %{id: id, zone: zone} do
     guid = player(zone, id, [0, 0])
     use_stone(zone, guid)
@@ -243,6 +319,29 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     BezgelorWorld.GodMode.set(guid, true)
     on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
     guid
+  end
+
+  # The trial won, the player before Tresayne: the quest is handed in.
+  defp hand_in(zone, id) do
+    guid = player(zone, id, [1, 1], @throne, 2)
+    [_tresayne] = creatures_of(zone, @tresayne, @throne, 15.0)
+    Instance.quest_complete(zone, guid, @quest, @reward, false)
+    assert eventually(fn -> state(id) == 3 end, @patience), "not handed in: #{inspect(state(id))}"
+    guid
+  end
+
+  defp plays(zone),
+    do: Enum.count(actions(zone), &match?({_, {:cinematic, _, TresayneIntro}}, &1))
+
+  defp state(id, quest \\ @quest), do: get_in(MemoryStore.dump(id), [:quests, quest, :state])
+
+  defp forward(test) do
+    receive do
+      {:sent, opcode, _data, _verdict} -> send(test, {:bystander, opcode})
+      _ -> :ok
+    end
+
+    forward(test)
   end
 
   defp use_stone(zone, guid) do

@@ -6116,11 +6116,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     holdouts above and the 43.8 m from the stone to the farthest point).
   Where: as above. Test: `test/quest/blademothers_refuge_test.exs`. Status: designed (the last list), the rest from the
   client and the recordings.
-- **"Blademother's Refuge", before the trial (2026-12-23, #3053):** Deathbringer Sybil's answer.
+- **"Blademother's Refuge", before and after the trial (2026-12-23, #3053):** Deathbringer Sybil's answer and Tresayne
+  Toria's introduction.
   - Sybil (58572) says "Those who would seek the Blademother's blessing: prove you are worthy in the eyes of Vitara!"
     (551325), in the chat and over her head, to who speaks with her for the quest (step 14703), as the recording of 2018
     above has it at 46:04: reference. No table of the client names the text.
-  Where: `scripts/blademothers_refuge.ex`. Test: `test/quest/blademothers_refuge_test.exs`. Status: reference.
+  - Handing the quest in to Tresayne (40958) plays "GC083 - Tresayne Intro" (Cinematic 83) to that player (49:11 to 50:00
+    there). From the client: the six actors (50517, 50519, 50521, 50523, 50525, 51609), the six sequences of their models
+    (48.167 s in all) and a camera for each, the lines (580716 to 580722), the voice and the effects (VisualEffects 35598
+    to 35602 and 42184): reference. From the recording: when each line shows, and the fades: reference. The cuts of the
+    recording fall on the sequences' starts to within 0.1 s.
+  - The scene's origin, {2184.898, -714.593, -3380.005}, is the captured Tresayne's place less her place in the scene's
+    model: derived. When each of the five voice clips starts is set by the lines and the sound of the recording, to a
+    quarter of a second: derived.
+  - Designed: that the scene goes with the hand-in and not with the quest being completed by other means, and does not come
+    back for who leaves the game while it plays.
+  Where: `scripts/blademothers_refuge.ex`, `cinematic/tresayne_intro.ex`. Test: `test/quest/blademothers_refuge_test.exs`.
+  Status: designed (the last list), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
