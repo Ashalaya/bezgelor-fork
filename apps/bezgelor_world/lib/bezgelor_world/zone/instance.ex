@@ -173,6 +173,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # The tick message carries the monotonic microsecond it is due at, for its lateness.
   @creature_tick_us @creature_tick_ms * 1_000
 
+  # Room for the binaries the zone keeps outside its heap, in words, before the VM cleans the zone's whole heap because
+  # of them (it rounds this up to 9.6 MB). The VM's own least is 46,422 words (363 kB). The terrain cells of the zone's
+  # lines of sight (`BezgelorData.Terrain.heights/2`, up to 1,024 of 578 bytes) alone are more than that, and as they
+  # stay, each clean-up leads to the next: some 11 a second, 23 ms each, and after each a small one that copies the
+  # whole heap again (25 ms). Together that was half the zone's time.
+  @min_bin_vheap_words 1_000_000
+
   # A zone's first ticks after it has loaded add no lateness sample: a zone that is still settling
   # (tables built by the first message that needs them, other zones loading beside it) is warming
   # up, not late. 12 ticks are 3 s; after them the zone is measured as ever.
@@ -1709,6 +1716,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def init(opts) do
+    # Only a process itself can set this (as a spawn option alone the VM ignores it).
+    Process.flag(:min_bin_vheap_size, @min_bin_vheap_words)
     zone_id = Keyword.fetch!(opts, :zone_id)
     instance_id = Keyword.fetch!(opts, :instance_id)
     zone_data = Keyword.get(opts, :zone_data, %{})
