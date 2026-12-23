@@ -5,7 +5,7 @@ defmodule BezgelorWorld.Matching.Board do
 
   **Counts only.** No name, character id, class, level or faction leaves the server: a player who
   queues did not agree to be listed. The counts cover dungeons, adventures and expeditions; small numbers
-  are left out.
+  are left out, so the counts describe the queue and not single players.
 
   An addon asks over a Global ICComm channel named `channel_name/0`
   (`BezgelorWorld.Handler.FieldKitHandler`), with the Field Kit's JSON protocol
@@ -14,10 +14,12 @@ defmodule BezgelorWorld.Matching.Board do
       {"v": 1, "id": 7, "op": "queue.status"}
       {"v": 1, "re": 7, "ok": true, "lines": [], "data": {"players": 8, "maps": [
         {"map": 10, "world": 382, "name": "Stormtalon's Lair", "type": 1, "veteran": false,
-         "players": 7, "tank": 3, "healer": 0, "dps": 7, "offers": {"dps": 4, "tank+dps": 3},
-         "waited": 120},
+         "players": 7, "missing": ["healer"], "tank": 3, "healer": 0, "dps": 7,
+         "offers": {"dps": 4, "tank+dps": 3}, "waited": 120},
         {"map": 12, "world": 1271, "name": "Sanctuary of the Swordmaiden", "type": 1, "veteran": false,
          "players": 2, "waited": 60}]}}
+
+  A row with 3 to 5 players often has `missing` and no role counts: `"players": 4, "missing": ["tank"]`.
 
     * `players` (top level) counts each player once, however many maps they wait for.
     * A row counts the players who would take that map. A player who picked several maps, or the
@@ -29,7 +31,10 @@ defmodule BezgelorWorld.Matching.Board do
       least 3 (`least_counted/0`): a role is then 0 or at least that many. One smaller number leaves out all
       four, because the others and the row's `players` would give it away. An add-on can show
       `row.tank or "few"`.
-    * They are always left out where the match type has no roles (expeditions).
+    * `missing` lists the roles nobody in the row offers yet, in the order tank, healer, dps, without a number.
+      It is there from 3 players on (`least_counted/0`), also when the role counts are left out; an empty list
+      says that somebody offers each role. With one or two players the row has only `players` and `waited`.
+    * Role counts and `missing` are always left out where the match type has no roles (expeditions).
     * `waited` is the longest wait in seconds, to the nearest whole minute; `type` the match type's number
       (`Matching.Rules`).
 
@@ -40,7 +45,7 @@ defmodule BezgelorWorld.Matching.Board do
   that much later.
   """
 
-  import Bitwise, only: [&&&: 2]
+  import Bitwise, only: [&&&: 2, |||: 2]
 
   alias BezgelorWorld.FieldKit.Protocol
   alias BezgelorWorld.Matching.{Manager, Roles, Rules}
@@ -50,7 +55,8 @@ defmodule BezgelorWorld.Matching.Board do
   # the connection that asked, so the id tells nobody apart, and nothing is kept per player.
   @channel_id 0x4C46_0000_0000_0001
 
-  # The smallest number of players a role count may stand for (our choice).
+  # The smallest number of players a role count may stand for, and the fewest in a row that says which roles
+  # nobody offers (our choice).
   @least_counted 3
   # How long one computed answer is given to everybody who asks (our choice).
   @shared_ms 5_000
@@ -64,7 +70,7 @@ defmodule BezgelorWorld.Matching.Board do
   @spec channel_id() :: pos_integer()
   def channel_id, do: @channel_id
 
-  @doc "The smallest number of players a role count may stand for."
+  @doc "The smallest number of players a role count may stand for, and the fewest in a row with `missing`."
   @spec least_counted() :: pos_integer()
   def least_counted, do: @least_counted
 
@@ -142,9 +148,17 @@ defmodule BezgelorWorld.Matching.Board do
     }
 
     if Rules.composition_enforced?(map.match_type),
-      do: Map.merge(row, role_counts(members)),
+      do: row |> Map.merge(role_counts(members)) |> Map.merge(missing_roles(members)),
       else: row
   end
+
+  # The roles nobody offers, yes or no and never a number, once enough players wait.
+  defp missing_roles(members) when length(members) >= @least_counted do
+    offered = Enum.reduce(members, 0, &(&1.roles ||| &2))
+    %{missing: Roles.names(Roles.all()) -- Roles.names(offered)}
+  end
+
+  defp missing_roles(_members), do: %{}
 
   # All the role counts of a row, or none. `offers` puts each player in one group, and every other number is a sum
   # of its groups: with no group below the least, no smaller number is there to be read or worked out.

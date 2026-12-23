@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Matching.BoardTest do
   @moduledoc """
   The group finder's counts for addons (BezgelorWorld.Matching.Board): who is counted in which row,
   that nothing about a player but the roles they offer goes into them, that small role counts are left out
-  and cannot be worked out, that one answer serves everybody for 5 seconds, and the ICComm channel they are
+  and cannot be worked out, that a map with 3 or more players says which roles nobody offers, that one answer serves everybody for 5 seconds, and the ICComm channel they are
   asked on.
   """
   use ExUnit.Case, async: false
@@ -113,6 +113,9 @@ defmodule BezgelorWorld.Matching.BoardTest do
 
   defp role_numbers(row), do: Map.take(row, [:tank, :healer, :dps, :offers])
 
+  # The row of map 10 for a queue of so many players per role set.
+  defp row_of(counts), do: counts |> waiting() |> Board.summary(0) |> row(10)
+
   describe "summary/2" do
     test "an empty queue has no rows" do
       assert Board.summary(core(), 0) == %{players: 0, maps: []}
@@ -138,6 +141,7 @@ defmodule BezgelorWorld.Matching.BoardTest do
                healer: 3,
                dps: 3,
                offers: %{"tank" => 3, "healer+dps" => 3},
+               missing: [],
                waited: 60
              }
     end
@@ -227,6 +231,29 @@ defmodule BezgelorWorld.Matching.BoardTest do
       assert role_numbers(row) == %{}
     end
 
+    test "from three players on, a row says which roles nobody offers; below it does not" do
+      # Two players: the total and the wait, nothing about roles.
+      for counts <- [[{@tank, 1}], [{@tank, 2}], [{@tank, 1}, {@healer, 1}]] do
+        refute Map.has_key?(row_of(counts), :missing), inspect(counts)
+      end
+
+      # Three, with the role numbers left out: the role is named, without a number.
+      row = row_of([{@tank, 1}, {@dps, 2}])
+      assert row.players == 3
+      assert row.missing == [:healer]
+      assert role_numbers(row) == %{}
+
+      # Somebody offers healing beside damage: not missing any more.
+      assert row_of([{@tank, 1}, {@dps, 1}, {@healer + @dps, 1}]).missing == []
+      assert row_of([{@tank, 1}, {@healer + @dps, 2}]).missing == []
+
+      # With the role numbers there, `missing` names the zeros, in the order tank, healer, dps.
+      row = row_of([{@dps, 3}])
+      assert row.missing == [:tank, :healer]
+      assert %{tank: 0, healer: 0, dps: 3} = row
+      assert row_of([{@healer, 4}]).missing == [:tank, :dps]
+    end
+
     test "a number that was left out cannot be worked out from the rest of the row" do
       sets = [@tank, @tank + @dps, @dps, @healer + @dps, @healer]
 
@@ -247,9 +274,16 @@ defmodule BezgelorWorld.Matching.BoardTest do
             do: assert(number == 0 or number >= Board.least_counted(), inspect(row))
       end
 
-      # The same row stands for queues with different numbers of each role.
+      # A role is named as missing when nobody offers it, and only then.
+      for {row, true_counts} <- queues, row.players >= Board.least_counted() do
+        assert row.missing ==
+                 for(role <- [:tank, :healer, :dps], true_counts[role] == 0, do: role),
+               inspect(row)
+      end
+
+      # The same row stands for queues with different numbers of each role that somebody offers.
       for {row, all_counts} <- Enum.group_by(left_out, &elem(&1, 0), &elem(&1, 1)),
-          role <- [:tank, :healer, :dps] do
+          role <- [:tank, :healer, :dps] -- Map.get(row, :missing, []) do
         possible = all_counts |> Enum.map(& &1[role]) |> Enum.uniq()
         assert length(possible) > 1, "#{inspect(row)} gives away #{role} #{inspect(possible)}"
       end
@@ -274,9 +308,15 @@ defmodule BezgelorWorld.Matching.BoardTest do
     end
 
     test "an expedition has no roles; a request that wants no others is not counted" do
-      board = core() |> queue(player(1, @warrior), [107], 0) |> Board.summary(0)
+      board =
+        1..4
+        |> Enum.reduce(core(), &queue(&2, player(&1, @warrior), [107], 0))
+        |> Board.summary(0)
+
+      assert row(board, 107).players == 4
       refute Map.has_key?(row(board, 107), :tank)
       refute Map.has_key?(row(board, 107), :offers)
+      refute Map.has_key?(row(board, 107), :missing)
 
       alone = queue(core(), player(1, @warrior), [107], 0, flags: Rules.flag(:solo_match))
       assert map_size(alone.entries) == 1
