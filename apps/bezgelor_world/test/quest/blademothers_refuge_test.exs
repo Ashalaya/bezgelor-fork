@@ -25,7 +25,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   @tresayne 40_958
   # Before Tresayne's throne in the Everpool Sanctum.
   @throne {2188.7, -706.9, -3437.0}
-  # "Helping the Haven", which needs this one
+  # "Helping the Haven", which asks for level 38 or for this one completed
   @next 7977
   @giver_of_next {2428.7, -729.3, -3325.7}
   # Quest2Reward: Maiden's Grips (27044), one of those to choose from
@@ -262,7 +262,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
       guid = hand_in(zone, id)
       await_packet(:server_cinematic_complete, @patience)
 
-      # Adventurer Kiyai's quest asks for level 38, or for this one completed: the player is of level 37.
+      # Far-Trader Voshana's quest asks for level 38, or for this one completed: the player is of level 37.
       Instance.player_moved(zone, guid, @giver_of_next, nil)
       Instance.quest_accept(zone, guid, @next)
       # (it has no step: taken, it is achieved)
@@ -368,8 +368,10 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     test "stands on the hall's floor: the models at WorldLocation2 40038, and a copy of the player before the throne" do
       {:ok, l} = Store.get_world_location(40_038)
 
+      packets = scene()
+
       actors =
-        for %World.ServerCinematicActorAdd{} = a <- scene(), do: {a.creature2_id, a.position}
+        for %World.ServerCinematicActorAdd{} = a <- packets, do: {a.creature2_id, a.position}
 
       {[{0, player}], models} = Enum.split_with(actors, &(elem(&1, 0) == 0))
 
@@ -385,8 +387,19 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
       for {id, at} <- models,
           do: assert(distance(at, {l.position0, l.position1, l.position2}) < 0.01, "#{id}")
 
-      # The captured guards (40960) stand at this height.
-      assert_in_delta elem(player, 1), -716.56, 0.05
+      # The captured guards (40960) of the hall stand at this height; the place is the recording's, left of Dorian.
+      {x, y, z} = player
+      assert_in_delta y, -716.56, 0.05
+      assert_in_delta x, 2190.58, 0.5
+      assert_in_delta z, -3405.98, 0.5
+
+      # It faces the throne.
+      [copy] = for %World.ServerCinematicActorAdd{creature2_id: 0} = a <- packets, do: a.unit_id
+
+      assert [angle] =
+               for(%World.ServerCinematicActorAngle{unit_id: ^copy} = a <- packets, do: a.angle)
+
+      assert_in_delta angle, 0.05, 0.5
     end
   end
 
