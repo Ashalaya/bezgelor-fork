@@ -683,8 +683,10 @@ Within each area the most gameplay-relevant entries come first.
   names and rows) and the client function above; who casts the move in retail is not in the data. Where:
   `Spell.AuraEffects` `cc_move/6`. Status: designed, not checked in a client.
 - **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Text 516891 links damage row 127215 and
-  the pull to Spell4 53597. No client row casts it. Spell4 has a range of 7 m. The area uses
-  Spell4AoeTargetConstraints 760, which selects the five farthest foes within 8 m plus each foe's hit radius.
+  the pull to Spell4 53597. No client row casts it. Spell4Telegraph 42182 uses the 7 m circle
+  in TelegraphDamage 174, the same shape as the pulses. The server adds half the target's hit radius at
+  the edge (Telegraph.inside?/3). Spell4AoeTargetConstraints 760 selects the five farthest foes inside
+  that circle. Its 8 m range does not extend the telegraph.
   The Tier 8 channel (48302) casts it once, with its first pulse. Its CCStateSet row 210012 is the only Pushback
   (17) that names a Pull (CCStateAdditionalData 309, state 18). That row names Spell4 53596, a ForcedMove of kind 3.
   The foe travels up to 10 m toward the Warrior and stops 1.5 m short. Interrupt armor blocks only the pull.

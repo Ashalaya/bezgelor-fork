@@ -31,13 +31,20 @@ defmodule BezgelorWorld.Spell.WhirlwindPullTest do
       assert Enum.sort(hit) == foes |> Enum.drop(2) |> Enum.map(& &1.guid)
     end
 
-    test "the opening area extends 8 m plus each foe's hit radius" do
-      [inside, outside] = foes = foes([8.75, 9.25])
-      timed = run(@tier_8, foes)
+    test "the opening uses the 7 m telegraph plus half the target's hit radius" do
+      # Spell4Telegraph 42182 uses circle 174. Constraint 760 limits those inside it to five.
+      for {radius, edge} <- [{1.0, 7.5}, {3.5, 8.75}] do
+        inside = foe(1, edge, %{hit_radius: radius})
+        outside = foe(2, edge + 0.01, %{hit_radius: radius})
+        timed = run(@tier_8, [inside, outside])
 
-      assert [_] = damage(timed, inside.guid, @opening)
-      assert damage(timed, outside.guid, @opening) == []
-      assert moves(timed, outside.guid) == []
+        assert [{0, [inside.guid]}] == successes(timed, @opening)
+        assert [{0, amount}] = damage(timed, inside.guid, @opening)
+        assert amount > 0
+        assert [_] = moves(timed, inside.guid)
+        assert damage(timed, outside.guid, @opening) == []
+        assert moves(timed, outside.guid) == []
+      end
     end
 
     test "Tier 7 never casts it" do
