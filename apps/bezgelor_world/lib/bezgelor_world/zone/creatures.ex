@@ -804,6 +804,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :still,
     :door_open,
     :platform,
+    :aboard,
     :passengers,
     :creature_row
   ]
@@ -1067,16 +1068,17 @@ defmodule BezgelorWorld.Zone.Creatures do
     reach = forget_range * (1 + 1.0e-9) + 1.0e-9
 
     fn creature_state, {near, kept} = acc ->
-      {x, y, z} = current = position_now(creature_state, now)
+      current = position_now(creature_state, now)
+      {x, y, z} = from = BezgelorWorld.Zone.Platforms.seen_from(creature_state, current)
 
       if abs(qx - x) <= reach and abs(qz - z) <= reach and abs(qy - y) <= reach and
            not Map.get(creature_state, :despawned, false) and
-           AI.distance(current, position) <= forget_range do
+           AI.distance(from, position) <= forget_range do
         guid = creature_state.entity.guid
         known? = MapSet.member?(known, guid)
         kept = if known?, do: Map.put(kept, guid, true), else: kept
 
-        if AI.distance(current, position) <= view_range do
+        if AI.distance(from, position) <= view_range do
           new =
             unless known? or MapSet.member?(hidden, guid),
               do: put_in(creature_state.entity.position, current)
@@ -1093,6 +1095,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp view_result({near, kept}, known) do
     entering = for {_guid, creature_state} = new <- near, creature_state != nil, do: new
+    # (what is aboard a platform after it: `Zone.Platforms.seen_from/2`)
+    {aboard, entering} = Enum.split_with(entering, fn {_guid, creature_state} -> Map.has_key?(creature_state, :aboard) end)
+    entering = entering ++ aboard
     {entering, Enum.reject(known, &Map.has_key?(kept, &1))}
   end
 
@@ -2151,6 +2156,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   @spec forced_move(t(), non_neg_integer(), tuple(), integer(), keyword()) :: t()
   def forced_move(%__MODULE__{} = cs, guid, position, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
+      # Aboard a platform it stays where it is on it (`Zone.Platforms.board/5`).
+      %{aboard: _} ->
+        cs
+
       %{stand_until: until} when is_integer(until) and until > now ->
         cs
 
