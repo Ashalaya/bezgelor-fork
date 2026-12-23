@@ -27,6 +27,10 @@ from expedition_encounters import ENCOUNTERS_M13  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(__file__), '..', '..')
 DATA = os.path.join(ROOT, 'apps', 'bezgelor_data', 'priv', 'data')
+# world_locations.json is extracted from the client and is not in the repository; the server reads it from
+# BEZGELOR_DATA_DIR first and from priv/data second, as BezgelorData.DataDir does.
+CLIENT_DATA = os.environ.get('BEZGELOR_DATA_DIR') or os.path.join(
+    os.environ.get('XDG_DATA_HOME') or os.path.expanduser('~/.local/share'), 'bezgelor', 'data')
 
 WL = None
 
@@ -34,9 +38,16 @@ WL = None
 def wl(i):
     global WL
     if WL is None:
-        d = json.load(open(os.path.join(DATA, 'world_locations.json')))
-        key = [k for k in d if k != '_comment'][0]
-        WL = {r.get('ID', r.get('id')): r for r in d[key]}
+        for d in (CLIENT_DATA, DATA):
+            path = os.path.join(d, 'world_locations.json')
+            if os.path.exists(path):
+                doc = json.load(open(path))
+                key = [k for k in doc if k != '_comment'][0]
+                WL = {r.get('ID', r.get('id')): r for r in doc[key]}
+                break
+        else:
+            raise SystemExit('world_locations.json: not in %s or %s (extract the client tables, '
+                             'tools/extract/README.md)' % (CLIENT_DATA, DATA))
     r = WL[i]
     return [r['position0'], r['position1'], r['position2']]
 
@@ -80,9 +91,12 @@ EFTE = {
     "bonus": [4944, 4947, 4942],
     "hold_unless_failed": [4942],
     "enter": [4974, 4976, 4927],
+    # (the teleporter's room, pad included: docs/design/designed-values.md)
+    "centers": {"4979": [31.5, -840.1, 173.35]},
+    "radii": {"4976": 36.0, "4979": 9.0},
     "counts": {"4895": 1},
-    "sequence": [[4895], [4908], [4937], [4956], [4957], [4938], [4939], [4940], [4941], [4974], [4975], [4976],
-                 [4977], [4978], [4979], [4920], [4921], [4922], [4923], [4924], [4925], [5013], [4927], [4948]],
+    "sequence": [[4895], [4908], [4937], [4956], [4957], [4938], [4939], [4940], [4941], [4974], [4975], [4978],
+                 [4976], [4977], [4979], [4920], [4921], [4922], [4923], [4924], [4925], [5013], [4927], [4948]],
     "credit": {
         "4895": {"interact": [70999]},
         "4948": {"interact": [70999]},
@@ -96,8 +110,6 @@ EFTE = {
         "4975": {"kill": [71621, 71633]},
         "4977": {"kill": [71628, 71634]},
         "4978": {"activate": [71631]},
-        "4921": {"kill": [71132]},
-        "4923": {"kill": [71221]},
         "4924": {"activate": [71228]},
         "4925": {"kill": [71037, 71039]},
         "5013": {"activate": [71821]}
@@ -132,6 +144,10 @@ EFTE = {
 # --------------------------------------------------------------------------------------
 # Outpost M-13 (event 108, world 1319)
 # --------------------------------------------------------------------------------------
+
+# The end of the run's ring (measured in the client by a community tester), objective 5134's centre: the M13
+# dict names it, so it is set before the dict.
+M13_END_RING = [-382.42, -500.52, 136.91]
 
 M13 = {
     "id": 108,
@@ -242,13 +258,14 @@ M13_EXIT_PANEL = [9687.39, -926.88, 5035.08]
 M13_EXIT_PANEL_YAW = 168.24
 # The barracks gate (area prop 2502137) and its Door Controls (measured in the client).
 # The end of the run (measured in the client by a community tester): the blue ring beside Milo's shuttle and its ladder out.
-M13_END_RING = [-382.42, -500.52, 136.91]
 M13_EXIT_LADDER = [-403.39, -487.69, 114.59]
 M13_EXIT_LADDER_YAW = 173.12
 M13_BARRACKS_GATE = [-332.26, -503.97, 156.84]
 # (seen in the client: 2 m higher and half a metre further south-west than measured, kept at that height on the wall)
 M13_DOOR_CONTROLS = [-335.64, -501.54, 152.41]
 M13_DOOR_CONTROLS_YAW = -47.69
+# The bridge door (issue #965): the map's area prop 1057013, PRP_Shiphand_Door_000, and the place its unit stands.
+M13_BRIDGE_DOOR = [9782.28, -929.38, 5224.59]
 
 
 # The 17 shards of the hold, read off a retail screenshot whose perspective was fitted to three points
@@ -298,6 +315,13 @@ def m13_spawns():
                                         (29447, 'Steady Traveler Engineer', (-3, -4))]):
         pos = [bridge[0] + off[0], bridge[1], bridge[2] + off[1]]
         add(0, cid, nm, pos, deg_facing(pos, start), 'Crew of the Steady Traveler (Creature2 %d) on the bridge: flavor, a guess' % cid)
+
+    # The bridge door: the way out of the first room to the cargo hold, on the map's own door prop 1057013.
+    # The mission's own door unit, Creature2 23591, has an animation prerequisite that never holds (4106), so the
+    # client kept the prop drawn shut (issue #965); Infestation's door, 22494, is the same model without one.
+    add(0, 22494, 'Shiphand Door', M13_BRIDGE_DOOR, -180.0,
+        "The bridge's way out to the cargo hold (reports 1575, 1810): Map/ShiphandAsteroidMining places PRP_Shiphand_Door_000.m3 as area prop 1057013 here (identity rotation), 7 m from report 1575's position and 151.6 m from objective 1442's cargo hold (WorldLocation2 33115, radius 150). Creature2 22494 'Shiphand Door - W1232' stands in (the prop's model, display 24764): the mission's own door 23591 has an animation prerequisite (4106, never true), so the client kept it drawn shut (issue #965), as on Rage Logic (tools/research/expedition_door_props.py). Bound to the prop by ActivePropId (an area prop's own id, as the captured Explorer Door 884629). Derived: the place, the unit. Open from the start: the expeditions' designed door rule (Scripts.Expedition), as Fragment Zero's iris doors.", 'derived')
+    spawns[-1].update({'entity_type': 4, 'display_info': 24764, 'faction1': 219, 'faction2': 219, 'active_prop_id': 1057013, 'open': True})
 
     # The Exit Panel: using it completes 262 "Go to the asteroid surface" and phase 2 takes the group
     # down to WorldLocation2 33042. No capture of the map places it; Jabbithole saw it once, in the ship.
@@ -370,14 +394,15 @@ def m13_spawns():
             hive_basis + 'Retail sightings of Jabbithole creature 4432 "Hive Pod", each where it was seen (reference); stands from the landing on (retail, a community tester); the facing is a guess', 'reference')
     # The miners face their group's way give or take 60 degrees, drawn once (seed 1319) so the data stays the same.
     turn = random.Random(1319)
-    for pos, yaw, kind, n in M13_HIVE_GROUPS:
+    # (`count`, not `n`: `add` counts the spawns in `n`.)
+    for pos, yaw, kind, count in M13_HIVE_GROUPS:
         cid, nm = (23536, 'Hive Infector') if kind == 'infector' else (23500, 'Infected Miner')
-        for j in range(n):
-            a = j * 2 * math.pi / n
-            p = pos if n == 1 else [pos[0] + 2.0 * math.cos(a), pos[1], pos[2] + 2.0 * math.sin(a)]
-            face = yaw if n == 1 else round(((yaw + turn.uniform(-60, 60) + 180) % 360) - 180, 2)
+        for j in range(count):
+            a = j * 2 * math.pi / count
+            p = pos if count == 1 else [pos[0] + 2.0 * math.cos(a), pos[1], pos[2] + 2.0 * math.sin(a)]
+            face = yaw if count == 1 else round(((yaw + turn.uniform(-60, 60) + 180) % 360) - 180, 2)
             add(2, cid, nm, p, face,
-                hive_basis + 'Placed in the client by a community tester (%s %s %s, facing %s: %s); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)' % (pos[0], pos[1], pos[2], yaw, 'one infector' if n == 1 else 'four infected miners'), 'reference')
+                hive_basis + 'Placed in the client by a community tester (%s %s %s, facing %s: %s); four miners stand 2 m round the place, each turned at random up to 60 degrees off the facing (a community tester asked; guess); from the landing on (retail)' % (pos[0], pos[1], pos[2], yaw, 'one infector' if count == 1 else 'four infected miners'), 'reference')
     add(5, 23513, 'Hive Queen', [b[0], b[1], b[2] - 4.0], 180.0,
         'Objective 257 "Kill the $(creature=23513) in the Abandoned Space Mine" at WorldLocation2 17235 (derived); TargetGroup 5318 = Creature2 23455/23513/69078 (derived); at the end of the mine (guess)', 'guess', role='boss', encounter='hive_queen')
 
@@ -464,24 +489,77 @@ def m13_doc():
     }
 
 
-def write_definitions():
-    doc = {
-        "_comment": "How the expeditions' public events run (BezgelorWorld.PublicEvent.Definitions): written by tools/research/expedition_definitions.py. Designed; each entry's label says what is derived and what is a guess. See docs/research/2026-10-11-matching.md.",
-        "events": [EFTE, M13],
-    }
-    json.dump(canonicalise(doc), open(os.path.join(DATA, 'public_event_expeditions.json'), 'w'), indent=2)
+DEFINITIONS = os.path.join(DATA, 'public_event_expeditions.json')
+INSTANCE = os.path.join(DATA, 'instances', 'outpost-m-13.json')
 
 
-def main():
+def definitions_doc():
+    """The definitions file with events 781 and 108 replaced: the other events stay as they stand."""
+    d = json.load(open(DEFINITIONS))
+    events = [e for e in d['events'] if e['id'] not in (EFTE['id'], M13['id'])]
+    events += [canonicalise(EFTE), canonicalise(M13)]
+    events.sort(key=lambda e: e['id'])
+    d['events'] = events
+    return d
+
+
+def instance_doc():
     doc = m13_doc()
     counts = {}
     for s in doc['spawns']:
         counts[str(s['phase'])] = counts.get(str(s['phase']), 0) + 1
     doc['phases']['counts'] = counts
-    json.dump(canonicalise(doc), open(os.path.join(DATA, 'instances', 'outpost-m-13.json'), 'w'), indent=1)
-    write_definitions()
-    print('wrote outpost-m-13.json (%d spawns) and the definitions of 781 and 108' % len(doc['spawns']))
+    return canonicalise(doc)
+
+
+# What a regeneration alone decides about a spawn: the unit, where it stands and how it is carried, and whether a
+# `switch` gates it. `basis` and `provenance` are prose its editors write and revise, and `keep_height` is set by
+# hand on some rows, so the check compares the placement and the switched keys.
+SPAWN_FIELDS = ('id', 'creature_id', 'name', 'position', 'yaw', 'phase', 'entity_type', 'display_info',
+                'faction1', 'faction2', 'active_prop_id', 'open', 'switch', 'role', 'encounter')
+
+
+def placement(doc):
+    """The document with the spawns keyed by id and the prose dropped, as --check compares it."""
+    return dict({k: _no_basis(v) for k, v in doc.items() if k != 'spawns'},
+                spawns={s['id']: {k: s[k] for k in SPAWN_FIELDS if k in s} for s in doc['spawns']})
+
+
+def _no_basis(obj):
+    if isinstance(obj, dict):
+        return {k: _no_basis(v) for k, v in obj.items() if k != 'basis'}
+    if isinstance(obj, list):
+        return [_no_basis(v) for v in obj]
+    return obj
+
+
+def render(doc, indent):
+    """The bytes `json.dump(doc, ..., indent=indent)` writes."""
+    import io
+    buf = io.StringIO()
+    json.dump(doc, buf, indent=indent)
+    return buf.getvalue()
+
+
+def main(argv):
+    instance = instance_doc()
+    definitions = definitions_doc()
+    if '--check' in argv:
+        stale = []
+        if placement(json.load(open(INSTANCE))) != placement(instance):
+            stale.append(INSTANCE)
+        if open(DEFINITIONS).read() != render(definitions, 2):
+            stale.append(DEFINITIONS)
+        if stale:
+            raise SystemExit('stale, re-run tools/research/expedition_definitions.py: %s' % ', '.join(stale))
+        print('outpost-m-13.json and public_event_expeditions.json are current')
+        return
+    with open(INSTANCE, 'w') as f:
+        f.write(render(instance, 1))
+    with open(DEFINITIONS, 'w') as f:
+        f.write(render(definitions, 2))
+    print('wrote outpost-m-13.json (%d spawns) and the definitions of 781 and 108' % len(instance['spawns']))
 
 
 if __name__ == '__main__':
-    main()
+    main(sys.argv[1:])

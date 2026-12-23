@@ -1,0 +1,38 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3302, WorldZone 4701, WorldLocation2 49479, Creature2 69320",
+ "slug": "omniplasm-lab-kinetic",
+ "name": "Omni-Plasm Laboratory (Kinetic)",
+ "kind": "micro",
+ "world_id": 3302,
+ "zone_ids": [
+  4701
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "guess",
+  "basis": "The laboratory is the relic hunter's Wurm Tunnel (the teleporter's activate spell 78355 is Spelunker 39229's twin, its timer Hazard 252 Hazard 103's), and Wurm Tunnels are solo instances (patch notes 2014-07-31)"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start",
+   "world_id": 3302,
+   "world_location_id": 49479,
+   "position": [
+    248.054,
+    -1491.992,
+    263.086
+   ],
+   "yaw": 0.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 49479, world 3302's only location (BezgelorWorld.Zone.RelicLabs.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Omni-Plasm Laboratory Teleporter (69320) a killed Relic Security Probe leaves on its active node's spot (BezgelorWorld.Zone.RelicLabs). The client has no exit unit for the laboratories: when the timer runs out the nodes left go and the player is sent back to where they came in (BezgelorWorld.Scripts.RelicLab)."
+ ],
+ "spawns": [],
+ "encounters": []
+}

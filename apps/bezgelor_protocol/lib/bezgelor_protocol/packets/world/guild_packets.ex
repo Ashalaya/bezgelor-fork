@@ -139,7 +139,7 @@ defmodule BezgelorProtocol.Packets.World.Guild do
     |> PacketWriter.write_bits(m.class, 32)
     |> PacketWriter.write_bits(m.path, 32)
     |> PacketWriter.write_bits(m.level, 32)
-    |> PacketWriter.write_float32(m.last_logout_days * 1.0)
+    |> PacketWriter.write_last_online_days(m.last_logout_days)
     |> PacketWriter.write_bits(wins, 32)
     |> PacketWriter.write_bits(losses, 32)
     |> PacketWriter.write_bits(draws, 32)

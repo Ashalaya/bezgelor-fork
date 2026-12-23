@@ -38,6 +38,7 @@ defmodule BezgelorWorld.ObjectiveTeleports do
 
   require Logger
 
+  alias BezgelorData.Store
   alias BezgelorProtocol.Teleport
   alias BezgelorWorld.Quest.Info
 
@@ -97,6 +98,38 @@ defmodule BezgelorWorld.ObjectiveTeleports do
       for_quest != nil -> for_quest
       on_step?(creature_id, held, table) -> nil
       true -> Map.get(table.units, {creature_id, nil})
+    end
+  end
+
+  @doc "The quests Creature2 `creature_id` is an exit unit of (not its entry for anyone)."
+  @spec exit_quests(non_neg_integer(), map()) :: [non_neg_integer()]
+  def exit_quests(creature_id, table \\ all()),
+    do: for({{^creature_id, quest}, _entry} <- table.units, quest != nil, do: quest)
+
+  # Spell4Effects effectType of Teleport (`dataBits00` the WorldLocation2).
+  @teleport_effect 65
+
+  @doc """
+  Does using a unit of Creature2 `creature_id` move the player by the unit's own activate spell (a
+  Teleport effect, the client's own data)? The Hull Door of Fortune's Fool (24438, Spell4 38645 to
+  WorldLocation2 17979) needs no entry here: it is a door all the same, and stays one after a quest
+  counted its use.
+  """
+  @spec teleport_spell?(non_neg_integer()) :: boolean()
+  def teleport_spell?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        for(
+          i <- 0..3,
+          spell = Map.get(creature, :"spell4IdActivate0#{i}") || 0,
+          spell != 0,
+          effect <- Store.get_spell4_effects(spell),
+          do: Map.get(effect, :effectType)
+        )
+        |> Enum.member?(@teleport_effect)
+
+      _ ->
+        false
     end
   end
 

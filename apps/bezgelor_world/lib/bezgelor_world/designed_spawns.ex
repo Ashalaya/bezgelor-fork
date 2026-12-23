@@ -18,6 +18,9 @@ defmodule BezgelorWorld.DesignedSpawns do
 
   @file_name "designed_spawns.json"
   @scenery_file "designed_scenery.json"
+  # The Wurm Tunnels' escape ropes and nodes (`BezgelorWorld.Zone.OreWurms`), loaded as designed spawns.
+  @wurm_tunnels_file "wurm_tunnels.json"
+  @relic_labs_file "relic_labs.json"
 
   # Switches a hand-written entry may name (`"switch"`): the entry is left out while
   # `config :bezgelor_world, <switch>: false`. On by default. docs/design/designed-values.md.
@@ -48,6 +51,10 @@ defmodule BezgelorWorld.DesignedSpawns do
     "mixing_mayhem_dominion" => :mixing_mayhem_dominion,
     "museum_displays" => :museum_displays
   }
+
+  @doc "The settings (`config :bezgelor_world, <switch>`) that switch designed spawns on and off."
+  @spec switches() :: [atom()]
+  def switches, do: Map.values(@switches)
 
   @doc """
   Spawn definitions of the designed spawns in `world_id`, without the entries whose switch is
@@ -109,9 +116,13 @@ defmodule BezgelorWorld.DesignedSpawns do
       faction2: e["faction2"],
       respawn_time_ms: e["respawn_time_ms"] || 0,
       patrol_path_id: nil,
-      stat_overrides: [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ stand_state(e["stand_state"]),
+      stat_overrides:
+        [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ health(e["health"]) ++ stand_state(e["stand_state"]),
       designed: true,
       quest_id: e["quest_id"],
+      # The WorldLocation2 row the entry's place came from, when it says (a live event's unit is
+      # placed at the marker of the quest data that names it; `BezgelorWorld.LiveEvents`).
+      world_location_id: e["world_location_id"],
       label: e["basis"],
       # A kill target placed by a guess (its objective has no marker: beside the quest giver, or
       # in this world in place of one the world data lacks) holds its fire until it is hit
@@ -155,6 +166,11 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp stand_state(state) when is_integer(state), do: [%{stat_id: 12, value: state}]
   defp stand_state(_state), do: []
 
+  # An entry may give the unit's health (stat 0) as the captures of its creature carry it: a
+  # harvest node without one is drawn dead on the ground (a Wurm Tunnel's nodes, 24518 at 1540).
+  defp health(health) when is_number(health) and health > 0, do: [%{stat_id: 0, value: health * 1.0}]
+  defp health(_health), do: []
+
   # An entry may stand on a world prop of the client's map (`active_prop_id`, the prop's id): the
   # client draws the unit in place of that prop (`BezgelorWorld.PropBindings`), so a prop the
   # capture has no unit for becomes a unit a player can select.
@@ -186,7 +202,8 @@ defmodule BezgelorWorld.DesignedSpawns do
   because what it stood on is not in the world data, stands where the player can use it. The
   Ship Controls of "Last Resistance" (39962) stood 6 m above the dock, on a transport ship the
   world data lacks (bez-in1x). A move marked `"retire": true` takes the captured unit out of the
-  world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls).
+  world instead (a duplicate the capture holds twice, Camp Icefury's second ship controls). A move
+  with a `"rotation"` also turns the unit (`[yaw, pitch, roll]`); without one the capture's stays.
   Missing file: no moves.
   """
   @spec apply_moves([map()], non_neg_integer(), %{non_neg_integer() => [map()]}) :: [map()]
@@ -206,11 +223,15 @@ defmodule BezgelorWorld.DesignedSpawns do
     case Enum.find(moves, &(&1.creature_id == id and near?(&1.from, position))) do
       nil -> spawn_def
       %{retire: true} -> :retired
-      m -> %{spawn_def | position: m.to}
+      m -> turn(%{spawn_def | position: m.to}, m.rotation)
     end
   end
 
   defp move(spawn_def, _moves), do: spawn_def
+
+  # A move may turn the unit too: the move's own rotation replaces the capture's.
+  defp turn(spawn_def, nil), do: spawn_def
+  defp turn(spawn_def, rotation), do: Map.put(spawn_def, :rotation, rotation)
 
   defp near?(a, b) do
     d = a |> Enum.zip(b) |> Enum.map(fn {x, y} -> (x - y) * (x - y) end) |> Enum.sum()
@@ -240,6 +261,7 @@ defmodule BezgelorWorld.DesignedSpawns do
         creature_id: m["creature_id"],
         from: Enum.map(m["from"], &(&1 * 1.0)),
         to: Enum.map(m["to"] || m["from"], &(&1 * 1.0)),
+        rotation: m["rotation"] && Enum.map(m["rotation"], &(&1 * 1.0)),
         retire: m["retire"] == true
       }
     end)
@@ -264,7 +286,13 @@ defmodule BezgelorWorld.DesignedSpawns do
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do
-      spawns = Map.merge(parse(json), load_scenery(), fn _world, a, b -> a ++ b end)
+      spawns =
+        json
+        |> parse()
+        |> Map.merge(load_hand_written(@scenery_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@wurm_tunnels_file), fn _world, a, b -> a ++ b end)
+        |> Map.merge(load_hand_written(@relic_labs_file), fn _world, a, b -> a ++ b end)
+
       Logger.info("[Spawns] #{Enum.sum(for {_, l} <- spawns, do: length(l))} designed spawns")
       spawns
     else
@@ -277,9 +305,9 @@ defmodule BezgelorWorld.DesignedSpawns do
   # `designed_scenery.json`: units the client's world shows that neither the captures nor the
   # generator have, written by hand (the Dominion ships of Camp Icefury), in the generator's
   # entry shape. A separate file, so regenerating `designed_spawns.json` cannot drop them.
-  # Missing file: none.
-  defp load_scenery do
-    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> @scenery_file)
+  # `wurm_tunnels.json` and `relic_labs.json` are written by hand the same way. Missing file: none.
+  defp load_hand_written(file) do
+    path = Path.join(:code.priv_dir(:bezgelor_data), "data/" <> file)
 
     with {:ok, body} <- File.read(path),
          {:ok, json} <- Jason.decode(body) do

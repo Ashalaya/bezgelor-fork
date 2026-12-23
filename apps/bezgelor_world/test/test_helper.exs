@@ -14,6 +14,7 @@ oracle_exclude = [:day_one, :audit, :sweep, :slow, :culling_divergence | oracle_
 Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.MemoryStore)
 Application.put_env(:bezgelor_world, :path_store, BezgelorWorld.Path.MemoryStore)
 Application.put_env(:bezgelor_world, :duel_store, BezgelorWorld.Duel.MemoryStore)
+Application.put_env(:bezgelor_world, :world_boss_store, BezgelorWorld.WorldBoss.MemoryStore)
 Application.put_env(:bezgelor_world, :progress_store, BezgelorWorld.Progress.MemoryStore)
 Application.put_env(:bezgelor_world, :ability_store, :memory)
 # The store's tests are written against the designed catalog (fixed ids, prices and kinds);
@@ -43,9 +44,18 @@ for app <- umbrella_apps,
     is_list(modules),
     do: Code.ensure_all_loaded(modules)
 
+# No ore wurm comes up from a gathered node unless a test asks for one (BezgelorWorld.Zone.OreWurms,
+# a 1 % roll): a gathering test would now and then find its ore replaced by a wurm.
+BezgelorWorld.Zone.OreWurms.put_roll(1.0)
+
 # No dug-in ore or relic node digs itself out and runs unless a test asks for it
 # (BezgelorWorld.Zone.Creatures.scurry_draw/0, a 2 % roll).
 BezgelorWorld.Zone.Creatures.put_scurry_roll(100.0)
+
+# No gathered relic node wakes up as an active node, and no active node sends out a probe, unless a
+# test asks (BezgelorWorld.Zone.ActiveRelicNodes, 7 % and 15 % rolls).
+BezgelorWorld.Zone.ActiveRelicNodes.put_roll(100.0)
+BezgelorWorld.Zone.ActiveRelicNodes.put_probe_roll(100.0)
 
 BezgelorDb.DataCase.start_exunit(
   exclude: client_exclude ++ oracle_exclude ++ [:soak, :encounter_sim],

@@ -49,9 +49,10 @@ defmodule BezgelorWorld.Crafting.Salvage do
   contents is never salvaged into materials: it is refused (`:not_openable`)
   and stays in the bags. The same holds for the other items that are not
   gear (a PvP or tradeskill kit, a rune sack, a lockbox, a coffer). A dye collection rolls a dye of its
-  quality (`LootBags.dye_collection/1`).
-  Gear, the cloth salvageables and the containers the client lists as salvageable (supply
-  bags, scrap boxes, carcasses) roll the generic materials yield above.
+  quality (`LootBags.dye_collection/1`). A housing decor chest (`LootBags.decor_chest/1`) gives its items to
+  the bags like any loot bag, decor included, and its account items to the account inventory.
+  Gear, cloth salvageables and salvageable containers (supply bags, scrap boxes,
+  carcasses) without specific contents roll the generic materials yield above.
 
   **The client's message.** The Salvage button and a right-click on a loot bag
   send ClientItemUseLootBag (0x015E: ItemLocation, then a 64-bit field read as
@@ -59,6 +60,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   calls `salvage/3` directly.
   """
 
+  alias BezgelorCore.ChallengeBags
   alias BezgelorData.Store
   alias BezgelorData.Tradeskills, as: Data
   alias BezgelorDb.Repo
@@ -253,12 +255,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
              {:ok, currency_packets} <- pay_currencies(cid, currencies),
              {:ok, omnibit_packets} <- pay_omnibits(cid, omnibits),
              {:ok, dye_packets, dye_entry} <- pay_dye(cid, dye, rand),
+             {:ok, account_packets} <- pay_account_items(cid, Map.get(pay, :account_items, [])),
              {:ok, packets} <- Inventory.commit(model, emit: false) do
           satchel_packets = SupplySatchel.save(cid, satchel, satchel2)
 
           packets =
             packets ++
-              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets
+              satchel_packets ++ credit_packets ++ token_packets ++ currency_packets ++ omnibit_packets ++ dye_packets ++
+              account_packets
 
           %{
             model: model,
@@ -271,6 +275,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
             currencies: currencies,
             dye: dye_entry,
             omnibits: omnibits,
+            account_items: Map.get(pay, :account_items, []),
             item: item,
             info: info
           }
@@ -319,7 +324,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
     cond do
       bag = LootBags.contents(item.item_id) ->
         if level(character) >= LootBags.required_level(item.item_id),
-          do: bag_yield(bag, character.id, rand),
+          do: bag_yield(level_contents(bag, character), character.id, rand),
           else: {:error, :level_too_low}
 
       items = QuestSalvage.contents(item.item_id) ->
@@ -335,6 +340,14 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  defp bag_yield(%{challenge: rule} = bag, _cid, rand) do
+    items = ChallengeBags.roll(rule, rand)
+
+    if Enum.all?(items, fn {id, _} -> match?({:ok, _}, Store.get(:items, id)) end),
+      do: {:ok, items, bag},
+      else: {:error, :not_openable}
+  end
+
   defp bag_yield(%{gear: gear} = bag, cid, rand) do
     with %{class: class} <- BezgelorDb.Characters.get_character(cid),
          id when is_integer(id) <- LootBags.roll_gear(gear, class, rand) do
@@ -344,7 +357,48 @@ defmodule BezgelorWorld.Crafting.Salvage do
     end
   end
 
+  # A decor chest: every item it gives goes to the bags, decor too (the player sends decor from the bags to the
+  # crate), and its account items to the account inventory (pay_account_items/2).
+  defp bag_yield(%{chest: chest} = bag, _cid, rand),
+    do: {:ok, LootBags.open_chest(chest, rand), Map.put(bag, :account_items, chest.account_items)}
+
+  # One roll: one kind of item, no currency (the Winterfest packs, the Proto-Bow Collection)
+  defp bag_yield(%{pick: pick} = bag, cid, rand) do
+    case BezgelorDb.Characters.get_character(cid) do
+      %{class: class, level: level} ->
+        {:ok, LootBags.roll_pick(pick, %{class: class, level: level}, rand), bag}
+
+      _ ->
+        {:error, :not_openable}
+    end
+  end
+
   defp bag_yield(bag, _cid, _rand), do: {:ok, bag.items, bag}
+
+  # An account item a chest gives (AccountItem rows, BezgelorWorld.Account.Items.grant/3), in the transaction.
+  defp pay_account_items(_cid, []), do: {:ok, []}
+
+  defp pay_account_items(cid, ids) do
+    %{account_id: account_id} = BezgelorDb.Characters.get_character(cid)
+
+    Enum.reduce_while(ids, {:ok, []}, fn id, {:ok, acc} ->
+      case BezgelorWorld.Account.Items.grant(account_id, id) do
+        {:ok, packets} -> {:cont, {:ok, acc ++ packets}}
+        {:error, reason} -> {:halt, {:error, reason}}
+      end
+    end)
+  end
+
+  # A Daily Rewards bag whose contents follow the opener's level (LootBags.for_level/2): its items and credits,
+  # or the challenge roll it opens as (the Assorted Runecrafting Bag).
+  defp level_contents(%{by_level: kind} = bag, character) do
+    case LootBags.for_level(kind, level(character)) do
+      {:challenge, rule} -> Map.put(bag, :challenge, rule)
+      {items, credits} -> %{bag | items: items, credits: credits}
+    end
+  end
+
+  defp level_contents(bag, _character), do: bag
 
   defp none, do: %{credits: 0, tokens: 0, currencies: [], dye: nil, omnibits: 0}
 
@@ -361,7 +415,7 @@ defmodule BezgelorWorld.Crafting.Salvage do
   end
 
   # A dye box rolls one dye (LootBags.roll_dye/2) over its candidates. The roll may land on a dye the account
-  # knows: the box is used up and the player is told which dye it was. The owner's call (2026-12-09).
+  # knows: the box is used up. Either way the player is told which dye it was. The owner's call (2026-12-09).
   defp pay_dye(_cid, nil, _rand), do: {:ok, [], nil}
 
   defp pay_dye(cid, spec, rand) do
@@ -384,8 +438,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
         if entry in Unlocks.list(account_id) do
           {:ok, [ServerChat.system("You already know the dye #{Unlocks.dye_name(entry)}.")], entry}
         else
+          # The client says nothing of a dye learned: without a line the box looks empty (#2443).
           {:ok, packets} = Unlocks.unlock(account_id, entry)
-          {:ok, packets, entry}
+          {:ok, packets ++ [ServerChat.system("You learned the dye #{Unlocks.dye_name(entry)}.")], entry}
         end
     end
   end
@@ -538,8 +593,9 @@ defmodule BezgelorWorld.Crafting.Salvage do
     currencies = for {type, n} <- done.currencies, do: "#{n} of currency #{type}"
     omnibits = if(Map.get(done, :omnibits, 0) > 0, do: ["#{done.omnibits} OmniBits"], else: [])
     dye = if(done.dye, do: ["dye entry #{done.dye}"], else: [])
+    accounts = for id <- Map.get(done, :account_items, []), do: "account item #{id}"
 
-    [items | money ++ tokens ++ currencies ++ omnibits ++ dye]
+    [items | money ++ tokens ++ currencies ++ omnibits ++ dye ++ accounts]
     |> Enum.reject(&(&1 == ""))
     |> Enum.join(", ")
   end

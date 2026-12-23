@@ -33,6 +33,24 @@ defmodule BezgelorWorld.Zone.PortalPads do
   teleporter 71103 shows only with 10037 or 10069 accepted) never fires, and one that appears
   under the player waits until it steps off and on again.
 
+  ## Doors without a press
+
+  A door of `objective_teleports.json` that anyone may use (`quest` null) is walked into as well when
+  the client offers no press for its unit (`walk_in_door?/1`). For a unit with no activate spell the
+  client offers "Interact" only when `prerequisiteIdAnimState` names a prerequisite that holds, or a
+  quest objective asks for the unit (0x140479560): the Prosperity Caverns 'Tunnel' (45987, 1050) has one,
+  the Necrohive Entrance (26655, "Top Tier Taste") and the other Explorer doors with no activate spell
+  have none, so a player saw a door and no way to use it (reports 1732, 1967, 2491, 2640).
+  (An Explorer may get the path's own ExplorerDoor click, 0x140722830.) The
+  trigger is the Eldan Teleporters' (`Teleporters.radius/0`). A press, should a client send one, still
+  works (`Zone.Instance.plain_exit_unit/4`).
+
+  The same holds for an exit unit of one quest that no step of the quest names as its unit
+  (`walk_in_quest_door?/1`): the Harmonious Portal (59643) of "Occasionally, Power Uncorrupts" (9068),
+  whose step "Enter the Harmonious Portal" is a place and is credited on the way to it. It takes only a
+  player who holds the quest (accepted, or achieved and not handed in), and nobody while their client can
+  still be showing a loading screen (`Zone.Arrival`).
+
   ## Lit and dim
 
   A pad whose look depends on the player's quests is used only while the client shows it lit.
@@ -55,6 +73,10 @@ defmodule BezgelorWorld.Zone.PortalPads do
   has one. Applied only when every such prerequisite is one the server reads from the quest log
   alone (`Zone.VisibilityGates.quest_gate?/1`); another pad keeps firing as before.
 
+  A door without a press follows the same rule: the Exit Teleporter of the Recombination Chamber (33884,
+  "Blinding Light" 6882) plays AP_State1_Idle (1120) under 12104, the quest's objective 2 done (the panel
+  beside it used), and AP_State0_Idle (1118) otherwise.
+
   Designed (docs/design/designed-values.md, "Instanced maps"): the fraction of the hit radius,
   and that a portal of these types is used by walking into it. Logs `[Portal]`; telemetry
   `[:bezgelor, :portal_pad, :use]` with `creature_id` and `world_id`.
@@ -63,10 +85,10 @@ defmodule BezgelorWorld.Zone.PortalPads do
   require Logger
 
   alias BezgelorData.Store
-  alias BezgelorWorld.{Instances, Interaction, Teleporters}
-  alias BezgelorWorld.Quest.QuestLog
+  alias BezgelorWorld.{Instances, Interaction, ObjectiveTeleports, Teleporters}
+  alias BezgelorWorld.Quest.{Info, QuestLog}
   alias BezgelorWorld.Spell.Unit
-  alias BezgelorWorld.Zone.{Creatures, VisibilityGates}
+  alias BezgelorWorld.Zone.{Arrival, Creatures, VisibilityGates}
 
   @instance_portal 14
   # InstancePortal.tbl instancePortalTypeEnum the client offers a click for (0x140479d06).
@@ -95,10 +117,18 @@ defmodule BezgelorWorld.Zone.PortalPads do
   `trigger_radius` takes that instead: a portal drawn wider than its unit's hit radius (Morek
   Throg's Lair In and Out, 14032 and 17855: retest F1 round 2, walked through and not used); so does
   an instance portal whose entrance in the instance data names one (Stormtalon's Lair In, 23700, the
-  same portal model). A `wide_trigger_radius` is taken before both: Morek Throg's Lair Out (17855), report 1809, walked through 2.6-3.6 m from its centre.
+  same portal model). A `wide_trigger_radius` is taken before both: Morek Throg's Lair Out (17855), report 1809,
+  walked through 2.6-3.6 m from its centre, and In (14032), report 2690, used from 2.8 m.
   """
   @spec radius_of(non_neg_integer()) :: float()
-  def radius_of(creature_id) do
+  def radius_of(creature_id),
+    do:
+      if(walk_in_door?(creature_id) or walk_in_quest_door?(creature_id),
+        do: Teleporters.radius(),
+        else: portal_radius(creature_id)
+      )
+
+  defp portal_radius(creature_id) do
     entry =
       BezgelorWorld.TransportShips.walk_in(creature_id) ||
         BezgelorData.Instances.portals()[creature_id]
@@ -144,6 +174,101 @@ defmodule BezgelorWorld.Zone.PortalPads do
       true
     else
       _ -> false
+    end
+  end
+
+  @doc """
+  Is Creature2 `creature_id` a door a player uses by walking into it: no portal, an exit unit of
+  `objective_teleports.json` for anyone, with no activate spell and no `prerequisiteIdAnimState`, so
+  that the client offers no press for it (see "Doors without a press").
+  """
+  @spec walk_in_door?(non_neg_integer()) :: boolean()
+  def walk_in_door?(creature_id) do
+    case ObjectiveTeleports.exit_unit(creature_id, nil) do
+      %{quest: nil} -> no_press?(creature_id)
+      _ -> false
+    end
+  end
+
+  @doc """
+  Is Creature2 `creature_id` a quest's door a player uses by walking into it: an exit unit of
+  `objective_teleports.json` for a quest, with no press as in `walk_in_door?/1`, that no objective of the
+  quest names as its unit (a step that does would make the client offer the press)?
+  """
+  @spec walk_in_quest_door?(non_neg_integer()) :: boolean()
+  def walk_in_quest_door?(creature_id) do
+    case ObjectiveTeleports.exit_quests(creature_id) do
+      [] -> false
+      quests -> no_press?(creature_id) and not Enum.any?(quests, &asks_for?(&1, creature_id))
+    end
+  end
+
+  defp no_press?(creature_id) do
+    case Store.get_creature_full(creature_id) do
+      {:ok, creature} ->
+        (Map.get(creature, :prerequisiteIdAnimState) || 0) == 0 and
+          (Map.get(creature, :instancePortalId) || 0) == 0 and no_activate_spell?(creature)
+
+      _ ->
+        false
+    end
+  end
+
+  defp asks_for?(quest_id, creature_id) do
+    case Info.get(quest_id) do
+      {:ok, info} ->
+        Enum.any?(info.objectives, fn o ->
+          o.data == creature_id or
+            creature_id in BezgelorData.Paths.target_group_creatures(o.target_group || 0)
+        end)
+
+      _ ->
+        false
+    end
+  end
+
+  # The doors without a press among a zone's creatures (`walk_in_door?/1`, `walk_in_quest_door?/1`), each
+  # with its look rule.
+  defp doors(creatures) do
+    for id <- creatures |> Creatures.list() |> Enum.map(& &1.entity.creature_id) |> Enum.uniq(),
+        walk_in_door?(id) or walk_in_quest_door?(id),
+        into: %{},
+        do: {id, lit_rule(id)}
+  end
+
+  # Prerequisite type QuestObjective (`Spell.Prerequisite`): objective `value` of quest `objectId` is done.
+  @quest_objective 68
+  @equal 1
+
+  @doc """
+  Does using a unit of Creature2 `creature_id` light one of `pads`: is the step the unit serves (its
+  `questAnimStateId`, a quest, and `questAnimObjectiveIndex`) the one a pad's look asks for? The Exit
+  Teleporter Panel (33443) of "Blinding Light" (6882, objective 2) and the Exit Teleporter (33884). Such a
+  switch stays where it is once used: the pad is what the player goes on to.
+  """
+  @spec switch?([pad()], non_neg_integer()) :: boolean()
+  def switch?(pads, creature_id) do
+    with [_ | _] = rules <- for(%{lit: [_ | _] = rule} <- pads, do: rule),
+         {:ok, unit} <- Store.get_creature_full(creature_id),
+         quest when is_integer(quest) and quest > 0 <- Map.get(unit, :questAnimStateId) do
+      step = {quest, Map.get(unit, :questAnimObjectiveIndex) || 0}
+
+      Enum.any?(rules, fn rule ->
+        Enum.any?(rule, fn {_sequence, p} -> asked_step(p) == step end)
+      end)
+    else
+      _ -> false
+    end
+  end
+
+  # The quest step a prerequisite asks to be done, `{quest, objective index}`, or nil.
+  defp asked_step(prerequisite) do
+    case Store.get_prerequisite(prerequisite) do
+      {:ok, %{prerequisiteTypeId0: @quest_objective, prerequisiteComparisonId0: @equal} = row} ->
+        {row.objectId0, row.value0}
+
+      _ ->
+        nil
     end
   end
 
@@ -217,7 +342,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
          %{connection: connection} = info when is_pid(connection) <- state.player_info[guid],
          # A portal row with an exit unit of objective_teleports.json moves the player through the exit
          # unit, not "instance not found".
-         nil <- BezgelorWorld.ObjectiveTeleports.exit_unit(creature_id, info[:quests]) do
+         nil <- ObjectiveTeleports.exit_unit(creature_id, info[:quests]) do
       name = Map.get(Map.get(info, :character) || %{}, :name) || guid
 
       Logger.info(
@@ -231,7 +356,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
     end
   end
 
-  @doc "The walk-in portals among a zone's creatures."
+  @doc "The walk-in portals and doors among a zone's creatures."
   @spec index(Creatures.t() | term()) :: [pad()]
   def index(%Creatures{} = creatures) do
     walk_in =
@@ -241,6 +366,8 @@ defmodule BezgelorWorld.Zone.PortalPads do
       |> Enum.uniq()
       |> Enum.filter(&(walk_in?(&1) and leads_out?(&1, creatures.world_id)))
       |> Map.new(&{&1, lit_rule(&1)})
+
+    walk_in = Map.merge(walk_in, doors(creatures))
 
     # A portal with further triggers (`triggers_of/1`) is a pad at each; they share the unit's id, so
     # using one disarms all of them.
@@ -325,16 +452,19 @@ defmodule BezgelorWorld.Zone.PortalPads do
   0.5 m round its centre (Morek Throg's Lair In and Out, Stormtalon's Lair In and Out) seldom
   reports a position inside it (retest A19 step 3: "portal does nothing"). A pad the player
   is still disarmed for (arrived on it, or just used it) is not crossed, and neither is one on
-  the first step after an arrival.
+  the first step after an arrival. `door_used` (`(state, guid, unit_id) -> state`) runs when a door
+  without a press (`walk_in_door?/1`) is used: walking in is the use of its unit, so an Explorer's door
+  mission counts it as it counts a press.
   """
   @spec moved(
           map(),
           non_neg_integer(),
           {float(), float(), float()} | nil,
-          {float(), float(), float()}
+          {float(), float(), float()},
+          (map(), non_neg_integer(), non_neg_integer() -> map())
         ) ::
           map()
-  def moved(state, guid, from, position) do
+  def moved(state, guid, from, position, door_used \\ fn state, _guid, _unit_id -> state end) do
     with [_ | _] = pads <- Map.get(state, :portal_pads, []),
          %{} = info <- state.player_info[guid] do
       prior = Map.get(info, :portal_pads)
@@ -345,10 +475,20 @@ defmodule BezgelorWorld.Zone.PortalPads do
       state = put_in(state.player_info[guid], Map.put(info, :portal_pads, disarmed))
 
       cond do
-        fired == nil -> near_miss(state, info, pads, from, position)
-        hidden?(info, fired.guid) -> state
-        lit?(Map.get(fired, :lit), Map.get(info, :quests)) -> use_pad(state, guid, info, fired)
-        true -> dim_pad(state, info, fired)
+        fired == nil ->
+          near_miss(state, info, pads, from, position)
+
+        hidden?(info, fired.guid) ->
+          state
+
+        walk_in_quest_door?(fired.creature_id) ->
+          use_quest_door(state, guid, info, fired)
+
+        lit?(Map.get(fired, :lit), Map.get(info, :quests)) ->
+          use_pad(state, guid, info, fired, door_used)
+
+        true ->
+          dim_pad(state, info, fired)
       end
     else
       _ -> state
@@ -465,7 +605,42 @@ defmodule BezgelorWorld.Zone.PortalPads do
     state
   end
 
-  defp use_pad(state, guid, info, pad) do
+  # A quest's door (`walk_in_quest_door?/1`): the move its press would make, for a player who holds the quest.
+  # The connection makes it once the client is in (`source: :objective`, `Teleport.wait_ms/1`).
+  defp use_quest_door(state, guid, info, pad) do
+    log = Map.get(info, :quests)
+    entry = ObjectiveTeleports.exit_unit(pad.creature_id, log)
+
+    cond do
+      entry == nil or not VisibilityGates.shown?({:quest_held, entry.quest}, log) ->
+        state
+
+      # Still arriving: not used, and not spent either, so walking on into it works.
+      Arrival.arriving?(info) ->
+        update_in(state.player_info[guid].portal_pads, &MapSet.delete(&1, pad.id))
+
+      true ->
+        with %{connection: connection} when is_pid(connection) <- info do
+          name = Map.get(Map.get(info, :character) || %{}, :name) || guid
+
+          Logger.info(
+            "[Portal] #{name} steps into portal #{pad.creature_id} (unit #{pad.guid}) of quest #{entry.quest} " <>
+              "in world #{state.zone_id}: moves them to world #{entry.to.world_id} (#{entry.label})"
+          )
+
+          :telemetry.execute([:bezgelor, :portal_pad, :use], %{count: 1}, %{
+            creature_id: pad.creature_id,
+            world_id: state.zone_id
+          })
+
+          send(connection, {:teleport_to, Map.put(entry.to, :source, :objective)})
+        end
+
+        state
+    end
+  end
+
+  defp use_pad(state, guid, info, pad, door_used) do
     case info do
       %{connection: connection} when is_pid(connection) ->
         name = Map.get(info.character || %{}, :name) || guid
@@ -480,7 +655,7 @@ defmodule BezgelorWorld.Zone.PortalPads do
         })
 
         send(connection, {:use_portal, pad.guid})
-        state
+        if walk_in_door?(pad.creature_id), do: door_used.(state, guid, pad.guid), else: state
 
       _ ->
         state

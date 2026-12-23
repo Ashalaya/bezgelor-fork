@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3166, WorldZone 2381, WorldLocation2 48312, 48313, 48314, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-wilderrun",
+ "name": "Wurm Tunnel (Wilderrun)",
+ "kind": "micro",
+ "world_id": 3166,
+ "zone_ids": [
+  2381
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3166,
+   "world_location_id": 48312,
+   "position": [
+    -20.325,
+    -1272.303,
+    -159.07
+   ],
+   "yaw": 148.48,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48312, one of world 3166's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3166,
+   "world_location_id": 48313,
+   "position": [
+    -65.024,
+    -1260.696,
+    6.504
+   ],
+   "yaw": -94.69,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48313, one of world 3166's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3166,
+   "world_location_id": 48314,
+   "position": [
+    -39.019,
+    -1272.117,
+    161.065
+   ],
+   "yaw": 0.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48314, one of world 3166's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Wilderrun (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

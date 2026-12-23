@@ -64,9 +64,6 @@ config :bezgelor_realm, start_server: false
 config :bezgelor_world, start_server: false
 
 
-# Designed quest links that ship off (the tests of Outing the Mole need its scan).
-config :bezgelor_world, mole_reading: true
-
 # The realm monitor polls the database from its own process; tests own their connections.
 config :bezgelor_world, start_realm_monitor: false
 
@@ -103,6 +100,10 @@ config :bezgelor_world, gathering_tool_damage_multiplier: 1.0
 # Don't spawn every world's creatures (67k+) at startup in tests; tests that need
 # zones start them explicitly.
 config :bezgelor_world, initialize_zones: false
+
+# Zones build their own spawn lists: a stored one outlives the test that built it, and tests change
+# data without a reload. The spawn list tests turn it on (Zone.SpawnDefs).
+config :bezgelor_world, spawn_def_cache: false
 
 # The arrival grace (BezgelorWorld.Zone.Arrival) is off: session tests fight and start events
 # right after entering. arrival_grace_test.exs turns it on.

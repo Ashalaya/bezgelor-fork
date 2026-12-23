@@ -303,9 +303,7 @@ defmodule BezgelorWorld.CombatCase do
     for guid <- state.players_in_combat do
       info = state.player_info[guid] || %{}
 
-      # A player who stealthed in combat stays in it for the threat timeout (Zone.Instance).
       assert MapSet.member?(engaged, guid) or Map.get(info, :duel_opponent) != nil or
-               (is_integer(info[:stealth_combat_until]) and info[:stealth_combat_until] > now) or
                Keyword.get(opts, :lenient_combat, false),
              "player #{guid} flagged in combat but on no threat list"
     end

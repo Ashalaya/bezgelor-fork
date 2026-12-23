@@ -21,6 +21,7 @@ defmodule BezgelorProtocol.MapEntry do
               BezgelorWorld.Bank,
               BezgelorWorld.Recall,
               BezgelorWorld.Housing.Login,
+              BezgelorWorld.LiveEvents.Plugs,
               BezgelorWorld.Account.Login,
               BezgelorWorld.Spell.PlayerProperties,
               BezgelorWorld.SupplySatchel,
@@ -137,6 +138,16 @@ defmodule BezgelorProtocol.MapEntry do
     # residences, plots, decor and the housing bar (BezgelorWorld.Housing.Login).
     housing = BezgelorWorld.Housing.Login.packets(character, spawn)
 
+    # The decoration the live events that are on put on an open world (BezgelorWorld.LiveEvents.Plugs).
+    {live_plug_packets, live_plugs} = BezgelorWorld.LiveEvents.Plugs.map_entry(spawn)
+
+    # The number the client draws the day's rotating quests from: sent at login, and kept with the session
+    # because the client keeps it until the next one.
+    daily_seed =
+      if player_create?,
+        do: BezgelorWorld.Quest.QuestLog.daily_seed(),
+        else: state.session_data[:daily_seed]
+
     packets =
       [
         {:server_world_enter, encode(ServerWorldEnter.from_spawn(spawn))},
@@ -176,7 +187,7 @@ defmodule BezgelorProtocol.MapEntry do
         account_packets(BezgelorWorld.Account.Login.after_player_create(character)) ++
         # The quest log with the map entry (NexusForever QuestManager.SendInitialPackets in
         # SendPacketsAfterAddToMap), before the client evaluates its communicator calls.
-        quest_init(player_create?, character) ++
+        quest_init(player_create?, Map.put(character, :daily_seed, daily_seed)) ++
         [
           # The bank bag slots the bank window unlocks (GameLib.GetNumBankBagSlots). Last, so
           # the character's bought slots win over the account reward table's property 13.
@@ -191,7 +202,9 @@ defmodule BezgelorProtocol.MapEntry do
         account_packets(tradeskill_packets(character)) ++
         # A residence's state goes with the map entry: the client keeps a housing
         # world's loading screen until it has it (NexusForever ResidenceMapInstance.AddEntity).
-        housing.residence
+        housing.residence ++
+        # Likewise the live events' plugs: they carry the ground the player stands on.
+        live_plug_packets
 
     session_data =
       Map.merge(state.session_data, %{
@@ -208,6 +221,9 @@ defmodule BezgelorProtocol.MapEntry do
         # Spell cooldowns the zone instance's caster starts with (deadlines):
         # the Recall cooldown survives a logout.
         carried_cooldowns: deadlines,
+        daily_seed: daily_seed,
+        # The plugs this entry sent, for the zone (Zone.LiveEventPlugs).
+        live_plugs: live_plugs,
         # Every inventory rebuild starts a new slot layout, even on the same map.
         map_entry_ref: make_ref(),
         # Ability inventory order: a cast's BagIndex indexes this list.

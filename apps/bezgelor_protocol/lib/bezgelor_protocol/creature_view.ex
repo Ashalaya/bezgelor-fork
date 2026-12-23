@@ -15,7 +15,13 @@ defmodule BezgelorProtocol.CreatureView do
   @compile {:no_warn_undefined, [BezgelorWorld.CreatureManager, BezgelorWorld.CreatureViewers]}
 
   alias BezgelorProtocol.{Connection, CreatureMovement}
-  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerEntityDestroy, ServerEntityStandState}
+  alias BezgelorProtocol.Packets.World.{
+    ServerEntityBoneUpdate,
+    ServerEntityCreate,
+    ServerEntityDestroy,
+    ServerEntityStandState,
+    ServerEntityVisualUpdate
+  }
   alias BezgelorProtocol.PacketWriter
   alias BezgelorWorld.{CreatureManager, CreatureViewers}
 
@@ -129,10 +135,15 @@ defmodule BezgelorProtocol.CreatureView do
     ai = creature_state.ai
 
     # Not for a corpse: bit 0x100 of the second word is the client's corpse state.
+    # An ore wurm still under the ground (BezgelorWorld.Zone.OreWurms) shows no nameplate.
+    creature_id = Map.get(creature_state.entity, :creature_id)
+
     flags =
-      if ai.state == :dead,
-        do: [],
-        else: unit_flags_packet(create.guid, Map.get(creature_state.entity, :creature_id))
+      cond do
+        ai.state == :dead -> []
+        Map.has_key?(creature_state, :burrowed_display) -> hidden_nameplate_packet(create.guid, creature_id)
+        true -> unit_flags_packet(create.guid, creature_id)
+      end
 
     movement =
       cond do
@@ -155,6 +166,13 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: visual_effects_packet(create.guid, creature_id)
 
+    # A pose a script holds the unit in (`{:stand_state, who, state, emote, :held}`).
+    held_stand =
+      case Map.get(creature_state, :held_stand) do
+        {stand_state, emote_id} when ai.state != :dead -> [pose_packet(create.guid, stand_state, emote_id)]
+        _ -> []
+      end
+
     # A resting creature (BezgelorWorld.Zone.CreatureRest): its pose. The create carries only the
     # StandState; the emote that picks the looping animation comes with this packet.
     rest_pose =
@@ -170,8 +188,39 @@ defmodule BezgelorProtocol.CreatureView do
         do: [],
         else: node_pose_packet(create)
 
-    [create_packet | flags ++ effects ++ rest_pose ++ node_pose ++ movement]
+    [
+      create_packet
+      | mimic_packets(creature_state) ++ flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand
+    ]
   end
+
+  # A pet that wears its owner's look (BezgelorWorld.Zone.Pets, `:mimic`): the owner's race, sex and
+  # visuals (ServerEntityVisualUpdate, display info 0 as a player's) and face bones
+  # (ServerEntityBoneUpdate), right after its create, so a later viewer sees the copy too.
+  defp mimic_packets(%{mimic: %{} = mimic, entity: entity}) do
+    visual = %ServerEntityVisualUpdate{
+      unit_id: entity.guid,
+      race: mimic.race,
+      sex: mimic.sex,
+      creature_id: Map.get(entity, :creature_id) || 0,
+      item_visuals: mimic.item_visuals
+    }
+
+    {:ok, writer} = ServerEntityVisualUpdate.write(visual, PacketWriter.new())
+    visual_packet = {:server_entity_visual_update, PacketWriter.to_binary(writer)}
+
+    case mimic.bones do
+      [_ | _] = bones ->
+        bone = %ServerEntityBoneUpdate{unit_id: entity.guid, bones: bones}
+        {:ok, writer} = ServerEntityBoneUpdate.write(bone, PacketWriter.new())
+        [visual_packet, {:server_entity_bone_update, PacketWriter.to_binary(writer)}]
+
+      _ ->
+        [visual_packet]
+    end
+  end
+
+  defp mimic_packets(_creature_state), do: []
 
   defp pose_packet(guid, state, emote) do
     packet = %ServerEntityStandState{unit_id: guid, stand_state: state, emote_id: emote}
@@ -209,6 +258,18 @@ defmodule BezgelorProtocol.CreatureView do
   # The creature's unit flags, when it has them (BezgelorData.UnitFlags).
   defp unit_flags_packet(guid, creature_id) do
     case BezgelorData.UnitFlags.get(creature_id) do
+      {flags, ui_flags} ->
+        packet = %BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui_flags}
+        {:ok, writer} = BezgelorProtocol.Packets.World.ServerUnitFlags.write(packet, PacketWriter.new())
+        [{:server_unit_flags, PacketWriter.to_binary(writer)}]
+
+      nil ->
+        []
+    end
+  end
+
+  defp hidden_nameplate_packet(guid, creature_id) do
+    case BezgelorData.UnitFlags.shown(creature_id, nameplate: false) do
       {flags, ui_flags} ->
         packet = %BezgelorProtocol.Packets.World.ServerUnitFlags{unit_id: guid, flags: flags, ui_flags: ui_flags}
         {:ok, writer} = BezgelorProtocol.Packets.World.ServerUnitFlags.write(packet, PacketWriter.new())

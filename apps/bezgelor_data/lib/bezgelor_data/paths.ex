@@ -308,10 +308,39 @@ defmodule BezgelorData.Paths do
     |> Enum.sort_by(&{&1.waveIndex, &1.id})
   end
 
+  # PathMission type 19, a Settler hub's own mission.
+  @hub_mission 19
+
+  @doc "The PathMission rows of a settler hub (type 19, objectId = the hub), of either faction."
+  @spec hub_missions(non_neg_integer()) :: [map()]
+  def hub_missions(hub_id) do
+    cached(:hub_missions, fn ->
+      :path_missions
+      |> Store.list()
+      |> Enum.filter(&(&1.pathMissionTypeEnum == @hub_mission))
+      |> Enum.group_by(& &1.objectId)
+    end)
+    |> Map.get(hub_id, [])
+  end
+
   @doc "PathSettlerImprovementGroup rows of a settler hub, by id."
   @spec improvement_groups(non_neg_integer()) :: [map()]
   def improvement_groups(hub_id),
     do: Map.get(grouped(:improvement_group, :pathSettlerHubId), hub_id, [])
+
+  @doc "Is this Spell4 the display spell (spell4IdDisplay) of a Settler improvement?"
+  @spec improvement_spell?(non_neg_integer()) :: boolean()
+  def improvement_spell?(spell4_id) do
+    :improvement_spells
+    |> cached(fn ->
+      for row <- rows(:improvement),
+          spell = Map.get(row, :spell4IdDisplay) || 0,
+          spell > 0,
+          into: %{},
+          do: {spell, true}
+    end)
+    |> Map.has_key?(spell4_id)
+  end
 
   @doc "PathSettlerImprovementGroup rows whose depot is this creature."
   @spec improvement_groups_for_depot(non_neg_integer()) :: [map()]

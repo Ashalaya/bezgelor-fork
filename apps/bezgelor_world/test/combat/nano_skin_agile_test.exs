@@ -12,9 +12,9 @@ defmodule BezgelorWorld.Combat.NanoSkinAgileTest do
   The stealth press in combat dropped the player out of combat at once: creatures lose a stealthed
   player, and with no creature engaged the player left combat about 70 ms later. That fired the
   stance's "left combat" proc (trigger 44, 63366 "On Exit Combat: Stealth - Cooldown"), and the
-  attack that broke stealth started out of combat, so 60757's prerequisite failed. A stealthed player
-  now stays in combat for the threat timeout after stealthing in combat
-  (`BezgelorWorld.Zone.CreatureCombat.threat_timeout_ms/0`).
+  attack that broke stealth started out of combat, so 60757's prerequisite failed. The creature now
+  keeps a player who stealths in its fight on its threat list (GitHub #2509), so the player stays in
+  combat.
   """
   use BezgelorDb.DataCase
 
@@ -69,6 +69,10 @@ defmodule BezgelorWorld.Combat.NanoSkinAgileTest do
     Application.put_env(:bezgelor_world, :innate_passives, true)
     on_exit(fn -> Application.put_env(:bezgelor_world, :innate_passives, old) end)
 
+    # The stance chosen below is saved with the player: the next test's player 10 starts without it.
+    BezgelorWorld.Ability.Persistence.reset(10)
+    on_exit(fn -> BezgelorWorld.Ability.Persistence.reset(10) end)
+
     {zone, world} = start_zone()
     player = enter_player(zone, 10, class: 5, level: 10, position: @pos, health: 1_000_000)
 
@@ -89,7 +93,7 @@ defmodule BezgelorWorld.Combat.NanoSkinAgileTest do
     %{zone: zone, player: player}
   end
 
-  test "stealthing in combat keeps the player in combat after the creature loses them",
+  test "stealthing in combat keeps the player in combat: the creature keeps them",
        %{zone: zone, player: player} do
     cast(zone, player, {:spell4, @agile_stealth}, 0, 6)
 
@@ -99,15 +103,9 @@ defmodule BezgelorWorld.Combat.NanoSkinAgileTest do
       "stealth never applied"
     )
 
-    eventually(
-      fn -> not engaged?(zone, player) end,
-      3_000,
-      "the creature kept the stealthed player"
-    )
-
-    # Four creature ticks (250 ms each) with no creature engaged: before, the player had left combat
-    # within one.
+    # Four creature ticks (250 ms each): before #2378 the player had left combat within one.
     assert holds_for(fn -> in_combat?(zone, player) end, 1_000)
+    assert engaged?(zone, player), "the creature dropped the stealthed player"
   end
 
   test "leaving stealth in combat gives Agile's movement speed, and entering it does not",

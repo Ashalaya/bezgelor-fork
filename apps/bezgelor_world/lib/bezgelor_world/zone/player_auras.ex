@@ -30,6 +30,7 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     ServerCCStateStunDirection,
     ServerEntityCCTetherUnit,
     ServerEntityStatUpdateInteger,
+    ServerPlaneVisibility,
     ServerUnitStealth
   }
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor, Prerequisite}
@@ -263,7 +264,26 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
         _ -> []
       end
 
-    {info, packets ++ stealth ++ armor, changes}
+    {info, packets ++ stealth ++ armor ++ plane_change(before, after_auras), changes}
+  end
+
+  # The holder's client draws the Void's sky while it is told that it sees plane 4
+  # (ServerPlaneVisibility), so it hears of every change, however the aura ended.
+  defp plane_change(before, after_auras) do
+    planes = Auras.planes(after_auras)
+    if planes == Auras.planes(before), do: [], else: [planes_packet(planes)]
+  end
+
+  @doc "ServerPlaneVisibility (0x0172) for `{seen_in, sees}` (`planes/1`), to the player itself."
+  @spec planes_packet({non_neg_integer(), non_neg_integer()}) :: {:to_player, atom(), binary()}
+  def planes_packet({seen_in, sees}) do
+    {:ok, writer} =
+      ServerPlaneVisibility.write(
+        %ServerPlaneVisibility{seen_in: seen_in, planes_seen: sees},
+        PacketWriter.new()
+      )
+
+    {:to_player, ServerPlaneVisibility.opcode(), PacketWriter.to_binary(writer)}
   end
 
   # Keep one prompt for the newest timed Stun. If it goes away, restart input
@@ -639,13 +659,24 @@ defmodule BezgelorWorld.Zone.PlayerAuras do
     {:to_all, :server_entity_stat_update_integer, PacketWriter.to_binary(writer)}
   end
 
-  @doc "The ActionBarShortcutSet an ActionBarSet aura shows in ShortcutSet slot `slot`, or nil."
+  @doc """
+  The ActionBarShortcutSet an ActionBarSet aura shows in ShortcutSet slot `slot`, or nil. Of several, the
+  one applied last: its bar was sent last, so it is the one the client shows.
+  """
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def shown_bar(info, slot) do
-    Enum.find_value(Map.values(auras(info || %{})), fn
-      %{action_bar: %{shortcut_set: ^slot, set_id: id}} -> id
-      _ -> nil
-    end)
+    (info || %{})
+    |> auras()
+    |> Map.values()
+    |> Enum.filter(&match?(%{action_bar: %{shortcut_set: ^slot}}, &1))
+    |> Enum.max_by(
+      &{Map.get(&1, :applied_at, 0), Map.get(&1, :effect_unique_id, 0)},
+      fn -> nil end
+    )
+    |> case do
+      nil -> nil
+      aura -> aura.action_bar.set_id
+    end
   end
 
   defp action_bar_event(_info, guid, {:added, %{action_bar: bar}}),

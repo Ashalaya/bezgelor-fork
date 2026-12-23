@@ -47,7 +47,7 @@ defmodule BezgelorWorld.Zone.HousingDoors do
 
   # Not every decor the client reports is a door (the other parts have no active prop).
   defp ignored(state, ctx, request, reason) do
-    level = if reason in [:not_the_door, :no_active_prop], do: :debug, else: :warning
+    level = if reason in [:not_the_door, :no_active_prop, :preview], do: :debug, else: :warning
 
     Logger.log(
       level,

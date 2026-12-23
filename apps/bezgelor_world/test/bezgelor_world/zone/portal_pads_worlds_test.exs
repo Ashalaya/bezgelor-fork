@@ -107,12 +107,37 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
     # (A pad between two places of the open world, Morek Throg's Lair In and Out, is `walk_in` in
     # transport_ships.json: it travels within its world.)
     {within, all} =
-      Enum.split_with(all, fn {_world, pad} -> BezgelorWorld.TransportShips.walk_in(pad.creature_id) end)
+      Enum.split_with(all, fn {_world, pad} ->
+        BezgelorWorld.TransportShips.walk_in(pad.creature_id)
+      end)
 
     assert Enum.sort(for {_world, pad} <- within, do: pad.creature_id) == [14_032, 17_855]
 
+    # (Doors the client offers no press for travel by their exit entry: walk_in_doors_test.exs.)
+    {doors, all} =
+      Enum.split_with(all, fn {_world, pad} -> PortalPads.walk_in_door?(pad.creature_id) end)
+
+    for {_world, pad} <- doors do
+      assert %{quest: nil, to: %{position: {_, _, _}}} =
+               BezgelorWorld.ObjectiveTeleports.exit_unit(pad.creature_id, nil)
+    end
+
+    # (And one quest's door without a press, the Harmonious Portal of 9068, by its entry for that quest:
+    # harmonious_portal_test.exs.)
+    {quest_doors, all} =
+      Enum.split_with(all, fn {_world, pad} -> PortalPads.walk_in_quest_door?(pad.creature_id) end)
+
+    assert [{1061, 59_643}] = for({world, pad} <- quest_doors, do: {world, pad.creature_id})
+
+    assert %{quest: 9068, to: %{position: {_, _, _}}} =
+             BezgelorWorld.ObjectiveTeleports.exit_unit(
+               59_643,
+               BezgelorWorld.Quest.QuestLog.new([%{id: 9068, state: 1, objectives: [0, 0, 0]}])
+             )
+
     for {world, pad} <- within do
-      assert {:ok, %{direction: :travel, to: %{world_id: ^world}}} = Instances.portal(pad.creature_id)
+      assert {:ok, %{direction: :travel, to: %{world_id: ^world}}} =
+               Instances.portal(pad.creature_id)
     end
 
     for {world, pad} <- all do
@@ -150,17 +175,25 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
 
     # And 9960 done: the Augmentor's Teleporter of the Defile (70314) is lit only after it
     # (Creature2 prerequisiteIdPriority00 37335, 9960 completed; PortalPads.lit_rule/1).
+    # And 3930 accepted: Morek Throg's Lair In (14032) shows only then (visibility prerequisite 7976).
+    # And 6734 accepted: the Q6734 Outside Teleporter (59571) into the Tideborn tower is lit only then
+    # (Creature2 prerequisiteIdPriority00 13048, 6734 not unknown).
+    # And 9068 accepted: the Harmonious Portal (59643) is there, and moves a player, only then.
+    # And 6882 with its panel used: the Exit Teleporter (33884) of the Recombination Chamber is lit only then
+    # (Creature2 prerequisiteIdPriority00 12104, objective 2 of 6882 done).
+    # And 9501 and 9502 accepted: the teleporters of The Arkship Heist (62122 in the Enigma Chamber, 62121 in the
+    # Secret Ops Center) are lit only then (Creature2 prerequisiteIdPriority00 30429; arkship_heist_test.exs).
     seeds =
       for(
         quest_id <- CombatTrainingRoom.quests(),
         do: %{id: quest_id, state: 1, objectives: [0, 0, 0, 0]}
       ) ++
         [%{id: 9960, state: 3, objectives: [1, 1]}] ++
-        # And 3930 accepted: Morek Throg's Lair In (14032) shows only then (visibility prerequisite 7976).
         [%{id: 3930, state: 1, objectives: [0, 0, 0, 0]}] ++
-        # And 6734 accepted: the Q6734 Outside Teleporter (59571) into the Tideborn tower is lit only then
-        # (Creature2 prerequisiteIdPriority00 13048, 6734 not unknown).
-        [%{id: 6734, state: 1, objectives: [1, 0]}]
+        [%{id: 6734, state: 1, objectives: [1, 0]}] ++
+        [%{id: 6882, state: 1, objectives: [1, 1, 1, 0]}] ++
+        [%{id: 9068, state: 1, objectives: [1, 0, 0]}] ++
+        for(quest_id <- [9501, 9502], do: %{id: quest_id, state: 1, objectives: [0, 0, 0]})
 
     for quest <- seeds,
         do: MemoryStore.save_quest(@character_id, Map.merge(quest, %{flags: 2, reset: nil}))
@@ -182,14 +215,25 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         # about: the zone sees a move only when the position changes, and its first sight of the
         # player arms the pads it is outside of.
         {bx, by, bz} = beside
+
+        # From 100 m above: a step that long is never a crossing. (The pads come in map order, and the walk
+        # from 71123 to the point beside 71124 goes 0.1 m from 71124's centre.)
+        Instance.player_moved(zone, guid, {bx, by + 100.0, bz}, nil)
         Instance.player_moved(zone, guid, beside, nil)
         Instance.player_moved(zone, guid, {bx, by + 0.25, bz}, nil)
         refute_receive {:use_portal, _}, 100, where
 
         # Onto it: this pad, not a neighbour.
         Instance.player_moved(zone, guid, pad.position, nil)
-        assert_receive {:use_portal, unit}, 2_000, where
-        assert unit == pad.guid, "#{where}: stepping onto it used unit #{unit}"
+
+        if PortalPads.walk_in_quest_door?(pad.creature_id) do
+          # A quest's door makes its own move, with no press to run.
+          assert_receive {:teleport_to, %{source: :objective}}, 2_000, where
+        else
+          assert_receive {:use_portal, unit}, 2_000, where
+          assert unit == pad.guid, "#{where}: stepping onto it used unit #{unit}"
+        end
+
         refute_receive {:use_portal, _}, 100, where
       end
 

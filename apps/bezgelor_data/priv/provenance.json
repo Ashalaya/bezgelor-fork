@@ -42,6 +42,12 @@
     "rules"
    ]
   },
+  "designed_holiday_dailies.json": {
+   "area": "Quests: Holiday dailies",
+   "sections": [
+    "dailies"
+   ]
+  },
   "designed_live_events.json": {
    "area": "Open world and spawns: Live events",
    "sections": [
@@ -66,6 +72,12 @@
     "plugs"
    ]
   },
+  "decor_chests.json": {
+   "area": "Housing",
+   "sections": [
+    "chests"
+   ]
+  },
   "housing_plot_sockets.json": {
    "area": "Housing",
    "sections": [
@@ -75,6 +87,20 @@
   "designed_spawns.json": {
    "area": "Open world and spawns: Quest spawns",
    "sections": [
+    "spawns"
+   ]
+  },
+  "wurm_tunnels.json": {
+   "area": "Open world and spawns: Wurm Tunnels",
+   "sections": [
+    "tunnels",
+    "spawns"
+   ]
+  },
+  "relic_labs.json": {
+   "area": "Open world and spawns: Omni-Plasm Laboratories",
+   "sections": [
+    "labs",
     "spawns"
    ]
   },
@@ -108,6 +134,12 @@
     "areas"
    ]
   },
+  "designed_quest_holdouts.json": {
+   "area": "Quests: Quest holdouts",
+   "sections": [
+    "holdouts"
+   ]
+  },
   "designed_calls.json": {
    "area": "Quests: Designed calls",
    "sections": [
@@ -130,6 +162,12 @@
    "area": "Quests: Collect item drops",
    "sections": [
     "drops"
+   ]
+  },
+  "designed_counts_again.json": {
+   "area": "Quests: Objectives",
+   "sections": [
+    "objectives"
    ]
   },
   "quest_zone_abilities.json": {
@@ -262,6 +300,12 @@
    "sections": [
     "drops"
    ]
+  },
+  "designed_live_event_stages.json": {
+   "area": "Open world and spawns: Public events",
+   "sections": [
+    "events"
+   ]
   }
  },
  "files": {
@@ -275,10 +319,20 @@
    "provenance": "derived",
    "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
   },
+  "designed_live_event_plugs.json": {
+   "area": "Open world and spawns: Live events",
+   "provenance": "derived",
+   "basis": "The plug world of each socket of a capital, by the client's World and WorldSocket rows: the plug's rectangle in the client's plug map has the socket's size; pairs of the same size are told apart by the ground's edges and the floors under the plug's props (each entry says so). Ids, flags and rectangles only."
+  },
+  "designed_live_event_safe_spots.json": {
+   "area": "Open world and spawns: Live events",
+   "provenance": "derived",
+   "basis": "The walkable places of a capital that a live event's plug fills or walls in, each with the nearest place that is free with and without the plug and has a way on foot to the capital's arrival point (that point itself where none is within 60 m): computed from the shapes of the client's props and its ground heights, in cells of 2 m. Positions only; that a player is moved there is our rule."
+  },
   "designed_live_event_spawns.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",
-   "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them (each entry says which). Ids and positions only."
+   "basis": "The units a live event puts in the open world, at WorldLocation2 rows the client's quest data names for them, or at a designed position beside one of them (each entry says which). Ids and positions only."
   },
   "store_catalog.json": {
     "area": "Economy: Store catalog",
@@ -393,7 +447,7 @@
   "npc_vendors.json": {
    "area": "Economy: Vendors",
    "provenance": "guess",
-   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client."
+   "basis": "Vendor type and price multipliers are assigned from creature affiliation names (tools/vendor_inventory_generator.py); the retail vendor list is not in the client. A creature the client's affiliation does not file as a vendor is one only where the design says so (tools/npc_vendors.py DESIGNED_VENDORS: the Winterfest ColdCash vendor)."
   },
   "dungeon_waypoints.json": {
    "area": "Instances and bosses: Dungeons",

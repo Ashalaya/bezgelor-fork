@@ -10,16 +10,22 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
 
   alias BezgelorCore.EntityId
   alias BezgelorDb.{Accounts, Characters, Realms}
-  alias BezgelorProtocol.Connection
-  alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
+  alias BezgelorProtocol.{Connection, PacketWriter, Teleport}
+
+  alias BezgelorProtocol.Handler.{
+    CharacterSelectHandler,
+    ResurrectAcceptHandler,
+    WorldEntryHandler
+  }
+
   alias BezgelorWorld.{Instances, LiveEvents}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
   @mall 3094
   @thayd 51
-  # WorldLocation2 49203, where the Thayd teleporter stands.
-  @pad {3717.8, -834.3, -1650.9}
+  # WorldLocation2 49203 on the city's ground, where the Thayd teleporter stands.
+  @pad {3717.8, -839.7, -1650.9}
 
   setup do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
@@ -140,11 +146,15 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     # Switched on with the player standing there: the teleporter and Papa Phineas appear, the
     # client is shown them and the event.
     :ok = LiveEvents.override("winterfest", :on)
+    :ok = LiveEvents.override("supermall", :on)
     wait_until(fn -> unit({@thayd, 1}, 68_654) != nil end)
     assert unit({@thayd, 1}, 68_652) != nil
     teleporter = unit({@thayd, 1}, 68_654)
     messages = mailbox()
-    assert updates(messages) == [{671, true}]
+    # Winterfest is on here (Papa Phineas is its unit), so its own 671 update is sent; the mall's
+    # public event 679 is never a client trigger.
+    assert {671, true} in updates(messages)
+    refute Enum.any?(updates(messages), &match?({679, _}, &1))
     notification = {:remember_creature, teleporter}
     assert notification in messages
     {:noreply, state} = Connection.handle_info(notification, state)
@@ -178,6 +188,7 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     assert {@mall, _} = state.session_data.zone_key
     mailbox()
     :ok = LiveEvents.override("winterfest", :off)
+    :ok = LiveEvents.override("supermall", :off)
     messages = mailbox()
     assert updates(messages) == [{671, false}]
     assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
@@ -189,54 +200,92 @@ defmodule BezgelorWorld.LiveEvents.MallFlowTest do
     refute refused.session_data[:pending_teleport]
   end
 
-  # The same night as the calendar sees it: Winterfest is open on 1 January, the player is inside
-  # the mall, the clock passes midnight Pacific (08:00 UTC on the 2nd) and the connection is told to
-  # leave, the teleporter goes and the mall refuses the way in.
-  test "the calendar closes the mall after 1 January and sends whoever is inside home", %{
+  # A player inside the mall when supermall switches off is given back to where they came from, and the
+  # mall refuses the way in afterwards. (The calendar drives Winterfest only; supermall has no rule.)
+  # The whole way of a death alone in the mall: `/c death kill`'s death, the client's ClientResurrectAccept for the
+  # Holo-Crypt, the teleport the zone asks for (a world change into the same instance), the new entry.
+  test "a shopper alone who dies and wakes at the Holo-Crypt is in the same run", %{
     character: character,
     state: state
   } do
-    {:ok, clock} = Agent.start_link(fn -> ~U[2027-01-02 07:58:00Z] end)
-
-    {:ok, calendar} =
-      BezgelorWorld.LiveEvents.Calendar.start_link(
-        name: nil,
-        interval_ms: 600_000,
-        clock: fn -> Agent.get(clock, & &1) end
-      )
-
-    on_exit(fn -> if Process.alive?(calendar), do: GenServer.stop(calendar) end)
-    :sys.get_state(calendar)
-    assert LiveEvents.active?("winterfest")
-
+    :ok = LiveEvents.override("supermall", :on)
     state = log_in(state, character)
-    wait_until(fn -> unit({@thayd, 1}, 68_654) != nil end)
+    {_packets, state} = Instances.teleport_in(state, @mall, %{})
+    state = enter_world(state)
+    {@mall, _} = key = state.session_data.zone_key
+    guid = EntityId.player(character.id)
+
+    # The greeter's gather is done: the run is at its first station.
+    {:ok, w} = BezgelorData.get_world_location(49_197)
+    Instance.player_moved(key, guid, {w.position0, w.position1, w.position2}, {0.0, 0.0, 0.0})
+    wait_until(fn -> statuses(key)[4388] == :succeeded end)
+    before = statuses(key)
+
+    # A server has no Wake Here in an instance (the test build lets it work everywhere).
+    overrides = Application.get_env(:bezgelor_world, :death_overrides, %{})
+
+    Application.put_env(
+      :bezgelor_world,
+      :death_overrides,
+      Map.delete(overrides, :wake_here_everywhere)
+    )
+
+    on_exit(fn -> Application.put_env(:bezgelor_world, :death_overrides, overrides) end)
+
+    {:ok, :killed} = Instance.death_admin(key, guid, :kill)
+    mailbox()
+
+    accept =
+      PacketWriter.new()
+      |> PacketWriter.write_uint32(guid)
+      |> PacketWriter.write_bits(BezgelorWorld.Death.flag(:holocrypt), 7)
+      |> PacketWriter.write_bits(0, 32)
+      |> PacketWriter.to_binary()
+
+    wait_until(fn ->
+      {:ok, _} = ResurrectAcceptHandler.handle(accept, state)
+      match?({:ok, %{health: health}} when health > 0, Instance.get_entity(key, guid))
+    end)
+
+    assert [location] = for({:teleport_to, location} <- mailbox(), do: location)
+    assert %{source: :holocrypt, world_id: @mall} = location
+    {:ok, _packets, state} = Teleport.teleport_to(state, location)
+    assert state.session_data[:pending_teleport], "the wake was not a world change"
+    state = enter_world(state)
+
+    assert state.session_data.zone_key == key
+    assert statuses(key) == before, "the run started again with the wake"
+  end
+
+  # The run's objectives and their statuses.
+  defp statuses(key) do
+    case BezgelorWorld.ScriptCase.public_events(key) do
+      %{679 => event} -> Map.new(event.objective_states, &{&1.id, &1.status})
+      _ -> %{}
+    end
+  end
+
+  test "a player inside when supermall switches off is sent home, and the mall refuses entry afterwards",
+       %{
+         character: character,
+         state: state
+       } do
+    state = log_in(state, character)
+    :ok = LiveEvents.override("supermall", :on)
+    mailbox()
 
     {_packets, state} = Instances.teleport_in(state, @mall, %{})
     state = enter_world(state)
     assert {@mall, _} = state.session_data.zone_key
     mailbox()
 
-    # 23:59:59 Pacific: still open.
-    Agent.update(clock, fn _ -> ~U[2027-01-02 07:59:59Z] end)
-    send(calendar, :check)
-    :sys.get_state(calendar)
-    assert LiveEvents.active?("winterfest")
-    assert [] = for({:run, _from, _ref, fun} <- mailbox(), do: fun)
-
-    # Midnight: closed, the player is sent out.
-    Agent.update(clock, fn _ -> ~U[2027-01-02 08:00:00Z] end)
-    send(calendar, :check)
-    :sys.get_state(calendar)
-    refute LiveEvents.active?("winterfest")
+    :ok = LiveEvents.override("supermall", :off)
     messages = mailbox()
-    assert updates(messages) == [{671, false}]
     assert [leave] = for({:run, _from, _ref, fun} <- messages, do: fun)
     {:ok, _packets, state} = leave.(state)
     state = enter_world(state)
     assert state.session_data.zone_key == {@thayd, 1}
 
-    wait_until(fn -> unit({@thayd, 1}, 68_654) == nil end)
     assert {_packets, refused} = Instances.teleport_in(state, @mall, %{})
     refute refused.session_data[:pending_teleport]
   end

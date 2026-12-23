@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3160, WorldZone 2406, WorldLocation2 48275, 48276, 48277, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-ellevar",
+ "name": "Wurm Tunnel (Ellevar)",
+ "kind": "micro",
+ "world_id": 3160,
+ "zone_ids": [
+  2406
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3160,
+   "world_location_id": 48275,
+   "position": [
+    11.174,
+    -1267.915,
+    -120.017
+   ],
+   "yaw": 173.15,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48275, one of world 3160's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3160,
+   "world_location_id": 48276,
+   "position": [
+    48.565,
+    -1267.338,
+    14.917
+   ],
+   "yaw": 153.09,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48276, one of world 3160's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3160,
+   "world_location_id": 48277,
+   "position": [
+    -5.879,
+    -1267.863,
+    225.283
+   ],
+   "yaw": 0.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 48277, one of world 3160's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Ellevar (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

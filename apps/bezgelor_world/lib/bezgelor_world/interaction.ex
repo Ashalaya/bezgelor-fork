@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Interaction do
   def unit(session, unit_id) do
     with world_id when not is_nil(world_id) <- session[:world_id],
          %{entity: %{position: position} = entity, spawn_def: spawn_def} <-
-           ZoneInstance.get_creature({world_id, session[:instance_id] || 1}, unit_id) do
+           ZoneInstance.get_unit({world_id, session[:instance_id] || 1}, unit_id) do
       {:ok,
        %{
          creature_id: Map.get(entity, :creature_id),

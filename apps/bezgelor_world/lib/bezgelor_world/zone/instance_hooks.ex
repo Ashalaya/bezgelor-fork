@@ -19,6 +19,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
   alias BezgelorData.Instances, as: Data
   alias BezgelorWorld.Instances.{Manager, Rules}
+  alias BezgelorWorld.PublicEvent.{Definitions, Run}
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -81,7 +82,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
       instance ->
         doc = Data.for_world(state.zone_id)
-        exclude = defeated_creatures(doc, instance)
+        exclude = MapSet.union(defeated_creatures(doc, instance), closed_creatures(doc))
 
         opts =
           if doc != nil and not Data.world_spawns?(doc) and Data.spawns(doc, :normal) != [] do
@@ -101,6 +102,15 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
 
         {count, creatures}
     end
+  end
+
+  # The creatures of the closed stations of the instance's public events (a station the event does not
+  # finish is not spawned, so nothing in its area can be used; `BezgelorWorld.PublicEvent.Run`).
+  defp closed_creatures(doc) do
+    for id <- (doc || %{})["public_event_ids"] || [],
+        creature <- Run.closed_creatures(Definitions.get(id)),
+        into: MapSet.new(),
+        do: creature
   end
 
   # The bosses of encounters already defeated in a saved instance.
@@ -149,6 +159,7 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
           if(stand = Map.get(s, :stand_state), do: [%{stat_id: 12, value: stand}], else: [])
     }
     |> then(&if(Map.get(s, :keep_height), do: Map.put(&1, :keep_height, true), else: &1))
+    |> then(&if(is_number(Map.get(s, :scale)), do: Map.put(&1, :scale, s.scale / 1), else: &1))
     # A door bound to the map's own door prop (its ActivePropId): the client keeps that prop shut
     # until a unit of the door says open (`Zone.Creatures`), so a door the instance never closes
     # is spawned open (Fragment Zero's iris doors).
@@ -162,6 +173,8 @@ defmodule BezgelorWorld.Zone.InstanceHooks do
     |> then(&if(is_integer(s[:quest_checklist_idx]), do: Map.put(&1, :quest_checklist_idx, s[:quest_checklist_idx]), else: &1))
     # (tipped over: created in the Free movement mode, the only one in which the client shows pitch and roll)
     |> then(&if(abs(Map.get(s, :pitch, 0.0)) > 0.001 or abs(Map.get(s, :roll, 0.0)) > 0.001, do: Map.put(&1, :mode, 3), else: &1))
+    # (a staged fight the instance places: `Zone.Sparring`)
+    |> then(&if(s[:spar] == true, do: Map.put(&1, :spar, true), else: &1))
     |> then(fn d ->
       # The research spawns carry no capture: the creature's own Creature2
       # factionId (586 for the Pell of Stormtalon's Lair: hostile), unless given.

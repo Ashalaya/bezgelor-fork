@@ -69,11 +69,18 @@ defmodule BezgelorWorld.Travel.HotRodToHycrestTest do
     collect_packets(300)
     Instance.board_vehicle(zone, guid, hot_rod.entity.guid, 3, 0)
     assert_receive {:connection_message, {:vehicle_route, flight}}, 1_000
+    # The zone sends the flight before it counts the boarding: wait until it has handled both.
+    _ = Instance.info(zone)
     assert objectives(id) == [0]
 
     # The flight ends with the player moved to its destination (TaxiFlight's finish: the zone's
-    # player_moved); the step is done there (ObjectiveRules.destination_zone/1, WorldZone 38).
+    # player_moved), where the client reports Hycrest (ClientZoneChange); the step is done there
+    # (ObjectiveRules.destination_zone/1, WorldZone 38).
     Instance.player_moved(zone, guid, flight.destination.position, nil)
+    _ = Instance.info(zone)
+    assert objectives(id) == [0]
+
+    Instance.zone_entered(zone, guid, 38)
     _ = Instance.info(zone)
     assert objectives(id) == [1]
   end
@@ -94,12 +101,16 @@ defmodule BezgelorWorld.Travel.HotRodToHycrestTest do
   defp objectives(id),
     do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
 
+  # A Dominion player (faction 166): "Auroria Deployment" is a Dominion quest (Quest2 questPlayerFactionEnum 1), and the
+  # Illium guards around the Hot Rod (faction 170) are friendly to the Dominion (Faction2Relationship 770) and hostile to
+  # an Exile (686). A Guardsman 5 m away and the gate guards hold rifles, which reach 25 m once creatures strike with
+  # the weapon they hold, so an Exile standing here is shot dead before the boarding.
   defp enter_near(zone, id, {x, y, z}),
     do:
       enter(zone, connection(),
         id: id,
         position: {x + 2.0, y, z},
-        character: [level: 14],
+        character: [level: 14, faction_id: 166],
         health: 1_000
       )
 end

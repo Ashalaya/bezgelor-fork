@@ -1,0 +1,66 @@
+{
+ "schema": "bezgelor.instance.v2",
+ "generated_by": "hand-written from client tables: World 3457, WorldZone 4501, WorldLocation2 51552, 51553, 51554, Creature2 35379 and 67438",
+ "slug": "wurm-tunnel-arcterra",
+ "name": "Wurm Tunnel (Arcterra)",
+ "kind": "micro",
+ "world_id": 3457,
+ "zone_ids": [
+  4501
+ ],
+ "group_size": {
+  "max": 1,
+  "provenance": "reference",
+  "basis": "Patch notes 2014-07-31 (Mining): 'Entering a Wurm Tunnel will now take players to a solo instance.'"
+ },
+ "public_event_ids": [],
+ "entrances": [
+  {
+   "kind": "start",
+   "label": "start 1",
+   "world_id": 3457,
+   "world_location_id": 51552,
+   "position": [
+    193.138,
+    -1254.437,
+    26.226
+   ],
+   "yaw": 0.0,
+   "provenance": "derived",
+   "basis": "WorldLocation2 51552, one of world 3457's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 2",
+   "world_id": 3457,
+   "world_location_id": 51553,
+   "position": [
+    47.571,
+    -1216.674,
+    -7.474
+   ],
+   "yaw": 55.66,
+   "provenance": "derived",
+   "basis": "WorldLocation2 51553, one of world 3457's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  },
+  {
+   "kind": "start",
+   "label": "start 3",
+   "world_id": 3457,
+   "world_location_id": 51554,
+   "position": [
+    -62.514,
+    -1217.116,
+    19.301
+   ],
+   "yaw": 42.56,
+   "provenance": "derived",
+   "basis": "WorldLocation2 51554, one of world 3457's starts; a player arrives at one of them at random (BezgelorWorld.Zone.OreWurms.arrival/2)"
+  }
+ ],
+ "notes": [
+  "The way in is the Wurm Tunnel (35379) a killed ore wurm leaves in Arcterra (BezgelorWorld.Zone.OreWurms). The way out is an Escape Rope (67438, InstancePortal 154 'Exit the Wurm Tunnel', type 3) at each start (wurm_tunnels.json). The timer and the nodes' end are BezgelorWorld.Scripts.WurmTunnel."
+ ],
+ "spawns": [],
+ "encounters": []
+}

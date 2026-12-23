@@ -90,13 +90,58 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   # (min and max range 0), so the reach is ours: the 20 m the illusions' bar is shown within (`Zone.StepBars`).
   # The airman is not used up (`@aimed`).
   #
+  # Winterfest's four city dailies (Quest2 10414-10448; W5): their steps name units no client table gives the
+  # player a way to use.
+  #
+  # Consumerism Converts (10416 Illium / 10417 Thayd, QuestObjective 21095 / 21096: ActivateEntity, data
+  # 72383, TargetGroup 14184 = the Vigilant Proselytizer 72248 / 14193 = the Concerned Wood Watcher 72257,
+  # count 6, flag 0x4). The `data` is Spell4 72383 "SE14 - Illium - Rotten Egg Toss - Q9591", another quest's
+  # spell, and no table grants any spell to convert the proselytizer with. Spell4 83225 / 83244 "WF14 - Illium
+  # / Thayd - Call Educational Hologram - Q10416 / Q10417" is tagged with the quest, is granted by no table
+  # (no item, creature, action bar set or Proxy effect of another spell names it) and summons the Educational
+  # Hologram (Creature2 72252 / 72259, a SummonCreature row of 7000 ms), whose own Proxy (83227 / 83245)
+  # advances the quest. Reach: its targetMaxRange, 20 m.
+  #
+  # Rising Returns (10418 Illium / 10432 Thayd, QuestObjective 21097 / 21115: ActivateEntity, data 0,
+  # TargetGroup 14202 = the Illium Failed Delivery 72269 / 14208 = Thayd's 72283, count 8, flag 0x4). Spell4
+  # 83263 "Q10418/Q10419 - WF14 - Package Collection" is tagged with the quest, granted by no table and its
+  # QuestAdvanceObjective rows advance both quests' steps. Reach: its targetMaxRange, 20 m.
+  #
+  # Plushie Panic (10414 / 10415, QuestObjective 21083 / 21094: ActivateTargetGroup on the Runaway Plushies,
+  # count 8) needs no link: each plushie's own activate spell is Spell4 83219, which the client offers.
+  # Skinflint Savings (10447 / 10448, 21135 / 21136) needs none either: its text names the /makeitrain emote
+  # (`ObjectiveRules.emote_ids/1`).
+  #
   # "Catch Escaped Ravenok using Splorg Bait at Mistymurk Shore and return them to Dio" (Raving Ravenok 6597,
   # QuestObjective 12876, GitHub #2260: ActivateEntity, data 0, TargetGroup 4305 = Escaped Ravenok 33483, no activate
   # spell). Spell4 36683 "Throw Splorg Bait - Q6597 Obj0" (1 s, tooltip "Throw Splorg Bait to lure and capture an
   # Escaped Ravenok!") is granted by no table and has the objective's own group as its cast group. Reach: its
   # targetMaxRange, 30 m. The step is its script's (`BezgelorWorld.Scripts.RavingRavenok`), so no activation of a
   # ravenok counts for it and the cast's units are named here (`@designed_targets`).
+  #
+  # The next three have units with nothing to press (a marker, soldiers of the player's own side), and a
+  # spell that names the job and that no table grants. None has both the "Q<id>" tag of the tool's rules
+  # and a cast group that is the objective's, so they are listed here.
+  #
+  # "Place and detonate the munitions inside the Squirg Cave" (If You Can't Beat Them, Blow Them Up, Exile 5532 and
+  # Dominion 5719, 8274 / 8531; GitHub #2480): ActivateEntity, TargetGroup 7643 = the Bomb Marker 24343, which shows
+  # only while the step is open. Spell4 30716 "Plant Squird Bomb - Whitevale Tract 3.2 - BB2" (5 s, tooltip "Plant the
+  # bomb in the Squirg Cave.", the munitions' own icon, one RavelSignal). It has no range: the reach is the
+  # radius of the step's map marker (WorldLocation2 17938), 15.4 m.
+  #
+  # "Encourage Dominion / Exile Soldiers fighting in the Creeping Abyss" (Rallying the Troops 7709 / 8035, 14323 /
+  # 14528; GitHub #1162): TargetGroups 4893 and 5173, soldiers of the player's own side. Spell4 41204 "Rally - Q7709"
+  # (2 s, tooltip "Use to encourage soldiers fighting on the battlefield.") applies to TargetGroup 5170, both quests'
+  # soldiers. Reach: its targetMaxRange, 10 m. A soldier is not used up (`@aimed`).
+  #
+  # "Use the bomb beacon to find Hidden Explosives in Fool's Hope" (Bomb Threat 8896, 15976; GitHub #1227): TargetGroup
+  # 8870 = the Hidden Explosive 49672. Spell4 47427 "Wilderrun 1 - Bomb Beacon - Q8896" (3 s, "Scanning area for
+  # explosives.", one RavelSignal). It has no range: 15 m is ours.
   @designed %{
+    21_095 => {83_225, 20.0},
+    21_096 => {83_244, 20.0},
+    21_097 => {83_263, 20.0},
+    21_115 => {83_263, 20.0},
     6_342 => {26_541, 10.0},
     7_032 => {26_606, 35.0},
     9_447 => {32_541, 5.0},
@@ -106,12 +151,18 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
     15_825 => {45_342, 25.0},
     6_619 => {26_731, 10.0},
     7_722 => {29_062, 32.0},
+    8_274 => {30_716, 15.4},
+    8_531 => {30_716, 15.4},
     13_944 => {40_662, 10.0},
     13_987 => {41_170, 20.0},
+    14_323 => {41_204, 10.0},
+    14_528 => {41_204, 10.0},
+    15_976 => {47_427, 15.0},
     18_322 => {72_901, 20.0},
-    18_324 => {72_901, 20.0}
+    18_324 => {72_901, 20.0},
+    13_745 => {42_957, 15.0}
   }
-  @aimed [40_662, 29_062, 26_606, 26_541]
+  @aimed [40_662, 29_062, 26_606, 26_541, 41_204]
 
   # Spells that count for a link as its own spell does (spell => the link's spell): the other buttons of a
   # step's bar that do the same step (Training the XAS: Demonstrate Loading and Aiming do what Cleaning does).
@@ -119,13 +170,29 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
 
   @designed_targets %{36_683 => [33_483]}
 
+  # "Roast Falkrin Eggs with the Lopp Egg Cooker" (Over Easy 7405, Malgrave, 13745: SucceedCSI on the Falkrin Egg
+  # 36545, count 60; GitHub #923, report 3090). The eggs have nothing to press, and Spell4 42957 "Q7405 - Loop Egg
+  # Cooker" (a 5 s channel pulsing every 500 ms, AoE TargetGroup 5637 = the egg and the brides, 15 m) is granted by
+  # no table. Reach: the AoE's maxRange, 15 m; each pulse counts the nearest unused egg.
+
   # The Shade's Eve effigy quests (9588 Exile, 9589 Dominion: 18322, 18324) are ActivateEntity with
   # `data` Spell4 72901 "Q9588/9589 Throw Torch" on the Sinister Effigy 63228 (TargetGroup 10889), 15 of
   # them; no table grants the spell (reports 293, 1299, 1920, 1964, 1969). Reach: its targetMaxRange, 20 m.
 
   # `{quest id, objective index}` of the linked steps whose spell also advances them itself (72901 casts
   # Spell4 76765/76771, a QuestAdvanceObjective row each): the unit the cast was for counts, once.
-  @counted_by_unit [{6629, 0}, {9588, 0}, {9589, 0}]
+  @counted_by_unit [
+    {6629, 0},
+    {9588, 0},
+    {9589, 0},
+    # Winterfest's conversion and package steps: the spell's own QuestAdvanceObjective (83227/83245
+    # on the caster, 83263 on its target) would count them, but the step counts the unit
+    # (`Info.counts_again?/1`), so the cast's unit is the count.
+    {10_416, 0},
+    {10_417, 0},
+    {10_418, 0},
+    {10_432, 0}
+  ]
 
   @doc "Is a spell's own QuestAdvanceObjective for step `index` of `quest_id` left to the unit's count?"
   @spec counted_by_unit?(non_neg_integer(), non_neg_integer()) :: boolean()
@@ -222,12 +289,8 @@ defmodule BezgelorWorld.Quest.ZoneAbilities do
   @doc false
   def with_designed(%{links: links, radii: radii, aimed: aimed, targets: targets} = data) do
     # `config :bezgelor_world, <key>, false` takes that designed link out (the links are read once, at load).
-    # A link that is not recorded retail behaviour ships off: `mole_reading` is in only when set to `true`.
     off =
-      for {key, ids, default} <- [
-            {:fire_extinguisher, [6_619], true},
-            {:mole_reading, [13_944], false}
-          ],
+      for {key, ids, default} <- [{:fire_extinguisher, [6_619], true}],
           Application.get_env(:bezgelor_world, key, default) != true,
           id <- ids,
           do: id

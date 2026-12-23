@@ -72,11 +72,40 @@ defmodule BezgelorPortalWeb.ContentHTML do
   defp display_group(%{field_kit: kit}) when is_binary(kit), do: "Field Kit #{kit}"
   defp display_group(item), do: item.group
 
+  defp hotfix_term, do: BezgelorWorld.BugReport.ReleaseNotes.Parser.point_release_term()
+
+  attr :release, :map, required: true
+
+  # A point release as a small box under the release's title: the term, its version and date, then the
+  # lines it addressed. The icon is the wrench of the Fixes heading's family; the box is quiet (the plate
+  # colour, a thin rule and an orange edge) so the release's own sections stay the page's weight.
+  defp hotfix(assigns) do
+    ~H"""
+    <div class="rel-hotfix" id={"hotfix-#{@release.version}"}>
+      <p class="rel-hotfix-head hud">
+        <.icon name="hero-wrench" class="size-4 shrink-0 rel-hotfix-icon" />
+        <span class="rel-hotfix-term">{hotfix_term()}</span>
+        <span class="rel-hotfix-ver">{@release.version}</span>
+        <time datetime={@release.date} class="rel-hotfix-date">
+          {SiteComponents.release_date(@release.date)}
+        </time>
+      </p>
+      <ul>
+        <li :for={item <- @release.items}>
+          {item.text}
+          <span :if={item.credit} class="credit">{item.credit}</span>
+        </li>
+      </ul>
+    </div>
+    """
+  end
+
   attr :entry, :map, required: true
 
+  @doc false
   # One release: its version and date on a plate at the left (on a phone, above), then its sections.
   # The release notes page shows it open or inside the "Earlier releases" block.
-  defp release_entry(assigns) do
+  def release_entry(assigns) do
     ~H"""
     <article id={"release-#{@entry.date}"} class="release">
       <div class="rel-plate">
@@ -106,6 +135,8 @@ defmodule BezgelorPortalWeb.ContentHTML do
       </div>
       <div class="rel-body">
         <h2>{@entry.title}</h2>
+
+        <.hotfix :for={release <- Map.get(@entry, :point_releases, [])} release={release} />
 
         <section :for={section <- @entry.sections} class={["rel-sec", section_class(section.key)]}>
           <h3 class="hud">

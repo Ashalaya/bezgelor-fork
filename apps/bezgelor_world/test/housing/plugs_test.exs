@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Housing.PlugsTest do
   use ExUnit.Case, async: true
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Housing.{Buffs, Plugs}
 
   describe "harvest plugs" do
@@ -49,6 +50,36 @@ defmodule BezgelorWorld.Housing.PlugsTest do
           assert node.tradeskill_id == expected
           assert node.tier == tier
         end
+      end
+    end
+
+    # How the client is told of a node of every tier, and of every grown plant: with its Health (stat 0) and
+    # Level (stat 10), as every captured node is, or it draws a dead unit lying on the ground; and with its
+    # Creature2 faction (Mining Node 876, Tree Node 995, Relic Node 996, Farming Node 994), or no gathering tool
+    # is accepted on it (#1020).
+    test "every tier's nodes and every grown plant are sent alive and with their node faction" do
+      node_spawns =
+        for id <- Plugs.harvest_plug_ids(), {kind, _tier} = Plugs.harvest(id), kind != :garden,
+            do: hd(Plugs.node_spawns(7, 2, id, {1500.0, -700.0, 1300.0}))
+
+      ground = hd(Plugs.node_spawns(7, 2, 8, {1490.0, -714.0, 1488.5}, 1164))
+
+      plants =
+        for id <- 1..100, {[_, _, ripe], _} <- [Plugs.plant(id)], do: Plugs.grown_spawn(ground, ripe)
+
+      # 5 tiers of 3 kinds (the second tier 1 relic plug, 66, has the same node).
+      assert node_spawns |> Enum.map(& &1.creature_id) |> Enum.uniq() |> length() == 15
+      assert plants != []
+
+      for spawn_def <- node_spawns ++ plants do
+        cs = BezgelorWorld.Zone.Creatures.new(1229)
+        {{:ok, guid}, cs} = BezgelorWorld.Zone.Creatures.spawn_dynamic(cs, spawn_def)
+        sent = ServerEntityCreate.from_creature(Map.fetch!(cs.creatures, guid))
+        id = spawn_def.creature_id
+
+        assert Enum.any?(sent.stats, &match?({0, _, h} when h >= 1, &1)), "node #{id} is sent without health"
+        assert Enum.any?(sent.stats, &match?({10, _, l} when l >= 1, &1)), "node #{id} is sent without a level"
+        assert sent.faction1 in [876, 994, 995, 996], "node #{id} is sent with faction #{sent.faction1}"
       end
     end
 
@@ -113,6 +144,81 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Plugs.interior?({-20_736.0, -1021.0, -22_783.0})
       refute Plugs.interior?({1573.5, -707.9, 1322.7})
       refute Plugs.interior?({-30_000.0, 0.0, 100.0})
+    end
+  end
+
+  # The Crafting Kiosk and the BBQ Pit stand a station unit on their cell's table or grill (#1020, report 1862):
+  # the client opens its crafting windows near a unit whose Creature2 tradeSkillIdStation serves the player's
+  # tradeskill, and the server's craft check wants that unit.
+  describe "crafting stations" do
+    test "the Crafting Kiosk holds a station of every tradeskill, the BBQ Pit a Cooking Grill, at every facing" do
+      assert Data.name(Data.plug(92)) == "Crafting Kiosk"
+      assert Data.name(Data.plug(93)) == "BBQ Pit"
+
+      for facing <- 0..3 do
+        assert %{kind: :station, creature_id: 23_172} = Plugs.prop_unit(92, facing)
+        assert %{kind: :station, creature_id: 6_999} = Plugs.prop_unit(93, facing)
+        # BBQ Pit Tier One (internal) draws the same cell.
+        assert %{kind: :station, creature_id: 6_999} = Plugs.prop_unit(5, facing)
+      end
+
+      assert BezgelorData.Tradeskills.station(23_172) == :any
+      # Cooking (2).
+      assert BezgelorData.Tradeskills.station(6_999) == 2
+    end
+
+    test "every prop unit stands on a plug world a sold plug draws; every station is a station creature" do
+      sold =
+        for plug <- Data.plugs(),
+            not Plugs.internal?(plug),
+            f <- 0..3,
+            do: Map.get(plug, :"worldIdPlug0#{f}")
+
+      for world <- Plugs.prop_unit_worlds() do
+        assert world in sold, "no sold plug draws world #{world}"
+      end
+
+      for plug <- Data.plugs(),
+          f <- 0..3,
+          %{kind: :station, creature_id: id} <- [Plugs.prop_unit(plug, f)] do
+        assert BezgelorData.Tradeskills.station(id) != nil,
+               "plug #{plug.id}: creature #{id} is no station"
+      end
+    end
+
+    test "harvest plugs, the Large Crafting Station placeholder and unknown plugs have none" do
+      assert Plugs.prop_unit(25, 2) == nil
+      # The Large Crafting Station (internal) names only the build-animation and sign cells.
+      for facing <- 0..3, do: assert(Plugs.prop_unit(228, facing) == nil)
+      assert Plugs.prop_unit(999_999, 2) == nil
+      assert Plugs.prop_unit(92, 4) == nil
+      assert Plugs.prop_unit_spawns(7, 2, 25, 2, {0.0, 0.0, 0.0}) == []
+    end
+
+    test "the unit stands on the prop (the plot's centre plus the cell's offset), invisible, sent as a city station" do
+      assert [s] = Plugs.prop_unit_spawns(7, 3, 92, 2, {1456.0, -714.75, 1488.0})
+      assert %{entity_type: 10, creature_id: 23_172, display_info: 21_780, plain: true} = s
+      assert s.housing == %{residence_id: 7, plot: 3, plug_id: 92, kind: :station}
+      [x, y, z] = s.position
+      assert_in_delta x, 1458.09, 0.001
+      assert y == -714.75
+      assert_in_delta z, 1490.71, 0.001
+      assert {yaw, +0.0, +0.0} = s.rotation
+      assert_in_delta yaw, 0.491, 0.001
+
+      assert [grill] = Plugs.prop_unit_spawns(7, 4, 93, 0, {1456.0, -714.75, 1488.0})
+      assert %{creature_id: 6_999, position: [gx, _, gz]} = grill
+      assert_in_delta gx, 1456.89, 0.001
+      assert_in_delta gz, 1490.73, 0.001
+
+      # As the cities' Crafting Stations: a Simple object (10) of the creature's faction (219), here drawn invisible.
+      for spawn_def <- [s, grill] do
+        cs = BezgelorWorld.Zone.Creatures.new(1229)
+        {{:ok, guid}, cs} = BezgelorWorld.Zone.Creatures.spawn_dynamic(cs, spawn_def)
+        sent = ServerEntityCreate.from_creature(Map.fetch!(cs.creatures, guid))
+        assert %{entity_type: 10, display_info: 21_780, faction1: 219} = sent
+        assert sent.creature_id == spawn_def.creature_id
+      end
     end
   end
 
@@ -227,6 +333,32 @@ defmodule BezgelorWorld.Housing.PlugsTest do
       assert Buffs.interior_spells(residence([{d1, 4}, {d1, 4}, {d2, 0}])) == [s1]
       assert Buffs.interior_spells(residence([{d1, 4}, {d2, 4}])) == Enum.sort([s1, s2])
       assert Buffs.interior_spells(residence([])) == []
+      # Interior wallpaper (type 3) holds a HousingWallpaperInfo id: the decor row of that id
+      # (a buff decor) does not count.
+      assert Buffs.interior_spells(residence([{d1, 3}])) == []
+    end
+
+    test "an interior wallpaper spawns no prop: its id is a wallpaper row, not the decor row of that id" do
+      [{info, _creature} | _] =
+        for d <- Data.decor_list(),
+            c = d.creature2IdActiveProp,
+            is_integer(c) and c > 0,
+            BezgelorWorld.Housing.Props.display_info(c) != nil,
+            do: {d.id, c}
+
+      placed = fn type ->
+        decor = %{
+          decor_info_id: info,
+          decor_type: type,
+          position: {0.0, 0.0, 0.0},
+          rotation: {0.0, 0.0, 0.0, 1.0}
+        }
+
+        %{decor: %{1 => decor}}
+      end
+
+      assert map_size(BezgelorWorld.Zone.HousingProps.wanted(placed.(1))) == 1
+      assert BezgelorWorld.Zone.HousingProps.wanted(placed.(3)) == %{}
     end
 
     test "per category only the best counts; categories add up" do

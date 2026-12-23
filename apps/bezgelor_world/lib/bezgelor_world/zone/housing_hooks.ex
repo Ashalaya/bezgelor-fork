@@ -31,6 +31,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugPayment, Plugs, Residence, Rules}
+  alias BezgelorWorld.Spell.Unit, as: Spell
   alias BezgelorWorld.Zone.{HousingBuffs, HousingDoors, HousingPlugs, HousingProps}
 
   require Logger
@@ -47,6 +48,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   # Unit ids of plug entities: object ids above any other object counter.
   @plug_guid_base 0x0F00_0000
+  # The residence columns that keep bought remodel options (`Rules.remodel/2`), not remodel choices.
+  @unlock_keys [:unlocked_wallpapers, :unlocked_decor]
 
   @doc "The residence id this zone instance is for, or nil."
   @spec residence_id(map()) :: non_neg_integer() | nil
@@ -74,7 +77,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             state
 
           row ->
-            residence = Residence.from_db(row)
+            residence = row |> Residence.from_db() |> settle_house_plug()
             {residence, builds} = finish_builds(residence)
 
             Logger.info(
@@ -96,6 +99,26 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             |> BezgelorWorld.Zone.HousingExit.spawn()
         end
     end
+  end
+
+  # A house that doesn't fit the house plot (the "Granok House", 125, which the
+  # vendor once offered) holds the client on the loading screen for good: it
+  # becomes the house it stands for (`Rules.settled_house_plug/2`).
+  defp settle_house_plug(residence) do
+    Enum.reduce(residence.plots, residence, fn {index, plot}, r ->
+      case Rules.settled_house_plug(plot, plot.plug_item_id) do
+        same when same == plot.plug_item_id ->
+          r
+
+        plug ->
+          Logger.warning(
+            "[Housing] residence #{r.id} plot #{index}: plug #{plot.plug_item_id} doesn't fit the house plot, now #{plug}"
+          )
+
+          safe_db(fn -> Db.put_plot(r.id, index, %{plug_item_id: plug}) end)
+          Residence.put_plot(r, index, %{plug_item_id: plug})
+      end
+    end)
   end
 
   # A plug still building when the residence was saved is done by now, and a
@@ -342,16 +365,19 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp handle(state, r, ctx, {:remodel, request}) do
     with true <- target(request.residence) == r.id || {:error, 38},
          true <- Rules.may_manage?(ctx.relation) || {:error, 14},
-         {:ok, attrs, prices} <- Rules.remodel(r, request) |> remodel_error(),
+         {:ok, attrs, prices} <- Rules.remodel(r, request, facts(ctx)) |> remodel_error(),
          :ok <- pay(ctx, prices, fn -> with({:ok, _} <- Db.update(r.id, attrs), do: :ok) end) do
       r = Residence.update(r, attrs)
       broadcast(state, [%P.ServerHousingResidences{residences: [Residence.packet_residence(r)]}])
 
+      changed = Map.drop(attrs, @unlock_keys)
+
       Logger.info(
-        "[Housing] #{ctx.character.name} remodelled residence #{r.id}: #{inspect(attrs)}"
+        "[Housing] #{ctx.character.name} remodelled residence #{r.id}: #{inspect(changed)}" <>
+          if(prices == [], do: " (owned)", else: " for #{inspect(prices)}")
       )
 
-      emit(ctx, :housing_remodelled, r, %{fields: Map.keys(attrs)})
+      emit(ctx, :housing_remodelled, r, %{fields: Map.keys(changed)})
 
       put_residence(state, r)
     else
@@ -374,10 +400,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
       true ->
         case wallpaper_changes(r, slots) do
-          {:ok, r2, removed, added, prices} ->
+          {:ok, r2, removed, added, prices, owned} ->
+            r2 = Residence.update(r2, %{unlocked_wallpapers: owned})
+
             write = fn ->
               Db.delete_decor(r.id, removed)
-              Db.insert_decor(r.id, Enum.map(added, &Residence.decor_to_db/1))
+
+              with {:ok, _} <- Db.update(r.id, %{unlocked_wallpapers: owned}),
+                   do: Db.insert_decor(r.id, Enum.map(added, &Residence.decor_to_db/1))
             end
 
             case pay(ctx, prices, write) do
@@ -390,6 +420,14 @@ defmodule BezgelorWorld.Zone.HousingHooks do
                     Enum.map(new, &Residence.packet_decor(r2, &1))
 
                 broadcast(state, P.decor_messages(packets))
+
+                # A new unlock: the client's wallpaper lists show a row free from the unlock bits of
+                # ServerHousingResidences, so it gets them now, not on its next entry.
+                if owned != Rules.unlocked(r, :unlocked_wallpapers),
+                  do:
+                    broadcast(state, [
+                      %P.ServerHousingResidences{residences: [Residence.packet_residence(r2)]}
+                    ])
 
                 Logger.info(
                   "[Housing] #{ctx.character.name} changed interior wallpaper of residence #{r.id}: #{inspect(slots)}"
@@ -515,12 +553,23 @@ defmodule BezgelorWorld.Zone.HousingHooks do
     state
   end
 
+  # An interior wallpaper (a HousingWallpaperInfo row) the residence has bought before, or shows now,
+  # is free (`Rules.remodel/2`): the new ones and the ones they replace are kept in its unlocks, which
+  # the client's interior list reads as the exterior lists do (`Rules.unlock_bits/1`).
   defp wallpaper_changes(r, slots) do
-    Enum.reduce_while(slots, {:ok, r, [], [], []}, fn {hook, id},
-                                                      {:ok, r, removed, added, prices} ->
+    shown = for %{decor_type: 3, decor_info_id: id} <- Map.values(r.decor), do: id
+    owned = Rules.unlock(Rules.unlocked(r, :unlocked_wallpapers), shown)
+
+    Enum.reduce_while(slots, {:ok, r, [], [], [], owned}, fn {hook, id},
+                                                             {:ok, r, removed, added, prices,
+                                                              owned} ->
       case Residence.set_wallpaper(r, hook, id) do
         {:ok, r, old, new, price} ->
-          {:cont, {:ok, r, removed ++ old, added ++ List.wrap(new), prices ++ List.wrap(price)}}
+          price = if Rules.owned?(owned, :wallpaper, id), do: nil, else: price
+          owned = if new, do: Rules.unlock(owned, [id]), else: owned
+
+          {:cont,
+           {:ok, r, removed ++ old, added ++ List.wrap(new), prices ++ List.wrap(price), owned}}
 
         {:error, _} = error ->
           {:halt, error}
@@ -529,7 +578,11 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   end
 
   defp remodel_error({:error, :invalid_option}), do: {:error, 1}
+  defp remodel_error({:error, :locked}), do: {:error, 1}
   defp remodel_error(other), do: other
+
+  # The remodelling player's prerequisite facts (achievements, titles), which lock an option.
+  defp facts(ctx), do: Spell.player_facts(ctx.character)
 
   defp op_name(@op_create), do: :create
   defp op_name(@op_change), do: :change
@@ -1003,7 +1056,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp write_plot(r, index, attrs, {ctx, charges, what}) do
     write = fn -> Db.put_plot(r.id, index, attrs) end
 
-    case PlugPayment.charge(ctx.character.id, charges, write) do
+    case PlugPayment.charge(ctx.character.id, charges, write, what) do
       {:ok, _value, packets} ->
         send_to(ctx.connection, packets)
         plug_id = Map.get(attrs, :plug_item_id) || r.plots[index].plug_item_id

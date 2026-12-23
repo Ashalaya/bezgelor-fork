@@ -1940,6 +1940,282 @@
    "to_marker": 33448
   },
   {
+   "basis": "The Eldan teleport platform of Facility Beta (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 34947, its twin on the other side, numbered with Facility Beta's 34949; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). A player arrives on the inner pod.",
+   "from": {
+    "position": [
+     -651.032,
+     -953.247,
+     -4027.937
+    ],
+    "rotation": [
+     -1.6542,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4243
+   },
+   "from_marker": 34949,
+   "id": "conduit-beta:in",
+   "name": "The Conduit: in from Facility Beta",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-beta:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -1078.475,
+     -719.334,
+     -3965.349
+    ],
+    "position": [
+     -1078.475,
+     -719.334,
+     -3965.349
+    ],
+    "rotation": [
+     -0.3006,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "to_marker": 34947
+  },
+  {
+   "basis": "The Eldan teleport platform of Facility Beta (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 34947, its twin on the other side, numbered with Facility Beta's 34949; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). The way back: \"Phagelab Spire to Surface Teleport\" (43097) is in the client's table and was not captured, so the pod itself is the trigger. A player arrives on the platform's map marker.",
+   "from": {
+    "position": [
+     -1078.475,
+     -719.334,
+     -3965.349
+    ],
+    "rotation": [
+     -0.3006,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "from_marker": 34947,
+   "id": "conduit-beta:out",
+   "name": "The Conduit: out to Facility Beta",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-beta:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -650.525,
+     -951.888,
+     -4027.827
+    ],
+    "position": [
+     -651.032,
+     -953.247,
+     -4027.937
+    ],
+    "rotation": [
+     -1.6542,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4243
+   },
+   "to_marker": 34949
+  },
+  {
+   "basis": "The Eldan teleport platform of Facility Gamma (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 40996, the exit marker of WorldZone 2956 (The Conduit), numbered with Facility Gamma's 40997 and 40998; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). A player arrives on the inner pod.",
+   "from": {
+    "position": [
+     -651.032,
+     -953.247,
+     -4164.019
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4244
+   },
+   "from_marker": 40998,
+   "id": "conduit-gamma:in",
+   "name": "The Conduit: in from Facility Gamma",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-gamma:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -892.228,
+     -719.272,
+     -4152.158
+    ],
+    "position": [
+     -892.228,
+     -719.272,
+     -4152.158
+    ],
+    "rotation": [
+     1.905,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "to_marker": 40996
+  },
+  {
+   "basis": "The Eldan teleport platform of Facility Gamma (Creature2 43098 \"Phagelab Surface to Spire Teleport\", no activate spell) is the way into the Conduit (WorldZone 2956): \"On Through the Light\" (8598, objective 15346) says to use it to enter the Conduit, and the directions of the quests inside (QuestDirection 887 and 892 to 895) list zone 2956 and then the platforms' markers (34949, 40998). The inner end is WorldLocation2 40996, the exit marker of WorldZone 2956 (The Conduit), numbered with Facility Gamma's 40997 and 40998; the client's map has a teleporter pod there (prp_floor_pod_teleport_001, the model of the pad outside) at both inner markers. Which of the two pods belongs to which facility is read from the marker numbers. Report 2639. tools/teleporters/generate.py does not pair them: the platforms' unit is not one of its pad units. Hand-written (rule designed, kept by the generator). The way back: \"Phagelab Spire to Surface Teleport\" (43097) is in the client's table and was not captured, so the pod itself is the trigger. A player arrives on the platform's map marker.",
+   "from": {
+    "position": [
+     -892.228,
+     -719.272,
+     -4152.158
+    ],
+    "rotation": [
+     1.905,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2956
+   },
+   "from_marker": 40996,
+   "id": "conduit-gamma:out",
+   "name": "The Conduit: out to Facility Gamma",
+   "provenance": "derived",
+   "quests": [
+    8598
+   ],
+   "reverse": "conduit-gamma:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     -650.431,
+     -951.888,
+     -4163.952
+    ],
+    "position": [
+     -651.032,
+     -953.247,
+     -4164.019
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4244
+   },
+   "to_marker": 40998
+  },
+  {
+   "basis": "The step \"Use the teleporter in the Nursery Tower\" (Scorched Wings 9229, objective 18150) has its map marker, WorldLocation2 45553, on a teleporter pod of the client's own map (prp_floor_pod_teleport_002, prop 5679191, with the teleporter sign prp_sign_pod_teleport_002, prop 5697878) in the Nursery Tower. WorldLocation2 45554, numbered with it, stands in Scorchwing's Landing (WorldZone 4152) on a second pod with the same sign (props 5697883 and 5697917) in the cave south-east of the plateau where Scorchwing (43606) lands. A recording of the live game shows the arrival there: https://www.youtube.com/watch?v=1979HuSXo3M&t=80s. No captured unit stands on either pod, so the markers are the triggers.",
+   "from": {
+    "position": [
+     2294.789,
+     -917.385,
+     -6399.215
+    ],
+    "rotation": [
+     -2.1205,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2857
+   },
+   "from_marker": 45553,
+   "id": "nursery-tower:in",
+   "name": "The Nursery Tower: to Scorchwing's Landing",
+   "provenance": "derived",
+   "quests": [
+    9229
+   ],
+   "reverse": "nursery-tower:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2610.556,
+     -835.214,
+     -6742.075
+    ],
+    "position": [
+     2610.556,
+     -835.214,
+     -6742.075
+    ],
+    "rotation": [
+     0.2736,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4152
+   },
+   "to_marker": 45554
+  },
+  {
+   "basis": "The step \"Use the teleporter in the Nursery Tower\" (Scorched Wings 9229, objective 18150) has its map marker, WorldLocation2 45553, on a teleporter pod of the client's own map (prp_floor_pod_teleport_002, prop 5679191, with the teleporter sign prp_sign_pod_teleport_002, prop 5697878) in the Nursery Tower. WorldLocation2 45554, numbered with it, stands in Scorchwing's Landing (WorldZone 4152) on a second pod with the same sign (props 5697883 and 5697917) in the cave south-east of the plateau where Scorchwing (43606) lands. A recording of the live game shows the arrival there: https://www.youtube.com/watch?v=1979HuSXo3M&t=80s. The way back is read from the pair of pods and their signs; no recording of it was found.",
+   "from": {
+    "position": [
+     2610.556,
+     -835.214,
+     -6742.075
+    ],
+    "rotation": [
+     0.2736,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 4152
+   },
+   "from_marker": 45554,
+   "id": "nursery-tower:out",
+   "name": "The Nursery Tower: back from Scorchwing's Landing",
+   "provenance": "derived",
+   "quests": [
+    9229
+   ],
+   "reverse": "nursery-tower:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     2294.789,
+     -917.385,
+     -6399.215
+    ],
+    "position": [
+     2294.789,
+     -917.385,
+     -6399.215
+    ],
+    "rotation": [
+     -2.1205,
+     0.0,
+     0.0
+    ],
+    "world_id": 1061,
+    "zone_id": 2857
+   },
+   "to_marker": 45553
+  },
+  {
    "basis": "QuestDirection 2286, 2313 lists a door (WorldLocation2 38354, zone 137 Whitevale) after the entries of Sim Core N-12; WorldZone 2532 exits at WorldLocation2 38353 (the pad inside); the outside end is the captured pad unit (the invisible unit Creature2 21956 or a unit described as a teleporter), 1 units from the marker. The door marker stands on the captured pad unit Creature2 47375 \"Generic Transimulation Core Entrance Teleporter\", which makes it a door though no objective of these directions names a teleporter. A player arrives on its map marker.",
    "from": {
     "position": [
@@ -3945,6 +4221,146 @@
    "quests": [],
    "rule": "designed",
    "to": null
+  },
+  {
+   "basis": "The same teleporter the player arrived on (WorldLocation2 45945): a recording of the live game shows the player walk back onto it after taking the pattern and return to the Secret Ops Center (https://www.youtube.com/watch?v=bRRFmXG4TgI&t=296s). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     511.335,
+     3.761,
+     -415.143
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 3023,
+    "zone_id": 4302
+   },
+   "from_marker": 45945,
+   "id": "arkship-heist-dominion-museum:exit",
+   "name": "The Arkship Heist: out of the Dominion Arkship Museum",
+   "one_way": "An exit out of the instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry).",
+   "provenance": "derived",
+   "quests": [],
+   "rule": "designed",
+   "to": null
+  },
+  {
+   "basis": "The same teleporter the player arrived on (WorldLocation2 45946): a recording of the live game shows the player walk back onto it after taking the pattern and return to the Enigma Chamber (https://www.youtube.com/watch?v=dvE9cqA_JcY&t=535s). No unit is placed: the map draws the teleporter. A step onto it runs Instances.exit_instance/2, which returns the player to the location saved when they entered.",
+   "exit": "instance",
+   "from": {
+    "position": [
+     -506.999,
+     1.56,
+     552.506
+    ],
+    "rotation": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "world_id": 3023,
+    "zone_id": 4301
+   },
+   "from_marker": 45946,
+   "id": "arkship-heist-exile-museum:exit",
+   "name": "The Arkship Heist: out of the Exile Arkship Museum",
+   "one_way": "An exit out of the instance: it has no fixed destination. A step onto it leaves the instance by Instances.exit_instance/2 (the location saved at entry).",
+   "provenance": "derived",
+   "quests": [],
+   "rule": "designed",
+   "to": null
+  },
+  {
+   "basis": "The Explorer mission \"EXPLORATION: The Eldan Dig\" (PathMission 793, PathExplorerDoor 14) leads into Exo-Lab K58 (WorldZone 1140). Its row of PathExplorerDoorEntrance (13) names the Eldan Teleport Console (Creature2 39889) and the surface marker, WorldLocation2 15605, on the captured Eldan Teleport Pad (21063, \"m793 - Explorer Door - Surface Teleport Pad\"). 15604 stands on the same pad and 15606, the next number, on the pad inside the lab, at the exit marker of its first hall (24925, WorldZone 1649). The row names no inside unit, so no rule of the generators pairs them. Issue 2711. Hand-written (rule designed, kept by the generator). A player arrives on the pad inside.",
+   "from": {
+    "position": [
+     5441.505,
+     -959.04,
+     -445.258
+    ],
+    "rotation": [
+     -1.8965,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1650
+   },
+   "from_marker": 15604,
+   "id": "exo-lab-k58:in",
+   "name": "Exo-Lab K58: in",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "exo-lab-k58:out",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5310.593,
+     -1198.129,
+     -1098.815
+    ],
+    "position": [
+     5310.593,
+     -1198.129,
+     -1098.815
+    ],
+    "rotation": [
+     -1.6668,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1649
+   },
+   "to_marker": 15606
+  },
+  {
+   "basis": "The Explorer mission \"EXPLORATION: The Eldan Dig\" (PathMission 793, PathExplorerDoor 14) leads into Exo-Lab K58 (WorldZone 1140). Its row of PathExplorerDoorEntrance (13) names the Eldan Teleport Console (Creature2 39889) and the surface marker, WorldLocation2 15605, on the captured Eldan Teleport Pad (21063, \"m793 - Explorer Door - Surface Teleport Pad\"). 15604 stands on the same pad and 15606, the next number, on the pad inside the lab, at the exit marker of its first hall (24925, WorldZone 1649). The row names no inside unit, so no rule of the generators pairs them. Issue 2711. Hand-written (rule designed, kept by the generator). A player arrives on the camp's pad.",
+   "from": {
+    "position": [
+     5310.593,
+     -1198.129,
+     -1098.815
+    ],
+    "rotation": [
+     -1.6668,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1649
+   },
+   "from_marker": 15606,
+   "id": "exo-lab-k58:out",
+   "name": "Exo-Lab K58: out",
+   "provenance": "derived",
+   "quests": [],
+   "reverse": "exo-lab-k58:in",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5441.505,
+     -959.04,
+     -445.258
+    ],
+    "position": [
+     5441.505,
+     -959.04,
+     -445.258
+    ],
+    "rotation": [
+     -1.8965,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 1650
+   },
+   "to_marker": 15604
   }
  ]
 }

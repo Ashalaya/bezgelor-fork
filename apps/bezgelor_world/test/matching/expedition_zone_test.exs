@@ -12,7 +12,17 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
+  alias BezgelorWorld.Quest.{MemoryStore, QuestLog}
   alias BezgelorWorld.Scripts.{EvilFromTheEther, Expedition, OutpostM13}
+
+  # A quest the test character holds before entering, with its one step at 0.
+  defp hold(quest_id) do
+    on_exit(fn -> MemoryStore.reset(7_701) end)
+
+    MemoryStore.save_quest(7_701, %{id: quest_id, state: 1, flags: 0, objectives: [0], reset: nil})
+  end
+
+  defp held(quest_id), do: MemoryStore.dump(7_701).quests[quest_id]
 
   defp wl(id) do
     {:ok, w} = BezgelorData.get_world_location(id)
@@ -136,6 +146,9 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
   describe "Evil from the Ether" do
     test "from the first talk to the last: rooms appear as their phase begins, a gold medal for all bonus objectives" do
       Process.put(:pacify, true)
+      # "Expedition: Evil from the Ether!", taken from Captain Weir, and Rage Logic's quest.
+      hold(10_114)
+      hold(6837)
       zone = efte_zone()
       conn = connection()
       player = enter(zone, conn, position: wl(50_210), id: 7_701, health: 100_000_000)
@@ -190,12 +203,13 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
       await_status(zone, 781, 4974, :succeeded)
       assert eventually(fn -> count_of(zone, 71_621) == 1 end, 10_000)
       advance(zone, 781, 4975)
+      # (retail's order: the teleporter is restored first, then found, then the organisms come out of it)
+      assert eventually(fn -> count_of(zone, 71_631) == 1 end, 10_000), "the teleport controls (phase 12)"
+      advance(zone, 781, 4978)
       move(zone, player, wl(50_623))
       await_status(zone, 781, 4976, :succeeded)
       assert eventually(fn -> count_of(zone, 71_628) == 2 end, 10_000), "the waves (phase 14)"
       advance(zone, 781, 4977, 2)
-      assert eventually(fn -> count_of(zone, 71_631) == 1 end, 10_000), "the teleport controls (phase 12)"
-      advance(zone, 781, 4978)
       move(zone, player, wl(50_632))
       await_status(zone, 781, 4979, :succeeded)
 
@@ -230,8 +244,15 @@ defmodule BezgelorWorld.Matching.ExpeditionZoneTest do
 
       # All the crew logs (the third medal), then the final talk.
       advance(zone, 781, 4947, 7)
+      assert held(10_114).objectives == [0], "the expedition is not over before the final talk"
       advance(zone, 781, 4948)
       assert %{status: :success} = event(zone, 781)
+
+      assert eventually(fn -> held(10_114).objectives == [1] end, 5_000),
+             "10114 is not done: #{inspect(held(10_114))}"
+
+      assert held(10_114).state == QuestLog.state(:achieved)
+      assert held(6837).objectives == [0]
       assert %{4944 => :succeeded, 4942 => :succeeded, 4947 => :succeeded} = event(zone, 781).bonus
       assert event(zone, 781).medals == %{7_701 => 3}
       await_packet(:server_public_event_end)

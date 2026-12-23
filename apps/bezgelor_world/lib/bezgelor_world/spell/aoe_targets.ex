@@ -11,6 +11,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   so "yourself and 4 allies" is five units. Crisis Wave 41382 says the same ("yourself and
   $(spell=41382.aoeTc) allies", row 661, 4).
 
+  Other heals count the caster among the units they choose from, marked by Spell4TargetMechanics `flags`
+  0x20 (`counts_caster/2`): Triage 29888, "to yourself or an ally based on who has the lowest health" (row 735,
+  `targetCount` 1), has no row for its caster, only rows for telegraph targets. Mending Banner 33345, with the same
+  row, "now heals the lowest health ally (or self) within 35m" (patch notes, 2016-03-30).
+
+  A player's cast aimed at no unit whose effects are all threat rows aimed at its telegraph targets
+  and which places no telegraph is placed at the caster (`Spell.Caster` `round_caster/2`), so its
+  circle is taken round them: Tactical Retreat's 34298 ("Stalker - Drop Threat for Tactical
+  Retreat"), the Engineer's Code Red 41602. The press names no unit and such a spell places no
+  telegraph, so without the point no unit was taken and the row landed on nobody (GitHub #2509).
+
   `targetSelection` is the client's `Spell.CodeEnumAOESelectionType` (registered by
   WildStar64.exe 0x1405e8230 as Lua numbers: None 0, Closest 1, Furthest 2, Random 3,
   LowestAbsoluteHealth 4, MissingMostHealth 5; `Spell:GetAOETargetInfo` 0x1405ecf20 returns
@@ -46,8 +57,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   A spell with no row, or a count of 0, takes every unit as before.
 
-  A spell whose base names an AoE TargetGroup of factions is for the units of those
-  (`@aoe_faction_groups`), whatever its mechanic's flags.
+  A spell whose base names an AoE TargetGroup (of factions, of creatures, or of groups) is for the units
+  of those (`@aoe_groups`), whatever its mechanic's flags.
 
   A cast placed at a point with no telegraph (a ground cast, the casts it proxies at its point, a
   trap's spell: the cast's `ground_position`) takes its telegraph targets from the constraints
@@ -63,7 +74,7 @@ defmodule BezgelorWorld.Spell.AoeTargets do
 
   alias BezgelorCore.Telegraph
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{FieldUnit, Prerequisite, SupportEffects}
+  alias BezgelorWorld.Spell.{FieldUnit, MentalBoon, Prerequisite, SupportEffects}
 
   # Units are searched this far beyond the constraints' range (hit radii).
   @search_margin 20.0
@@ -91,21 +102,50 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # client).
   @mechanic_foes 0x10
   @mechanic_allies 0x08
+  # The caster may be one of the units an ally area takes (derived; the bit's name is not in the client). Class
+  # heals without a row for their caster have it when they are for the caster too (Triage, Runic Healing,
+  # Regenerative Pulse, Dual Fire, Mending Banner, Warden), and not when they aren't (Extricate 42241, "Pull party
+  # members"). Those with a row for their caster ("yourself and 4 allies", targetFlags 0x1) don't have it.
+  @mechanic_counts_caster 0x20
+  # Spell4TargetMechanics targetType: the area starts at the caster.
+  @target_type_self 2
 
-  # Spell4 => the faction TargetGroup (type 3) its Spell4Base `targetGroupIdAoeGroup` names. The
-  # extracted Spell4Base has no such column, so the one read here is written out: Plushie Cannon
-  # 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088), whose ally
-  # mechanic would leave out the Ascendancy it is for.
-  @aoe_faction_groups %{31_757 => 2329}
+  # Spell4 => the TargetGroup its Spell4Base `targetGroupIdAoeGroup` names. The extracted Spell4Base has no
+  # such column (read from the client's Spell4Base table), so the ones read here are written out. A group is
+  # of Creature2 ids (type 1), of Faction2 ids (type 3) or of other groups (type 11).
+  #   * Plushie Cannon 31757 ("Drop Protostar advertisement plushies on the Ascendancy", base 18088):
+  #     group 2329, the Ascendancy factions; its ally mechanic would leave them out.
+  #   * The SuperMall's thrown and cast objective abilities: the Ferris Wheel's catcher 77191 (group 12344, the
+  #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
+  #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
+  #     (14231: a group of 14230, one creature, and of 2081, the players' factions) and 83380 (1116).
+  # Only the spells listed are read this way; the rest keep their mechanic's disposition.
+  @aoe_groups %{
+    31_757 => 2329,
+    77_191 => 12_344,
+    77_323 => 12_373,
+    80_254 => 12_373,
+    77_692 => 12_434,
+    77_822 => 1116,
+    77_992 => 1116,
+    78_059 => 1116,
+    80_273 => 1116,
+    83_443 => 14_231,
+    83_380 => 1116
+  }
+  # A group of groups (type 11) is followed this deep.
+  @group_depth 3
 
   @typedoc "Whom an area spell's limit counts."
-  @type disposition :: :foes | :allies | :any | {:factions, [non_neg_integer()]}
+  @type disposition ::
+          :foes | :allies | :any | {:group, [non_neg_integer()], [non_neg_integer()]}
 
   @doc """
   The units (Spell.Unit snapshots) a cast placed at a point takes by its spell's AoE target
   constraints, in the order chosen; `[]` for a cast without a point or a spell without
-  constraints. `world` is the caster's (`units_near`), `can_hurt.(unit, caster)` the caster's
-  hostility rule.
+  constraints. `world` is the caster's (`units_near`, or `units_near_where` when it has one: the
+  units are tested on their guid, position, hit radius and field-unit flag before each is built
+  whole), `can_hurt.(unit, caster)` the caster's hostility rule.
   """
   @spec select(map(), map(), map(), (map(), map() -> boolean())) :: [map()]
   def select(
@@ -120,13 +160,9 @@ defmodule BezgelorWorld.Spell.AoeTargets do
         angle = Map.get(constraints, :angle) || 360.0
 
         world
-        |> units_near(point, max + @search_margin)
-        |> Enum.filter(&(&1.guid != caster.guid and not FieldUnit.field_unit?(&1)))
-        |> Enum.filter(fn u ->
-          d = Telegraph.distance(point, u.position)
-
-          d >= min and d <= max + (Map.get(u, :hit_radius) || 1.0) and
-            in_arc?(point, u, caster, angle)
+        |> units_near(point, max + @search_margin, fn u ->
+          u.guid != caster.guid and not FieldUnit.field_unit?(u) and
+            within?(point, u, min, max) and in_arc?(point, u, caster, angle)
         end)
         |> choose(cast, caster, can_hurt, constraints)
 
@@ -204,7 +240,10 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     do: SupportEffects.healable?(unit, caster) or Prerequisite.met?(11_463, unit)
 
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
-  defp for?({:factions, ids}, unit, _caster, _can_hurt), do: Map.get(unit, :faction) in ids
+
+  defp for?({:group, factions, creatures}, unit, _caster, _can_hurt),
+    do: Map.get(unit, :faction) in factions or Map.get(unit, :creature_id) in creatures
+
   defp for?(:any, _unit, _caster, _can_hurt), do: true
 
   # The Creature2 ids the spell's rows aimed at its telegraph targets name: a row whose target
@@ -253,6 +292,27 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   defp named?(creature_ids, unit), do: MapSet.member?(creature_ids, Map.get(unit, :creature_id))
 
   @doc """
+  Is the caster one of the units a spell's hit areas choose from? Only a player's spell for allies whose target
+  mechanic has the flag 0x20, and none with a row that harms telegraph targets (an explosion, a damage field).
+  `:always` when the area starts at the caster (Triage's shape begins 1 m before the Medic), `:inside` when it is
+  elsewhere (a Warden, a field) and the caster has to stand in it, else `false`.
+  """
+  @spec counts_caster(map(), map()) :: :always | :inside | false
+  def counts_caster(%{id: id, base_spell_id: base}, %{type: :player}) do
+    with {:ok, %{spell4TargetMechanicId: mechanic_id}} <- Store.get_spell4_base(base),
+         {:ok, %{flags: flags} = mechanic} <- Store.get(:spell4_target_mechanics, mechanic_id),
+         true <- band(flags, @mechanic_counts_caster) != 0,
+         true <- band(flags, @mechanic_allies) != 0 and band(flags, @mechanic_foes) == 0,
+         false <- :harm in effect_kinds(id, @target_telegraph, 0) do
+      if Map.get(mechanic, :targetType) == @target_type_self, do: :always, else: :inside
+    else
+      _ -> false
+    end
+  end
+
+  def counts_caster(_spell4, _caster), do: false
+
+  @doc """
   `units` in a `targetSelection`'s order (Spell.CodeEnumAOESelectionType): Closest (1) and
   None (0, and any other value) nearest to `origin` first, Furthest (2) farthest first, Random
   (3) shuffled, LowestAbsoluteHealth (4) least health first, MissingMostHealth (5) most health
@@ -279,11 +339,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   Whom a spell's AoE limit counts: `:foes` when its rows aimed at telegraph targets (and the
   rows aimed at the primary target of the spells they proxy) only harm, `:allies` when they only
   heal, else by its base's target mechanic flags (0x10 foes, 0x8 allies), else `:any`. A spell of
-  `@aoe_faction_groups` is for the units of its group's factions.
+  `@aoe_groups` is for the units of its group (their factions or creatures).
   """
   @spec disposition(map()) :: disposition()
-  def disposition(%{id: id}) when is_map_key(@aoe_faction_groups, id),
-    do: {:factions, aoe_factions(id)}
+  def disposition(%{id: id}) when is_map_key(@aoe_groups, id),
+    do: {:group, aoe_factions(id), aoe_creatures(id)}
 
   def disposition(spell4) do
     case effect_kinds(spell4.id, @target_telegraph, 0) do
@@ -293,12 +353,33 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     end
   end
 
-  @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_faction_groups`); `[]` for any other."
+  @doc "The Faction2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`); `[]` for any other."
   @spec aoe_factions(non_neg_integer()) :: [non_neg_integer()]
-  def aoe_factions(spell4_id) do
-    case Store.get_target_group(Map.get(@aoe_faction_groups, spell4_id, 0)) do
-      {:ok, group} -> for(i <- 0..6, id = Map.get(group, :"data#{i}") || 0, id > 0, do: id)
-      :error -> []
+  def aoe_factions(spell4_id), do: group_ids(spell4_id, 3)
+
+  @doc "The Creature2 ids of the AoE TargetGroup of Spell4 `spell4_id` (`@aoe_groups`); `[]` for any other."
+  @spec aoe_creatures(non_neg_integer()) :: [non_neg_integer()]
+  def aoe_creatures(spell4_id), do: group_ids(spell4_id, 1)
+
+  defp group_ids(spell4_id, type),
+    do: @aoe_groups |> Map.get(spell4_id, 0) |> members(type, @group_depth) |> Enum.uniq()
+
+  # The ids of a TargetGroup that are of `type` (1 creatures, 3 factions), through the groups of groups (11).
+  defp members(_group_id, _type, depth) when depth < 0, do: []
+
+  defp members(group_id, type, depth) do
+    case Store.get_target_group(group_id) do
+      {:ok, group} ->
+        ids = for i <- 0..6, id = Map.get(group, :"data#{i}") || 0, id > 0, do: id
+
+        case Map.get(group, :type) do
+          ^type -> ids
+          11 -> Enum.flat_map(ids, &members(&1, type, depth - 1))
+          _ -> []
+        end
+
+      :error ->
+        []
     end
   end
 
@@ -312,13 +393,17 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       case Map.get(effect, :effectType) do
         type when type in @harm_effects -> [:harm]
         type when type in @heal_effects -> [:heal]
-        @effect_proxy -> effect_kinds(Map.get(effect, :dataBits00, 0), @target_primary, depth + 1)
+        @effect_proxy -> effect_kinds(proxied_spell4_id(effect), @target_primary, depth + 1)
         _ -> []
       end
     end)
     |> Enum.uniq()
     |> Enum.sort()
   end
+
+  # A row without a spell in dataBits00 names spell 0, whose rows harm.
+  defp proxied_spell4_id(effect),
+    do: MentalBoon.proxied_spell4_id(effect) || Map.get(effect, :dataBits00, 0)
 
   defp mechanic_disposition(%{base_spell_id: base}) do
     with {:ok, %{spell4TargetMechanicId: id}} <- Store.get_spell4_base(base),
@@ -339,6 +424,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   defp origin(%{ground_position: {_, _, _} = point}, _caster), do: point
   defp origin(_cast, caster), do: caster.position
 
+  # Within `min`..`max` of the point, plus the unit's hit radius.
+  defp within?(point, unit, min, max) do
+    d = Telegraph.distance(point, unit.position)
+    d >= min and d <= max + (Map.get(unit, :hit_radius) || 1.0)
+  end
+
   defp in_arc?(_point, _unit, _caster, angle) when angle >= 360, do: true
 
   defp in_arc?(point, unit, caster, angle) do
@@ -356,6 +447,16 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     case Map.get(world, :units_near) do
       fun when is_function(fun, 2) -> fun.(position, radius)
       _ -> []
+    end
+  end
+
+  # The units near `position` that `keep?` takes. `keep?` reads only a unit's guid, position, hit
+  # radius and field-unit flag, so a world with `units_near_where` (the zone's) answers it before
+  # building each unit whole; otherwise `units_near` filtered, the same units in the same order.
+  defp units_near(world, position, radius, keep?) do
+    case Map.get(world, :units_near_where) do
+      fun when is_function(fun, 3) -> fun.(position, radius, keep?)
+      _ -> world |> units_near(position, radius) |> Enum.filter(keep?)
     end
   end
 end

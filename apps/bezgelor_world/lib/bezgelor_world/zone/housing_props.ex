@@ -24,6 +24,7 @@ defmodule BezgelorWorld.Zone.HousingProps do
   alias BezgelorProtocol.Connection
   alias BezgelorProtocol.Packets.World.Housing, as: P
   alias BezgelorWorld.Housing.Props
+  alias BezgelorWorld.Quest.ResidenceSteps
   alias BezgelorWorld.Zone.Creatures
 
   require Logger
@@ -52,9 +53,11 @@ defmodule BezgelorWorld.Zone.HousingProps do
   def reconcile(state), do: state
 
   # decor id => %{creature_id, position, rotation} for the placed decor with an active prop.
-  defp wanted(r) do
+  @doc false
+  def wanted(r) do
+    # Interior wallpaper (type 3) holds a HousingWallpaperInfo id, not a decor row.
     for {id, %{decor_type: type, decor_info_id: info_id} = d} <- r.decor,
-        type != 0,
+        type not in [0, 3],
         %{creature2IdActiveProp: creature} when creature > 0 <- [Data.decor(info_id)],
         Props.display_info(creature) != nil,
         into: %{} do
@@ -76,6 +79,9 @@ defmodule BezgelorWorld.Zone.HousingProps do
       faction2: 0,
       respawn_time_ms: 0,
       designed: true,
+      # The home's own bit in a housing quest step's mask (BezgelorWorld.Quest.ResidenceSteps): the
+      # client reads it to tell the home the player has sung in from the ones still to visit.
+      quest_checklist_idx: ResidenceSteps.bit(r.id),
       housing: %{residence_id: r.id, decor: decor_id, kind: :prop}
     }
 

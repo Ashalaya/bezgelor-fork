@@ -51,10 +51,16 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
     writer |> PacketWriter.write_bits(realm_id, 14) |> PacketWriter.write_uint64(id)
   end
 
+  # Build 16042 sets bTemporary for IDs below 2^48 (0x1405dac0d).
+  # Use the same offset for every reference to a stored character friendship.
+  # Character identities, account friendships and invites have separate keys.
+  @doc false
+  def write_friendship_id(writer, id), do: PacketWriter.write_uint64(writer, 0x0001_0000_0000_0000 + id)
+
   @doc false
   def friend_data(writer, f) do
     writer
-    |> PacketWriter.write_uint64(f.id)
+    |> write_friendship_id(f.id)
     |> identity(f.identity)
     |> PacketWriter.write_wide_string(Map.get(f, :note) || "")
     |> PacketWriter.write_bits(f.type, 4)
@@ -90,17 +96,17 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
 
   # 0x03C3
   packet Remove, :server_friendship_remove, id: 0 do
-    PacketWriter.write_uint64(w, p.id)
+    Friendship.write_friendship_id(w, p.id)
   end
 
   # 0x03C9
   packet SetNote, :server_friendship_set_note, id: 0, note: "" do
-    w |> PacketWriter.write_uint64(p.id) |> PacketWriter.write_wide_string(p.note || "")
+    w |> Friendship.write_friendship_id(p.id) |> PacketWriter.write_wide_string(p.note || "")
   end
 
   # 0x03CB
   packet TypeUpdate, :server_friendship_type_update, id: 0, type: 0 do
-    w |> PacketWriter.write_uint64(p.id) |> PacketWriter.write_bits(p.type, 4)
+    w |> Friendship.write_friendship_id(p.id) |> PacketWriter.write_bits(p.type, 4)
   end
 
   # 0x03C4: a refusal or confirmation. The message is empty; the client
@@ -140,13 +146,13 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
   # 0x03CA: days since the character was last online; 0 means online now (the
   # FriendsList addon tests `fLastOnline == 0`).
   packet LastOnlineUpdate, :server_friendship_last_online_update, identity: {1, 0}, days: 0.0 do
-    w |> Friendship.identity(p.identity) |> PacketWriter.write_float32(p.days * 1.0)
+    w |> Friendship.identity(p.identity) |> PacketWriter.write_last_online_days(p.days)
   end
 
   # 0x03C0: `locations` is [{friendship_id, world_zone_id}].
   packet LocationUpdate, :server_friendship_location_update, locations: [] do
     w = PacketWriter.write_bits(w, length(p.locations), 8)
-    w = Enum.reduce(p.locations, w, fn {id, _}, w -> PacketWriter.write_uint64(w, id) end)
+    w = Enum.reduce(p.locations, w, fn {id, _}, w -> Friendship.write_friendship_id(w, id) end)
     Enum.reduce(p.locations, w, fn {_, zone}, w -> PacketWriter.write_uint32(w, zone) end)
   end
 
@@ -167,7 +173,7 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
         |> PacketWriter.write_uint32(f.account_id)
         |> PacketWriter.write_uint64(f.id)
         |> PacketWriter.write_wide_string(f.public_note || "")
-        |> PacketWriter.write_float32(f.days_since_login * 1.0)
+        |> PacketWriter.write_last_online_days(f.days_since_login)
         |> PacketWriter.write_wide_string(f.private_note || "")
         |> PacketWriter.write_wide_string(f.display_name || "")
         |> PacketWriter.write_bits(f.presence, 3)
@@ -264,7 +270,7 @@ defmodule BezgelorProtocol.Packets.World.Friendship do
   packet AccountLastOnlineUpdate, :server_friendship_account_last_online_update,
     account_id: 0,
     days: 0.0 do
-    w |> PacketWriter.write_uint32(p.account_id) |> PacketWriter.write_float32(p.days * 1.0)
+    w |> PacketWriter.write_uint32(p.account_id) |> PacketWriter.write_last_online_days(p.days)
   end
 
   # 0x03B2
