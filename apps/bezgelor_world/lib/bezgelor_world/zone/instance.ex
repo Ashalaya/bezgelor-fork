@@ -4196,6 +4196,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
+
+    # Its next life starts with no caster: the last life's cooldowns, charges and casts go with it, and the
+    # zone does not keep a caster for every creature that ever cast. (A dead creature keeps its own until
+    # now, for its casts still waiting for their finish. Casts not gone off yet were interrupted at death.)
+    state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
     state = QuestFoes.respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them
@@ -6335,7 +6340,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp update_creature_caster(state, guid, fun) do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{entity: _} = creature ->
-        caster = Map.get(state.creature_casters, guid) || Caster.new()
+        had = Map.get(state.creature_casters, guid)
+        caster = had || Caster.new()
 
         {caster, actions} =
           case Function.info(fun, :arity) do
@@ -6343,7 +6349,13 @@ defmodule BezgelorWorld.Zone.Instance do
             {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
           end
 
-        state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+        # A creature with no caster gets none for nothing (a late execute or finish of its last life's cast,
+        # a cast that was refused): a blank one would only stay in the map.
+        state =
+          if had == nil and caster == Caster.new(),
+            do: state,
+            else: %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+
         perform_creature_actions(state, guid, actions)
 
       nil ->
