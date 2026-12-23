@@ -16,9 +16,10 @@ defmodule BezgelorWorld.Spell.AuraPackets do
       the client's own timer (the ServerSpellGo entry carried its
       TimeRemaining);
     * a stack count: ServerSpellBuffsUpdate (0x1405a5980 sets the count). A stacked Scale (effect
-      18) is set back to one stack before its cast is removed: the client draws it once, but takes
-      it off once for each stack the cast counts, so a ball that grew with each stack was drawn
-      smaller and smaller (a tester, the Protostar Snowfield's 77847, 2026-12-22).
+      18) is set back to one stack before its cast is removed: the client draws the size once for a
+      cast, but takes it off once for each stack the cast counts (a tester, 2026-12-22, the Protostar
+      Snowfield's ball, drawn smaller and smaller). Only a spell that does more than change the size
+      counts its stacks on one cast; the others keep a cast for each (`BezgelorWorld.Spell.Auras`).
 
   Applied buffs need no packet of their own: the cast's ServerSpellGo lists
   each effect on each target with its TimeRemaining, which is how the client
