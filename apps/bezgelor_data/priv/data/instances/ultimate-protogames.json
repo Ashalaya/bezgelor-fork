@@ -5484,8 +5484,8 @@
     -797.09,
     1326.35
    ],
-   "yaw": 0.0,
-   "basis": "Objective 2680 anchor WL45901 (derived). Phase 1: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
+   "yaw": 180.0,
+   "basis": "Objective 2680 anchor WL45901 (derived), facing the lane as WL45901 does (derived). Phase 1: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
    "role": "boss",
    "encounter": "bev_o_rage",
    "phase": 1,
@@ -5677,6 +5677,28 @@
    "faction1": 1322,
    "faction2": 1322,
    "provenance": "guess"
+  },
+  {
+   "id": "up-bev-lane-wall",
+   "creature_id": {
+    "normal": 65751
+   },
+   "name": "Bev-O-Rage's Lane Wall",
+   "position": [
+    -12737.68,
+    -825.45,
+    1352.04
+   ],
+   "yaw": -180.0,
+   "basis": "The invisible wall across the lane between the start and the boss: map prop 6134539 (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 65751, a door by its creation type, named for this wall in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: the film of a retail run shows the group walk the lane before the pull and again during the fight (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 22:45 to 23:15, 27:40 and 29:00); when retail shut it is not known",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6134539,
+   "open": true,
+   "provenance": "derived"
   }
  ],
  "encounters": [
@@ -25057,9 +25079,9 @@
     ],
     "zone": 4331,
     "start": [
-     -12737.19,
-     -799.46,
-     1363.64
+     -12737.42,
+     -808.93,
+     1512.78
     ],
     "bosses": [
      {
@@ -25149,7 +25171,7 @@
     "main_points": 1500,
     "key": "bev_o_rage",
     "activate_main": true,
-    "basis": "Event room \"Refreshment's Last Stand\" (WorldZone 4331, objective 2680, anchor WL45901, derived); a boss room (guess: see routes.order). Start and boss position: the anchor (derived) and 37 m toward the Vend-a-tron anchor WL41747 (guess).",
+    "basis": "Event room \"Refreshment's Last Stand\" (WorldZone 4331, objective 2680, anchor WL45901, derived); a boss room (guess: see routes.order). The boss stands at the anchor. Start: WorldLocation2 41747 (derived), the far end of the lane, 0.5 m over its floor: the location of objective 4669 and the target of the room's teleport effect (Spell4 72389). The film of a retail run shows the group arrive there and come back there after a wipe (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 22:45 and 24:39).",
     "provenance": "guess"
    },
    "slimy_feast": {
