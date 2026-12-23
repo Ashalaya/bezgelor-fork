@@ -20437,7 +20437,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
   (measured on the client's floors, props and terrain; `BezgelorWorld.SnowblowerSpots` has the spots). Illium's machine at
   (-2987.8, -526.5) hangs in WorldZone 4429, where the client does not let Static Charge (2194) be pressed, so it can
-  be used only from the edge of 2194, 25 m away. Each has a checklist bit of its own in the file
+  be used only from the edge of 2194, 25 m away. The machines follow the event and not the decoration, so 22 of the 25, all
+  15 of Illium among them, hang in a district whose decoration is not shown. Known limits in Thayd, in the district whose
+  decoration is shown (socket 1968): at x 3865.9, 3890.9 and 3958.8 the decoration's own Snowblower prop stays when the
+  machine there is used, and two more of its Snowblower props, at (3919.0, -2070.2) and (3983.3, -2064.2), have no unit
+  and do nothing, as there is no source for units at them. Each unit has a checklist bit of its own in the file
   (`quest_checklist_idx`, the numbering is ours): the client draws a Snowblower as running by its bit, and units that go up
   when the event is switched on in a running zone are not numbered there. Where: `designed_live_event_spawns.json`,
   `events.winterfest.spawns`. Status: reference (the captured places, confirmed by the client's plug maps), derived (ours

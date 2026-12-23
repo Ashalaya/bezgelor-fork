@@ -201,6 +201,8 @@ Not built: the stations' own events beyond the run's steps. The city decoration:
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
 places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 has both: the captured
 machines hang over the street, and one of ours stands on the ground at each marker until the suit's Jet Boost lifts players.
+The machines follow the event and not the decoration, so 22 of the 25, all 15 of Illium among them, hang in a district whose
+decoration is not shown.
 Effects and emote loops the client draws without a unit are still unknown to us, except where a
 unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: Winterfest
 adds 305 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 216 to Thayd; the zone's creature
