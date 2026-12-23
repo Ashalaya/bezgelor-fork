@@ -21510,7 +21510,7 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   entrance on a fourth. While it is up, 72687 stands nowhere, 72667 and 72688 stand 0.15 m higher, on the teleporter's
   disc, and 72699 stands 4 m to the west, beside the entrance (`units` of the plug's row). The heights come from the
   client's collision shapes: derived. Leaving 72687 out and the new place of 72699 are our choice. The holiday vendor
-  72585 keeps its place, 0.14 m deep in the rim of a disc: it stands level with Papa Phineas.
+  72585 stands 0.5 m to the west of its place, on the top of a disc (-884.845): in its place the rim of that disc is 0.14 m over its feet.
 - **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
   capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
 - **Killed.** A shopper or frolicker that a player kills stands again in its place after 30 s (`respawn_time_ms` 30000 on

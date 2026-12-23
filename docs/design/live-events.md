@@ -151,7 +151,7 @@ command once their own work lands: the event's document names the quests it has 
 ### The vendor
 
 The Holiday Merchandise Salesbot (Creature2 72585) is Winterfest's shop for ColdCash. It stands 3 metres to the side
-of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height and facing the same way, and it is in
+of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height (in Illium 0.12 m higher, on the disc of the plaza's plug) and facing the same way, and it is in
 `designed_live_event_spawns.json` under `events.winterfest.spawns`, so it comes and goes with the event like the
 quest givers and the mall teleporters. The place is designed: no source records where the retail vendor stood.
 
