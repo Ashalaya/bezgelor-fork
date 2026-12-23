@@ -288,6 +288,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Timeout for GenServer calls to prevent deadlocks (10 seconds)
   @call_timeout 10_000
+  # When a player standing on a flying platform is shown on it again: to a viewer after its introduction, and to all
+  # (the first) after it got on (a client test: two players on the Hycrest drop ship saw each other only after the jump).
+  @rider_again_ms [500, 2_000, 5_000]
   # The mid-air question of the periodic position save: asked by the player's connection on the
   # movement path, and the save is optional (docs/design/designed-values.md, "Movement: position save").
   @airborne_timeout_ms 100
@@ -669,8 +672,8 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
-  A position relative to the lift `unit_id` as the zone's: `{:ok, position}`, or `:error` when the
-  unit is no lift of this zone (a mount or a vehicle: the caller leaves its position alone).
+  A position relative to the Platform unit `unit_id` (a lift, one on its path, one that stands still) as the
+  zone's: `{:ok, position}`, or `:error` when it is none of this zone (a mount or a vehicle: the caller leaves its position alone).
   """
   @spec platform_to_world(
           {non_neg_integer(), instance_id()},
@@ -683,6 +686,19 @@ defmodule BezgelorWorld.Zone.Instance do
       {:platform_to_world, unit_id, relative},
       @call_timeout
     )
+  catch
+    :exit, _ -> :error
+  end
+
+  @doc """
+  Where the place `point` of the zone's parked platform of Creature2 `creature_id` (its deck, as it was parked) is
+  now: `{:ok, position, turned}` (how much more the platform has turned, radians), or `:error` when the zone does not
+  run or has no such platform (`Zone.Platforms.carried/3`; an instance start on a flying ship).
+  """
+  @spec carried_point({non_neg_integer(), instance_id()}, non_neg_integer(), Entity.position()) ::
+          {:ok, Entity.position(), float()} | :error
+  def carried_point({zone_id, instance_id}, creature_id, point) do
+    GenServer.call(via_tuple(zone_id, instance_id), {:carried_point, creature_id, point}, @call_timeout)
   catch
     :exit, _ -> :error
   end
@@ -2141,7 +2157,11 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:default_attack, guid}, state) do
     now = System.monotonic_time(:millisecond)
-    state = dismount_player(state, guid)
+    # (as a cast: the pilot of a vehicle with a bar stays aboard, `Mounts.cast_dismounts?/1`)
+    state =
+      if Mounts.cast_dismounts?(get_in(state.player_info, [guid, :mount])),
+        do: dismount_player(state, guid),
+        else: state
 
     {:noreply,
      update_caster(state, guid, fn caster, unit, info ->
@@ -2358,12 +2378,29 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, TeleporterHooks.landed(state, guid, &teleporter_cast(&1, guid, &2))}
   end
 
-  def handle_cast({:player_platform, guid, unit_id}, state),
-    do:
-      {:noreply,
-       state
-       |> Lifts.platform_changed(guid, unit_id)
-       |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)}
+  def handle_cast({:player_platform, guid, unit_id}, state) do
+    # (a platform may give a spell to a player stepping off it: the Hycrest drop ship's rocket pack)
+    leave_spell = BezgelorWorld.Zone.FallDamage.leave_spell(state, guid, unit_id)
+
+    state =
+      state
+      |> Lifts.platform_changed(guid, unit_id)
+      |> BezgelorWorld.Zone.Platforms.platform_changed(guid, unit_id, now())
+      |> BezgelorWorld.Zone.FallDamage.platform(guid, unit_id)
+
+    # (getting on a flying platform: the others are told so by the server too, a moment later when the zone knows
+    # where on it the player stands, since the client's own SetPlatform reaches only those who saw it then)
+    if unit_id != 0 and match?(%{facings: _}, BezgelorWorld.Zone.Platforms.get(state, unit_id)),
+      do: Process.send_after(self(), {:show_rider, guid}, @rider_again_ms |> hd())
+
+    # (after a delay: the rocket pack fires a second into the fall)
+    case leave_spell do
+      {spell, delay_ms} -> Process.send_after(self(), {:platform_leave_spell, guid, spell}, delay_ms)
+      nil -> :ok
+    end
+
+    {:noreply, state}
+  end
 
   def handle_cast({:player_grounded, guid}, state),
     do: {:noreply, BezgelorWorld.Zone.FallDamage.grounded(state, guid)}
@@ -2390,6 +2427,10 @@ defmodule BezgelorWorld.Zone.Instance do
             spatial_grid: SpatialGrid.update(state.spatial_grid, guid, position)
         }
 
+        before = state
+        state = BezgelorWorld.Zone.Platforms.rider_moved(state, guid, position, now())
+        {step_from, step_to} = BezgelorWorld.Zone.Platforms.own_step(before, state, guid, entity.position, position)
+
         # A pilot's movement is its mount's (the client moves the mount).
         state = move_mount(state, guid, position, rotation)
         # A taxi passenger's is its taxi's (the flight moves both).
@@ -2405,6 +2446,8 @@ defmodule BezgelorWorld.Zone.Instance do
           if position != entity.position,
             do: TeleporterHooks.fall_exempt(state, guid, position),
             else: state
+        # (where it stands on a flying platform, for players who come later: `introduce_player_to/3`)
+        state = BezgelorWorld.Zone.Platforms.note_rider(state, guid, position, now())
 
         state =
           BezgelorWorld.Zone.FallDamage.moved(
@@ -2433,7 +2476,7 @@ defmodule BezgelorWorld.Zone.Instance do
                 info -> info
               end)
               |> update_caster(guid, fn caster ->
-                motion = {System.monotonic_time(:millisecond), entity.position, position}
+                motion = {System.monotonic_time(:millisecond), step_from, step_to}
                 Caster.moved(caster, guid, motion)
               end)
               |> quest_event(guid, {:moved, position})
@@ -2841,7 +2884,7 @@ defmodule BezgelorWorld.Zone.Instance do
 
   def handle_cast({:use_unit, guid, unit_id, :plain, _client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
-    log_unknown_unit(state, guid, unit_id, :plain)
+    log_press(state, guid, unit_id, :plain)
 
     if hidden_datacube?(state, guid, unit_id) or kept_from?(state, guid, unit_id) do
       {:noreply, state}
@@ -2874,7 +2917,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # for the client's answer (ServerSpellStart opens its window, Zone.ClientSideInteractions).
   def handle_cast({:use_unit, guid, unit_id, :cast, client_cast_id}, state) do
     log_reach(state, guid, unit_id, :activate)
-    log_unknown_unit(state, guid, unit_id, :cast)
+    log_press(state, guid, unit_id, :cast)
 
     cond do
       hidden_datacube?(state, guid, unit_id) or kept_from?(state, guid, unit_id) ->
@@ -3264,6 +3307,7 @@ defmodule BezgelorWorld.Zone.Instance do
         with %Entity{} = other_entity <- Map.get(state.entities, guid),
              {:ok, data} <- player_create_packet(other_entity, other.character, other) do
           Connection.send_packet(connection, :server_entity_create, data)
+          introduce_effective_level(connection, guid, other)
 
           # One already in stealth stays stealthed for the newcomer (the client takes the state
           # from this message, or a create flag, not from the aura).
@@ -3792,6 +3836,22 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @impl true
+  def handle_call({:carried_point, creature_id, point}, _from, state) do
+    reply =
+      Enum.find_value(Map.get(state, :platforms) || %{}, :error, fn {guid, platform} ->
+        case state.zone_creatures.creatures[guid] do
+          %{entity: %{creature_id: ^creature_id}} ->
+            %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(platform, now(), point)
+            {:ok, position, turned}
+
+          _ ->
+            nil
+        end
+      end)
+
+    {:reply, reply, state}
+  end
+
   def handle_call({:platform_to_world, unit_id, relative}, _from, state) do
     reply =
       cond do
@@ -3802,7 +3862,7 @@ defmodule BezgelorWorld.Zone.Instance do
           {:ok, BezgelorWorld.Zone.Platforms.to_world(platform, now(), relative)}
 
         true ->
-          :error
+          BezgelorWorld.Zone.Platforms.still_to_world(state, unit_id, relative)
       end
 
     {:reply, reply, state}
@@ -3824,6 +3884,47 @@ defmodule BezgelorWorld.Zone.Instance do
   # The global cooldown a queued cast was waiting for ended.
   @impl true
   def handle_info({:recheck_hidden, guid}, state), do: {:noreply, refresh_hidden(state, guid)}
+
+  # A player on a flying platform shown again to one viewer (`introduce_player_to/3`), or to all who see it (it got
+  # on: `handle_cast({:player_platform, ...})`), while it still stands on it.
+  def handle_info({:show_rider, guid, viewer}, state) do
+    with %{on_platform: {_, _}} = info <- state.player_info[guid],
+         true <- MapSet.member?(PlayerViews.seen(player_views(state), viewer), guid),
+         %{connection: connection} <- state.player_info[viewer] do
+      Connection.send_packet(connection, :server_entity_command, rider_command(guid, info))
+    end
+
+    {:noreply, state}
+  end
+
+  def handle_info({:show_rider, guid}, state) do
+    with %{on_platform: {_, _}} = info <- state.player_info[guid],
+         do: send_near_player(state, guid, :server_entity_command, rider_command(guid, info), guid)
+
+    {:noreply, state}
+  end
+
+  # A platform's leave spell, due now (`handle_cast({:player_platform, ...})`): only for a player still in the zone,
+  # not back on a platform and not carried off it by a script (`carry/4`'s `off_platform`).
+  def handle_info({:platform_leave_spell, guid, spell4_id}, state) do
+    case state.player_info do
+      %{^guid => %{no_leave_spell: true}} ->
+        {:noreply, update_in(state.player_info[guid], &Map.delete(&1, :no_leave_spell))}
+
+      %{^guid => info} ->
+        if Map.get(info, :fall_platform, false),
+          do: {:noreply, state},
+          else:
+            {:noreply,
+             script_effect(
+               state,
+               {:player_cast, guid, %{spell4_id: spell4_id, target_id: guid, user_initiated: false}}
+             )}
+
+      _ ->
+        {:noreply, state}
+    end
+  end
 
   # No change of the player's position since `stamp`: it stands still again (Spell.EsperProcs).
   def handle_info({:player_still, guid, stamp}, state) do
@@ -4655,6 +4756,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp put_player_views(state, views), do: Map.put(state, :player_views, views)
 
+  # Where a player stands on a flying platform, as a command for the others (`Zone.Platforms.note_rider/4`).
+  defp rider_command(guid, %{on_platform: {unit, relative}}) do
+    BezgelorProtocol.CreatureMovement.encode(guid, [
+      %{type: :set_platform, unit_id: unit},
+      %{type: :set_position, position: relative, blend: false}
+    ])
+  end
+
   # `subject` is created for `viewer`: its create packet, its stealth, and what it rides (as a newcomer is shown
   # those of the players already here) and its vanity pet.
   defp introduce_player_to(state, subject, viewer) do
@@ -4663,10 +4772,23 @@ defmodule BezgelorWorld.Zone.Instance do
          %Entity{} = entity <- state.entities[subject],
          {:ok, data} <- player_create_packet(entity, character, info) do
       Connection.send_packet(connection, :server_entity_create, data)
+      introduce_effective_level(connection, subject, info)
 
       if PlayerAuras.stealthed?(info) do
         {:to_all, opcode, bin} = PlayerAuras.stealth_packet(subject, true)
         Connection.send_packet(connection, opcode, bin)
+      end
+
+      # (standing on a flying platform: shown on it, where it stands on it, as its own client said it last; and
+      # again a little later, since a client that has not yet created the platform drops what stands on it, and a
+      # newcomer gets the platform with its creature view, which may come after the players)
+      case info[:on_platform] do
+        {_unit, _relative} ->
+          Connection.send_packet(connection, :server_entity_command, rider_command(subject, info))
+          for ms <- @rider_again_ms, do: Process.send_after(self(), {:show_rider, subject, viewer}, ms)
+
+        _ ->
+          :ok
       end
 
       riding =
@@ -4688,6 +4810,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
 
     :ok
+  end
+
+  # The level a scaled or boosted player plays at (Stat 11): its create packet doesn't carry it.
+  defp introduce_effective_level(connection, guid, info) do
+    with level when is_integer(level) <- LevelScaling.effective_level(info),
+         do: send_stat(connection, guid, ServerEntityStatUpdateInteger.stat_mentor_level(), level)
   end
 
   # `subject` is destroyed for `viewer`, with its mount, taxi and vanity pet (if the zone still has it).
@@ -4717,6 +4845,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # comes into view of a rider sees the board under them (issue 1817).
   # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
   defp player_create_packet(entity, character, info) do
+    {shield, max_shield} = PlayerResources.shield_values(info)
+
     packet =
       character
       |> ServerEntityCreate.from_character(%{
@@ -4724,6 +4854,8 @@ defmodule BezgelorWorld.Zone.Instance do
         rotation: entity.rotation,
         health: entity.health,
         max_health: entity.max_health,
+        shield: shield,
+        max_shield: max_shield,
         dead: entity.health == 0
       })
       |> Map.put(:group_id, GroupHooks.group_id(character))
@@ -5866,6 +5998,7 @@ defmodule BezgelorWorld.Zone.Instance do
       {info, shield_updates} = PlayerResources.clamp_equipment_shield(info, guid, previous_info, effective)
 
       send_player_stats(entity, character, shown_properties(entity, info), connection)
+      send_shown_maxima(state, entity, info)
 
       send_packet_to_players(
         state,
@@ -5948,13 +6081,6 @@ defmodule BezgelorWorld.Zone.Instance do
 
       state = put_in(state.entities[guid], %{entity | health: health})
 
-      state =
-        change_player_resources(
-          state,
-          guid,
-          &PlayerResources.rescale_shield(&1, guid, old_shield, old_shield_max)
-        )
-
       Logger.info(
         "[LevelScaling] #{guid} effective level #{inspect(effective)} (level #{character.level})"
       )
@@ -5965,8 +6091,15 @@ defmodule BezgelorWorld.Zone.Instance do
         value: effective || 0
       })
 
-      # Scaling already preserved the shield fraction. Do not clamp it against the old gear.
-      push_equipment_stats(state, guid, state.player_info[guid])
+      # The new maximums first. The shield then keeps its fraction of its own: no clamp against
+      # the old gear.
+      state = push_equipment_stats(state, guid, state.player_info[guid])
+
+      change_player_resources(
+        state,
+        guid,
+        &PlayerResources.rescale_shield(&1, guid, old_shield, old_shield_max)
+      )
     else
       _ -> state
     end
@@ -5974,14 +6107,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # Rally (BezgelorWorld.LevelScaling.rally_level/2): a rallied run scales a player above its
   # level down to it on entry. Anywhere else the newcomer's own Stat 11 is cleared, for a
-  # client coming out of a rallied run. The newcomer also learns the effective levels of the
-  # players already scaled here (their create packets don't carry it).
+  # client coming out of a rallied run.
   defp rally_on_entry(state, guid, connection) do
-    for {other, %{effective_level: level}} when is_integer(level) and other != guid <-
-          state.player_info do
-      send_stat(connection, other, ServerEntityStatUpdateInteger.stat_mentor_level(), level)
-    end
-
     real = get_in(state.player_info, [guid, :character, Access.key(:level)]) || 1
     rally = LevelScaling.rally_level(Map.get(state.zone_data, :instance), state.zone_id)
 
@@ -6014,6 +6141,25 @@ defmodule BezgelorWorld.Zone.Instance do
   # `send_modified_property/3` sends each one. A full update without them would put the
   # client back at its base speed while the auras last.
   defp shown_properties(entity, info), do: player_unit(entity, info).properties
+
+  # The maximums a player's nameplate and target frame are drawn against: BaseHealth (7) and
+  # ShieldCapacityMax (41). The other players are told them whenever they change; every other
+  # property goes to the player alone.
+  @shown_maxima [7, 41]
+
+  defp send_shown_maxima(state, entity, info) do
+    max_health = (entity.max_health || 0) / 1
+    max_shield = PlayerResources.shield_max(info) / 1
+
+    send_packet_to_players(
+      state,
+      %ServerEntityPropertiesUpdate{
+        unit_id: entity.guid,
+        properties: [{7, max_health, max_health}, {41, max_shield, max_shield}]
+      },
+      entity.guid
+    )
+  end
 
   defp send_player_stats(entity, character, properties, connection, entering? \\ false) do
     base = PlayerProperties.base(Map.get(character, :class), entity.level || 1)
@@ -6065,7 +6211,7 @@ defmodule BezgelorWorld.Zone.Instance do
           connection not in viewers,
           not unseen?(info, guid),
           %Entity{position: player_position} <- [state.entities[player_guid]],
-          distance(player_position, position) <= @view_range do
+          distance(player_position, BezgelorWorld.Zone.Platforms.seen_from(creature, position)) <= @view_range do
         BezgelorWorld.CreatureViewers.add(guid, connection)
         send(connection, {:remember_creature, guid})
 
@@ -6393,7 +6539,7 @@ defmodule BezgelorWorld.Zone.Instance do
          target: info.target,
          stealthed?: PlayerAuras.stealthed?(info),
          arriving?: Arrival.arriving?(info),
-         aggro_immune?: PlayerAuras.aggro_immune?(info),
+         aggro_immune?: PlayerAuras.aggro_immune?(info) or Mounts.aggro_immune?(Map.get(info, :mount)),
          reputation: ReputationCache.get(Map.get(info.character, :id)),
          # The standings its ReputationModify auras give (Zone.CreatureCombat: no aggro from a
          # creature of a faction they make it friendly or neutral with).
@@ -7965,7 +8111,8 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # A property a modifier aura changed: its base and current value, to the player.
+  # A property a modifier aura changed: its base and current value, to the player (a maximum its
+  # nameplate shows, to everyone who has it).
   defp send_modified_property(state, guid, property) do
     with %{} = info <- state.player_info[guid],
          %Entity{} = entity <- state.entities[guid] do
@@ -7976,10 +8123,14 @@ defmodule BezgelorWorld.Zone.Instance do
 
       value = Map.get(unit.properties, property, base)
 
-      send_packet_to_player(state, guid, %ServerEntityPropertiesUpdate{
+      packet = %ServerEntityPropertiesUpdate{
         unit_id: guid,
         properties: [{property, base / 1, value / 1}]
-      })
+      }
+
+      if property in @shown_maxima,
+        do: send_packet_to_players(state, packet),
+        else: send_packet_to_player(state, guid, packet)
 
       # The movement check's allowed speed (BezgelorProtocol.MovementCheck).
       if property in BezgelorProtocol.MovementCheck.speed_properties() and
@@ -8207,6 +8358,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # The unit a packet is about, for the packets that say something about one entity and nothing else (they go to
   # the players who have it: `send_near_player/5`, which sends a creature's to everyone as before).
   defp packet_subject(%ServerEntityHealthUpdate{unit_id: guid}), do: guid
+  defp packet_subject(%ServerEntityPropertiesUpdate{unit_id: guid}), do: guid
   defp packet_subject(%ServerUnitEnteredCombat{unit_id: guid}), do: guid
   defp packet_subject(%ServerEntityDeathState{unit_id: guid}), do: guid
 
@@ -9179,6 +9331,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # the position as a command for a unit they do not control. A dead player's body is put there
   # too (it is nobody's to control), and its ghost with it.
   defp carry(state, guid, position, opts) do
+    # (`off_platform: true`: a player carried off a platform that gives a leave spell does not get it, the Hycrest
+    # group that skips the drop ship's flight)
+    state =
+      if Keyword.get(opts, :off_platform) && Map.has_key?(state.player_info, guid),
+        do: put_in(state.player_info[guid][:no_leave_spell], true),
+        else: state
+
     case {Map.get(state.entities, guid), state.player_info[guid]} do
       {%Entity{type: :player} = entity, %{} = info} ->
         # (`yaw:` the way the player faces on arrival; without it, as before)
@@ -9790,6 +9949,8 @@ defmodule BezgelorWorld.Zone.Instance do
         shown_properties(entity, %{info | properties: properties}),
         connection
       )
+
+      send_shown_maxima(state, entity, %{info | properties: properties})
 
       send_packet_to_players(
         state,
@@ -12549,11 +12710,17 @@ defmodule BezgelorWorld.Zone.Instance do
   # A unit the client pressed that is not in this zone (a client-side prop, a unit that
   # despawned, another instance's guid): nothing can credit it, so the press would otherwise
   # vanish without a trace (the Pilfering Pearls clams, 2026-11-30).
-  defp log_unknown_unit(state, guid, unit_id, mode) do
-    if Creatures.get(state.zone_creatures, unit_id, now()) == nil do
-      Logger.info(
-        "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored"
-      )
+  # A press of a unit that is there names how the client pressed it: with the unit's spell (`cast`) or
+  # without (`plain`), which take different ways through the server.
+  defp log_press(state, guid, unit_id, mode) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      nil ->
+        Logger.info(
+          "[Activate] #{guid} pressed unit #{unit_id} (#{mode}), which is not in zone #{inspect(state.zone_id)}: ignored"
+        )
+
+      creature ->
+        Logger.info("[Activate] #{guid} pressed unit #{unit_id} (#{mode}, creature #{creature_id_of(creature)})")
     end
 
     :ok
@@ -12759,6 +12926,23 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp script_effect(state, {:show_unit, player, unit_id}),
     do: show_unit_to(state, player, unit_id)
+
+  # A script's `{:mount, player, creature_id}`: a mount no spell summoned, on its creature's UnitVehicle
+  # (the mount table holds only the creatures a spell summons; on UnitVehicle 0, which has no seat, the client
+  # shows the rider standing in the model).
+  defp script_effect(state, {:mount, guid, creature_id}) do
+    state
+    |> script_effect({:leave_vehicle, guid})
+    |> summon_mount(guid, %{
+      spell4_id: 0,
+      creature_id: creature_id,
+      vehicle_id: unit_vehicle(creature_id),
+      item_display_id: 0
+    })
+  end
+
+  defp script_effect(state, {:dismount, guid}),
+    do: state |> script_effect({:leave_vehicle, guid}) |> dismount_player(guid)
 
   defp script_effect(state, {:quest_advance, player, objective_id, amount}),
     do: update_quests(state, player, &PlayerQuests.objective_advanced(&1, objective_id, amount))
@@ -13191,9 +13375,11 @@ defmodule BezgelorWorld.Zone.Instance do
             vehicle_entity
           )
 
-      if flight,
-        do: ride_route(state, guid, unit_id, creature_id, flight),
-        else: seat_in_vehicle(state, guid, creature, vehicle, seat)
+      cond do
+        flight -> ride_route(state, guid, unit_id, creature_id, flight)
+        VehicleSeats.taxi?(vehicle) or Mounts.vehicle_bar(vehicle_entity) == nil -> seat_in_vehicle(state, guid, creature, vehicle, seat)
+        true -> ride_parked(state, guid, unit_id, creature_id)
+      end
     else
       {reason, _} ->
         Logger.info("[Vehicle] #{guid} can't board #{unit_id}: #{reason}")
@@ -13216,6 +13402,25 @@ defmodule BezgelorWorld.Zone.Instance do
     )
 
     state |> unit_activated(guid, unit_id) |> hide_spent_unit(guid, unit_id)
+  end
+
+  # A parked Vehicle whose bar is how its pilot acts (`Mounts.vehicle_bar/1`: Hycrest's Securitybots): the
+  # player rides one of its own of that kind at once, and has used the parked one. It is not seated in the
+  # parked one first: the ride is its own unit, which the client moves.
+  defp ride_parked(state, guid, unit_id, creature_id) do
+    Logger.info("Player #{guid} rides off on vehicle #{unit_id} (creature #{creature_id})")
+
+    state
+    |> dismount_player(guid)
+    |> script_effect({:mount, guid, creature_id})
+    |> unit_activated(guid, unit_id)
+  end
+
+  defp unit_vehicle(creature_id) do
+    case VehicleSeats.vehicle(creature_id) do
+      %{unit_vehicle_id: id} -> id
+      nil -> 0
+    end
   end
 
   defp seat_in_vehicle(state, guid, creature, vehicle, {seat_type, seat_position} = seat) do
