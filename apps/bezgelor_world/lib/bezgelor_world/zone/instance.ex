@@ -4199,6 +4199,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
+
+    # Its next life starts with no caster: the last life's cooldowns, charges and casts go with it, and the
+    # zone does not keep a caster for every creature that ever cast. (A dead creature keeps its own until
+    # now, for its casts still waiting for their finish. Casts not gone off yet were interrupted at death.)
+    state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
     state = QuestFoes.respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them
@@ -6338,7 +6343,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp update_creature_caster(state, guid, fun) do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{entity: _} = creature ->
-        caster = Map.get(state.creature_casters, guid) || Caster.new()
+        had = Map.get(state.creature_casters, guid)
+        caster = had || Caster.new()
 
         {caster, actions} =
           case Function.info(fun, :arity) do
@@ -6346,7 +6352,13 @@ defmodule BezgelorWorld.Zone.Instance do
             {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
           end
 
-        state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+        # A creature with no caster gets none for nothing (a late execute or finish of its last life's cast,
+        # a cast that was refused): a blank one would only stay in the map.
+        state =
+          if had == nil and caster == Caster.new(),
+            do: state,
+            else: %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+
         perform_creature_actions(state, guid, actions)
 
       nil ->
@@ -10382,13 +10394,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A quest step that moves the player where nothing in the client data does
-  # (BezgelorWorld.ObjectiveTeleports, bez-8ta3): its objective completed.
+  # (BezgelorWorld.ObjectiveTeleports, bez-8ta3): its objective completed. A map script may keep the
+  # player for a cinematic first and send them on itself (`{:objective_teleport, ...}`).
   defp objective_teleports(state, _guid, same, same), do: state
 
   defp objective_teleports(state, guid, old_log, new_log) do
     old_log
     |> ObjectiveTeleports.completed(new_log)
-    |> Enum.reduce(state, &carry_to(&2, guid, &1))
+    |> Enum.reduce(state, fn entry, state ->
+      case ScriptHooks.objective_teleport(state, guid, entry.objective, &script_effect/2) do
+        {:leave, state} -> carry_to(state, guid, entry)
+        {:held, state} -> state
+      end
+    end)
   end
 
   # The player's quest log as the use found it: an exit unit's move is decided on it, not on the
@@ -12434,6 +12452,14 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:introduce_creature, guid}) do
     introduce_creature(state, guid)
     state
+  end
+
+  # The move of a quest step a script kept back for a cinematic.
+  defp script_effect(state, {:objective_teleport, guid, objective_id}) do
+    case ObjectiveTeleports.for_objective(objective_id) do
+      nil -> state
+      entry -> carry_to(state, guid, entry)
+    end
   end
 
   defp script_effect(state, {:use_unit, player, unit_id}), do: use_unit(state, player, unit_id)
