@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
   """
   use BezgelorWorld.ScriptCase, async: false
 
-  alias BezgelorWorld.Challenge
+  alias BezgelorWorld.{Challenge, ObjectiveTeleports}
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{Instance, PlayerChallenges}
 
@@ -239,6 +239,13 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
 
   # The race "Scaling Mount Tempest" (184): its start marker is 28 m from the lower door, its finish 4 m from the upper.
   @race 184
+
+  test "the Secret Doors cut from one end to the other, without a loading screen" do
+    for door <- [20_386, 20_385],
+        do: assert(%{to: %{loading_screen: false}} = ObjectiveTeleports.exit_unit(door, nil))
+
+    refute Map.has_key?(ObjectiveTeleports.exit_unit(22_832, nil).to, :loading_screen)
+  end
 
   test "the lower Secret Door carries nobody up while the race up the mountain runs", %{id: id} do
     {zone, guid} = racer(id, {5294.1, -861.3, -2417.2}, 1114)

@@ -32,7 +32,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   its start marker 28 m from the lower one and its finish 4 m from the upper one.
 
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
-  position and yaw. The destination's zone is information (`world_zone`), not part of the
+  position and yaw; `"loading_screen": false` cuts to it without the client's loading screen, for a place near enough
+  to be loaded already. The destination's zone is information (`world_zone`), not part of the
   teleport, as for the Eldan Teleporters: the client reports the zone it enters
   (ClientZoneChange), which credits EnterZone objectives. In another world that the server has
   no zone map for, it is the zone the player arrives in (`BezgelorProtocol.Teleport`): the
@@ -196,6 +197,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   def parse(%{"teleports" => list}) when is_list(list) do
     entries =
       for e <- list, to = destination(e["to"]), to != nil do
+        to = if e["to"]["loading_screen"] == false, do: Map.put(to, :loading_screen, false), else: to
+
         %{
           objective: e["objective"],
           creature: e["creature"],

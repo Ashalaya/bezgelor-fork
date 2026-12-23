@@ -429,14 +429,19 @@ defmodule BezgelorProtocol.Teleport do
 
     teleport_events(character, session, spawn, location[:source])
 
+    # (`loading_screen: false`: a door between two places the client has loaded, which cuts from one to the other)
+    screen =
+      if location[:loading_screen] == false,
+        do: [],
+        else: [{:server_loading_screen, encode(%ServerLoadingScreen{})}]
+
     {:ok,
-     [
-       control_remove(),
-       {:server_entity_command, command},
-       {:server_loading_screen, encode(%ServerLoadingScreen{})},
-       {:server_movement_control,
-        encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
-     ], state}
+     [control_remove(), {:server_entity_command, command}] ++
+       screen ++
+       [
+         {:server_movement_control,
+          encode(%ServerMovementControl{ticket: 1, immediate: true, unit_id: guid})}
+       ], state}
   end
 
   @doc """

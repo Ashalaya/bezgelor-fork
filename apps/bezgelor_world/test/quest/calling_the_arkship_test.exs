@@ -20,6 +20,9 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
   @mortar 18_784
   @camera_shake 27_301
   @place {5245.442, -882.4587, -2349.449}
+  # Target Dummies, the first pile on the way up (it gives "Target This", 4758).
+  @dummies 20_228
+  @pile {5286.8, -867.2, -2351.8}
   @kara 18_843
   @kara_at {5193.95, -885.577, -2318.95}
   @trooper 36_368
@@ -37,7 +40,10 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
         world_id: 51,
         instance_id: 867_000 + System.unique_integer([:positive]),
         load_timeout: 240_000,
-        scripts: [{:map, :all, CallingTheArkship, nil}]
+        scripts: [
+          {:map, :all, CallingTheArkship, nil},
+          {:creature, [@dummies], CallingTheArkship.Dummies, nil}
+        ]
       )
 
     {:ok, id: id, zone: zone}
@@ -49,12 +55,12 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
   } do
     guid = arrive(zone, id, [0, 0])
     world = world_nanci(zone)
-    Instance.entity_interact(zone, guid, world)
-
-    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
-    copy = copy(zone, world)
-    assert copy.spawn_def.only_for == guid
+    copy = own_nanci(zone, guid)
     assert world in hidden(zone, guid)
+
+    Instance.entity_interact(zone, guid, copy.entity.guid)
+    # (ServerUnitInUse: the talk mark and the prompt go)
+    assert_receive {:sent, :server_unit_in_use, _, _}, 3_000
     assert objectives(id) == [0, 0], "the talk alone does not do the step"
 
     assert_action(zone, {:say, {:spawned, _}, {:text_id, 165_149}}, 8_000)
@@ -120,7 +126,7 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     listener = spawn_link(fn -> listen(heard) end)
     enter(zone, listener, id: other, position: @player_at, character: [level: 15])
 
-    Instance.entity_interact(zone, guid, world)
+    talk(zone, guid)
     assert_action(zone, {:visual_effect, {:spawned, _}, 1362}, 15_000)
     assert_receive {:sent, :server_cinematic_visual_effect_add, _, _}, 5_000
     refute listener in CreatureViewers.viewers(copy(zone, world).entity.guid)
@@ -142,16 +148,57 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     zone: zone
   } do
     guid = arrive(zone, id, [0, 0])
-    world = world_nanci(zone)
-    Instance.entity_interact(zone, guid, world)
-    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
+    talk(zone, guid)
+    assert_action(zone, {:say, {:spawned, _}, {:text_id, 165_147}})
 
     Instance.leave(zone, guid)
-    assert eventually(fn -> copy(zone, world) == nil end, 3_000)
+    assert eventually(fn -> length(nancis(zone)) == 1 end, 3_000)
     guid = arrive(zone, id, [0, 0])
+    talk(zone, guid)
+    assert eventually(fn -> said(zone, 165_147) == 2 end, 3_000)
+  end
+
+  test "taking the quest gives the player a Nanci of their own", %{id: id, zone: zone} do
+    guid = enter(zone, connection(), id: id, position: @player_at, character: [level: 15])
+    world = world_nanci(zone)
     refute world in hidden(zone, guid)
-    Instance.entity_interact(zone, guid, world)
-    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
+    assert length(nancis(zone)) == 1
+
+    trigger(zone, "CallingTheArkship", :on_quest_state_change, [%{guid: guid}, @quest, 1, nil])
+    assert length(nancis(zone)) == 1, "nothing without the open step"
+
+    Instance.leave(zone, guid)
+    guid = arrive(zone, id, [0, 0])
+    trigger(zone, "CallingTheArkship", :on_quest_state_change, [%{guid: guid}, @quest, 1, nil])
+    assert length(nancis(zone)) == 2, "one copy, however often"
+  end
+
+  # The recording, 1:08: the mayor's call at the Target Dummies, once, on the way up only.
+  test "Mayor Crofton calls about the Target Dummies on the way up the mountain", %{
+    id: id,
+    zone: zone
+  } do
+    guid = arrive(zone, id, [1, 0], 1, {5286.8, -867.2, -2300.0})
+    Process.sleep(500)
+    refute Enum.any?(actions(zone), &match?({_, {:talking_head, _, _}}, &1))
+
+    for _ <- 1..2 do
+      Instance.player_moved(zone, guid, @pile, nil)
+      Process.sleep(600)
+      Instance.player_moved(zone, guid, {5286.8, -867.2, -2300.0}, nil)
+      Process.sleep(600)
+    end
+
+    assert [{_, {:talking_head, ^guid, {:text, 176_731, 17_553}}}] =
+             Enum.filter(actions(zone), &match?({_, {:talking_head, _, _}}, &1))
+
+    assert_receive {:sent, :server_story_text_communicator, _, _}, 1_000
+
+    other = 78_000 + System.unique_integer([:positive])
+    on_exit(fn -> MemoryStore.reset(other) end)
+    arrive(zone, other, [0, 0], 1, @pile)
+    Process.sleep(600)
+    assert Enum.count(actions(zone), &match?({_, {:talking_head, _, _}}, &1)) == 1
   end
 
   # QuestState 7, Ignored: a dropped quest hidden in the quest log.
@@ -164,19 +211,19 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
 
   test "a second press during the scene starts nothing", %{id: id, zone: zone} do
     guid = arrive(zone, id, [0, 0])
-    world = world_nanci(zone)
-    Instance.entity_interact(zone, guid, world)
-    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
-    Instance.entity_interact(zone, guid, copy(zone, world).entity.guid)
+    talk(zone, guid)
+    assert_action(zone, {:say, {:spawned, _}, {:text_id, 165_147}})
+    talk(zone, guid)
     Process.sleep(500)
+    assert said(zone, 165_147) == 1
     assert length(nancis(zone)) == 2
   end
 
   test "dropping the quest ends the scene and brings Nanci back", %{id: id, zone: zone} do
     guid = arrive(zone, id, [0, 0])
     world = world_nanci(zone)
-    Instance.entity_interact(zone, guid, world)
-    assert eventually(fn -> copy(zone, world) != nil end, 3_000)
+    talk(zone, guid)
+    assert_action(zone, {:say, {:spawned, _}, {:text_id, 165_147}})
 
     Instance.quest_abandon(zone, guid, @quest)
     assert eventually(fn -> copy(zone, world) == nil end, 3_000)
@@ -185,7 +232,7 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     refute Enum.any?(actions(zone), &match?({_, {:say, _, {:text_id, 165_149}}}, &1))
   end
 
-  test "who has done the step finds no Nanci; who has not does", %{id: id, zone: zone} do
+  test "who has done the step finds no Nanci; who has not has their own", %{id: id, zone: zone} do
     done = arrive(zone, id, [1, 0])
     world = world_nanci(zone)
     assert eventually(fn -> world in hidden(zone, done) end, 2_000)
@@ -193,7 +240,8 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     other = 78_000 + System.unique_integer([:positive])
     on_exit(fn -> MemoryStore.reset(other) end)
     open = arrive(zone, other, [0, 0])
-    refute world in hidden(zone, open)
+    assert own_nanci(zone, open)
+    assert length(nancis(zone)) == 2
   end
 
   # Two recordings and Jabbithole's sightings show them: two beside Kara, two by the landing zone.
@@ -234,7 +282,7 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
     listen(heard)
   end
 
-  defp arrive(zone, id, progress, state \\ 1) do
+  defp arrive(zone, id, progress, state \\ 1, position \\ @player_at) do
     MemoryStore.save_quest(id, %{
       id: @quest,
       state: state,
@@ -243,8 +291,20 @@ defmodule BezgelorWorld.Quest.CallingTheArkshipTest do
       reset: nil
     })
 
-    enter(zone, connection(), id: id, position: @player_at, character: [level: 15])
+    enter(zone, connection(), id: id, position: position, character: [level: 15])
   end
+
+  defp own_nanci(zone, guid) do
+    find = fn -> Enum.find(nancis(zone), &(&1.spawn_def[:only_for] == guid)) end
+    assert eventually(fn -> find.() != nil end, 3_000)
+    find.()
+  end
+
+  defp talk(zone, guid),
+    do: Instance.entity_interact(zone, guid, own_nanci(zone, guid).entity.guid)
+
+  defp said(zone, text),
+    do: Enum.count(actions(zone), &match?({_, {:say, _, {:text_id, ^text}}}, &1))
 
   defp nancis(zone), do: creatures_of(zone, @nanci, @place, 40.0)
 
