@@ -6679,8 +6679,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   any time except right after her defeat. She will despawn after she exits combat, after she is defeated, or in a few minutes
   if she is left alone in the middle of her vignette. Her flag should reset in all cases."). Designed here: using the flag
   makes the Kala who stands there attack the player; with none alive, one comes to her captured place and attacks, and
-  goes when she leaves combat or after 3 minutes without a fight; while she fights, the flag does nothing. No pause after
-  her defeat is kept. The captured Kala stays where she stands and can be attacked without the flag; she can come back
+  goes when she leaves combat or after 3 minutes without a fight; while she fights, the flag does nothing. It answers only
+  a player whose own quest is at that step (the server checks what the client offers it by). The Kala it calls gives quest credit
+  but no experience and no loot. No pause after her defeat is kept. The captured Kala stays where she stands and can be attacked without the flag; she can come back
   (after her 5 minutes) beside a called one. What she says on killing a player (372289, 372290) and her speech after the
   defeat are not built. Where: `scripts/deathbringer_kala.ex`. Test:
   `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: designed, not checked in a client.

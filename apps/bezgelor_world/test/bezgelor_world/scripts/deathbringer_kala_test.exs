@@ -73,6 +73,61 @@ defmodule BezgelorWorld.Scripts.DeathbringerKalaTest do
     end
   end
 
+  test "the banner answers nobody whose own quest is not at the step", %{id: id, zone: zone} do
+    # The quest one step earlier, the fight already won, the other faction's quest there too; no quest at all.
+    logs = [
+      {6175, 167, [1, 0, 0, 0]},
+      {6175, 167, [1, 1, 1, 0]},
+      {6373, 166, [1, 1, 0, 0, 0]},
+      {6373, 166, [1, 1, 1, 1, 0]},
+      nil
+    ]
+
+    [resident] = kalas(zone)
+
+    for log <- logs do
+      guid = join_with(zone, id, log)
+      challenge(zone, guid)
+      refute eventually(fn -> Enum.any?(kalas(zone), &(&1.ai.state == :combat)) end, 1_500)
+      Instance.leave(zone, guid)
+    end
+
+    guid = join(zone, id, 6175, 167, [1, 1, 0, 0])
+    kill(zone, guid, resident)
+    Instance.leave(zone, guid)
+
+    for log <- logs do
+      guid = join_with(zone, id, log)
+      challenge(zone, guid)
+      refute eventually(fn -> kalas(zone) != [] end, 1_500)
+      Instance.leave(zone, guid)
+    end
+
+    assert script_errors(zone) == []
+  end
+
+  test "a Kala the banner called counts for the quest and gives nothing else", %{
+    id: id,
+    zone: zone
+  } do
+    guid = join(zone, id, 6175, 167, [1, 1, 0, 0])
+    [resident] = kalas(zone)
+    kill(zone, guid, resident)
+    # (The one who stands there: experience, as before.)
+    await_packet(:server_experience_gained)
+    Instance.leave(zone, guid)
+
+    guid = join(zone, id, 6175, 167, [1, 1, 0, 0])
+    challenge(zone, guid)
+    assert eventually(fn -> match?([_], kalas(zone)) end, 6_000)
+    [called] = kalas(zone)
+    assert %{script_flags: %{no_loot: true}} = Instance.get_creature(zone, called.entity.guid)
+
+    kill(zone, guid, called)
+    assert eventually(fn -> Enum.all?(objectives(id, 6175), &(&1 == 1)) end, 3_000)
+    refute_packet(:server_experience_gained)
+  end
+
   test "a Kala the banner called goes when the fight is lost, and the banner calls again", %{
     id: id,
     zone: zone
@@ -131,7 +186,21 @@ defmodule BezgelorWorld.Scripts.DeathbringerKalaTest do
 
   defp join(zone, id, quest, faction, objectives, {x, y, z} \\ @banner_at) do
     save(id, quest, objectives)
+    arrive(zone, id, faction, {x, y, z})
+  end
 
+  # A player with the quest so far, or (nil) with none.
+  defp join_with(zone, id, nil) do
+    MemoryStore.reset(id)
+    arrive(zone, id, 167, @banner_at)
+  end
+
+  defp join_with(zone, id, {quest, faction, objectives}) do
+    MemoryStore.reset(id)
+    join(zone, id, quest, faction, objectives)
+  end
+
+  defp arrive(zone, id, faction, {x, y, z}) do
     guid =
       enter(zone, connection(),
         id: id,

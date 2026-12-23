@@ -14,9 +14,13 @@ defmodule BezgelorWorld.Scripts.DeathbringerKala do
   challenge. A Kala who stands there takes it up and attacks the player; one who fights already is left as she is; and
   when none is alive, one comes to her place for the fight. That one goes when she leaves combat, or after
   `idle_ms/0` if no fight began. Who stands there from the start stays, and is attacked without the banner as before.
+
+  The banner answers only a player whose own quest is at that step, as the client offers it. The Kala it calls is
+  there for the quest: her defeat counts for it as the other's does, and gives no experience and no loot.
   """
   use BezgelorWorld.Script, map: 22
 
+  alias BezgelorWorld.Quest.QuestLog
   alias BezgelorWorld.Script.Context
 
   @banner 58_529
@@ -26,26 +30,35 @@ defmodule BezgelorWorld.Scripts.DeathbringerKala do
   @yaw 1.069359
   @near 60.0
   @idle_ms 180_000
+  # "Challenge and Defeat Deathbringer Kala": 9618 and 9774, as `{quest, objective index}`.
+  @steps [{6175, 2}, {6373, 3}]
 
   @doc "How long a Kala the banner called waits without a fight (ms)."
   def idle_ms, do: @idle_ms
 
   @impl true
   def on_activate(%{guid: player}, %{creature_id: @banner}, _kind, ctx) do
-    case kalas(ctx) do
-      [] ->
-        [
-          {:spawn, @kala, @place, %{tag: :kala, yaw: @yaw, keep_height: true}},
-          {:engage, {:spawned, :kala}, player},
-          {:timer, :idle, @idle_ms}
-        ]
-
-      kalas ->
-        if Enum.any?(kalas, & &1.in_combat?), do: :ok, else: [{:engage, hd(kalas).guid, player}]
-    end
+    if at_the_step?(Context.quest_log(ctx, player)), do: challenge(player, kalas(ctx)), else: :ok
   end
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  defp challenge(player, []) do
+    [
+      {:spawn, @kala, @place, %{tag: :kala, yaw: @yaw, keep_height: true, experience: false}},
+      {:set_flags, {:spawned, :kala}, %{no_loot: true}},
+      {:engage, {:spawned, :kala}, player},
+      {:timer, :idle, @idle_ms}
+    ]
+  end
+
+  defp challenge(player, kalas),
+    do: if(Enum.any?(kalas, & &1.in_combat?), do: :ok, else: [{:engage, hd(kalas).guid, player}])
+
+  defp at_the_step?(%QuestLog{} = log),
+    do: Enum.any?(@steps, fn {quest, index} -> QuestLog.objective_active?(log, quest, index) end)
+
+  defp at_the_step?(_log), do: false
 
   # The one the banner called lost her opponents, or never had one.
   @impl true
