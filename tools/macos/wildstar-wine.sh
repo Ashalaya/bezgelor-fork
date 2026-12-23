@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# UNTESTED. Run the WildStar client under a Wine on macOS (CrossOver, Game Porting Toolkit, or a plain
-# Wine build) against a Bezgelor server. Works with the bash and python3 that macOS ships.
+# Run the WildStar client under a Wine on macOS (CrossOver, Game Porting Toolkit, or a plain Wine build)
+# against a Bezgelor server. Works with the bash and python3 that macOS ships.
+# In testing with the Wine that bezgelor-macos.sh installs; untested with CrossOver and Game Porting Toolkit.
 #
 #   tools/macos/wildstar-wine.sh <server> [extra client arguments]
 #

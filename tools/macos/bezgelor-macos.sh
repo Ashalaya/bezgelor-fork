@@ -66,6 +66,17 @@ valid_host() { [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; }
 valid_lang() { case $1 in en | de | fr) return 0 ;; *) return 1 ;; esac; }
 client_ok() { [ -n "$1" ] && [ -f "$1/Client64/WildStar64.exe" ]; }
 
+# Is this folder the installation or in it? Compares the folders themselves: a Mac's disk ignores upper and lower case.
+inside_install() { # dir
+  local dir
+  dir=$(cd "$1" 2>/dev/null && pwd -P) || return 1
+  while [ "$dir" != / ]; do
+    if [ "$dir" -ef "$HOME_DIR" ]; then return 0; fi
+    dir=$(dirname "$dir")
+  done
+  return 1
+}
+
 # The first system language, when the client has its text; English otherwise.
 default_lang() { # client-dir
   local sys=""
@@ -84,7 +95,8 @@ sha_of() { shasum -a 256 "$1" | cut -d ' ' -f 1; }
 fetch() { # url sha256 file
   if [ -f "$3" ] && [ "$(sha_of "$3")" = "$2" ]; then return 0; fi
   say "Downloading $(basename "$3")"
-  curl -fL --retry 3 --progress-bar -o "$3.part" "$1" || die "download failed: $1"
+  # file: is for the tests' made-up downloads
+  curl -fL --proto '=https,file' --proto-redir '=https' --retry 3 --progress-bar -o "$3.part" "$1" || die "download failed: $1"
   [ "$(sha_of "$3.part")" = "$2" ] || { rm -f "$3.part"; die "checksum mismatch for $1: the file is not the one this script was written for"; }
   mv "$3.part" "$3"
 }
@@ -337,6 +349,7 @@ cmd_install() {
   fi
   client_ok "$client" || die "Client64/WildStar64.exe is not in $client"
   client=$(cd "$client" && pwd -P)
+  if inside_install "$client"; then die "$client is inside $HOME_DIR, which uninstall removes; move the client to a folder of its own"; fi
   lang=${lang:-$(config_get LANGUAGE)}
   lang=${lang:-$(default_lang "$client")}
   valid_lang "$lang" || die "--lang is en, de or fr"
@@ -426,8 +439,10 @@ cmd_doctor() {
 }
 
 cmd_uninstall() {
-  local answer=""
+  local answer="" client
   [ $# -eq 0 ] || die "uninstall takes no options"
+  client=$(config_get CLIENT_DIR)
+  if [ -n "$client" ] && inside_install "$client"; then die "the client, $client, is inside $HOME_DIR; move it first. Nothing removed"; fi
   say "This removes:"
   if is_our_app "$APP"; then say "  $APP"; fi
   say "  Wine and the prefix with the game's settings and add-ons, in $HOME_DIR"

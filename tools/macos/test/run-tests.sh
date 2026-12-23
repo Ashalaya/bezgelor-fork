@@ -118,6 +118,9 @@ printf 'data' >"$WORK/blob"
 refuse "a download with the wrong checksum is refused" env BEZGELOR_SOURCE_ONLY=1 /bin/bash -c \
   '. "$1"; fetch "file://$2/blob" 0000 "$2/out"' _ "$SCRIPT" "$WORK"
 refuse "the refused download is not kept" test -e "$WORK/out"
+env BEZGELOR_SOURCE_ONLY=1 /bin/bash -c '. "$1"; curl() { printf "%s " "$@"; return 1; }; fetch u 0 "$2/out"' _ \
+  "$SCRIPT" "$WORK" >"$WORK/curl-args" 2>/dev/null
+check "downloads and their redirects stay on HTTPS" grep -q -e '--proto =https,file --proto-redir =https ' "$WORK/curl-args"
 
 # --- install ------------------------------------------------------------------------------------
 refuse "install refuses a folder without the client" "$SCRIPT" install --client-dir "$WORK"
@@ -209,6 +212,19 @@ mv "$WORK/dl-away" "$WORK/dl"
 check "and keeps the language" has_line "LANGUAGE=fr" "$CONF"
 
 # --- uninstall ----------------------------------------------------------------------------------
+# uninstall removes the prefix: a client in there would go with it
+INSIDE="$STATE/prefix/drive_c/My Client"
+mkdir -p "$INSIDE/Client64"
+: >"$INSIDE/Client64/WildStar64.exe"
+refuse "install refuses a client inside the installation" "$SCRIPT" install --client-dir "$INSIDE"
+check "the refused install keeps the configuration" has_line "CLIENT_DIR=$CLIENT" "$CONF"
+cp "$CONF" "$WORK/conf"
+sed "s|^CLIENT_DIR=.*|CLIENT_DIR=$INSIDE|" "$WORK/conf" >"$CONF"
+refuse "uninstall refuses while the client is inside" bash -c 'echo yes | "$1" uninstall' _ "$SCRIPT"
+check "that client is still there" test -f "$INSIDE/Client64/WildStar64.exe"
+mkdir -p "$STATE"
+cp "$WORK/conf" "$CONF"
+
 refuse "uninstall asks first" bash -c 'echo no | "$1" uninstall' _ "$SCRIPT"
 refuse "uninstall has no option to skip the question" "$SCRIPT" uninstall --yes
 check "nothing was removed" test -d "$STATE/prefix"
