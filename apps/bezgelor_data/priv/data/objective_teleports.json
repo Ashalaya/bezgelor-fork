@@ -584,7 +584,7 @@
    },
    "challenge": 184,
    "provenance": "derived",
-   "derived": "WorldLocation2 15115, the row after 15114, 1.7 m from the upper door (Creature2 20386). The door has the upper one's activate spell (Spell4 1817, Activate only), activate text ('Traveling') and prerequisiteIdAnimState (7360). The way up is read from these tables: the recording shows the way down only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks: the landing is 2.3 m from its finish."
+   "derived": "WorldLocation2 15115, the row after 15114, 1.7 m from the upper door (Creature2 20386). The door has the upper one's activate spell (Spell4 1817, Activate only) and prerequisiteIdAnimState (7360), and its activate text (175384) reads the same as the upper one's (175386). The way up is read from these tables: the recording shows the way down only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks: the landing is 2.3 m from its finish."
   },
   {
    "creature": 47912,
