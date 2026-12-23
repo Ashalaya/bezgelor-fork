@@ -6505,9 +6505,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     indicated by the holograms decorating the microphone. You can only sing at one of each", the quest's text), at microphones
     the owners had bought and placed, and players of 2015 kept lists of whose plot had which of six colours. Here a player could
     do the step only by finding six homes of others whose owners had placed one, with nothing to say which. So a residence puts up
-    the same creature (72513) itself, and any six homes of others will do, with no colours. It is seen only by a visitor with the
-    step of 10459 or 10460 open, never by the home's owner, and goes from view 2 s after the song. It is no decor: not stored, not
-    counted, not to be picked up. A microphone the owner placed counts as before; a home counts once, whichever is used. Where the
+    the same creature (72513) itself, and any six homes of others that let the player in will do, with no colours (a home its
+    owner has closed to visitors stays closed). It is seen only by a visitor with the step of 10459 or 10460 open, never by the
+    home's owner, and goes from view 2 s after the song. It is no decor: not stored, not counted, not to be picked up.
+    A microphone the owner placed counts as before; a home counts once, whichever is used. Where the
     home shares its bit with one already sung in, it stays out of view and a chat line says to visit another home.
     Place: (1575.5, -707.93, 1328.5) in world 1229, on the landing pad that is part of the map, turned to the arrival point.
     Measured on the client's collision geometry: floor at -707.93, no prop at the spot and nothing over it, 29 free standing spots
@@ -6527,6 +6528,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     cast object is answered with ServerSpellConfirmCast, which starts it), and the step counts at the cast's
     success; nothing in the client tables says what the spell's PlayVisual row (Spell4Effects 83519, effectType
     4, `spellId` 38676) looks like to the client, so it is not sent separately.
+    Nobody has yet seen a client offer the key at the event's own microphone: one an owner placed is tied to its decor by a packet
+    (ServerHousingAttachUnitToDecorItem), and this one has no decor and gets none.
 
 - **VirtualCollect steps that name no unit count the units Jabbithole recorded for their quest**
   (2026-12-07). A VirtualCollect objective with no TargetGroup and no creature in its text gives no

@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
   use BezgelorDb.DataCase
 
   import BezgelorWorld.TestHelpers, only: [wait_until: 2]
+  import ExUnit.CaptureLog, only: [capture_log: 1]
 
   alias BezgelorCore.{Entity, EntityId}
   alias BezgelorDb.Housing, as: Db
@@ -148,6 +149,28 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
 
     assert props == %{}
     assert Db.load(ctx.rid).decor == []
+  end
+
+  test "a home whose microphone cannot be spawned says so in one line of the log, and loads",
+       ctx do
+    # The creature's row is out of the data while the home loads.
+    creatures = :bezgelor_data_creatures
+    [row] = :ets.lookup(creatures, @mic)
+    on_exit(fn -> :ets.insert(creatures, row) end)
+    :ets.delete(creatures, @mic)
+    test = self()
+
+    log = capture_log(fn -> send(test, {:home, home(ctx.rid)}) end)
+    assert_received {:home, {world, instance} = key}
+
+    line = "caroling microphone of residence #{ctx.rid} not spawned: :template_not_found"
+    assert length(String.split(log, line)) == 2, "not one line of the log says it: #{log}"
+
+    assert microphone(key) == nil
+    assert :sys.get_state(Instance.via_tuple(world, instance)).housing.residence.id == ctx.rid
+    give(ctx.guest, @exile)
+    guid = join(key, ctx.guest)
+    assert Map.has_key?(:sys.get_state(Instance.via_tuple(world, instance)).player_info, guid)
   end
 
   test "a home that shares its mark with one sung in says so, and shows no microphone", ctx do

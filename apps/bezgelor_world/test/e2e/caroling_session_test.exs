@@ -204,6 +204,7 @@ defmodule BezgelorWorld.E2E.CarolingSessionTest do
   rescue
     error in ExUnit.AssertionError ->
       if tries > 1 and error.message =~ "closed" do
+        IO.puts("caroling session: the server closed the connection at login, second login made")
         Process.sleep(1_500)
         enter(port, p, tries - 1)
       else
