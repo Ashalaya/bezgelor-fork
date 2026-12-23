@@ -287,6 +287,17 @@ defmodule BezgelorWorld.Why.Objective do
      false}
   end
 
+  # Not On My Watch's injured (`BezgelorWorld.Scripts.NotOnMyWatch`).
+  defp counts_text(%{id: 14_576}, _ids) do
+    {"Talk to an Injured Trooper at the crash site: they get up and follow you. This step is done when the last of the " <>
+       "ten reaches the E-Med Station. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_577}, _ids) do
+    {"Talk to an Injured Trooper at the crash site: they get up and follow you. The step counts when the trooper " <>
+       "reaches the E-Med Station, not when you do. One can follow you at a time.", false}
+  end
+
   # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
   defp counts_text(%{id: 8930}, _ids) do
     {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>

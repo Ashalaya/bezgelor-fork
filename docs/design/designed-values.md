@@ -5562,6 +5562,29 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   crowd control otherwise needs a hostile target. Of the nine timed ones only the Webbed Wood's two (45479 and 46021)
   do. Status: to confirm. Where:
   `Scripts.RavingRavenok`, `Quest.ZoneAbilities` (`@designed`, `@designed_targets`), test/quest/raving_ravenok_test.exs.
+- **Not On My Watch's injured (8057, QuestObjectives 14576 to 14578; GitHub #2528).** The steps are its script's
+  (`Scripts.NotOnMyWatch`); standing at the station does not do them. Reference, a recording of retail (2015-05-27,
+  youtube.com/watch?v=JKVI6a_HhBw, 14:50 to 17:58): a trooper talked to is up within 0.5 s, says a line in a bubble and
+  runs after the player; the step counts (10% each) when the trooper is at the station, up to 7 s after the player;
+  while one follows the others are not offered; the beds of the station are empty before the quest and fill up; a blue ring
+  stands about the station from the acceptance to the last trooper; "Help Injured Troopers up" is not ticked before
+  the quest is done; a Hunting Cankertail with a neutral bar was on the way, seen on three of the four ways
+  looked at closely, about 2 s after the talk. Derived: the pace, 9 m/s (5, 11.5 and 16.5 s from talk to count, against
+  spawns 51, 104 and 148 m away); the station's reach, 9 m from the step's marker (the radius of the Dominion
+  twin's, WorldLocation2 30725; the Exile one's is a point); the nine beds (WorldLocation2 39263 to 39271, used by no table) and who lies in
+  them (Healing Trooper 49327, 49330, 49332). Designed: a copy for the player alone follows, and the site's own trooper
+  is out of that player's view while the copy follows and for up to 60 s after the delivery (in retail another player could
+  take the same one); it runs to 3 m from the player when it is 5 m or more away, looked at every 0.5 s, and cannot be hurt;
+  its way follows the terrain's height while the player stands on the terrain; it is let go when more than 150 m behind, when its player dies
+  or leaves, or when the quest ends; which of the three lines (LocalizedText 477966, 477995, 477998) is said is random; the
+  order in which the beds fill; that they stay filled until the quest is handed in or given up, or its player leaves the
+  zone; that a player who comes back with the quest open finds as many patients as the step counts, the three kinds in turn;
+  the ring's place (the middle of the beds), and that a trooper within 17 m of it is delivered too; an open quest's saved
+  progress is read with the first step and the hidden talk at 0 and the lead step at 9 at most; one Cankertail for each trooper, 1.5 s after the talk and 30 m ahead, which attacks the player (a creature's AI
+  fights players only): it is set on them for 15 s, but runs home once it is more than 60 m from where its fight began; a
+  living one goes when the trooper does. Not a companion that keeps up with its
+  player: in the recording a mounted player leaves the trooper behind. Status: to confirm. Where:
+  `Scripts.NotOnMyWatch`, test/quest/not_on_my_watch_test.exs.
 - **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
   nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of
   the player's view, or made untargetable, is not a candidate. Designed. Where: `Zone.Instance.zone_ability_unit/4`.
