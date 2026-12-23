@@ -404,9 +404,11 @@ defmodule BezgelorWorld.Quest.CommercialCarolingTest do
         decor_type: 4,
         plot_index: 0x7FFF_FFFF,
         scale: 1.0,
-        x: 50.0,
-        y: -700.0,
-        z: -100.0,
+        # In the residence's own axes (`Housing.Rules.world_place/3`): the microphone stands at
+        # {1522, -700, 1340} in the world, where `join/3` puts the players.
+        x: 100.0,
+        y: 15.0,
+        z: 50.0,
         qx: 0.0,
         qy: 0.0,
         qz: 0.0,

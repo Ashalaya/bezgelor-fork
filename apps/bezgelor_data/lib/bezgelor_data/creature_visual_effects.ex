@@ -41,7 +41,11 @@ defmodule BezgelorData.CreatureVisualEffects do
     56_294 => [24_154],
     56_295 => [24_194],
     56_296 => [24_195],
-    56_297 => [24_196]
+    56_297 => [24_196],
+    # The renown vendors on the housing arrival platform, by their action sets
+    # 1973 (blue base and light) and 1750 (red shader and base).
+    68_423 => [12_397, 21_423],
+    68_424 => [19_670, 20_205]
   }
 
   @doc "The VisualEffect ids of a Creature2 id (`[]` when it has none)."

@@ -102,6 +102,9 @@ unit the player already used (a taken flag) checks this before acting on the pla
   def companion?(%__MODULE__{z: z}, guid, creature_id),
     do: BezgelorWorld.Zone.Pets.companion?(z.player_info[guid], creature_id)
 
+  @doc "Is player `guid` in combat?"
+  def in_combat?(%__MODULE__{z: z}, guid), do: MapSet.member?(z.players_in_combat, guid)
+
   @doc "Is an aura of Spell4 `spell4_id` on player `guid`?"
   def has_aura?(%__MODULE__{z: z}, guid, spell4_id) do
     z.player_info

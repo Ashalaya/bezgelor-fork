@@ -4200,6 +4200,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
+
+    # Its next life starts with no caster: the last life's cooldowns, charges and casts go with it, and the
+    # zone does not keep a caster for every creature that ever cast. (A dead creature keeps its own until
+    # now, for its casts still waiting for their finish. Casts not gone off yet were interrupted at death.)
+    state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
     state = QuestFoes.respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them
@@ -4304,6 +4309,13 @@ defmodule BezgelorWorld.Zone.Instance do
   # The plots with plug challenges changed: their units are spawned or removed with their scripts.
   def handle_info(:housing_challenge_units, state),
     do: {:noreply, BezgelorWorld.Zone.HousingPlugs.sync_challenge_units(state, &script_effect/2)}
+
+  # A plug with units only some steps of a quest show came or went. (A player whose quests are still loading
+  # gets theirs with them.)
+  def handle_info(:housing_plug_gates, state) do
+    guids = for {guid, %{gated_units: _}} <- state.player_info, do: guid
+    {:noreply, Enum.reduce(guids, state, &refresh_gates(&2, &1))}
+  end
 
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
@@ -4896,6 +4908,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:heal_threat, _, _, _}), do: true
   defp state_action?({:consume_absorb, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
+  defp state_action?({:thrown, _, _, _}), do: true
   defp state_action?({:carry_unit, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
@@ -5437,6 +5450,10 @@ defmodule BezgelorWorld.Zone.Instance do
   # (A wurm under the ground bursts up where it is moved to: Zone.OreWurms.surfaced/2.)
   defp apply_state_action(state, _guid, {:forced_move, target, position}),
     do: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
+
+  # A move the player's own client flies (`Spell.SupportEffects.thrown/2`): its landing costs nothing.
+  defp apply_state_action(state, _guid, {:thrown, target, delay_ms, ms}),
+    do: BezgelorWorld.Zone.FallDamage.thrown(state, target, delay_ms, ms)
 
   # The launch of a player held by its own spell (the XAS cannon, `Spell.SupportEffects`): the zone
   # carries it, its client included, as it does a script's push. A player who left or died
@@ -6334,7 +6351,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp update_creature_caster(state, guid, fun) do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{entity: _} = creature ->
-        caster = Map.get(state.creature_casters, guid) || Caster.new()
+        had = Map.get(state.creature_casters, guid)
+        caster = had || Caster.new()
 
         {caster, actions} =
           case Function.info(fun, :arity) do
@@ -6342,7 +6360,13 @@ defmodule BezgelorWorld.Zone.Instance do
             {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
           end
 
-        state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+        # A creature with no caster gets none for nothing (a late execute or finish of its last life's cast,
+        # a cast that was refused): a blank one would only stay in the map.
+        state =
+          if had == nil and caster == Caster.new(),
+            do: state,
+            else: %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+
         perform_creature_actions(state, guid, actions)
 
       nil ->
@@ -6523,6 +6547,10 @@ defmodule BezgelorWorld.Zone.Instance do
       # A ForcedMove row that moves the creature itself (Pounce, a charge, a blink to its
       # target: Spell.SupportEffects), as a player's cast does.
       {:forced_move, _, _} = action, state ->
+        apply_state_action(state, guid, action)
+
+      # A trampoline's launch: the thrown player's landing costs nothing.
+      {:thrown, _, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
       # A cooldown change its cast puts on another unit (CooldownReset, ModifySpellCooldown on a target: the
@@ -9939,7 +9967,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp refused_by_script?(state, guid, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
       %{entity: %{creature_id: creature_id}} when is_integer(creature_id) ->
-        ScriptHooks.use_refused?(state, guid, creature_id)
+        ScriptHooks.use_refused?(state, guid, creature_id, unit_id)
 
       _ ->
         false
@@ -10373,13 +10401,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A quest step that moves the player where nothing in the client data does
-  # (BezgelorWorld.ObjectiveTeleports, bez-8ta3): its objective completed.
+  # (BezgelorWorld.ObjectiveTeleports, bez-8ta3): its objective completed. A map script may keep the
+  # player for a cinematic first and send them on itself (`{:objective_teleport, ...}`).
   defp objective_teleports(state, _guid, same, same), do: state
 
   defp objective_teleports(state, guid, old_log, new_log) do
     old_log
     |> ObjectiveTeleports.completed(new_log)
-    |> Enum.reduce(state, &carry_to(&2, guid, &1))
+    |> Enum.reduce(state, fn entry, state ->
+      case ScriptHooks.objective_teleport(state, guid, entry.objective, &script_effect/2) do
+        {:leave, state} -> carry_to(state, guid, entry)
+        {:held, state} -> state
+      end
+    end)
   end
 
   # The player's quest log as the use found it: an exit unit's move is decided on it, not on the
@@ -11929,7 +11963,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # one whose own activate spell moves the player (`ObjectiveTeleports.teleport_spell?/1`: the Hull Door
   # of Fortune's Fool, 24438, of 5578; report 2757). Nor are
   # the Explorer Door's levers of First Strike Mine (`Scripts.ExplorerDoor.lever?/1`, 3930): the door shuts
-  # again and they open it.
+  # again and they open it. Nor is the Housing Model (`Scripts.HousingModel.unit?/1`), which takes the player home
+  # every time, after the quest step it counts for too.
   # A unit counted for a public event objective is used as one a quest recorded
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
@@ -11960,6 +11995,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
+        not BezgelorWorld.Scripts.HousingModel.unit?(creature_id) and
         not PortalPads.switch?(Map.get(state, :portal_pads, []), creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and
@@ -12427,6 +12463,14 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:introduce_creature, guid}) do
     introduce_creature(state, guid)
     state
+  end
+
+  # The move of a quest step a script kept back for a cinematic.
+  defp script_effect(state, {:objective_teleport, guid, objective_id}) do
+    case ObjectiveTeleports.for_objective(objective_id) do
+      nil -> state
+      entry -> carry_to(state, guid, entry)
+    end
   end
 
   defp script_effect(state, {:use_unit, player, unit_id}), do: use_unit(state, player, unit_id)

@@ -1211,7 +1211,8 @@ Within each area the most gameplay-relevant entries come first.
 - **ForcedMove kinds (dataBits00):** 0, 1, 3 along the caster's facing; 4, 12
   away (the caster backwards, others away from the caster); 9, 10 to the
   primary target (the caster) or pulled to the caster (others); 8, 13 pulled;
-  others nothing. Only hostile creatures are pushed or pulled. Where:
+  6, 7, 11, 14, 15 are left to a player's own client (Trampolines lift any
+  player they land on); others nothing. Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
   designed (from how the tables use the kinds).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
@@ -2647,6 +2648,13 @@ Within each area the most gameplay-relevant entries come first.
   as its script says. The list is ours, read from the captured spawns and player
   reports. Where: `Zone.SceneProps.passive?/1`,
   `Zone.CreatureCombat.combatant?/1`. Status: designed.
+- **A training dummy** (a home's Target Dummy and its Holo-Target decor, spawn flag `training_dummy`)
+  takes hits and holds its attacker in combat, and never starts a fight, swings, casts, chases or
+  turns. After the threat timeout (10 s) without a hit it lets go and is at full health, as any
+  creature that leaves a fight. It gives no loot and no experience, and a destroyed one stands again
+  after 10 s. The capitals' captured Holo-Targets stay on the passive list. Where:
+  `Zone.CreatureCombat.training_dummy?/1`, `Zone.Loot`, `Zone.HousingProps`, `Housing.Plugs`.
+  Status: designed; checked in a client.
 - **Crowd control on creatures:** Stun, Sleep, Polymorph, Fear, Hold,
   Knockdown, Disable and Subdue stop all action; Root stops movement; Disarm
   and Silence stop attacks. Where: `zone/creature_combat.ex`
@@ -7206,7 +7214,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   (21009, 21571) stood on the shaft top and the player in the lab found no panel. QuestDirection 83 points a
   player in WorldZone 2773 at WorldLocation2 16147, where Jabbithole's users saw the panel (2 sightings), and
   QuestDirection 84 at WorldLocation2 13474 in the same room: the panel stands on 16147, the Purifiers on a ring
-  round 13474. Thirty more objectives of placed quests have the same shape (Caged Science 5261 at the same shaft
+  round 13474 (since 2026-12-16 no designed spawn stands for the Purifiers: a script brings them once the panel is
+  used, "Exo-Lab 14's Purifiers come when the Avatar Control Panel is used"). Thirty more objectives of placed quests have the same shape (Caged Science 5261 at the same shaft
   top among them); they are not listed without a review of each. Basis: the client's QuestDirection, confirmed
   for the panel by the Jabbithole sightings. Status: designed.
 - **A character's other copy stands at the step's marker when the copy the capture saw stands far from it**
@@ -7281,6 +7290,64 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   runs 15 m towards the lab's middle and is gone 3 s later (a client test); both stand again a minute later
   (`Scripts.ExoLab14Cages`; the run and the times designed). Basis: Jabbithole's database (its users' copy), client
   tests. Status: derived (places), designed (the cage script).
+- **Exo-Lab 14's Avatar Control Panel, Purifiers, floor pad, Protectors and Caretaker stand inside the lab**
+  (2026-12-12). Breaching Security (4828) has the same one marker as Caged Science, WorldLocation2 37190 at the lab's
+  door on the surface. The way-in rule ("An objective whose map marker is the way in stands at its QuestDirection's
+  first location") stands the Avatar Control Panel (22115) on WorldLocation2 16147, where Jabbithole's users saw it;
+  `CORRECTED_PLACES` keeps it there and turns it to face along its console (yaw -1.570796, after two client tests
+  turned it a quarter and then half a turn; the client tests stood it 0.9 m from there, at Jabbithole's rounded
+  sighting). The Purifiers
+  have no designed spawn (`SCRIPTED_UNITS`): a script brings them (below). The rule also stood the Caretaker (18409),
+  receiver of "Confronting the Caretaker" (4899), on that door marker; 4899 is handed in to the Caretaker inside the
+  lab, so that copy is dropped (`PLACED_ELSEWHERE`; a client test found it at the door). The main room's green
+  Caretaker (18409, shown once Last One In 4853 is handed in, prerequisite 5528) stands where the capture places the
+  red Security Avatar it replaces (23836, shown until then, 7947), with its facing; the generator had it 3 m beside
+  it, facing north. A pad between the lower and the upper floor moves a player who stands in it, as a client test
+  found the retail pad (`eldan_teleporters.json`, `exo-lab-14-floors:up` and `:down`, rule designed): from where the
+  tester stood in it, (5108.19, -1227.42, -4250.39), to where the tester stood on the upper pad, (5111.07, -1206.07,
+  -4253.24), and back; radius 2.5 m (designed). An Eldan Protector Mark I (36639, level 13) walks the cages' corridor
+  and a Mark II (23850, level 14) the upper floor, each there and back along the places Jabbithole saw it
+  (`designed_scenery.json`, `BezgelorWorld.Scripts.ExoLab14Protectors`; the order of the places and the walk, 2 m/s,
+  are designed). The upper floor's datacube (21908) and Explorer's Journal (37256) stand where Jabbithole saw them.
+  The Journal and both walks are at the height of the floor in the client's geometry (the sightings less 0.9 sank them
+  0.3 to 0.5 m). The Caretaker keeps the captured height, 0.65 m below the top of its platform.
+  Basis: Jabbithole's database (its users' copy), client tests. Status: derived.
+- **Exo-Lab 14's Purifiers come when the Avatar Control Panel is used** (2026-12-12). Breaching Security (4828): no
+  designed spawn stands for Purifier Mark I (21009) or Mark II (21571) (`SCRIPTED_UNITS` in
+  `tools/designed_spawns/generate.py`). `BezgelorWorld.Scripts.ExoLab14Purifiers` brings Mark I out of its chamber at the
+  south end of the room (Jabbithole: (5060, -1226, -4257)) once a player on the quest uses the panel, and only then (client test:
+  the event started by itself for a player whose panel step was done); it walks to the middle (5058, -4216) at 3 m/s, neutral (219) and
+  unhurtable, then takes the faction of the lab's Eldan constructs (763) and attacks. When it dies Mark II does the same
+  from the north chamber (5055, -1226, -4176).  Basis: a retail recording of the
+  lab and a client test (the order, the walk and the timeline); the chambers are Jabbithole's farthest sightings, the middle, the speed
+  and the 60 m are designed. It is the public event "Security Avatar Shutdown" (PublicEvent 245, 5 minutes, shown in
+  the retail recording): no objective of it starts active and its kill objectives name no creature, so the script
+  starts it and activates and advances them (its hand-written entry in `public_event_definitions.json`, script start,
+  anchor on the panel, radius 100, takes the place of the generated open-world definition, which started it when a
+  player came near and spawned a Purifier of its own): Listen to the Security Avatar (4681) while Mark I walks, its kill (978), Listen (4682)
+  while Mark II walks, its kill (979), then "Deactivate the Caretaker using the Eldan Control Panel" (980,
+  ActivateTargetGroup 4267 = the panel 22115), which the use of the panel credits and which ends the event. The event's
+  markers (WorldLocation2 15868, 15869) stand within 3 m of the chambers. The room's Security Avatar (18412, "... - ROOMTHREE"), which the panel summons (7778: "Access the Avatar Control Panel to summon the Caretaker") behind it where Jabbithole saw it (5024, -1223, -4219), leads the event on
+  the timeline a community tester timed in the retail recording: lines 315114, 315117, 315129 at 2, 7 and 12 s after the
+  panel's use; at 12 s Mark I appears in its chamber under one cast of the avatar's beam
+  ("Caretaker_PurifierActivation_Fluff", Spell4 29068, cast group TargetGroup 2226: the Purifiers and the avatars),
+  which plays its stretch out of the chamber (client test); at 20 s line 315161 and the walk. From Mark I's death:
+  315173, 315174, 315179 at 5, 10 and 15 s, Mark II out under the beam at 18 s, and at 26 s Mark II's own line 315181
+  (NPCSay) and its walk. On arrival the script sets `own_abilities`, so each Purifier casts Jabbithole's list (Homing
+  Missile Salvo 46845, Energy Storm 46809, Acrobatic Dash 39430; `creature_abilities.json`, source designed): a unit
+  whose flags a script set had only its swings (client test). The avatar goes 6 s after the panel's last use (315191). A player
+  who was there when the event was completed starts it again only after 5 minutes (`@pause_ms`, designed: as long as
+  the generated definition let the event rest), because the quest can be dropped and taken again in the lab and the
+  event pays each time; a player whose own quest still waits for the Purifiers after another's run does not rest. Only
+  a player on the quest starts it, so one who has completed 4828 gets it no more except in another player's run. A player who runs off or logs out leaves the event at
+  once, as every public event; when nobody has been within 125 m of the panel for 30 s (the script fails it; designed,
+  so the panel step and the units go together instead of waiting for the zone's 3-minute reset), when the zone resets
+  it, or when its time runs out, the Purifiers and the avatar go, and the panel step (7778) of each player still on the Purifiers goes back to 0
+  (script action `reset_objective`, `QuestLog.objective_reset/3`), so the panel can be used again (client test: it
+  could not be clicked); a player who comes back with the step done and no event running gets it back the same way
+  (a check every 3 s). The next use starts the event afresh (`on_public_event_finish`). "Eliminate the Purifiers" (6883, count 1
+  of TargetGroup 10963, both Purifiers) is done by Mark II's kill only (`ObjectiveRules` `@last_kill_only`): Mark I's
+  ended it before Mark II came (client test). Status: designed.
 - **The Fuses of Redmoon's Ruin stand where Jabbithole's users saw them** (2026-12-14, GitHub #2077, report 2651).
   "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard" (5577, objective 8222, 6 of the 10 Fuses 24284 and
   24389-24397, no capture) had them on rings 3 to 12 m round the centres of its four markers (WorldLocation2
@@ -10654,10 +10721,15 @@ stated.
   and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
   1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
-  ground: sight lines and chases over it follow the plain city. (4) As a plug with its own ground goes, whoever is
-  in its rectangle with its feet more than 0.3 m from the city's terrain (`@on_the_ground`, the list's own measure) is taken to one of the nearest
-  five safe spots of the socket, none more than 10 m farther than the nearest (`SafeSpots.down/3`, `@spread`, `@spread_m`), and for five seconds no
-  fall counts for anybody in the rectangle (`FallDamage.exempt/3`): a client left its player hanging in the air. Status: designed.
+  ground: sight lines and chases over it follow the plain city. (4) As a plug goes, for five seconds no
+  fall counts for whoever is on a listed place of the next entry, outside the rectangle too, nor, if the plug has its own ground, for anybody in the rectangle (`FallDamage.exempt/3`). Status: designed.
+- **What a plug leaves behind as it goes** (2026-12-22; live-events.md, "The city plugs"). A player on a place that only the decoration
+  makes goes to the nearest place on the city's floor: as the plug goes, and at a login or an arrival while it is not there; nobody else is moved. A place is listed when a
+  player can stand on it with the plugs on (on the capital's main walk, or off it by jumps up to 2 m, an assumption, and drops up to 4 m) and no floor of the plain city is within
+  0.3 m of its height there; or when it is inside a prop of the city that the plug hides. No cell of 0.5 m is listed at a height where one of its corners has a floor of the plain
+  city within 0.3 m, but for 406 at an edge more than 3 m high where none of 64 points has one. The spot is on the plain city's main walk: flat within 0.35 m to 1 m on every side, nothing solid within
+  0.45 m, itself not listed; the nearest one counts, height at three tenths. The shapes are those of the client's props and grounds; live-events.md has the steps. Each socket's places
+  are for one plug with one set of flags. Status: derived, the rule is ours; what retail did is not known. Where: `designed_live_event_after_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`.
 - **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Two choices. (1) A player on
   a place the plug's props fill or wall in goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
   and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m. A
@@ -12365,6 +12437,10 @@ The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
 - `Everstar Grove's second camera: spline mode 0, delay 4133` — NF passes 4133 as the mode; its transition is at 4133 ms, so the delay is probably what was intended — `Cinematic.EverstarGroveOnCreate` — NF deviation
 - `Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieved; GC037's first shot (Spline2 12358, 4 s), its sky shot (a fixed camera 3 units above Spline2 12368's and 5 back, looking along it), its sound timings (bed 4 s, roar 14.6 s, laugh 24 s, the first reply from 0.5 s) and its end 2 s before its last sequence's` — no capture of either cinematic; the cinematic ids, texts, actors, sequences, cameras and sound effects are the client's, these timings and shots were chosen in game on the Wildstarproject's NexusForever server against a retail video, from which both are ported. That server credits the step when the cinematic ends; here the step is done when the player does it and the cinematic follows — `Cinematic.ElderootAwakens`, `Cinematic.ElderootBurns`, `Scripts.ElderootCinematics` — guess (the timings and the two shots), NF deviation (the credit)
 - `Calidor's Augmentation (GC065) plays when the Exit Teleporter Panel step of "Blinding Light" (6882, objective 2) is done: ten takes at 0, 4.367, 10.3, 17, 24.033, 28.033, 30.367, 41.5, 49.533 and 52.867 s, 59.967 s in all; lines at 42.4, 44.4, 46.8, 50.8 and 53.8 s; Calidor makes way for his augmented self at 30.367 s` — no capture. The takes, their lengths, the cameras (7 to 16 of Calidor's model), the actors, the sound and the texts are the client's; a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, 14:49 to 15:49) shows the cuts on the same times to within 0.1 s, gives the lines to a third of a second, and the trigger. The machine, the map's prop 2643522, plays on the captured unit bound to it (34156), as the Northern Wilds drop pod does in its capture — `Cinematic.CalidorsAugmentation`, `Scripts.BlindingLight` — derived (the takes), reference (the trigger, the lines), guess (the moment of the swap; that the full mix holds the voice). To confirm in a client
+- `Crimson Isle's cinematics: the shield generator (GC007) when "Powering Down" 5573 or "Seizing Power" 5575 goes from Accepted to Achieved, the Dominion fleet (GC008) when "Tactical Demolitions" 5604 does, the Eldan weapon (GC009) when "Last Resistance" 5594's ship is launched (objective 8366)` — no capture holds them. Actors, sequences, cameras, lengths, cuts, texts, sounds and music are the client's (21853 mutes the game under them, as in the captured Levian Bay arrival); the subtitle times were read off a retail video (https://www.youtube.com/watch?v=4UHJH34Y1OU, 9:24, 35:20 and 43:14). The first three quests each end in a hidden objective with no data (12870, 12871, 15918), taken to stand for the cinematic — `Scripts.CrimsonIsleCinematics`, `Cinematic.CrimsonIsleShieldGenerator`, `Cinematic.CrimsonIsleDominionInvasion`, `Cinematic.CrimsonIsleEldanAnnihilator` — derived; guess: the fades, that the shield's fading sky (VisualEffect 36672, 13 s to WorldSky 248) starts with GC007, in GC009 that the weapon's beams are the Spell4ClientMissiles 3444 and 3445 with the VisualEffects 12184 and 12182 (the client's red Destroyer_Laser at its eyes, 2.2 s and 2 s, fired at 11.3, 16.789 and 24.032 s as in the video; their ends run along the client's Spline2 10161 and 10162, which are as long as the scene and start at its origin), which of the rig's nine places holds which running soldier and what their run animation is (VisualEffect 45854)
+- `The Crimson Isle arrival (GC011): the map's own drill (prop 1622093, played by the controller 34156) with the cameras Spline2 9859, 9860 and 9861, the music 19968 and sounds 22516, the player's own character shown from the last cut (13.333 s), the white-out over the last second, 21 s in all` — NF named Spline2 72364, which does not exist (it is a Creature2), and had no drill, so the scene had no picture and ended at 18.5 s. The three splines are as long as the three shots of the drill's model and start at one point, the drill's; the last one ends looking at the spot the player arrives on — `Cinematic.CrimsonIsleOnCreate` — derived, NF deviation; guess: the white-out's length
+- `A quest step that moves the player (objective_teleports.json) can wait for a cinematic: a map script that answers on_objective_teleport with actions keeps the player and sends them on with {:objective_teleport, player, objective_id}. Crimson Isle's ship leaves when GC009 ends or is skipped, or 30.2 s after it started (its 25.2 s and 5 s of grace) if the client never reports the end` — the move used to come at once, and would have cut the scene off. A player who logs out meanwhile uses the Ship Controls again (their entry for anyone) — `Zone.ScriptHooks.objective_teleport/4`, `Scripts.CrimsonIsleCinematics` — designed
+- `Levian Bay's cinematics: Star-Comm Station (GC030) when "Enter the Station" 5868's power console step (objective 9205) is done, the Elder Cube (GC031) when "The Elder Cube" 8826 is achieved, which its accept at Artemis Zin's side does, the escape (GC032) when "A Daring Escape" 5866's Navigation Controls are used (objective 8999); the player leaves for Ellevar when it ends or is skipped, or 20 s after it started (its 15 s and 5 s of grace)` — no capture holds them. Actors, sequences, cameras, lengths, cuts, skies, texts, voices, sounds and music are the client's; the moments they play, the subtitle times, when GC030's sky opens (19.5 s) and where the voices of GC031 lie in the sound were read off a retail video (https://www.youtube.com/watch?v=9BXloggrupk, 22:03, 33:39 and 42:16). The cube's holder and the escape's ship are the map's props 2391884 and 1168901, played by the units the captures bind to them (30528, 34156); the scenes stand where those props and the surface teleporter's (2978316) do — `Scripts.LevianBayCinematics`, `Cinematic.LevianBayStarCommStation`, `Cinematic.LevianBayElderCube`, `Cinematic.LevianBayEscape` — derived; guess: the fades
 - `Cinematic unit and visual effect ids from one counter at 0x40000000, wrapping below 0x80000000` — NF GlobalCinematicManager starts there and never wraps — `BezgelorWorld.Cinematic.next_id/0` — NF-equivalent
 - `An intro cinematic can keep world units out of the arriving player's view until it ends (IntroCinematic hide_during:; Levian Bay's landed transport 50576)` — the Levian Bay arrival lands its own transport (actor 50442) while the world's landed copy (a SimpleCollidable, entity type 32) is not covered by the cinematic's hide-all, so it stood there before the landing (production report 21, bez-tdwd; no map prop to bind it to as Everstar's 48242). The unit leaves that player's view when the intro starts and comes back on ClientCinematicState Ended (the new map hook on_cinematic_end), or 49 s after the start (the cinematic's 34 s plus the 15 s grace) if the client never reports it; other players see it as always; leaving the zone drops the hidden set — `Scripts.IntroCinematic`, `Zone.ScriptHooks.cinematic_state/4` — designed, to confirm in a client
 - `A creature casting a scripted spell stands, faces its target and doesn't swing for the spell's cast bar` — NF: "non-player entities will be stood still to cast"; our creatures chase, so the script holds them. The cast bar is the client's (`Spell.CastMethod.duration/1`, WildStar64.exe 0x14053d1f0): a channel's channelMaxTime, a Multiphase spell without a cast time its phases, any other spell its cast time; until #293 it was cast time plus channelMaxTime for every spell, which held Gruh'ar 9 s for his 3 s Fatal Shot and 3,562 Spell4 rows of other methods with channel columns likewise. Exception (designed): a Multiphase spell without a cast time does not hold the creature (`CastMethod.stand_ms/1`): its phases are often a whole sequence (Renhakul's Activate Machines 200 s, Kraggar's Tectonic Fracture targeting 24 s, Sulak's Call of the Mutated 2 s), and holding the boss for them stalled the encounters (Sulak's calls came one per 2 s); whether the client lets the caster act meanwhile is not settled — `Zone.ScriptHooks.creature_cast/5`, `CreatureCombat` (`casting_until`) — designed (the stand-still and the Multiphase exception), client (the length)
@@ -13200,9 +13276,21 @@ are not listed.
   (`config :bezgelor_world, :housing_buff_tick_ms`,
   `:housing_rest_seconds_per_tick`). Status: designed; client check.
 - **Usable decor spawns its `creature2IdActiveProp`** (537 creatures, 684
-  decor) at the decor's position `{1472 + x, y, 1440 + z}` (the placement
-  convention), as a passive creature, and removes it when the decor is crated,
-  destroyed or moved (re-spawned at the new position);
+  decor) at the decor's place in the world, `{1472 + z, y - 715, 1440 - x}`
+  (`Housing.Rules.world_place/3`), as a passive creature, and removes it when the
+  decor is crated, destroyed, moved or turned (re-spawned at the new place). Decor on
+  the house's plot (plot index 0: around the house and everything inside it) is read
+  from the house's building instead, as the client does (`0x1404c27a0`): each house's
+  own place, turn and scale, from its plug world's area props (`Rules.decor_axes/2`;
+  derived, not yet looked at in a client; the Construction Yard keeps the
+  residence's axes, and which ones the client uses there is open). It is sent
+  with its Creature2's own faction, Friendly To All (219) for all but the five
+  Holo-Targets (65803 to 65807, #2557), whose faction 1277 the players may
+  attack: those are training dummies (Combat: creatures, "A training dummy").
+  The client draws both the decor and its unit, so one of the two is sent unseen
+  (`Housing.Props.drawn_by/1`): the unit, as the invisible man (21780), unless the
+  decor's own model is the invisible box; for the Holo-Targets the decor, at 0.01
+  of its size (designed), the owner's size being kept.
   ServerHousingAttachUnitToDecorItem (unit id 32 bits: the client reads 32,
   NF writes 64) tells the client. Display infos are the first display-group
   entry (`tools/housing/generate_props.py`). Where:
@@ -13222,6 +13310,36 @@ are not listed.
   is part of the client's map, and the creature's own display is a keg
   (Creature2DisplayGroup 23946). Status: guess; the F prompt and the return
   work in the client (user test, 2026-10-14).
+- **The renown vendor stands on the arrival platform's hologram stand** in every
+  residence, without a plug: Creature2 68423 "Sergeant Syrrus" for Exile players,
+  68424 "Agent Tetch" for Dominion players, at (1578.64, -706.99, 1326.06), yaw
+  1.999. Basis: the client names both ("Social - Housing Exile Renown Vendor",
+  "Social Housing Renown Dominion"), and their visibility prerequisites (19, 18) are
+  the player's base faction; recordings of housing tours show Tetch there, nameplate
+  "Agent Tetch <Renown Vendor>" (Kaeret_WS, 2016-01-27,
+  https://www.youtube.com/watch?v=dhSfOreTo1I at 1:18), and a blue hologram whose name
+  cannot be read (2016-02-03, https://www.youtube.com/watch?v=eQN5Tjzvtug at 0:00). The client's map
+  of the sky plot has one hologram stand there
+  (`PRP_Machinery_Generic_Holostation_000`): the spot and the height of its top are
+  the map's, the yaw is the stand's own, which looks toward the plot as the vendor
+  does in the recordings. The hologram is the creature's client action set (1973,
+  1750), sent as creation effects. The display, outfit and faction are those of the
+  capitals' vendors (51882, 40534), which the Creature2 rows share. Where:
+  `Housing.RenownVendor`, `Zone.HousingVendor`, `BezgelorData.CreatureVisualEffects`.
+  Status: derived; both work in the client (user test, 2026-12-23).
+- **The housing renown vendor sells what the capital's vendor of the same name sells**
+  (307 items, the archived lists of 51882 and 40534). Basis: the same name, display,
+  outfit and vendor affiliation; no source lists the housing vendor's own stock. Where:
+  `SAME_VENDOR` in `tools/vendor_inventory_generator.py`. Status: derived.
+- **The Housing Model hologram takes a player to their residence.** Creature2 26350 stands at the Housing of the Future
+  exhibits of Illium and Thayd (captured units). Basis: the client's texts, "Use the Housing Model hologram to visit your
+  Sky Plot" (552554, 552563), "Interact with the handy Housing Model to teleport to your new plot of land!" (232428, 268800)
+  and the last step of "Housing of the Future" (QuestObjective 18081 and 18082); its activate spell (Spell4 116) has
+  only an Activate effect. The trip is Recall - House's, without its 10 s cast or its cooldown, and the exit pad leads
+  back to the hologram. A player without a residence stays and gets the chat line of Recall - House; one in combat stays
+  and gets the exit pad's (text 61374). It stays in view after the quest step it counts for. Where:
+  `Scripts.HousingModel`, the script action `:go_home`. Status: reference (what the use does); designed (the arrival
+  point is Recall - House's, the refusals and their texts).
 - **The pad refuses a player in combat** with text 61374 ("You cannot use this
   teleporter while you are in combat."), the client's own text for teleporters;
   the housing bar's Escape does not check. Status: designed.
@@ -13255,10 +13373,127 @@ are not listed.
   row for places outside the capitals, 21793 the Exile hub's; both serve every
   tradeskill), the invisible model and the unit's height (the plot's ground). The Large
   Crafting Station (228) is internal and names only the build-animation and sign worlds
-  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_unit/2`, `prop_unit_spawns/5`,
+  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`,
   `Zone.HousingPlugs.sync/1`. Status: designed (the kiosk's creature, the model, the
   height); derived (the grill, the places); crafting at the kiosk and cooking at the
   grill checked in a client.
+- **The Vending Machine (plug 206), the Storage Unit (351) and the Training Grounds (91) have their
+  units** (#1020): the Snack-O-Matic 3000 (Creature2 39021, a vendor with its archived stock of 14
+  items), the Private Storage (42328, a banker) and the Antsy Insecurity Turret (42351), and the
+  Target Dummy (50715). Their places along x and z are those an archived fan database recorded in
+  the original game, to the metre, and each falls on a prop of the plug's cell that fits it
+  (`docs/research/2026-12-23-housing-useful-plugs.md`). **Chosen:** the machine's unit half a metre
+  before its front and the bank's beside the vault's door (their recorded places are inside the
+  props, where a client does not offer them), the bank's display (21780; its own is twice the size
+  and hangs the icon above the roof), the place within the recorded metre for the other two, the
+  heights (the machine's 0.2 m, the bank's 0.3 m, the turret's 1 m, the dummy's boards 0.81 m), the
+  dummy's facing (the middle of the plot) and its level: the home owner's, as it was when the home
+  was opened, within its row's 6 to 50 (a home without one: any level of the row). Where:
+  `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`, `Zone.HousingPlugs.sync/1`. Status: reference
+  (which units, their places to the metre); designed (the rest); used in a client, but for the
+  turret's lines.
+- **The Firework Launcher (plug 159)** (#1020): The Launcher (Creature2 56345) at the lever and its five
+  Launchers (56337 to 56340, 56343) on the cell's five groups of flares. **Chosen:** which launcher stands
+  on which flares; the show, 25 s (the lever's cooldown and lasting effect, reference): the housing sky's
+  fireworks (VisualEffect 31388, 25 s) over the middle of the plot, and the five launchers in turn, twice
+  round, every 2 s, each firing the next of the client's four firework spells (77572 to 77575); a lever
+  whose show is running does nothing; the unit 2 m up on the walkway's side of the lever. Where:
+  `Scripts.Housing.FireworkLauncher`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the
+  lever's place to the metre, the 25 s); guess (what is fired, from where and when).
+- **The Large Training Grounds (plug 272)** (#1020): the Super Duper Computer (Creature2 39214), the SDC-AI
+  (39274) and the Workbench (46239), their buttons and the units each names. **Chosen:** a difficulty brings
+  its three holograms at once, at the level of the player who chose it, on the side of the platform away
+  from the computer (17 m), and they go back beyond 30 m; they give no loot and no experience; choosing
+  again replaces them, and Deactivate or the end of the plug removes them. The adventure's and the dungeon's
+  dummy stand in the armoury's west pit and the raids' in its east one, where the older dummies were
+  recorded, one at a time in each; they are training dummies (Combat: creatures, "A training dummy"). The
+  debuffs go on both. The raid's buffs have no duration, so they end when the player leaves the residence.
+  The computer's unit stands before its prop and the workbench's over the table, both drawn as the plain
+  invisible man. Where: `Scripts.Housing.TrainingGrounds`, `Housing.Plugs.prop_units/2`. Status: reference
+  (the units, the buttons, the debuffs and buffs, the places to the metre); guess (how many holograms, where
+  they stand, what ends them).
+- **The Dominion and the Exile Hologram (plugs 314 and 392)** (#1020): a Hologram Projector (Creature2 40227,
+  50333) and a Hologram (40229, 59933) on each cell's stand. **Chosen:** a use of the projector shows another
+  person of the hologram's display group, drawn at random; the projector's unit stands before the stand.
+  Which of the two holograms belongs to which plug follows their ids (40227 and 40229 were made together).
+  Where: `Scripts.Housing.Hologram`, `Housing.Plugs.prop_units/2`. Status: reference (the units, their places
+  to the metre); guess (what a use does, which hologram is whose).
+- **The Tiki Lounge (plug 377)** (#1020): the Service Bell (Creature2 45840) and its three bartenders, the
+  Lounge Events board (45957) with Speed Dating and Trivia Night, and three drinks. **Chosen:** a lounge opens
+  with Mojo behind the bar and a Trivia Night, each time the plug is built or the residence starts; the bell and the
+  board change them, the board also ends the event, and all go with the plug; a bartender greets when chosen,
+  and whoever comes within 6 m of the bell once a minute, with one of their own lines; no line is said while nobody
+  is on the plot (25 m); the order and the pace of the evenings' lines (5 to 7 s apart, over
+  again), the bell on the ground before the counter and the board before its sign, up to 1.5 m from the metres they
+  were recorded in, where a player walks up to them; who of the guests says which and who is right (Thunkit's congratulations name a Grumpel, a Krogg and an
+  Ekose, and the guests are one each); two of each drink, at places where they were recorded, which are
+  never used up; and which drink does what: Coconut Cocktail knocks down (Spell4 45013 "Packs a Punch"), Lopp
+  Sweetwine blinds (45014 "Blackout") and Aged Brew disorients (45015 "Disorient"), 8 s each, the two lists
+  in the order of their ids. Those three spells land on the player who drinks (`Spell.AuraEffects`,
+  `@housing_plug_cc`), where crowd control otherwise needs a hostile target. Where:
+  `Scripts.Housing.TikiLounge`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the buttons, the
+  lines, the places to the metre, the 8 s); guess (the rest).
+- **The Hobo Train (plug 304)** (#1020): its five hobos with a name, four without (Creature2 48773 to 48776), the
+  Opened Containers (48777) and the Dusty Belongings (48854). **Chosen:** a container's "Unidentified Liquor"
+  blinds the player who drinks it (Spell4 47135 "Blind Drunk", 4 s; it lands as the Tiki Lounge's drinks
+  do); the belongings put the Hobo Disguise on (47021) and take it off again, and it stays in the residence;
+  the four walk between two or three points beside the train, at 1.5 m/s with a stop of 8 s; every 20 s one of the
+  hobos with a player within 20 m says one of the client's lines; the hobos that were recorded inside or on top of the
+  train stand inside; Itchy and Musty, both recorded in one metre, stand 1.7 m apart, each up to 0.2 m outside it;
+  Traintrack Tezza and Rambler Rusty, recorded in neighbouring metres, stand 3.3 m apart, up to 0.6 m outside them.
+  Where: `Scripts.Housing.HoboTrain`, `Housing.Plugs.prop_units/2`. Status: reference (the
+  units, the spells, the lines, the places to the metre of the six); guess (the rest).
+- **The Rocket Platform's elevator (plug 548)** (#1020): Creature2 72936, a Platform unit, on the client's own path
+  for it (Spline2 22719, 20.45 m up in 8.18 s). **Chosen:** the Arboretum lift's rules ("Lifts" above: it rests at the
+  bottom, goes when a player has stood on it for 1.5 s, waits 4 s, comes back empty after 15 s), with a reach of
+  2.4 m on the platform, which is 4.7 m wide, and of 4.5 m at the end where it is not, so that a player beside the
+  shaft calls it. The two control panels the cell draws do nothing: the client has no unit for them that we
+  know of. The path lies in the plug's own world, so a trip is sent as places with their times, one every 250 ms
+  (`CreatureMovement.key_commands/5`). Where: `Housing.Plugs.prop_units/2`, `Zone.Lifts`. Status: reference (the
+  unit, its path and its speed); guess (what makes it go).
+- **The Ferris Wheel (plug 312)** (#1020): the wheel (Creature2 62394) takes over the one its cell draws (prop 2368695),
+  and cars (41286) go round the client's path for them (Spline2 12934, 46 m across). **Chosen:** twelve cars, one for each
+  mount of the rim, a twelfth of the way round apart; it always turns (the lever the cell draws does nothing); once
+  round takes 40 s, as the turn of the wheel's model does, where the path's own nodes say 39.96 s, so that the cars
+  stay at their mounts; the wheel is told to turn each time a mount passes the lowest point (every 3.33 s), so whoever
+  comes into view sees it start in step. A viewer is sent a car's places for the next 60 s, one a second, every 30 s.
+  Where: `Housing.Plugs.prop_units/2`, `Scripts.Housing.FerrisWheel`, `Zone.Platforms`. Status: reference (the units,
+  the path, the model's turn); guess (the number of cars, when it turns).
+- **The Containment Unit (plug 525)** (#1020): the haunted decor, the Shade Trap, the unit and the four spirits
+  are the client's, with their spells and times (a trap reaches 10 m, whoever collects one is disoriented for 18 s,
+  Spirit Form lasts 5 min). **Chosen:** every placed Jack Shade Effigy and Shade's Eve Mask is haunted, and again
+  30 s after it lost its spirit; the spirits come in turn (Shadeling, Will o' Whim, Spooker, Ghastly Skeleton), so that
+  four captures make the set; an empty trap looks every 2 s and draws the nearest spirit in for 1.5 s at 6 m/s; a
+  spirit let out by hand stays 20 s; an empty trap, a second spirit and the unit without a spirit are refused; and
+  where the units stand (the unit before its machine, a captured spirit in each of the four cylinders), which no source
+  records. Ghastly Distraction lands on the player who collects (`@housing_plug_cc`). Where:
+  `Scripts.Housing.ContainmentUnit`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the spells, the times
+  and the reach); guess (the rest).
+- **The Corrupted Laboratory (plug 516)** (#1020): the units and the steps of "Batteries Not Included" (9585) are the
+  client's, their places are recorded to the metre and the order of the four controls (upper right, lower left, lower
+  right, upper left) is a player's comment on the archived quest page. **Chosen:** each unit stands a step before the prop it
+  was recorded in, where a player can use it; a control answers "Status: rebooting." in the right order and
+  "Status: offline." out of it, which starts the order again; a filled tube earns the achievement its gel shows by, in
+  the order of their ids; the Visage of the Entity stands 4.2 m up over the panel; the platforms go by the Arboretum lift's rules
+  ("Lifts" above) with a reach of 2.6 m on them and 6 m where they are not; and the Grav Lift, between the towers,
+  throws who has completed the quest onto the left tower in 2.2 s and gives the laboratory's own spell there (Spell4
+  73300, Assault and Support Rating +50 for 1 h). The step's units come and go with the client's visibility
+  prerequisites, which the zone reads again when a plug's units come (`Zone.HousingPlugs`). Where:
+  `Scripts.Housing.CorruptedLaboratory`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the steps, the
+  platforms' paths, the order, the spell); guess (the rest).
+- **The Teleport Console of "Batteries Not Included"** (9585, Grimvault, #1020): the Tech-Cache Mu stands in a room that
+  only this console (Creature2 63668) leads to, and the capture has the one in the room (63679) and not this one. **Chosen:** it
+  stands by the place its pair sets a player down as the captured one stands by the place a player arrives (2.7 m, the same
+  side, turned and tilted alike), which is on the Eldan teleporter pad of the client's map, 1.70 m over it. Where:
+  `tools/designed_spawns/generate.py` (`TELEPORT_CONSOLES`). Status: derived.
+- **The clues of "Batteries Not Included"** (9585, Grimvault, #1020): the client has the clues to the three codes of the
+  quest's second step and no source says where they were. **Chosen:** each stands beside what it opens, which its own text
+  settles: a Code Fragment with "NQEN" (6736 on a telephone's keys) by Tech-Cache Alpha, one with "SPECTRAL SUM" (1206 in all)
+  and the Explorer Corpse with the Adventurer's Notes by the Teleport Console, and one with "SEQUENCE PROGRESSIVE CRYSTAL
+  CODED" under Tech-Cache Omega, whose four crystals in the client's map carry the names 2, 12, 72 and 432 (the next is
+  2592), in turn. Analyzing a fragment whispers its line, and the notes are a paper panel for 20 s. Where:
+  `tools/designed_spawns/generate.py` (`CACHE_CLUES`), `Scripts.TechCacheClues`. Status: reference (the units, the texts,
+  the codes); guess (the places, how a text is shown, which fragment has which line).
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214
@@ -13287,7 +13522,7 @@ are not listed.
   the client with a hit radius of 4 m (Creature2DisplayInfo 23478), and not at all with 8 m
   (29604). Its Creature2 display is a smaller well that would stand in the fountain's column.
   Where:
-  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_unit/2`. Status: guess
+  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_units/2`. Status: guess
   (the chances, the amounts but the 75 copper, the daily limit, the timings, the display);
   client check.
 - **The house door is a pair of Activate units the zone spawns from the client's report.**
@@ -13362,8 +13597,12 @@ are not listed.
   above the ground, rises at most 0.60 m between two looks (a first rule, a rise over the lowest point stood on,
   counted that walking). The first jump starts the challenge. After 20 jumps the units count in
   the order of the recording and the wiki: the Spigot (21), the Collection Bucket (22), the Still (23), then the
-  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. A unit
-  out of turn counts nothing and has the Datachron say again the step it waits for: the use key stays on the
+  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. At 20 the
+  Datachron says "Drain the juice by using the spigot outside the tub!" (text 626205, with the Spigot as its unit),
+  and again at each further jump until the Spigot is used: a player's report (#1020, report 3630) has the count
+  stuck partway, most likely here, where nothing was said. A unit
+  out of turn counts nothing and has the Datachron say again the step it waits for, which before the 20th jump is
+  "Stomp grapes into juice." (626208): the use key stays on the
   unit last used while it is in reach (the Oven's and the Gauge's uses reach 10 m), so a player at another unit
   may use the wrong one without meaning to. Each step sends the client's line for the next one on the
   Datachron, with the unit to use as the line's unit, so that the client may draw it as a text bubble over that
@@ -13371,7 +13610,9 @@ are not listed.
   Basis: the
   retail recording and the wiki's description; the client's units, activate spells and texts. Where:
   `Scripts.Housing.BathtubHooch`, `HoochStation`. Status: designed (the jump test, the random choice, the repeated
-  line, the line's unit); reference (the order, the texts).
+  line, the line's unit, when 626205 and 626208 are said: no table names them and our notes of the recording have no
+  line at those steps);
+  reference (the order, the texts).
 - **Rider on the Storm (631, Whirlwind).** The Whirlwind's cell (world 1786) holds only grass and bushes, the
   nearest 3.6 m from its centre. The funnel (Malgrave Dustwind, 37662, drawn 48.6 m high: its model's 24.3 m by
   its header bounds at modelScale 2) stands at the centre, on the ground. 24 Air-Infused Crystals (37718) hang
@@ -13848,6 +14089,60 @@ are not listed.
   Control's place); derived (the turrets', muzzles' and explosives' places); guess (the clock, the pace, the ways, the
   failure and its warning, what knocks a turret out, the turrets' damage and arc, the muzzle flash, the explosives'
   timing, the Dominion Control's place).
+- **Super Brawl! (1132, Boxing Gym).** P.A.P.P.I. (65096) stands by the bench at the ring's entrance and starts it. Twelve
+  rounds of one to three opponents, the last Golrath the Unforgettable (65149) or Gorganus Rex (65163), whose defeat
+  completes it, in **15:00**. A round comes **4 s** after the last knock-out, once a living player of the challenge is in the
+  ring, at three spots in the half away from the entrance, each opponent at the least level of its row (30 to 32). Where
+  the two recorded runs differ, a run draws one of the two; The Mindquaker is in the first round as recorded, and the three
+  opponents neither run shows (Broxx Spinesnapper, Freebot SMASH!, Murghderer) may come in rounds 1, 2 and 4. One
+  knock-out in **3** has a word of praise. A Health Powerup (65756) floats **2 m** over the floor at the far end; a hurt
+  player who walks within **1.5 m** under it gets Replenish Health (75204), and it is back **30 s** later. The ropes cast
+  Off the Ropes (75272) every 0.5 s at who stands as high as the ring's floor; an opponent is not thrown again for 15 s.
+  The opponents give no loot and no experience: the challenge's reward is what counts.
+  The opponents' spells are in `creature_abilities.json`, each with its provenance. Basis: two whole runs on the test
+  server of the public event the gym had before the challenge (PublicEvent 645: 15:00 and the same opponents), a tour of
+  the gym, the archived pages of the opponents, the client's spells, texts and target group 13008. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.SuperBrawl` (`HealthPowerup`, `BoxingRopes`),
+  `designed_challenge_durations.json`. Status: reference (the rounds both runs share, the pause, P.A.P.P.I.'s place and
+  lines, the powerup's height, the throw's 15 s); derived (that the challenge plays the event's rounds, and the 15:00); guess
+  (the metres of the spots and of the powerup, the rounds of the three unseen opponents, the powerup's return and reach,
+  how often praise comes, that a round waits for a player in the ring); designed (no loot and no experience).
+- **Climbing the Pyre (1116, Shade's Pyre).** A player who comes within **3 m** of the first big ledge (2.7 m up) starts it,
+  and one who comes within 3 m of the skeleton at the top (76.5 m up) completes it, in **5:00**, the server's default. The
+  two units there are the client's Invisible Spawn Points of another housing event (49644, 50186). The pyre's fires do no
+  harm. No recording was found. Basis: a player's account of the test server (a jumping course that starts at the
+  pyre's base); the challenge has no target and no count, as Top of the World; the cell's collision meshes, which have
+  footing all the way up. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.ClimbingThePyre`. Status: derived (a
+  climb from the base to the top); guess (the start on the first ledge, the end at the skeleton, the units, the reach, the
+  clock, the harmless fires).
+- **Ice-Shaper's Prize (1135, Ice-Shaper's Lair).** While a living player is on the plot, Ice-Shaper (73005) summons snow
+  every **4 s**: two formations (73007) at two of **24** positions on the ground, the ledges and the tops of the three
+  pinnacles, never where one still lies. A formation melts in **7.5 s**. A player who touches one (**2.5 m** about its
+  middle) gets it; the first starts the challenge and counts one, and **15** in **3:00** complete it. Three cyclones (73006)
+  stand on the ground, one for each pinnacle; one throws whoever comes within **3 m** of it with Snow Blast (83902), 20 to
+  35 m away from it up an arc of 55 m, so a player who comes from the pinnacle's side lands on its top. They throw a player
+  who does not run the challenge too. No recording was found. Basis: the client's units and spells (Summon Snow 83904 takes
+  two targets at random after a 1.5 s cast, Snow Melt 83920 lasts 0.5 s and 7 s), the plug's text, the goal, the cell's
+  collision meshes; the challenge has no flag for a start of its own, as the others that start with the first thing that
+  counts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.IceShapersPrize` (`IceShapersSquall`,
+  `SnowFormation`), `Spell.SupportEffects.lifts_player?/4`, `designed_challenge_durations.json`. Status: reference (the
+  goal, two at a time, the melting, the throw); derived (the start, by its flags); guess (the clock, the pace, every
+  place, the reach of a formation and of a cyclone, that the cyclones throw anyone).
+- **Squirg Run (1136, Zombie Playground).** The Shady Skull (75266) in the middle of the arena starts it. **20** zombies, five
+  weak to each element, come through the four gates: one through each **3 s** after the start, then one every **4 s**, at most
+  **8** at a time. A globe in its colour (75289 to 75292) marks each of the four stations; a player within **3 m** of one
+  takes its element (87320 to 87323: 30 s, one at a time), which kills a zombie weak to it within 3 m and harms no other.
+  Weapons kill them too. **Three** hazards (75246) of 5 m blind who is in them (87325) and take the element away; the sight
+  comes back as the player steps out, though the spell has no end of its own. The last zombie down completes it (the
+  challenge has no count, so its kills are not counted one by one), in **3:00**, and **3 s** after a run's end, won or lost,
+  the players on the plot are taken to the residence's landing pad (WorldLocation2 17419). The zombies give no
+  loot and no experience. No recording was found. Basis: the client's units, spells and texts (each zombie's row says what it is weak to; 87368
+  takes everyone out of the arena; the hint says the stations help to clear the zombies); the cell, which draws a
+  machine and a light for each element in its corner. Where: `Housing.PlugChallenges.layout/1`,
+  `Scripts.Housing.SquirgRun`, `Challenge.counts?/2`, `designed_challenge_durations.json`. Status: reference (the stations'
+  corners, the auras, which zombie is weak to what, the hazard's circle); derived (the start at the skull, the globes at the
+  stations); guess (the zombies' number, pace and ways, the clock, the skull's place, the hazards' number and places, that
+  the element kills by nearness, the blindness ending outside the circle, when the way out is taken).
 
 ## Tradeskills, gathering and crafting
 
@@ -16426,6 +16721,20 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   announcing so the packets leave before the sockets close.** Where:
   `Matching.Messages.restart_notice/1`, `Application.announce_restart_to_queues/0`.
   Status: designed.
+- **An add-on may ask how many players are queued for each map, by role, with the longest wait, at most 10 times in
+  10 seconds; it is never told who they are.** Basis: the client shows a player only their own request, and a
+  small server's players want to know whether queuing is worth it; a player who queues did not agree to be
+  listed. A "don't find others" request is not counted. Where: `Matching.Board`,
+  `FieldKitHandler` `@max_board_per_window`. Status: designed.
+- **Those counts cover dungeons, adventures and expeditions; small numbers are left out, so the counts describe
+  the queue and not single players.** A row gives its role
+  counts only when every group of players who offer the same roles has at least 3 (a number below three is left
+  out, and with it the other role counts of that map, which would give it away); the number of players stays. From
+  3 players on a row also names the roles nobody offers yet (`missing`), without a number. The
+  longest wait is rounded to the nearest minute, and one computed answer is given to everybody who asks for 5 seconds.
+  Basis: our choice, all three numbers (3 players, one minute, 5 seconds): enough to see whether queuing is worth it,
+  and one count of the queue however many add-ons ask. Where: `Matching.Board` `@least_counted`, `@minute_ms`,
+  `@shared_ms`; the left-out match types are `Matching.Rules.pvp?/1`. Status: designed.
 - **Before a group's role check the client is sent QueueStatus 3 (the asker) or 4
   (the others) with the match type as ReadyMatchType, because
   ClientMatchingRoleCheckResponse echoes it.** Status: designed (check in the client).
@@ -19725,17 +20034,49 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   spell or in a spell it proxies (Proxy 0x1A, `dataBits00`; a Proxy naming a Spell4Base counts as damage). So a
   hostile boss's damaging knock-up (Cataclysm 58607, whose damage is in 72612) is not listed, while a hostile
   creature's harmless one is, for every player: Falling Icicle (58694), whose proxied spell 41888 is only a debuff.
-  A player's own self row (class abilities such as Onslaught 47961) is not listed. A spell lists one kind 11 row per
+  A player's own self row is listed too since 2026-12-22 (next entry). A spell lists one kind 11 row per
   cast, the first in effect order, so a spell with several rows (Divekick 71951, six) cannot stack its jumps. Before,
   only the six hoverboard pad spells were listed; the hoverboard pads' own spells, cast on the rider by its pad, stay
   listed under the narrowed rule. Affected: the Celestion Shroom Jump (40649, #981: primary target, arc 30 m), the Grimvault
   jump pads and launch platforms (41115, 41143, 41861, 41076: primary target). The Heat Vent knockups (45372, 69482)
-  are self rows (targetFlags 1): listed for nobody but their caster, so they no longer lift a player (open: whether
+  are self rows (targetFlags 1): they lift the player who casts them, and nobody when the vent does (open: whether
   the vent or the rider casts them in the game is not established). The arc is the row's dataBits06 as in the tables;
   the server moves nothing, the rider's client performs the jump. Designed: the client's reaction has not been checked. The
-  spells of the pads (`Zone.SpeedPads.pad_spell?/1`) are always listed. Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
+  spells of the pads are always listed. Where: `Spell.SupportEffects` (`lifts_player?/5`, `damaging_spell?/2`).
   Status: established (the rows and their arc heights in the client tables), designed (the narrowing and the
-  one-row rule), not checked in a client. The Celestion waterspouts are in the next entry (Waterspout launches).
+  one-row rule), not checked in a client. The Celestion waterspouts are under Waterspout launches, below.
+- **ForcedMove kinds 6, 7, 14 and 15 are listed for a player by the same rule as kind 11, and a player's own cast
+  on itself is listed for all five** (GitHub #322, 2026-12-22). The client's ForcedMove (WildStar64.exe 1.7.8,
+  0x1405d6c10) works out the place for each: 6, 7 and 14 go the row's distance along the unit's velocity (+0x1120),
+  so a unit that stands still goes nowhere; 11 along its facing; 15 to a unit, less both hit radii and the row's
+  distance: the caster with dataBits05 bit 1, else the cast's primary target. The server knows neither the velocity
+  nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
+  distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
+  example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. Among the spells
+  a player casts that have one are a jet pack's bar (75911, 72645), the toy Sky High (84070), the gas vents of Star-Comm
+  Basin (69530, 28 m, on whoever opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410,
+  is not placed). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no
+  harm while it only logs. In `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up
+  and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
+  `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
+  designed (who is listed), not checked in a client.
+- **Whoever is thrown by such a move lands free once** (GitHub #322, 2026-12-23). The first landing after a listed move
+  costs no health, on the height it left or a lower ledge. Before, the fall from a gas vent of Star-Comm Basin (28 m)
+  counted, since using a unit gives none of the grace a pressed ability has. Basis: the tooltip of the vents' own knock-up
+  in the same quest (Spell4 69482, "Aquaplasm cushions your landing."), whose row on the caster has no protection beside
+  it; the trampolines mostly carry one of their own (28076, "Falling Damage protection", 12 s), as do the geysers of
+  housing and the hoverboards' boosts ("you take no fall damage"). No tooltip and no patch note found says that such a
+  throw hurts, with one exception: the raid achievement "Deep Impact" (text 537141, "Defeat Megalith and Aileron without
+  anyone in the raid dying from falling damage"). So a foe's throw gives nothing: whoever it throws lands as after any
+  fall, unless the spell protects. A foe is a unit whose casts can hurt the player (`Faction.units_hostile?/2`), also one
+  that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
+  (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
+  all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03)
+  and the 5 s of grace; a second throw in the air starts anew. A row with a delay (delayTime: 53398 1.5 s, 86763 2.5 s,
+  80165 10 s) throws from where the player is when the delay is over; until then its steps are a walk's or a fall's.
+  What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/5`.
+  Status: designed, not checked in a client.
 
 - **The spell of a pad record lists its jump when the player who crossed the pad casts it on itself** (GitHub #1186,
   2026-12-15). The rule reads `speed_pads.json` (`Zone.SpeedPads.pad_spell?/1`); a list of six spells kept beside the
@@ -20370,9 +20711,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   packet captures; accepted on the contributor's account, values not checked by us"). That is 30 ids: 231 places in Illium
   and 176 in Thayd replace 21 and 19 of ours, so the capitals hold 249 and 193 units in all while Winterfest is on (39 and 36 before). Their units gain the captured position, rotation and level; the area is the area of
   our nearest entry in the world (the captured rows carry none). Ids the contributor does not cover keep ours; the Cheer
-  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 keeps
-  our entries and its designed respawn_time_ms 30000: its objective counts six jumpstarts at the four and two places the
-  client marks, and the captured places (15 in Illium, 10 in Thayd) would move them off those markers. Who the 30 ids are,
+  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 has
+  the captured places (15 in Illium, 10 in Thayd) since 2026-12-22 and keeps ours beside them; see "Snowblower Stoppage's
+  Snowblowers hang over the street" below. Who the 30 ids are,
   and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
   Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
   and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
@@ -20414,23 +20755,64 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   does, so that a player who took the uniform off or left the zone (which ends it) can put it on again at once. Basis:
   the quest's step "Outfit yourself" (18733, 18730) for a uniform that came off. Where: `zone/player_quests.ex`
   `ride_kept?/4`. Status: designed.
+- **Snowblower Stoppage's Snowblowers hang over the street, and one stands on the ground at each marker** (2026-12-22,
+  GitHub #3171). The second step of 10034 and 10035 asks for six jumpstarts of the Winterfest Snowblower 70903. The 25
+  captured places of PR #408 (Quantica; 15 in Illium, 10 in Thayd) are in the file with their height kept
+  (`keep_height`): the client's own Winterfest plug maps have a Snowblower prop within 2 cm of each, and each lies in an
+  area the client marks for the step. Our entries at the client's markers (four in Illium, two in Thayd) stay on the ground
+  beside them, because the suit's Jet Boost lifts nobody yet; they go when it works. With ours alone the quest stopped at 2
+  of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
+  (measured on the client's floors, props and terrain; `BezgelorWorld.SnowblowerSpots` has the spots). Illium's machine at
+  (-2987.8, -526.5) hangs in WorldZone 4429, where the client does not let Static Charge (2194) be pressed, so it can
+  be used only from the edge of 2194, 25 m away. The machines follow the event and not the decoration, so 22 of the 25, all
+  15 of Illium among them, hang in a district whose decoration is not shown. Known limits in Thayd, in the district whose
+  decoration is shown (socket 1968): at x 3865.9, 3890.9 and 3958.8 the decoration's own Snowblower prop stays when the
+  machine there is used, and two more of its Snowblower props, at (3919.0, -2070.2) and (3983.3, -2064.2), have no unit
+  and do nothing, as there is no source for units at them. Each unit has a checklist bit of its own in the file
+  (`quest_checklist_idx`, the numbering is ours): the client draws a Snowblower as running by its bit, and units that go up
+  when the event is switched on in a running zone are not numbered there. Where: `designed_live_event_spawns.json`,
+  `events.winterfest.spawns`. Status: reference (the captured places, confirmed by the client's plug maps), derived (ours
+  on the ground), designed (the bits).
+- **Static Charge reaches 35 m** (2026-12-22, GitHub #3171). The Static Charge of Snowblower Stoppage (Spell4 80406 in
+  Illium, 83522 in Thayd) counts for the nearest Winterfest Snowblower (70903) within 35 m of the player that the player
+  has not used, in place of the 25 m of the other quest abilities. The spell has no range of its own and the client casts
+  it on the player, so the client checks the zone and no distance. Reason: the machines hang 10 to 34 m above the street
+  and the suit's Jet Boost lifts nobody yet, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
+  At 35 m each can be used from a spot on foot. The six the quest asks for are in reach at 25 m as well (seven in Thayd,
+  eighteen in Illium), so the quest does not depend on this value. To be looked at again when the boost works. Where:
+  `Quest.ZoneAbilities` (`@reaches`). Status: guess.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
-  creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
-  in Illium (WorldLocation2 50224-50227, areas 100 to 110 m across) and two in Thayd (51193, 51194). Six jumpstarts
-  where the world places four and two units needs the same unit twice, so each Snowblower's spawn carries
-  `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
+  creature, the Winterfest Snowblower 70903. Six different ones can be used from the ground (above); a player
+  who does not find six can use the same one again, so each Snowblower's spawn carries `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
   (`QuestLog.used_units`, `Zone.Instance.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
   30 s is our choice: the client says nothing about how long a stalled Snowblower stays jumpstarted, and retail's
-  own timer is unknown. The reach of the Static Charge press (the server's 25 m default; the spell has no range of
-  its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
+  own timer is unknown. The reach of the Static Charge press (35 m; the spell has no range of
+  its own) is a value of ours too, see above. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
   `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
   (the places).
 - **Snowblower Stoppage's suits: either "Remove Power Suit" takes off either suit** (2026-12-22). Thayd has two suits,
   70902 (Spell4 80397) and 72523 (83529), and both show an Exile ActionBarShortcutSet 1646, whose button 83760 names
   the base of the second only (58803); Illium's set 1639 has 80398, which names the first's (55929). The bar stands in
   the action bar's place, so an Exile in 70902 could not get their own abilities back before leaving the zone. Basis:
-  the client's Spell4Effects rows (SpellForceRemove). Where: `Scripts.SnowblowerSuit`. Status: designed.
+  the client's Spell4Effects rows (SpellForceRemove). Where: `Scripts.SnowblowerSuit`, `Scripts.SnowblowerSuitOff`.
+  Status: designed.
+  The suit also comes off by itself at the sixth jumpstart (#3059): seen in a recording of the retail quest (an Exile in
+  Thayd, https://www.youtube.com/watch?v=nmeGwN544fg&t=300, 5:01, the own bar back 0.4 s after the sixth charge, no
+  press of the third button). That Illium's does the same is derived: its steps are built alike. That it also
+  goes when the quest is dropped or fails before that is ours: the recording does not show it.
+  The suit belongs to the city's quest and stays there (2026-12-23): it comes off when its wearer leaves the city, that is
+  WorldZone 2191 (Illium) or 122 (Thayd) with every zone inside, and once they stand: the script looks each 500 ms, and
+  three looks must find them within 2 m of the terrain, or in another place within 0.5 m of the height of the look
+  before, with none between that finds neither. The same place off the ground does not count (a client sends nothing
+  while its player does not move), nor does a taxi; a long level glide looks like a floor. Back in the city by then, they
+  keep it. To another world, and through a login, a suit does not go along: a player's auras are
+  not carried. The stand stays in the wearer's view until the quest's steps are done, so the suit can be put on
+  again and the jumpstarts go on from where they were. Basis: the quest's optional step for it, "Re-equip the
+  Snowblower Power Suit ... if it's removed" (QuestObjective 19133 and 21155), and the suit's tooltip, "Suit is
+  fully-functional only within the containment field!" (text 685679). No recording shows a wearer leaving the city.
+  The city as the border, the looks and the distances are ours. Where: `Scripts.SnowblowerSuitCity`,
+  `zone/player_quests.ex` `ride_kept?/4`. Status: designed.
 - **A ride's bar goes before a suit's in the VehicleBar** (2026-12-22). The rocket bike's set 320 and the blimp's 249
   stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
   ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
@@ -21541,7 +21923,7 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   entrance on a fourth. While it is up, 72687 stands nowhere, 72667 and 72688 stand 0.15 m higher, on the teleporter's
   disc, and 72699 stands 4 m to the west, beside the entrance (`units` of the plug's row). The heights come from the
   client's collision shapes: derived. Leaving 72687 out and the new place of 72699 are our choice. The holiday vendor
-  72585 keeps its place, 0.14 m deep in the rim of a disc: it stands level with Papa Phineas.
+  72585 stands 0.5 m to the west of its place, on the top of a disc (-884.845): in its place the rim of that disc is 0.14 m over its feet.
 - **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
   capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
 - **Killed.** A shopper or frolicker that a player kills stands again in its place after 30 s (`respawn_time_ms` 30000 on
