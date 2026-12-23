@@ -166,7 +166,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert doc()["level"]["normal_creature_level"] == 50
 
       phase0 = for s <- Instances.spawns(doc(), :normal), s.phase == 0, do: s.creature_id
-      assert Enum.sort(phase0) == [65_900, 67_513]
+      assert Enum.sort(phase0) == List.duplicate(62_328, 8) ++ [65_751, 65_900, 67_513]
       assert %{entity_type: 14} = Enum.find(Instances.spawns(doc(), :normal), &(&1.id == "up-exit-lobby"))
 
       for id <- [@bev, @slimy, @hut, @gatekeeper, @warden, @mondo], do: assert(%{tier: :group_boss} = BezgelorWorld.Loot.Profile.for_creature(id, 50), "creature #{id}")
@@ -1003,6 +1003,12 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       timer(zone, {:next_boss, 0})
       assert eventually(fn -> creatures_of(zone, @warden, {-20_711.74, -945.68, -6_945.45}, 5.0) != [] end, 3_000)
       assert run_state(zone).room.done == false
+
+      # Undetectable's 90 s start with the fight, not with the Warden's appearance
+      assert run_state(zone).room.rules[2855].start == nil
+      signal(zone, "boss_engaged", %{"boss" => "warden"})
+      assert eventually(fn -> run_state(zone).room.rules[2855].start != nil end, 2_000)
+      assert_action(zone, {:timer, {:within, 0, 2855}, 90_000})
 
       signal(zone, "boss_down", %{"boss" => "warden"})
       assert eventually(fn -> status_of(zone, 2678) == :succeeded end, 3_000)
