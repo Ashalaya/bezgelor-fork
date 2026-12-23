@@ -20,8 +20,9 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
   @glade 32_354
   @inside 30_514
   @caretaker 45_020
-  # Every step but the last; the nodes (18014) are a checklist of four.
-  @last_step [1, 1, 15, 0]
+  # Every step but the last. The nodes (18014) are a checklist, which the server keeps as a count: four of four.
+  @last_step [1, 1, 4, 0]
+  @one_node_left [1, 1, 3, 0]
 
   setup do
     id = 86_000 + System.unique_integer([:positive])
@@ -53,7 +54,7 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
     walk(zone, guid, [offset(down, 1.0)])
     refute_receive {:teleport_to, _}, 2_500
     walk(zone, guid, [offset(down, -20.0), place(@caretaker)])
-    assert eventually(fn -> quest(id).objectives == [1, 1, 15, 1] end, 5_000)
+    assert eventually(fn -> quest(id).objectives == [1, 1, 4, 1] end, 5_000)
     assert quest(id).state == 2
 
     # The way out, for anybody.
@@ -63,7 +64,7 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
   end
 
   test "the pad is dark, and moves nobody, until the nodes are repaired", %{id: id, zone: zone} do
-    guid = join(zone, id, [1, 1, 7, 0], 1, @beside)
+    guid = join(zone, id, @one_node_left, 1, @beside)
     walk(zone, guid, [@reported])
     refute_receive {:connection_message, {:use_portal, _}}, 1_000
     {:ok, _} = Instance.leave(zone, guid)
@@ -78,7 +79,7 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
     pad = pad(zone)
 
     for state <- [2, 3] do
-      guid = join(zone, id, [1, 1, 15, 1], state, @beside)
+      guid = join(zone, id, [1, 1, 4, 1], state, @beside)
       walk(zone, guid, [@reported])
       assert_receive {:connection_message, {:use_portal, ^pad}}, 3_000
       {:ok, _} = Instance.leave(zone, guid)

@@ -195,7 +195,7 @@ defmodule BezgelorWorld.Zone.PortalPadsWorldsTest do
         [%{id: 6734, state: 1, objectives: [1, 0]}] ++
         [%{id: 6882, state: 1, objectives: [1, 1, 1, 0]}] ++
         [%{id: 9068, state: 1, objectives: [1, 0, 0]}] ++
-        [%{id: 7760, state: 1, objectives: [1, 1, 15, 0]}] ++
+        [%{id: 7760, state: 1, objectives: [1, 1, 4, 0]}] ++
         for(quest_id <- [9501, 9502], do: %{id: quest_id, state: 1, objectives: [0, 0, 0]})
 
     for quest <- seeds,
