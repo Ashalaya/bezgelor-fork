@@ -10759,9 +10759,15 @@ stated.
   Basis: issue 1710 (her vendor did not open) and the other reputation
   affiliations of the map, which take the same type name pattern. Her stock is a
   `guess` list of the reputation type's rules, like the other reputation vendors
-  without a page. Where: `tools/npc_vendors.py` `AFFILIATION_VENDOR_TYPE`,
+  without a page; the list Jabbithole's database recorded for her stays in the
+  file (next entry). Where: `tools/npc_vendors.py` `AFFILIATION_VENDOR_TYPE`,
   `npc_vendors.json`, `vendor_stock.json`. Status: designed. The other unmapped
   reputation affiliations are not decided here.
+- **Reputation vendors keep the goods they have; the recorded lists stay in the file for later.** Jabbithole's database
+  recorded the lists of 38 vendors that have no archived page (type `reputation`, and Mika 10004). They keep the list
+  of their type, with a few goods of the recorded list added. The recorded list stays whole in the record under
+  `recorded`, which nothing serves. Where: `tools/vendor_inventory_generator.py` `REPUTATION_TYPES`, `ADDED_GOODS`,
+  `keep_recorded_list`; `vendor_stock.json`. Status: designed (the added goods), reference (the recorded lists).
 - **A creature whose affiliation the client marks as a reputation vendor is a
   vendor**, filed as `reputation` when the affiliation map in
   `tools/npc_vendors.py` does not name it: the affiliation's minimap marker is

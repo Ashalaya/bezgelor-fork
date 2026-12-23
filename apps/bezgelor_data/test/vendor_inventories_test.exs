@@ -173,7 +173,9 @@ defmodule BezgelorData.VendorInventoriesTest do
       end)
 
     assert length(totems) >= 6
-    assert Enum.all?(totems, fn {_, items} -> items == [14_724, 14_726, 14_727] end), inspect(totems)
+
+    assert Enum.all?(totems, fn {_, items} -> items == [14_724, 14_726, 14_727] end),
+           inspect(totems)
   end
 
   test "a list that rests on one vendor of the same name is a guess, and its basis holds no name",
@@ -185,6 +187,60 @@ defmodule BezgelorData.VendorInventoriesTest do
       assert inv["provenance"] == "guess", "#{inv["name"]} (#{inv["creature_id"]})"
       assert inv["items"] != [], "#{inv["name"]} (#{inv["creature_id"]})"
       refute inv["basis"] =~ inv["name"], "#{inv["creature_id"]}: the basis spells the name"
+    end
+  end
+
+  # The goods of the recorded lists that join the list of the type (`ADDED_GOODS` of the generator).
+  @added_goods [12_048, 28_551, 36_572] ++
+                 [14_840, 14_841, 14_881, 14_882, 14_963, 14_976] ++
+                 [49_146, 49_147, 49_152, 49_153, 49_154, 49_155] ++
+                 [14_428, 14_461, 18_563, 18_566, 18_605, 18_606]
+
+  test "a reputation vendor keeps its type's list and the added goods; its recorded list stays in the file",
+       %{inventories: inventories} do
+    listed = Enum.filter(inventories, &Map.has_key?(&1, "recorded"))
+    assert length(listed) >= 38
+    # The first nine of the type's list (20759 and 20760 are retired and never offered).
+    first = [12_044, 12_045, 12_046, 12_047, 12_049, 20_759, 20_760, 31_813, 12_050]
+
+    for inv <- listed do
+      sold = Enum.map(inv["items"], & &1["item_id"])
+      recorded = Enum.map(inv["recorded"]["items"], & &1["item_id"])
+
+      # Of its recorded list it has the added goods and those of its type's list.
+      assert recorded -- sold == recorded -- (@added_goods ++ first), "#{inv["creature_id"]}"
+      assert Enum.drop(sold, 9) -- @added_goods == [], "#{inv["creature_id"]}"
+      assert inv["provenance"] == "guess", "#{inv["creature_id"]}"
+      assert Enum.take(sold, 9) == first, "#{inv["creature_id"]}"
+
+      assert String.starts_with?(inv["recorded"]["basis"], "Jabbithole's database"),
+             "#{inv["creature_id"]}"
+    end
+
+    # As served: {creature, in the recorded list only, added}.
+    for {creature, kept, added} <- [
+          {56_787, [48_115, 48_214], []},
+          {45_676, [18_593], []},
+          {59_880, [47_563], [14_963, 18_605]}
+        ] do
+      inv = Enum.find(listed, &(&1["creature_id"] == creature))
+      recorded = Enum.map(inv["recorded"]["items"], & &1["item_id"])
+      served = creature |> Store.get_vendor_items_for_creature() |> Enum.map(& &1.item_id)
+
+      assert (kept ++ added) -- recorded == [], "#{creature}: not recorded"
+      assert kept -- served == kept, "#{creature}: more than the added goods"
+      assert added -- served == [], "#{creature}: an added good is missing"
+    end
+  end
+
+  test "a reputation vendor with a recorded list still serves its type's list", %{
+    inventories: inventories
+  } do
+    for %{"recorded" => _, "creature_id" => creature} <- inventories do
+      served = creature |> Store.get_vendor_items_for_creature() |> Enum.map(& &1.item_id)
+
+      assert [12_044, 12_045, 12_046, 12_047, 12_049, 31_813, 12_050] -- served == [],
+             "#{creature}"
     end
   end
 end

@@ -136,5 +136,39 @@ class Generator(unittest.TestCase):
         self.assertEqual(kept[38259][0], 'reference')
 
 
+class RecordedLists(unittest.TestCase):
+    # 14881 is one of the added goods; 48108 and 48214 are not; 12044 is on the list of the type.
+    recorded = ('reference', gen.DATABASE_BASIS + ' ... matched by world',
+                [dict(gen.plain_entry(i), retail_price_copper=5) for i in (48108, 14881, 48214, 12044)])
+    own = [gen.plain_entry(12044)]
+
+    def test_the_added_goods_join_the_list_of_the_type(self):
+        provenance, basis, items, record = gen.keep_recorded_list(self.recorded, self.own)
+        self.assertEqual([e['item_id'] for e in items], [12044, 14881])
+        self.assertEqual(provenance, 'guess', 'a list the rules chose in part')
+        self.assertTrue(basis.startswith(gen.GUESS_BASIS))
+        self.assertIn('Added: 1 of the 4 goods ', basis)
+        self.assertIn('The recorded list stays in the file for later.', basis)
+        self.assertEqual((record['provenance'], record['basis'], record['items']), self.recorded)
+
+    def test_the_recorded_list_is_read_back_whole(self):
+        provenance, basis, items, record = gen.keep_recorded_list(self.recorded, self.own)
+        doc = {'vendor_stock': [{'creature_id': 56787, 'provenance': provenance, 'basis': basis, 'items': items,
+                                 'recorded': record}]}
+        self.assertEqual(gen.database_from_stock(doc), {56787: self.recorded})
+
+    def test_the_committed_stock_has_the_added_goods_of_each_recorded_list(self):
+        records = [r for r in gen.load_json(gen.STOCK_FILE)['vendor_stock'] if 'recorded' in r]
+        self.assertTrue(records)
+        self.assertEqual({r['vendor_type'] for r in records}, set(gen.REPUTATION_TYPES))
+        for r in records:
+            offered = [e['item_id'] for e in r['items']]
+            recorded = [e['item_id'] for e in r['recorded']['items']]
+            own = [i for i in offered if i not in gen.ADDED_GOODS]
+            self.assertTrue(own, 'creature %d keeps the list of its type' % r['creature_id'])
+            self.assertEqual(set(recorded) - set(offered), set(recorded) - gen.ADDED_GOODS - set(own), r['creature_id'])
+            self.assertLessEqual(set(offered) - set(own), set(recorded), r['creature_id'])
+
+
 if __name__ == '__main__':
     unittest.main()

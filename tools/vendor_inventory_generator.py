@@ -497,6 +497,29 @@ def apply_removals(record):
     return record
 
 
+# Reputation vendors keep the goods they have; the recorded lists stay in the file for later. A vendor of these types
+# has the list of its type and, of the list Jabbithole's database recorded for it, the goods below. The whole recorded
+# list is in the record under `recorded`, which nothing serves.
+REPUTATION_TYPES = ('reputation', 'deradune_rep')
+ADDED_GOODS = {
+    12048, 28551, 36572,
+    14840, 14841, 14881, 14882, 14963, 14976, 49146, 49147, 49152, 49153, 49154, 49155,
+    14428, 14461, 18563, 18566, 18605, 18606,
+}
+
+
+def keep_recorded_list(recorded, own_items):
+    """(provenance, basis, items, record) of a reputation vendor: `own_items` (the list of its type) and the
+    `ADDED_GOODS` of the recorded list; `recorded` is the database's (provenance, basis, items), kept whole in `record`."""
+    provenance, basis, items = recorded
+    own = {e['item_id'] for e in own_items}
+    added = [e for e in items if e['item_id'] in ADDED_GOODS and e['item_id'] not in own]
+    note = (' Added: %d of the %d goods Jabbithole\'s database recorded here. The recorded list stays in the file for '
+            'later.' % (len(added), len(items)))
+    return ('guess', guess_basis() + note, own_items + added,
+            {'provenance': provenance, 'basis': basis, 'items': items})
+
+
 def archived_basis(fact_rec, count):
     stock = fact_rec['stock']
     return ('Archived Jabbithole vendor page "%s" (%s, snapshot %s, %s): the %d items it lists, in its order, '
@@ -579,8 +602,9 @@ def database_from_dump(vendors, records, items_by_id):
 def database_from_stock(document):
     """The same, read back from the database's records of a committed vendor_stock.json (by creature): `reference`,
     or `derived` or `guess` where the list was matched by stock. The basis tells such a guess from the lists the rules
-    choose, which are made anew."""
-    return {r['creature_id']: (r['provenance'], r['basis'], r['items']) for r in document.get('vendor_stock', [])
+    choose, which are made anew. A reputation vendor's is under `recorded` (`keep_recorded_list`)."""
+    recorded = ((r['creature_id'], r.get('recorded', r)) for r in document.get('vendor_stock', []))
+    return {creature: (r['provenance'], r['basis'], r['items']) for creature, r in recorded
             if r['basis'].startswith(DATABASE_BASIS)}
 
 
@@ -598,6 +622,10 @@ def filter_guess_items(items, texts, client_prices, values, stacks=None, sell_sh
     """The generated rows a guessed vendor may offer: name and a usable price both pass (see guess_item_ok)."""
     return [i for i in items
             if guess_item_ok(i, item_name(i, texts), client_prices, values, stacks, sell_share)]
+
+
+def plain_entry(item_id):
+    return {'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
 
 
 def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, families, categories, types,
@@ -618,6 +646,16 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
     for item in items:
         items_by_family[item.get('family_id', 0)].append(item)
 
+    def of_its_type(vendor):
+        """The list the rules choose for a vendor of this type."""
+        rule = VENDOR_TYPE_RULES.get(vendor['vendor_type'], DEFAULT_RULE)
+        candidate_items = []
+        for family_id in rule.get('families', []):
+            candidate_items.extend(items_by_family.get(family_id, []))
+        return [plain_entry(item['id']) for item in
+                filter_guess_items(filter_items(candidate_items, rule), texts, client_prices, values,
+                                   stacks, sell_share)]
+
     stock = []
     for vendor in vendors:
         record = {'vendor_id': vendor['id'], 'creature_id': vendor['creature_id'],
@@ -630,7 +668,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
 
         entity = entity_by_creature.get(vendor['creature_id'])
         if entity:
-            offered = [entry['item_id'] for entry in entity['items'] if entry['item_id'] in items_by_id]
+            offered = [plain_entry(entry['item_id']) for entry in entity['items'] if entry['item_id'] in items_by_id]
             record['provenance'] = 'derived'
             record['basis'] = entity_vendor_basis(name or 'creature %d' % vendor['creature_id'],
                                                   len(entity['items']))
@@ -640,22 +678,20 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
             stock.append(apply_removals(record))
             continue
         elif vendor['creature_id'] in database:
-            record['provenance'], record['basis'], record['items'] = database[vendor['creature_id']]
+            recorded = database[vendor['creature_id']]
+            if vendor['vendor_type'] in REPUTATION_TYPES:
+                record['provenance'], record['basis'], record['items'], record['recorded'] = \
+                    keep_recorded_list(recorded, of_its_type(vendor))
+            else:
+                record['provenance'], record['basis'], record['items'] = recorded
             stock.append(apply_removals(record))
             continue
         else:
-            rule = VENDOR_TYPE_RULES.get(vendor['vendor_type'], DEFAULT_RULE)
-            candidate_items = []
-            for family_id in rule.get('families', []):
-                candidate_items.extend(items_by_family.get(family_id, []))
             record['provenance'] = 'guess'
             record['basis'] = guess_basis()
-            offered = [item['id'] for item in
-                       filter_guess_items(filter_items(candidate_items, rule), texts, client_prices, values,
-                                          stacks, sell_share)]
+            offered = of_its_type(vendor)
 
-        record['items'] = [{'item_id': item_id, 'quantity': -1, 'price_multiplier': 1.0}
-                           for item_id in offered]
+        record['items'] = offered
         stock.append(apply_removals(record))
 
     by_prov = defaultdict(int)
