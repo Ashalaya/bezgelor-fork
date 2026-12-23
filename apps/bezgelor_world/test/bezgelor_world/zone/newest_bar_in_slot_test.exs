@@ -226,7 +226,7 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
     assert eventually(fn -> not wears?(zone, guid, @suit) end, 3_000), "the suit is still on"
     shown = shown(collect_packets(500))
     assert List.last(for {^slot, set} <- shown, do: set) == 0
-    # Nothing takes the bots' bar away or puts it up again, and its buttons go on answering.
+    # Nothing takes the bots' bar away, and its buttons go on answering.
     assert for({@pet_slot, set} <- shown, do: set) -- [@bot_bar] == []
     assert Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar
     assert press(zone, guid, @pet_slot, @fourth) == :cast
