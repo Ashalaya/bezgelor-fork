@@ -115,6 +115,8 @@
   {"creature": 72269, "position": [-3183.97, -890.74, -1023.91], "source": "live_event:winterfest", "verdict": "floating", "world": 22},
   {"creature": 72269, "position": [-3179.39, -890.48, -1072.33], "source": "live_event:winterfest", "verdict": "floating", "world": 22},
   {"creature": 17378, "position": [4466.0, -916.1, -3341.0], "source": "designed_scenery", "verdict": "floating", "world": 51},
+  {"creature": 21827, "position": [5189.95, -836.64, -3580.5], "source": "designed_scenery", "verdict": "sunk", "world": 51},
+  {"creature": 21952, "position": [5281.86, -834.24, -3491.85], "source": "designed_scenery", "verdict": "sunk", "world": 51},
   {"creature": 33564, "position": [2795.0, -881.1, -2529.6], "source": "designed_scenery", "verdict": "floating", "world": 51},
   {"creature": 33564, "position": [2795.0, -881.1, -2519.6], "source": "designed_scenery", "verdict": "floating", "world": 51},
   {"creature": 33564, "position": [2805.0, -881.1, -2529.6], "source": "designed_scenery", "verdict": "floating", "world": 51},
