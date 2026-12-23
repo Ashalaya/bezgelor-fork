@@ -11,8 +11,6 @@
 #   --client-dir DIR   the folder that holds Client64/ (asked in a window when left out)
 #   --server HOST      default bezgelor.com
 #   --lang en|de|fr    game language; default: the system language if the client has it, else en
-#   --renderer NAME    dxvk (default, open source) or d3dmetal (Apple's closed-source library)
-#   --app-dir DIR      where the application goes; default ~/Applications
 #
 # In the configuration file (~/.config/bezgelor/macos.conf), CRASH_DUMPS=1 keeps the call stack and the memory dump
 # in the client's error reports. Both are off by default: under Wine writing them froze the game for 15 to 20 seconds.
@@ -50,6 +48,7 @@ init_paths() {
   LOG_FILE=$HOME_DIR/logs/launch.log
   PREFIX=$HOME_DIR/prefix
   SHIM=$HOME_DIR/bin/wine
+  APP=$HOME/Applications/$APP_TITLE.app
 }
 
 usage() { sed -n '2,/^set -euo/p' "${BASH_SOURCE[0]}" | sed '$d' | sed 's/^# \{0,1\}//'; }
@@ -60,12 +59,11 @@ config_get() { [ -r "$CONF_FILE" ] && sed -n "s/^$1=//p" "$CONF_FILE" | tail -n 
 
 config_write() {
   mkdir -p "$(dirname "$CONF_FILE")"
-  printf 'SERVER=%s\nCLIENT_DIR=%s\nLANGUAGE=%s\nRENDERER=%s\nHUD=%s\nAPP=%s\nCRASH_DUMPS=%s\n' "$@" >"$CONF_FILE"
+  printf 'SERVER=%s\nCLIENT_DIR=%s\nLANGUAGE=%s\nCRASH_DUMPS=%s\n' "$@" >"$CONF_FILE"
 }
 
 valid_host() { [[ $1 =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]]; }
 valid_lang() { case $1 in en | de | fr) return 0 ;; *) return 1 ;; esac; }
-valid_renderer() { case $1 in dxvk | d3dmetal) return 0 ;; *) return 1 ;; esac; }
 client_ok() { [ -n "$1" ] && [ -f "$1/Client64/WildStar64.exe" ]; }
 
 # The first system language, when the client has its text; English otherwise.
@@ -91,12 +89,10 @@ fetch() { # url sha256 file
   mv "$3.part" "$3"
 }
 
-# Unpack Wine, its libraries and the graphics layers. Apple's D3DMetal is left in the archive unless asked for.
-install_wine() { # renderer
-  local want_apple=0 have cache tmp
-  [ "$1" = d3dmetal ] && want_apple=1
-  have=$(cat "$HOME_DIR/versions" 2>/dev/null || true)
-  if [ "$have" = "$ENGINE_NAME $TEMPLATE_NAME apple=1" ] || [ "$have" = "$ENGINE_NAME $TEMPLATE_NAME apple=$want_apple" ]; then
+# Unpack Wine, its libraries and DXVK. Apple's D3DMetal, which is closed source, is left in the archive.
+install_wine() {
+  local cache tmp
+  if [ "$(cat "$HOME_DIR/versions" 2>/dev/null)" = "$ENGINE_NAME $TEMPLATE_NAME" ]; then
     say "Wine is already installed ($ENGINE_NAME)."
     return 0
   fi
@@ -109,15 +105,11 @@ install_wine() { # renderer
   rm -rf "$tmp" "${HOME_DIR:?}/engine" "${HOME_DIR:?}/lib" "${HOME_DIR:?}/renderer" "${HOME_DIR:?}/versions"
   mkdir -p "$tmp" "$HOME_DIR/engine"
   tar -xf "$cache/$ENGINE_NAME.tar.xz" -C "$HOME_DIR/engine"
-  if [ $want_apple -eq 1 ]; then
-    tar -xf "$cache/$TEMPLATE_NAME.tar.xz" -C "$tmp"
-  else
-    tar -xf "$cache/$TEMPLATE_NAME.tar.xz" -C "$tmp" --exclude '*/renderer/d3dmetal*' --exclude '*/renderer/apple_gptk*'
-  fi
+  tar -xf "$cache/$TEMPLATE_NAME.tar.xz" -C "$tmp" --exclude '*/renderer/d3dmetal*' --exclude '*/renderer/apple_gptk*'
   mv "$tmp/$TEMPLATE_NAME.app/Contents/Frameworks" "$HOME_DIR/lib"
   mv "$tmp/$TEMPLATE_NAME.app/Contents/SharedSupport/renderer" "$HOME_DIR/renderer"
   rm -rf "$cache"
-  printf '%s %s apple=%s\n' "$ENGINE_NAME" "$TEMPLATE_NAME" "$want_apple" >"$HOME_DIR/versions"
+  printf '%s %s\n' "$ENGINE_NAME" "$TEMPLATE_NAME" >"$HOME_DIR/versions"
 }
 
 install_moltenvk() {
@@ -143,15 +135,11 @@ export WINEPREFIX="${WINEPREFIX:-$H/prefix}"
 export WINEMSYNC=1
 export WINEDEBUG="${WINEDEBUG:-fixme-all}"
 export DXVK_LOG_PATH="$H/logs"
-# compile new shaders in the background: fewer stutters, an object may appear a moment late (0 to turn off)
-export DXVK_ASYNC="${DXVK_ASYNC:-1}"
+# compile new shaders in the background: fewer stutters, an object may appear a moment late
+export DXVK_ASYNC=1
 export MVK_CONFIG_LOG_LEVEL="${MVK_CONFIG_LOG_LEVEL:-1}" # errors only
 export DYLD_FALLBACK_LIBRARY_PATH="$H/moltenvk:$H/lib:$H/engine/wswine.bundle/lib:/usr/lib"
-renderer=${BEZGELOR_RENDERER:-dxvk}
-export WINEDLLPATH_PREPEND="$H/renderer/$renderer/wine"
-if [ "$renderer" = d3dmetal ]; then
-  export CX_APPLEGPTK_LIBD3DSHARED_PATH="$H/renderer/d3dmetal/external/libd3dshared.dylib"
-fi
+export WINEDLLPATH_PREPEND="$H/renderer/dxvk/wine"
 exec "$H/engine/wswine.bundle/bin/wine" "$@"
 EOF
   } >"$SHIM"
@@ -328,27 +316,20 @@ check_system() {
 }
 
 cmd_install() {
-  local server="" client="" lang="" renderer="" app_dir=""
+  local server="" client="" lang=""
   while [ $# -gt 0 ]; do
     case $1 in
       --server) server=${2:?--server needs a host}; shift 2 ;;
       --client-dir) client=${2:?--client-dir needs a folder}; shift 2 ;;
       --lang) lang=${2:?--lang needs en, de or fr}; shift 2 ;;
-      --renderer) renderer=${2:?--renderer needs dxvk or d3dmetal}; shift 2 ;;
-      --app-dir) app_dir=${2:?--app-dir needs a folder}; shift 2 ;;
       -h | --help) usage; return 0 ;;
       *) die "unknown option: $1" ;;
     esac
   done
   check_system
-  local old_app
-  old_app=$(config_get APP)
   server=${server:-$(config_get SERVER)}
   server=${server:-bezgelor.com}
-  renderer=${renderer:-$(config_get RENDERER)}
-  renderer=${renderer:-dxvk}
   valid_host "$server" || die "'$server' is not a valid server address"
-  valid_renderer "$renderer" || die "--renderer is dxvk or d3dmetal"
   client=${client:-$(config_get CLIENT_DIR)}
   if [ -z "$client" ]; then
     client=$(osascript -e 'POSIX path of (choose folder with prompt "Choose your WildStar folder (the one that contains Client64)")' 2>/dev/null) ||
@@ -359,55 +340,34 @@ cmd_install() {
   lang=${lang:-$(config_get LANGUAGE)}
   lang=${lang:-$(default_lang "$client")}
   valid_lang "$lang" || die "--lang is en, de or fr"
-  local app=${old_app:-$HOME/Applications/$APP_TITLE.app}
-  [ -z "$app_dir" ] || app=$app_dir/$APP_TITLE.app
+  if [ -e "$APP" ] && ! is_our_app "$APP"; then die "$APP exists and was not made by this script; move it, then run this again"; fi
 
-  if [ -e "$app" ] && ! is_our_app "$app"; then die "$app exists and was not made by this script; move it, or use --app-dir"; fi
-
-  if [ "$renderer" = d3dmetal ]; then
-    say "D3DMetal is Apple's closed-source library; using it means accepting Apple's licence"
-    say "(renderer/d3dmetal/License.rtf in $HOME_DIR)."
-  fi
   mkdir -p "$HOME_DIR"
-  install_wine "$renderer"
+  install_wine
   install_moltenvk
   write_shim
   make_prefix
   copy_tools
-  local hud dumps
-  hud=$(config_get HUD)
+  local dumps
   dumps=$(config_get CRASH_DUMPS)
-  mkdir -p "$(dirname "$app")"
-  make_app "$app" "$client"
-  config_write "$server" "$client" "$lang" "$renderer" "${hud:-0}" "$app" "${dumps:-0}"
-  if [ -n "$old_app" ] && [ "$old_app" != "$app" ] && is_our_app "$old_app"; then rm -rf "$old_app"; fi
-  say "Installed. Start the game from: $app"
+  mkdir -p "$(dirname "$APP")"
+  make_app "$APP" "$client"
+  config_write "$server" "$client" "$lang" "${dumps:-0}"
+  say "Installed. Start the game from: $APP"
 }
 
 # Which Windows-side starter runs: tools/macos/wildstar-wine.sh, with this install's Wine.
 run_game() {
   WILDSTAR_WINE=$SHIM WILDSTAR_WINE_ARGS="" WILDSTAR_PREFIX=$PREFIX WILDSTAR_CLIENT_DIR=$1 \
-    WILDSTAR_STATE_DIR=$HOME_DIR WILDSTAR_LANG=$2 "$HERE/wildstar-wine.sh" "$3" ${EXTRA[@]+"${EXTRA[@]}"}
+    WILDSTAR_STATE_DIR=$HOME_DIR WILDSTAR_LANG=$2 "$HERE/wildstar-wine.sh" "$3"
 }
 
 cmd_play() {
-  EXTRA=()
-  local renderer="" hud=""
-  while [ $# -gt 0 ]; do
-    case $1 in
-      --renderer) renderer=${2:?--renderer needs dxvk or d3dmetal}; shift 2 ;;
-      --hud) hud=1; shift ;;
-      -h | --help) usage; return 0 ;;
-      --) shift; EXTRA+=("$@"); break ;;
-      *) EXTRA+=("$1"); shift ;;
-    esac
-  done
+  [ $# -eq 0 ] || die "play takes no options"
   local server client lang
   server=$(config_get SERVER)
   client=$(config_get CLIENT_DIR)
   lang=$(config_get LANGUAGE)
-  renderer=${renderer:-$(config_get RENDERER)}
-  hud=${hud:-$(config_get HUD)}
   [ -x "$SHIM" ] || die "not installed. Run: tools/macos/bezgelor-macos.sh install"
   mkdir -p "$HOME_DIR/logs"
   [ ! -f "$LOG_FILE" ] || mv "$LOG_FILE" "${LOG_FILE%.log}.previous.log"
@@ -417,15 +377,11 @@ cmd_play() {
   date
   valid_host "$server" || die "'$server' is not a valid server address (in $CONF_FILE)"
   valid_lang "$lang" || die "LANGUAGE in $CONF_FILE is en, de or fr"
-  valid_renderer "$renderer" || die "RENDERER in $CONF_FILE is dxvk or d3dmetal"
   client_ok "$client" || die "the client is not in $client (moved, or a drive not mounted?). Run install --client-dir again"
-  [ -d "$HOME_DIR/renderer/$renderer/wine" ] || die "$renderer is not installed. Run: install --renderer $renderer"
-  export BEZGELOR_RENDERER=$renderer
-  [ "$hud" != 1 ] || export MTL_HUD_ENABLED=1
   # For errors it survives, such as a server message it does not know, the client writes a report with a call
   # stack and a memory dump, using its own dbghelp.dll. Under Wine that froze the game for 15 to 20 seconds.
   [ "$(config_get CRASH_DUMPS)" = 1 ] || export WINEDLLOVERRIDES="dbghelp=d${WINEDLLOVERRIDES:+;$WINEDLLOVERRIDES}"
-  say "server $server, language $lang, renderer $renderer"
+  say "server $server, language $lang"
 
   local start=$SECONDS rc=0
   run_game "$client" "$lang" "$server" || rc=$?
@@ -444,7 +400,7 @@ cmd_play() {
 }
 
 cmd_doctor() {
-  local bad=0 server client renderer
+  local bad=0 server client
   check() { # label command...
     local label=$1
     shift
@@ -452,15 +408,14 @@ cmd_doctor() {
   }
   server=$(config_get SERVER)
   client=$(config_get CLIENT_DIR)
-  renderer=$(config_get RENDERER)
   say "macOS $(sw_vers -productVersion), $(uname -m)"
   [ "$(uname -m)" != arm64 ] || check "Rosetta 2" arch -x86_64 /usr/bin/true
   check "command line tools" xcode-select -p
   check "Wine installed ($HOME_DIR)" test -x "$SHIM"
-  check "graphics layer ${renderer:-dxvk}" test -d "$HOME_DIR/renderer/${renderer:-dxvk}/wine"
+  check "graphics layer (DXVK)" test -d "$HOME_DIR/renderer/dxvk/wine"
   check "Wine prefix" test -d "$PREFIX/drive_c"
   check "client in ${client:-<not set>}" client_ok "$client"
-  check "application $(config_get APP)" is_our_app "$(config_get APP)"
+  check "application $APP" is_our_app "$APP"
   local port
   if [ -n "$server" ]; then
     for port in 6600 23115 24000; do # auth, realm, world
@@ -471,21 +426,18 @@ cmd_doctor() {
 }
 
 cmd_uninstall() {
-  local yes=0 app answer=""
-  [ "${1:-}" = --yes ] && yes=1
-  app=$(config_get APP)
+  local answer=""
+  [ $# -eq 0 ] || die "uninstall takes no options"
   say "This removes:"
-  [ -z "$app" ] || say "  $app"
+  if is_our_app "$APP"; then say "  $APP"; fi
   say "  Wine and the prefix with the game's settings and add-ons, in $HOME_DIR"
   say "  $CONF_FILE"
   say "The client folder is not touched."
-  if [ $yes -ne 1 ]; then
-    printf 'Type yes to remove: '
-    read -r answer || true
-    [ "$answer" = yes ] || die "nothing removed"
-  fi
+  printf 'Type yes to remove: '
+  read -r answer || true
+  [ "$answer" = yes ] || die "nothing removed"
   [ ! -x "$HOME_DIR/engine/wswine.bundle/bin/wineserver" ] || wineserver_run -k 2>/dev/null || true
-  if [ -n "$app" ] && is_our_app "$app"; then rm -rf "$app"; fi
+  if is_our_app "$APP"; then rm -rf "$APP"; fi
   # Only what install made. rm does not follow links: the prefix's link to the client, and Wine's links to
   # your folders, go alone.
   local item

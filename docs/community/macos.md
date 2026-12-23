@@ -53,9 +53,8 @@ distribute it, and nothing on this page downloads it.
    tools/macos/bezgelor-macos.sh install --client-dir ~/WildStarClient
    ```
 
-   Without `--client-dir`, a window asks for the folder. Other options: `--server HOST` (default `bezgelor.com`),
-   `--lang en|de|fr` (default: the system language if the client has it, else English), `--app-dir DIR` (default
-   `~/Applications`) and `--renderer d3dmetal` (see [Graphics layer and performance](#graphics-layer-and-performance)).
+   Without `--client-dir`, a window asks for the folder. Other options: `--server HOST` (default `bezgelor.com`) and
+   `--lang en|de|fr` (default: the system language if the client has it, else English).
 
 6. **Start the game:** open **WildStar (Bezgelor)** in the Applications folder of your home folder (Spotlight finds
    it; it can be kept in the Dock). A small window says that the game is starting, and the game window opens after
@@ -66,7 +65,7 @@ distribute it, and nothing on this page downloads it.
 
 | Command | What it does |
 |---|---|
-| `tools/macos/bezgelor-macos.sh play` | Starts the game from a terminal. `--hud` shows Metal's overlay with the frame rate |
+| `tools/macos/bezgelor-macos.sh play` | Starts the game from a terminal |
 | `tools/macos/bezgelor-macos.sh doctor` | Checks Rosetta, the tools, Wine, the graphics layer, the prefix, the client, the application and the server's ports |
 | `tools/macos/bezgelor-macos.sh uninstall` | Removes the application and what the installer made, **including the game's settings and add-ons in the prefix**. The client folder is not touched |
 
@@ -87,8 +86,7 @@ Each download is checked against a SHA-256 written in the script.
 | Libraries and DXVK (`Template-1.0.31`) | <https://github.com/Sikarugir-App/Wrapper> | Each library has its own licence; DXVK is zlib |
 | MoltenVK 1.2.10 with CrossOver's changes | <https://github.com/Sikarugir-App/MoltenVK> | Apache 2.0 |
 
-The template archive also contains Apple's D3DMetal, which is closed source. It is unpacked only with
-`--renderer d3dmetal`; using it means accepting Apple's licence.
+The template archive also contains Apple's D3DMetal, which is closed source. The installer does not unpack it.
 
 ## Graphics layer and performance
 
@@ -97,7 +95,7 @@ Measured on the login screen of the test Mac (M2 Pro, macOS 27.2, 2560 x 1440):
 | Direct3D 11 layer | Frames per second | Game window after |
 |---|---|---|
 | DXVK 1.10.3 over MoltenVK 1.2.10 with CrossOver's changes (default) | 80 to 89 | about 25 s |
-| Apple's D3DMetal (`--renderer d3dmetal`) | 78 to 82 | about 10 s |
+| Apple's D3DMetal (not part of the installer) | 78 to 82 | about 10 s |
 | DXVK over KosmicKrisp | 42 to 46 | about 27 s |
 | DXVK over MoltenVK 1.4.1 or 1.2.11 (Khronos builds) | about 16 | about 25 s |
 
@@ -106,8 +104,7 @@ tuned set gave the same figures. The frame rate in the world has not been measur
 can take longer.
 
 **Stutters.** DXVK builds a shader the first time something needs it. The script turns on background compilation
-(`DXVK_ASYNC=1`), so that the game does not wait for it; an object can then appear a moment late. To turn it off:
-`DXVK_ASYNC=0 tools/macos/bezgelor-macos.sh play`.
+(`DXVK_ASYNC=1`), so that the game does not wait for it; an object can then appear a moment late.
 
 ## Two fixes the installer applies
 
@@ -240,8 +237,7 @@ has worked or failed, and report which.
 ### Game Porting Toolkit
 
 D3DMetal is Apple's closed-source library; using it means accepting Apple's licence. Gcenx publishes a Wine build
-that includes it (latest seen: 3.0-3; Apple silicon, macOS 14 or later). The installer can also use D3DMetal
-(`--renderer d3dmetal`), without that build. To use Gcenx's toolkit build instead:
+that includes it (latest seen: 3.0-3; Apple silicon, macOS 14 or later):
 
 1. With Homebrew installed, after steps 1 to 4 of the setup:
 
@@ -378,8 +374,8 @@ For each route (1, 2, 3), with its Wine and graphics layer versions:
 9. [ ] **Login:** the login screen appears and login works.
 10. [ ] **Character list:** it appears, and the models render correctly.
 11. [ ] **In the world:** move, look around, take a screenshot.
-12. [ ] **Frame rate** in a city and in the open world (route 1: `play --hud`; route 3: `MTL_HUD_ENABLED=1`;
-    CrossOver: its own overlay or the Metal overlay), for each graphics layer tried.
+12. [ ] **Frame rate** in a city and in the open world (routes 1 and 3: `MTL_HUD_ENABLED=1` in front of the
+    start command shows Metal's overlay; CrossOver: its own overlay or the Metal overlay), for each graphics layer tried.
 13. [ ] **Heat and battery:** fan noise, temperature, battery percentage used per 10 minutes (plugged in or not).
 14. [ ] **Input:** keyboard, right-click-drag turning, mouse speed, function keys, Mission Control conflicts,
     Command and Control, windowed and full screen (notch).

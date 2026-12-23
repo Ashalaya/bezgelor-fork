@@ -47,7 +47,6 @@ int main(int argc, char **argv) {
     return 0;
   }
   const char *names[] = {"DYLD_FALLBACK_LIBRARY_PATH", "WINEDLLPATH_PREPEND", "WINEMSYNC", "WINEPREFIX",
-                         "CX_APPLEGPTK_LIBD3DSHARED_PATH", "MTL_HUD_ENABLED",
                          "DXVK_ASYNC", "WINEDLLOVERRIDES", 0};
   FILE *f = fopen(getenv("FAKE_RECORD"), "a");
   for (int i = 0; names[i]; i++) fprintf(f, "%s=%s\n", names[i], getenv(names[i]) ? getenv(names[i]) : "");
@@ -99,7 +98,7 @@ mkdir -p "$CLIENT/Client64"
 : >"$CLIENT/Client64/WildStar64.exe"
 STATE=$HOME/.local/share/bezgelor/macos
 CONF=$HOME/.config/bezgelor/macos.conf
-APP="$WORK/Apps/WildStar (Bezgelor).app"
+APP="$HOME/Applications/WildStar (Bezgelor).app"
 
 has_line() { grep -qxF "$1" "$2"; }
 starter_has() { python3 -I -c 'import sys; sys.exit(sys.argv[2].encode("utf-16le") not in open(sys.argv[1],"rb").read())' "$STATE/wildstar-start.exe" "$1"; }
@@ -111,7 +110,7 @@ starter_has() { python3 -I -c 'import sys; sys.exit(sys.argv[2].encode("utf-16le
   . "$SCRIPT"
   set +e
   valid_host bezgelor.com && valid_host 192.168.1.5 && ! valid_host 'a;b' && ! valid_host '-x' &&
-    valid_lang fr && ! valid_lang es && valid_renderer d3dmetal && ! valid_renderer dxmt &&
+    valid_lang fr && ! valid_lang es &&
     client_ok "$CLIENT" && ! client_ok "$WORK"
 ) && ok || bad "validators"
 
@@ -121,8 +120,17 @@ refuse "a download with the wrong checksum is refused" env BEZGELOR_SOURCE_ONLY=
 refuse "the refused download is not kept" test -e "$WORK/out"
 
 # --- install ------------------------------------------------------------------------------------
-refuse "install refuses a folder without the client" "$SCRIPT" install --client-dir "$WORK" --app-dir "$WORK/Apps"
-check "install" "$SCRIPT" install --client-dir "$CLIENT" --lang fr --app-dir "$WORK/Apps"
+refuse "install refuses a folder without the client" "$SCRIPT" install --client-dir "$WORK"
+for option in --renderer --app-dir --hud; do
+  refuse "install has no option $option" "$SCRIPT" install --client-dir "$CLIENT" "$option" dxvk
+done
+refuse "a refused install makes nothing" test -e "$STATE"
+mkdir -p "$APP/Contents"
+: >"$APP/Contents/Info.plist"
+refuse "an application this script did not make is left alone" "$SCRIPT" install --client-dir "$CLIENT"
+check "it is still there" test -f "$APP/Contents/Info.plist"
+rm -r "$APP"
+check "install" "$SCRIPT" install --client-dir "$CLIENT" --lang fr
 check "the application is a valid bundle" plutil -lint "$APP/Contents/Info.plist"
 check "the application's script parses" /bin/bash -n "$APP/Contents/MacOS/launch"
 check "the wine script parses" /bin/bash -n "$STATE/bin/wine"
@@ -163,7 +171,7 @@ check "they are kept" has_line "WINEDLLOVERRIDES=dbghelp=d;foo=n" "$FAKE_RECORD"
 printf 'CRASH_DUMPS=1\n' >>"$CONF"
 check "play with CRASH_DUMPS=1" env BEZGELOR_MIN_RUN=0 "$SCRIPT" play
 check "CRASH_DUMPS=1 keeps the crash-dump library" has_line "WINEDLLOVERRIDES=" "$FAKE_RECORD"
-check "installing again" "$SCRIPT" install --app-dir "$WORK/Apps"
+check "installing again" "$SCRIPT" install
 check "installing again keeps CRASH_DUMPS" has_line "CRASH_DUMPS=1" "$CONF"
 grep -v '^CRASH_DUMPS=' "$CONF" >"$CONF.new" && mv "$CONF.new" "$CONF"
 
@@ -188,38 +196,24 @@ check "there were two starts" test "$(grep -c '^ARG=' "$FAKE_RECORD")" -eq 2
 
 check "the terminal shows why" bash -c '"$1" play 2>&1 >/dev/null | grep -q "closed right after starting"' _ "$SCRIPT"
 
-check "moving the application" "$SCRIPT" install --app-dir "$WORK/Elsewhere"
-refuse "the old application is removed" test -e "$APP"
-check "moving it back" "$SCRIPT" install --app-dir "$WORK/Apps"
+: >"$FAKE_RECORD"
+refuse "play takes no options" env BEZGELOR_MIN_RUN=0 "$SCRIPT" play --hud
+refuse "and does not start the game with them" grep -q '^ARG=' "$FAKE_RECORD"
 
-refuse "a layer that is not installed is refused" env BEZGELOR_MIN_RUN=0 "$SCRIPT" play --renderer d3dmetal
-
-# --- reinstall and D3DMetal ---------------------------------------------------------------------
+# --- reinstall ----------------------------------------------------------------------------------
 : >"$STATE/prefix/drive_c/keep-me"
 mv "$WORK/dl" "$WORK/dl-away"
-check "installing again needs no download" "$SCRIPT" install --app-dir "$WORK/Apps"
+check "installing again needs no download" "$SCRIPT" install
 check "installing again keeps the prefix" test -f "$STATE/prefix/drive_c/keep-me"
 mv "$WORK/dl-away" "$WORK/dl"
-check "install with D3DMetal" "$SCRIPT" install --renderer d3dmetal
-check "D3DMetal is unpacked when asked" test -f "$STATE/renderer/d3dmetal/external/libd3dshared.dylib"
-: >"$FAKE_RECORD"
-check "play with D3DMetal" env BEZGELOR_MIN_RUN=0 "$SCRIPT" play --hud
-check "D3DMetal gets its library" has_line \
-  "CX_APPLEGPTK_LIBD3DSHARED_PATH=$STATE/renderer/d3dmetal/external/libd3dshared.dylib" "$FAKE_RECORD"
-check "--hud shows Metal's overlay" has_line "MTL_HUD_ENABLED=1" "$FAKE_RECORD"
-check "DXVK stays available" env BEZGELOR_MIN_RUN=0 "$SCRIPT" play --renderer dxvk
+check "and keeps the language" has_line "LANGUAGE=fr" "$CONF"
 
-# --- someone else's application, uninstall ------------------------------------------------------
-mkdir -p "$WORK/Other/WildStar (Bezgelor).app/Contents"
-: >"$WORK/Other/WildStar (Bezgelor).app/Contents/Info.plist"
-refuse "an application this script did not make is left alone" "$SCRIPT" install --app-dir "$WORK/Other"
-check "it is still there" test -f "$WORK/Other/WildStar (Bezgelor).app/Contents/Info.plist"
-check "the refused install does not forget our application" has_line "APP=$APP" "$CONF"
-
+# --- uninstall ----------------------------------------------------------------------------------
 refuse "uninstall asks first" bash -c 'echo no | "$1" uninstall' _ "$SCRIPT"
+refuse "uninstall has no option to skip the question" "$SCRIPT" uninstall --yes
 check "nothing was removed" test -d "$STATE/prefix"
 : >"$STATE/not-ours"
-check "uninstall" "$SCRIPT" uninstall --yes
+check "uninstall" bash -c 'echo yes | "$1" uninstall' _ "$SCRIPT"
 check "uninstall keeps a file it did not make" test -f "$STATE/not-ours"
 refuse "Wine is gone" test -e "$STATE/engine"
 refuse "the application is gone" test -e "$APP"
