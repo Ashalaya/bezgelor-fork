@@ -840,8 +840,6 @@ defmodule BezgelorWorld.Zone.Creatures do
     :node_display,
     :mimic,
     :scurried,
-    :held_stand,
-    :mimic,
     :pose,
     :held_stand,
     :still,
