@@ -108,6 +108,8 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
     enter_at(zone, id, at)
   end
 
+  # In the zone, and one step taken: a client reports its place many times a second, and the first report
+  # after an arrival only notes the pads the player stands on (`Teleporters.step/4`).
   defp enter_at(zone, id, at) do
     guid =
       enter(zone, connection(),
@@ -117,6 +119,7 @@ defmodule BezgelorWorld.Zone.GatekeeperPadTest do
         health: 1_000_000
       )
 
+    walk(zone, guid, [offset(at, 0.3)])
     collect_packets(300)
     guid
   end
