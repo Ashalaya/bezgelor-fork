@@ -1,13 +1,13 @@
 defmodule BezgelorWorld.Quest.BurnThemOutTest do
   @moduledoc """
-  "Burn Them Out" (7162, Grimvault), GitHub #1157: the belongings to burn stood in circles in the open, away from the
+  "Burn Them Out" (7162, Malgrave), GitHub #1157: the belongings to burn stood in circles in the open, away from the
   tents.
 
   The units are invisible prompts, "Flammable Dreg Belongings": 42237 for "dwelling tents" (objective 13224) and 42239
   for "storage tents" (13225). The designed spawns put them on a ring round each step's marker. The client's map shows
   the camp's Dreg tents, house, tarps and awnings, with piles of barrels, bags, crates and jars beside them, and the
-  generator's correction (`CORRECTED_PLACES`) stands each unit by one of the piles nearest to them. The watchtower's
-  units (42238, objective 13219) keep their ring, because the tower stands in it.
+  generator's correction (`CORRECTED_PLACES`) stands each unit by one of the five nearest piles of two or more. The
+  watchtower's units (42238, objective 13219) keep their ring, because the tower stands in it.
   """
   use ExUnit.Case, async: true
 
