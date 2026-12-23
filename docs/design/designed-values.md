@@ -7017,7 +7017,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   All four repeat daily, so no rule placed them: they join `PLACED_REPEATABLES`, and the level 50 pair of The Defile
   joins `EXTRA_QUESTS` (world 1061), which is no levelling zone. Terror in the Sky: eight Will o' Whims 65430 at the Arborian
   Gardens markers 47585-47587 and eight 65425 at the Legion's Way markers 47185-47188, and Sergeant Akida 65409 (giver and
-  receiver, never captured) at 9687's receiver location 47588. Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
+  receiver, never captured) 14.7 m from 9687's receiver location 47588, at (-3490.5, -884.964, -956.0): the gate of the
+  client's Winterfest decoration (socket 2293) covers the marker and everything nearer, so he stands beside it all year, and
+  the map's arrow points into the gate while the decoration is up (`CORRECTED_PLACES`). In the same way Effigy Engineer Barnard
+  (66258, takes 9737) stands on the paving at (-3490.586, -885.0, -1004.006), 2.8 m from his marker 47820: a leg of the decoration's
+  large silo stands over it. Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
   and eight Striketeam (56976-56981) at the Havoc's Threshold markers 44019-44022; the twins share them, one side
   rescues whom the other kills. Units respawn after 60 s, as all designed targets do. The markers are areas 70 to 155 m
   in radius and the units stand on the usual ring of at most 12 m round the centre, on the terrain where the centre is off
@@ -10562,6 +10566,35 @@ stated.
   client; the four presents (72725 to 72728) are "Store Bundle Image" rows with model info 0; 16544 is named "Test". The server
   reads no activationFlags bit of these units (0x80 on 68477, 68538, 68623 and 68643 is read by no service or chair check in
   `bezgelor_world`). Status: guess, trial; the owner judges it in the next vm1 look; drop the commit if not wanted.
+- **The capitals' plugs: the decoration the client holds outside the city's maps** (2026-12-22; live-events.md, "The city plugs").
+  Three choices. (1) Which plug goes on which socket: a Winterfest plug and a socket of the same size, by the World and WorldSocket
+  rows. Illium has groups of the same size; there the pair is the one whose ground meets the city's at the rectangle's edges and
+  whose props stand on floors. Status:
+  derived; the Shade's Eve plug of socket 1976 is confirmed by a captured unit. (2) The flags of each row: 63 takes the plug's
+  ground, 62 leaves the city's. No capture holds a plug entity, so retail's value is not known; the Shade's Eve plug of 1976 must
+  have had 1 and 16, since six captured units stand on its walkway under a hill of the plain city. Of the captured Winterfest units five
+  stand on the plain city's ground where the plug's would cover them by 0.6 to 1.2 m, and one or two fit the plug's ground better, so
+  the units do not settle it. Each row's value is chosen by a check of the ground, the floors, the units and the hanging props of its
+  socket: 63 for Illium's 2293, 2296 and 2298, 62 for Thayd's 1968. Status: guess, a look in a client settles it. (3) Who gets them when: 1,536 m from a socket's rectangle, checked once a second,
+  and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
+  1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
+  `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
+  ground: sight lines and chases over it follow the plain city. (4) As a plug with its own ground goes, whoever is
+  in its rectangle with its feet more than 0.3 m from the city's terrain (`@on_the_ground`, the list's own measure) is taken to one of the nearest
+  five safe spots of the socket, none more than 10 m farther than the nearest (`SafeSpots.down/3`, `@spread`, `@spread_m`), and for five seconds no
+  fall counts for anybody in the rectangle (`FallDamage.exempt/3`): a client left its player hanging in the air. Status: designed.
+- **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Two choices. (1) A player on
+  a place the plug's props fill or wall in goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
+  and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m. A
+  place is listed when it ends inside a prop, more than 0.3 m under the plug's ground, or with less than 1.8 m of room over it,
+  whether a way leads there today or not (a jump, a mount or an old login does); and when there is a way today and none out
+  on foot with the plugs on. It may lie up to 16 m outside the district, where props hang over a neighbour. A free spot has the same
+  floor with and without the plugs, room to 0.9 m on every side, and a way on foot to the capital's arrival point. 1,265 of the
+  10,381 cells have none within 60 m, most of them high over Thayd (y -750 to -700), and lead to that arrival point itself. Status:
+  derived, the rule is ours; what retail did is not known. Where:
+  `designed_live_event_safe_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`. (2) Illium's twelve trial decorations round Papa Phineas are
+  not shown while the plug of his plaza (2293) is, since the plug's own props stand there. Status: designed.
+  Where: `units` of the rows in `designed_live_event_plugs.json`.
 - **The Shindig Hollow group faces the plaza** (the owner's test of 1.2.7): Maestro Mundus (66131), Doctor
   Pryzraka (62909) and Lyratha Pricklethorn (63140) are turned half a turn from their captured facing, in
   -pi..pi (Mundus -2.846428 to 0.295165, Pryzraka 1.174914 to -1.966679, Pricklethorn 1.553278 to
@@ -12312,7 +12345,7 @@ it is designed.
 - `The event of an instance nobody is in ends quietly after one hour` — the empty instance itself unloads after ten minutes (`Instances.Rules.empty_unload_ms/0`) and a relog comes back into it until then; with the three minutes of the open world a player alone in an expedition who lost the connection for longer came back to an instance without its event — definition `idle_reset_ms`, its default for `scope` instance (the value the adventures' definitions already gave) — designed
 - `Timer events: Marauders every 20-30 min (first after 10), Crushing Waves every 30-40 min (first after 15), only with players in the world` — no client data on schedules — definitions 147, 437 — designed
 - `Winterfest's Snowtron Smash (733 Illium, 776 Thayd) starts on a 30-minute timer (first after 5 minutes) only while Winterfest is on` — the client row is `publicEventTypeEnum` 21 (NonCombatEvent), whose link to a holiday (`liveEventIdLifetime`) is 0, and the tables carry no schedule or trigger; the definition names its live event (`live_event`) so no GM start or timer starts it with the festival off — definitions 733/776 `start`, `live_event`, `Zone.PublicEvents.live_event_on?/1` — designed
-- `The Snowtron Smash's area is 80 m round the event's WorldLocation2, and the Snowtron (Creature2 70852/70853) and the Snowtron Ice Field (70816) stand at its anchor` — the rows have no captured spawn; the radius is the location's 40 doubled as for every definition, and the units are placed at the anchor with a zero offset so they stand in the ring (designed_live_event_spawns.json places the same two creatures while Winterfest is on and no event runs) — definitions 733/776 `anchor`, `radius`, `spawns`; `designed_live_event_spawns.json` — guess
+- `The Snowtron Smash's area is 80 m round the event's WorldLocation2, and the Snowtron (Creature2 70852/70853) and the Snowtron Ice Field (70816) stand in it: at the anchor in Thayd, 14 m west of it in Illium` — the rows have no captured spawn; the radius is the location's 40 doubled as for every definition, and the units are placed inside the ring: in Thayd at the anchor, in Illium 14 m west of it (-3063.23, -908.0, -704.57), because the client's Winterfest decoration of that district (not shown yet) has a 25 m tree at the anchor; that place is kept with the decoration off too, one place being simpler than two (designed_live_event_spawns.json places the same two creatures at the same places while Winterfest is on and no event runs; the event takes that Snowtron over only within 3 m of its own place, so the two move together) — definitions 733/776 `anchor`, `radius`, `spawns` (`offset`); `designed_live_event_spawns.json` — guess
 - `A Snowtron has 40 health plus 20 for every member of its event; a snowball takes off 1` — the client has no health for a public event unit and no damage for a snowball; scaling with the members keeps a solo player's five minutes the same work as a full ring's, 60 at one player and 120 at four — `Scripts.SnowtronSmash:@base_health, @health_per_participant, @snowball_damage` — designed
 - `The Snowtron cannot be damaged as a creature (it is passive, stationary and invulnerable): only Toss Snowball (Spell4 80191) moves its meter` — a player's ordinary attacks would otherwise beat the five minutes in seconds and leave nothing for the objective the client's text asks for — `Scripts.SnowtronSmash.on_add_to_map/1`, `Scripts.SnowtronSnowball` — designed
 - `Toss Snowball (Spell4 80191) counts one hit when its cast lands on a Snowtron within 10 m, or on the nearest one in reach of that capital when the cast names no target` — the spell's own effects are a Proxy and a RavelSignal and nothing in the server applies either to a public event unit, so the cost of the throw (its 3 s cooldown and 0.25 s cast) is the client's and the hit is the script's; 10 m is the spell's own `max_range`, so a cast counts no further than it lands — `Scripts.SnowtronSnowball` — designed
@@ -21270,6 +21303,50 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
 - **Known issue: the Arcterra tunnel (3457) has no nodes.** It came after Jabbithole's data, so there are no
   sightings, and its map holds no ground (a flat plane at y -1024, 200 m above the cave). The nodes are to be placed
   at positions measured in the client. Where: `wurm_tunnels.json`. Status: known issue.
+
+## Winterfest city crowd (1.2.8, 2026-12-21)
+
+- **The creatures.** The Winterfest Shoppers (Creature2 72661 to 72689, 29 ids), the Snow-Frolickers (72690 to 72714,
+  25 ids), the Snowman (72265) and its pet (72266). None had a spawn before. Each flavour creature names its capital in
+  its Creature2 description ("Thayd Flavor" or "Illium Flavor"): 14 Thayd and 15 Illium shoppers, 12 Thayd and 13 Illium
+  frolickers. The Snowman and its pet name no capital, so each capital gets one of each. Provenance of the creatures'
+  flavour: derived, from the client's descriptions.
+- **Which world is which.** Thayd is world 51 (the Exile capital, on Alizar's continent) and Illium is world 22 (the
+  Dominion capital, on Olyssia's). Papa Phineas in Thayd is 68652 in world 51, and in Illium 68648 in world 22; the
+  SuperMall teleporters agree (68653 Illium in 22, 68654 Thayd in 51). Provenance derived, from `designed_live_event_spawns.json`
+  and `instances.ex` (`@faction_continent`).
+- **Facing.** All face yaw 0 but two: the Ekose shoppers 72684 and 72685 in Illium are turned a quarter to their left (1.5708),
+  towards Papa Phineas and the snowman, after a look in the client (2026-12-22). The Holiday Return Manager (72334) beside
+  them is turned a quarter to its right (-1.5708): it stood with its back to the plaza. Status: designed.
+- **The places** (`designed_live_event_spawns.json`, `events.winterfest`, 58 entries, provenance `guess`). No client row,
+  capture or contributor record places these units; the basis of each says so. Illium (world 22): 15 shoppers 7 to 15 m
+  from Papa Phineas, 13 frolickers 16 to 28 m, the Snowman and its pet 9 to 15 m. Thayd (world 51): 14 shoppers, 12
+  frolickers, the Snowman and its pet, at the same radii from Papa Phineas. Each stands on open ground at the height
+  `tools/placement_check` reads under it (verdict fine for all 58), 1.5 m or more from every other unit of its world
+  (captured, designed, client-object and live-event). The nearest PR #408 unit of the same capital is 6 to 51 m
+  away (median 26 m): the spots are not beside that set. Facing 0, not checked in play. Status: guess; a retail recording or a capture would settle the spots.
+- **The walk lines.** `winterfest_trial_decoration_test.exs` counts every event unit as a giver: the lines from Papa Phineas
+  to each unit, and between the units within 60 m, keep the trial decorations 3 m off (Thayd) or 1.5 m off (Illium). The
+  crowd's places were chosen to pass those rules; the trial's places are unchanged.
+- **With the plaza's plug (1.2.9).** The plug of socket 2293 puts quest teleporters on three of the Illium places and its side
+  entrance on a fourth. While it is up, 72687 stands nowhere, 72667 and 72688 stand 0.15 m higher, on the teleporter's
+  disc, and 72699 stands 4 m to the west, beside the entrance (`units` of the plug's row). The heights come from the
+  client's collision shapes: derived. Leaving 72687 out and the new place of 72699 are our choice. The holiday vendor
+  72585 keeps its place, 0.14 m deep in the rim of a disc: it stands level with Papa Phineas.
+- **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
+  capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
+- **Killed.** A shopper or frolicker that a player kills stands again in its place after 30 s (`respawn_time_ms` 30000 on
+  the 54 rows; without it the unit stayed gone until Winterfest ended). Status: designed. Basis: guess; no client row,
+  capture or recording gives a time. It is the time the event's other killable units have in the same file. The Snowman and
+  its pet have none.
+- **Known gap: the Snowman gives no pet.** A player can click the Snowman (Creature2 72265) and its cast bar runs out, but no
+  pet appears. The client's row has the click cast Spell4 83256 ("Discovery - Create Winterfest Snowman - Activate", 2 s),
+  whose one effect (219866, type 98 SummonPet, targetFlags 2 = the target) summons the Winterfest Snowman Pet (72266) for 30
+  minutes. The server runs a SummonPet row only on the caster (`Spell.AuraEffects`), and here the target is the Snowman, so
+  the row does nothing. Missing: a SummonPet row on a clicked unit that gives the pet to the player who clicked. Not built.
+- **Not settled.** Which capital the Snowman and its pet stand in: their rows name none, so each capital has one of
+  each. The flavour creatures' races are not limited to a faction (Human and Granok occur in both flavours); the capital
+  is the flavour's.
 
 ## Run-end lines and the run achievements (SuperMall, 2026-12-20)
 
