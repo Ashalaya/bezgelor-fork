@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.FallenStarsTest do
   @moduledoc """
-  "Fallen Stars" (9621, The Defile, GitHub #3061): the singers and the three who may lead the band stand in the world, a
+  "Fallen Stars" (9621 for the Exiles, 9618 for the Dominion, The Defile, GitHub #3061): the singers and the three who may lead the band stand in the world, a
   freed singer thanks the player and runs, and the hand-in plays the closing scene with the lead the player chose, after
   which the band is on the camp's stage (`BezgelorWorld.Scripts.FallenStars`, `BezgelorWorld.Cinematic.FallenStars`).
   """
@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
 
   alias BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.FallenStars, as: Scene
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
 
@@ -34,6 +35,25 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         65_074 => {613_011, 65_075, 615_442}
       },
       chorus: 65_063
+    },
+    %{
+      quest: 9618,
+      faction: 166,
+      race: 1,
+      giver: 63_494,
+      caught: [
+        {0, 63_555, 63_566, 609_767},
+        {1, 64_847, 63_577, 609_904},
+        {2, 64_870, 64_871, 609_909}
+      ],
+      desynced: {64_887, 611_257},
+      dead: 63_616,
+      leads: %{
+        63_620 => {595_836, 63_630, 614_832},
+        64_909 => {611_461, 64_912, 614_831},
+        64_914 => {611_462, 64_910, 614_828}
+      },
+      chorus: 63_629
     }
   ]
 
@@ -97,18 +117,20 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         c = at_step(c, 3, desynced)
         unit = unit(c, desynced)
         assert %{spline_id: 20_835, mode: 2} = unit.ai.patrol_spline
+        guid = unit.entity.guid
+        CreatureViewers.add(guid, c.client)
         use_unit(c, desynced)
         assert eventually(fn -> objectives(c) |> Enum.at(3) == 1 end, @patience)
-        guid = unit.entity.guid
         assert_action(c.zone, {:say, ^guid, {:line, ^line}}, @patience)
-        refute guid in Instance.hidden_units(c.zone, c.guid)
+        assert_stays(c, guid)
 
         Instance.leave(c.zone, c.guid)
         c = at_step(c, 4, c.side.dead)
         dead = unit(c, c.side.dead).entity.guid
+        CreatureViewers.add(dead, c.client)
         use_unit(c, c.side.dead)
         assert eventually(fn -> objectives(c) |> Enum.at(4) == 1 end, @patience)
-        refute dead in Instance.hidden_units(c.zone, c.guid)
+        assert_stays(c, dead)
       end
 
       test "the closing scene and the concert have the lead the player chose, also after a relog",
@@ -156,11 +178,11 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         band = for u <- near(two, c.side.chorus), do: u.entity.guid
 
         assert eventually(
-                 fn -> band -- Instance.hidden_units(c.zone, two.guid) == [] end,
+                 fn -> band -- hidden(two) == [] end,
                  @patience
                )
 
-        assert band -- Instance.hidden_units(c.zone, one.guid) == band
+        assert band -- hidden(one) == band
 
         Instance.cinematic_state(c.zone, two.guid, @cinematic_ended)
         assert eventually(fn -> length(near(two, Scene.lead(second))) == 1 end, @patience)
@@ -190,6 +212,24 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
     end
   end
 
+  test "each player sees the singers of their own quest alone, where both quests' stand", %{
+    zone: zone
+  } do
+    both =
+      for side <- @sides,
+          do: Enum.map(Enum.take(side.caught, 2), &elem(&1, 1)) ++ [elem(side.desynced, 0)]
+
+    for {side, own, others} <- Enum.zip([@sides, both, Enum.reverse(both)]) do
+      id = 95_000 + 10 * System.unique_integer([:positive])
+      on_exit(fn -> MemoryStore.reset(id) end)
+      c = at_step(%{id: id, zone: zone, side: side}, 0, hd(own))
+      hidden = Instance.hidden_units(zone, c.guid)
+      for creature <- own, do: refute(unit(c, creature).entity.guid in hidden)
+      for creature <- others, do: assert(unit(c, creature).entity.guid in hidden)
+      Instance.leave(zone, c.guid)
+    end
+  end
+
   # -- helpers -------------------------------------------------------------------------------------
 
   # The player with the steps before `step` done, beside `creature`.
@@ -211,16 +251,26 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
   defp come(c, creature) do
     at = unit(c, creature).entity.position
 
+    client = connection()
+
     guid =
-      enter(c.zone, connection(),
+      enter(c.zone, client,
         id: c.id,
         position: at,
         character: [level: 50, faction_id: c.side.faction, race: c.side.race],
         health: 5_000_000
       )
 
-    Map.merge(c, %{guid: guid, at: at})
+    Map.merge(c, %{guid: guid, at: at, client: client})
   end
+
+  # The unit stays in the player's view, though its use is spent (`{:keep_used, ...}`).
+  defp assert_stays(c, unit) do
+    refute_receive {:sent, :server_entity_destroy, <<^unit::little-32, _::binary>>, _}, 1_000
+    assert c.client in CreatureViewers.viewers(unit)
+  end
+
+  defp hidden(c), do: c.zone |> Instance.hidden_units(c.guid) |> MapSet.to_list()
 
   defp handed_in(c, lead) do
     c = at_step(c, 5, lead)

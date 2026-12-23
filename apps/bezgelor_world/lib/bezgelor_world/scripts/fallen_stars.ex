@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Scripts.FallenStars do
   @moduledoc """
-  "Fallen Stars" (Quest2 9621, The Defile; GitHub #3061): the band the player gathers for its show in the camp. Modelled
-  on a recording of the retail quest ([Sajjuuk, 2015](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126)); what is read
+  "Fallen Stars" (Quest2 9621 for the Exiles, 9618 for the Dominion, The Defile; GitHub #3061): the band the player
+  gathers for its show in the camp. Modelled on a recording of the Exiles' retail quest ([Sajjuuk, 2015](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126)); what is read
   off it, what is derived and what is a guess is in docs/design/designed-values.md, Quests. In this script:
 
     * a freed singer appears where they were caught, for that player alone, says their line, and runs off 5 s later;
@@ -40,46 +40,43 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   # No spell damages them and they start no fight.
   @inert %{untargetable: true, passive: true}
 
-  # `freed`: by step, who appears, their line and their way (WorldLocation2 or the caught singer's place, then clear in
-  # the client's collision geometry for a body of 0.5 m, tools/traversal/world_trace.py).
-  # `stays`: by step, the unit that stays in view once used, and what it says.
+  # The way of who is freed at each step (WorldLocation2 or the caught singer's place, then clear in the client's collision
+  # geometry for a body of 0.5 m, tools/traversal/world_trace.py). The two quests' singers are caught at the same places.
+  @ways %{
+    0 => [
+      {4331.522, -930.287, -4267.64},
+      {4326.6, -930.29, -4272.5},
+      {4321.7, -931.7, -4277.4},
+      {4316.8, -934.9, -4282.3},
+      {4311.9, -936.54, -4287.2},
+      {4307.0, -937.59, -4292.1},
+      {4302.1, -938.94, -4297.0}
+    ],
+    1 => [
+      {4357.0, -948.38, -4488.0},
+      {4354.6, -949.16, -4481.4},
+      {4352.2, -950.07, -4474.8},
+      {4349.8, -951.0, -4468.2},
+      {4347.4, -951.44, -4461.6},
+      {4345.0, -951.42, -4455.0}
+    ],
+    2 => [
+      {4615.161, -944.02, -4430.596},
+      {4605.0, -945.94, -4434.0},
+      {4596.0, -946.75, -4437.0},
+      {4586.0, -949.5, -4440.0},
+      {4576.0, -951.0, -4443.0},
+      {4566.0, -951.38, -4446.0}
+    ]
+  }
+
+  # `freed`: by step, who appears and their line.
+  # `stays`: the unit that stays in view once used, and what it says.
   # `leads`: whom the player can choose, and their answer.
   @shows %{
     9621 => %{
       giver: 65_121,
-      freed: %{
-        0 =>
-          {65_052, 612_677,
-           [
-             {4331.522, -930.287, -4267.64},
-             {4326.6, -930.29, -4272.5},
-             {4321.7, -931.7, -4277.4},
-             {4316.8, -934.9, -4282.3},
-             {4311.9, -936.54, -4287.2},
-             {4307.0, -937.59, -4292.1},
-             {4302.1, -938.94, -4297.0}
-           ]},
-        1 =>
-          {65_053, 612_678,
-           [
-             {4357.0, -948.38, -4488.0},
-             {4354.6, -949.16, -4481.4},
-             {4352.2, -950.07, -4474.8},
-             {4349.8, -951.0, -4468.2},
-             {4347.4, -951.44, -4461.6},
-             {4345.0, -951.42, -4455.0}
-           ]},
-        2 =>
-          {65_055, 612_680,
-           [
-             {4615.161, -944.02, -4430.596},
-             {4605.0, -945.94, -4434.0},
-             {4596.0, -946.75, -4437.0},
-             {4586.0, -949.5, -4440.0},
-             {4576.0, -951.0, -4443.0},
-             {4566.0, -951.38, -4446.0}
-           ]}
-      },
+      freed: %{0 => {65_052, 612_677}, 1 => {65_053, 612_678}, 2 => {65_055, 612_680}},
       stays: %{65_056 => 612_679, 65_057 => nil},
       leads: %{65_070 => 613_008, 65_072 => 613_007, 65_074 => 613_011},
       chorus: 65_063,
@@ -94,6 +91,25 @@ defmodule BezgelorWorld.Scripts.FallenStars do
         {3988.5, -936.0, -4412.0},
         {3993.5, -936.0, -4414.1},
         {3998.6, -936.0, -4415.9}
+      ]
+    },
+    9618 => %{
+      giver: 63_494,
+      freed: %{0 => {63_566, 609_767}, 1 => {63_577, 609_904}, 2 => {64_871, 609_909}},
+      stays: %{64_887 => 611_257, 63_616 => nil},
+      leads: %{63_620 => 595_836, 64_909 => 611_461, 64_914 => 611_462},
+      chorus: 63_629,
+      chorus_at: [
+        {{4145.366, -928.912, -4449.283}, 2.213},
+        {{4150.77, -928.912, -4450.535}, 2.326},
+        {{4154.594, -928.912, -4439.955}, 2.485},
+        {{4156.11, -928.912, -4444.914}, 2.367}
+      ],
+      lead_at: {{4150.624, -928.945, -4444.79}, 2.347},
+      fireworks_at: [
+        {4148.012, -928.912, -4452.946},
+        {4153.474, -928.933, -4447.484},
+        {4159.028, -928.912, -4442.026}
       ]
     }
   }
@@ -115,7 +131,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
     show = @shows[quest]
 
     case show.freed do
-      %{^step => {creature, line, [at | way]}} ->
+      %{^step => {creature, line}} ->
+        [at | way] = @ways[step]
         free({player, quest, step}, creature, line, at, way)
 
       _ when step == @choice_step ->

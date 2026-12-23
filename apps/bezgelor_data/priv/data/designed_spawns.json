@@ -55351,6 +55351,56 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 63555,
+   "entity_type": 10,
+   "position": [
+    4331.522,
+    -930.287,
+    -4267.64
+   ],
+   "rotation": [
+    0.4749,
+    0.0,
+    0.0
+   ],
+   "area_id": 4185,
+   "display_info": 26808,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18469 marker WorldLocation2 46782 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63616,
+   "entity_type": 0,
+   "position": [
+    4071.335,
+    -946.419,
+    -4557.526
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3020,
+   "display_info": 36343,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18479 marker WorldLocation2 46789 (activate of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 63620,
    "entity_type": 0,
    "position": [
@@ -55363,16 +55413,94 @@
     0.0,
     0.0
    ],
-   "area_id": 4158,
+   "area_id": 4159,
    "display_info": 35163,
    "faction1": 170,
    "faction2": 170,
    "level": 50,
    "respawn_time_ms": 0,
-   "quest_id": 9621,
+   "quest_id": 9618,
    "role": "talk",
-   "basis": "objective 18511 marker WorldLocation2 47063 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64847,
+   "entity_type": 10,
+   "position": [
+    4355.912,
+    -946.79,
+    -4493.479
+   ],
+   "rotation": [
+    2.5397,
+    0.0,
+    0.0
+   ],
+   "area_id": 4185,
+   "display_info": 36229,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18470 marker WorldLocation2 46783 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64870,
+   "entity_type": 10,
+   "position": [
+    4615.161,
+    -943.983,
+    -4430.596
+   ],
+   "rotation": [
+    1.2867,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 36339,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18475 marker WorldLocation2 46989 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64887,
+   "entity_type": 0,
+   "position": [
+    4326.033,
+    -970.691,
+    -4682.655
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4181,
+   "display_info": 36341,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18478 marker WorldLocation2 46995 (activate of 1); goes round Spline2 20835, which begins at the marker, as her twin 65056 of the Exiles' quest does",
+   "provenance": "derived",
+   "patrol_path_id": 20835,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
   },
   {
    "world_id": 1061,
@@ -55388,16 +55516,16 @@
     0.0,
     0.0
    ],
-   "area_id": 4158,
+   "area_id": 4159,
    "display_info": 36333,
    "faction1": 170,
    "faction2": 170,
    "level": 50,
    "respawn_time_ms": 0,
-   "quest_id": 9621,
+   "quest_id": 9618,
    "role": "talk",
-   "basis": "objective 18511 marker WorldLocation2 47063 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
-   "provenance": "derived"
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -55413,16 +55541,91 @@
     0.0,
     0.0
    ],
-   "area_id": 4158,
+   "area_id": 4159,
    "display_info": 36342,
    "faction1": 170,
    "faction2": 170,
    "level": 50,
    "respawn_time_ms": 0,
-   "quest_id": 9621,
+   "quest_id": 9618,
    "role": "talk",
-   "basis": "objective 18511 marker WorldLocation2 47063 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: 1 m beside where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65070,
+   "entity_type": 0,
+   "position": [
+    3989.0,
+    -933.96,
+    -4369.0
+   ],
+   "rotation": [
+    -0.1505,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 36363,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65072,
+   "entity_type": 0,
+   "position": [
+    3982.0,
+    -935.12,
+    -4384.0
+   ],
+   "rotation": [
+    -0.4707,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 36328,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65074,
+   "entity_type": 0,
+   "position": [
+    3969.0,
+    -935.12,
+    -4378.0
+   ],
+   "rotation": [
+    -0.6868,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 36364,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
   },
   {
    "world_id": 1061,
@@ -55434,7 +55637,7 @@
     -4430.596
    ],
    "rotation": [
-    0.0,
+    1.2867,
     0.0,
     0.0
    ],
@@ -55446,7 +55649,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9621,
    "role": "activate",
-   "basis": "objective 18508 marker WorldLocation2 46989 (activate of 1)",
+   "basis": "objective 18508 marker WorldLocation2 46989 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
    "provenance": "derived"
   },
   {
@@ -55471,7 +55674,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9621,
    "role": "activate",
-   "basis": "objective 18509 marker WorldLocation2 46995 (activate of 1); goes round Spline2 20835, which begins at the marker and on which Jabbithole's users saw her some 80 times",
+   "basis": "objective 18509 marker WorldLocation2 46995 (activate of 1); corrected by hand: its twin of 9618 is out of the player's view; goes round Spline2 20835, which begins at the marker and on which Jabbithole's users saw her some 80 times",
    "provenance": "derived",
    "patrol_path_id": 20835,
    "patrol_mode": 2,
@@ -55499,82 +55702,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9621,
    "role": "activate",
-   "basis": "objective 18510 marker WorldLocation2 46789 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 65070,
-   "entity_type": 0,
-   "position": [
-    3989.0,
-    -933.96,
-    -4369.0
-   ],
-   "rotation": [
-    -0.1505,
-    0.0,
-    0.0
-   ],
-   "area_id": 4158,
-   "display_info": 36363,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9621,
-   "role": "talk",
-   "basis": "objective 18511 marker WorldLocation2 47063 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 65072,
-   "entity_type": 0,
-   "position": [
-    3982.0,
-    -935.12,
-    -4384.0
-   ],
-   "rotation": [
-    -0.4707,
-    0.0,
-    0.0
-   ],
-   "area_id": 4158,
-   "display_info": 36328,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9621,
-   "role": "talk",
-   "basis": "objective 18511 marker WorldLocation2 47063 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 1061,
-   "creature_id": 65074,
-   "entity_type": 0,
-   "position": [
-    3969.0,
-    -935.12,
-    -4378.0
-   ],
-   "rotation": [
-    -0.6868,
-    0.0,
-    0.0
-   ],
-   "area_id": 4158,
-   "display_info": 36364,
-   "faction1": 171,
-   "faction2": 171,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9621,
-   "role": "talk",
-   "basis": "objective 18511 marker WorldLocation2 47063 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "basis": "objective 18510 marker WorldLocation2 46789 (activate of 1); corrected by hand: its twin of 9618 is out of the player's view",
    "provenance": "derived"
   },
   {

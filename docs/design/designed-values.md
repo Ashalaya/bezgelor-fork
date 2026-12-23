@@ -4779,19 +4779,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
-- **The show in Fallen Stars** (2026-12-23, #3061): of the band "Fallen Stars" (9621, The Defile) has the player gather,
-  only the Webbed and the Devoured Singer stood in the world, so its third step could not be done.
+- **The show in Fallen Stars** (2026-12-23, #3061): of the band "Fallen Stars" (9621 for the Exiles, 9618 for the
+  Dominion, The Defile) has the player gather, only the Exiles' Webbed and Devoured Singer stood in the world, so 9621
+  could not be done past its second step, and 9618 not at all.
   - From [a recording of the quest](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126) (2015, to a quarter of a second):
     a freed singer says their line as the trap bursts, stands for 5 s and runs off; the Desynced Singer and the dead lead
     stay; the lead chosen answers at once and stays; at the hand-in the screen goes black within 0.8 s and a scene of
     55 s plays, with the player among the dancers and without Clay; then the band is on the stage: its cameras, texts,
     spotlights, bursts and who stands where in the crowd. From
     [another one](https://www.youtube.com/watch?v=b_yEzfOB2Mo) (2017): a passer-by sees the band too, and
-    fireworks 1.5 and 3.5 s apart, by turns.
-  - Derived: the places of the Sticky, the Desynced and the Lead Singer (65054, 65056, 65057), their steps' markers; the
+    fireworks 1.5 and 3.5 s apart, by turns. From [a third](https://www.youtube.com/watch?v=JLU3iURt52M) (2014): the
+    first 8 s of the Dominion's scene, on the same clock, and 5 minutes of its concert.
+  - Derived: that a player is sent the caught singers of their own quest alone: the captured world has only the Exiles' of
+    two that share a place and a client gate (32901, either quest accepted), and the recording shows one Desynced Singer
+    on the ring that both have (`Zone.VisibilityGates`). The places of the Sticky, the Desynced and the Lead Singer
+    (65054, 65056, 65057; the Dominion's 64870, 64887, 63616, and its 63555 and 64847), their steps' markers; the
     ring the Desynced Singer goes, Spline2 20835; where the three who may lead stand (Jabbithole's sightings) and the
     way the freed Sticky Singer runs, along the sightings of her; who appears in the scene and in the concert, the
-    creatures named for it (Creature2 "GC133" and "Q9621 Vignette Finale NPC"), at the stage's and the crowd's
+    creatures named for it (Creature2 "GC133", "q9618 - Cinematic Spawn", "Q9621" and "Q9618 Vignette Finale NPC"), at the stage's and the crowd's
     WorldLocation2 rows; that their dances, and the fireworks of the unit 65307, are their Creature2ActionSets, which
     the client plays; that a concert is for everybody in the camp: its creatures have no visibility prerequisite, as the
     three to choose from do.
@@ -4800,6 +4805,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     their characters (613007, 613011; Morgano's, 613008, is on the recording); which woman of the crowd is Belle Walker;
     a concert of **10 minutes** (the recording of one ends after 5, with the band still on); that the last hand-in's lead
     sings, and a second hand-in with the same lead only makes the concert longer.
+  - The Dominion's 9618 is made after the Exiles' where no recording shows it: the freed singers' ways, the scene after its
+    first 8 s (each still camera, Spline2 21612 to 21615 and 21619, has one singer's marker in its middle, which gives the
+    order), who stands where in the crowd, and Berkof's and Ambar's answers (611461, 611462) by their characters; Ravar's
+    (595836) names him. Status of these: guess.
   Where: `Scripts.FallenStars`, `Cinematic.FallenStars`, `CORRECTED_PLACES` and `PATROLS` of
   `tools/designed_spawns/generate.py`. Status: reference (what the recordings show), derived, guess (as listed).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant

@@ -259,18 +259,27 @@ TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station V
                   "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
 LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the "
              "client's collision mesh; turned to the camp's stage, a guess")
+MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 CORRECTED_PLACES = {
     # "Fallen Stars" (Exile 9621, Dominion 9618; GitHub #3061): the last step's target group holds the leads of both factions,
-    # and the rule stood all six on one ring round the Exile camp's marker. Jabbithole's users saw each of them in the
+    # so the first of the two quests, 9618, places all six, on one ring round its camp's marker. Jabbithole's users saw each of them in the
     # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
     # (WorldLocation2 47080 and 46800), a guess.
-    (1061, 65070, 9621): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505),
-    (1061, 65072, 9621): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707),
-    (1061, 65074, 9621): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868),
-    (1061, 63620, 9621): ((4125.0, -935.94, -4391.0), LEAD_SEEN, -0.4441),
-    (1061, 64909, 9621): ((4138.0, -935.01, -4385.0), LEAD_SEEN, -0.2077),
+    (1061, 65070, 9618): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505, 'reference'),
+    (1061, 65072, 9618): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707, 'reference'),
+    (1061, 65074, 9618): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868, 'reference'),
+    (1061, 63620, 9618): ((4125.0, -935.94, -4391.0), LEAD_SEEN, -0.4441, 'reference'),
+    (1061, 64909, 9618): ((4138.0, -935.01, -4385.0), LEAD_SEEN, -0.2077, 'reference'),
     # (Ambar was seen at (4141, -4406), on a door of the client's map: she stands 1 m beside it.)
-    (1061, 64914, 9621): ((4142.0, -934.95, -4406.0), LEAD_SEEN, -0.2181),
+    (1061, 64914, 9618): ((4142.0, -934.95, -4406.0), "1 m beside " + LEAD_SEEN, -0.2181),
+    # Who is caught at a step's marker faces as the marker does, as the captured two of the Exiles' quest do.
+    (1061, 65054, 9621): ((4615.161, -943.983, -4430.596), MARKER_FACING, 1.2867),
+    # (The rules put these two 3 m beside their twins of 9618, which a player of 9621 does not see.)
+    (1061, 65057, 9621): ((4071.335, -946.419, -4557.526), "its twin of 9618 is out of the player's view", 0.0),
+    (1061, 65056, 9621): ((4326.033, -970.691, -4682.655), "its twin of 9618 is out of the player's view"),
+    (1061, 64870, 9618): ((4615.161, -943.983, -4430.596), MARKER_FACING, 1.2867),
+    (1061, 63555, 9618): ((4331.522, -930.287, -4267.64), MARKER_FACING, 0.4749),
+    (1061, 64847, 9618): ((4355.912, -946.79, -4493.479), MARKER_FACING, 2.5397),
     # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
     # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
     # quest's use of it (an 'activate' unit, 5 m reach) is unchanged.
@@ -453,6 +462,8 @@ PATROLS = {
     # (WorldLocation2 46995). Mode 2 goes round and round; the table has no times for it, so the pace is a guess.
     (1061, 65056, 9621): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker and on which Jabbithole's "
                                          "users saw her some 80 times"),
+    (1061, 64887, 9618): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker, as her twin 65056 of the "
+                                         "Exiles' quest does"),
 }
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
@@ -497,6 +508,8 @@ PLACED_REPEATABLES = {
     # GitHub #3061: only the Webbed and the Devoured Singer of the Exiles' quest are captured; nobody else of it stood anywhere.
     9621: "Fallen Stars, The Defile level 50 daily (Exile): the Sticky, Desynced and Lead Singer 65054, 65056, 65057 at their "
           "steps' markers 46989, 46995, 46789, and the three who may lead the band, 65070, 65072, 65074, in Hope's Dare",
+    9618: "Fallen Stars, The Defile level 50 daily (Dominion): the five singers 63555, 64847, 64870, 64887, 63616 at the same "
+          "markers, and the three who may lead the band, 63620, 64909, 64914, in Final Light",
 }
 
 # Quests whose several units of one creature may stand near each other (the 40 m same-creature spacing, `NEARBY`, is

@@ -76,6 +76,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       (any of): 3673 achieved or completed. The creatures carry no gate of their own; their names
       ("... - Northern Wilds - Prop") and the quest say what they stand for: our reading.
 
+  The Webbed and the Devoured Singer of "Fallen Stars" come in two copies at one place, the Exile's (69694, 69693;
+  quest 9621) and the Dominion's (63555, 64847; quest 9618), and the client gate of all four (32901) is either quest
+  accepted. The captured world has the Exile's copies alone, though whoever captured them met that gate, so a player was
+  sent only the copies of their own quest: each has its own quest's gate here, 33049 (9621 accepted) or 33048 (9618
+  accepted), which the client's table has for the two quests' Lead Singers. The two Desynced Singers (65056 and 64887), who go
+  round one ring, have no client gate; a recording of 9621 shows one name there, not two, so they are parted the
+  same way (GitHub #3061).
+
   The Caretaker of Deradune's Exo-Lab A37 comes in two copies with no gate of their own: The Caretaker A
   (26203, captured) gives and takes in "Security Sync" (5992) and "Fragmented Memory" (5993); The Caretaker
   B (26204, designed on A's spot) takes both in as well and gives "Organic Dismemberment" (5905), which
@@ -202,7 +210,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     13_659 => 3564,
     13_660 => 3564,
     13_661 => 3564,
-    13_662 => 3564
+    13_662 => 3564,
+    # The Webbed, Devoured and Desynced Singer of "Fallen Stars": the Exiles' with 9621, the Dominion's with 9618.
+    69_694 => 33_049,
+    69_693 => 33_049,
+    65_056 => 33_049,
+    63_555 => 33_048,
+    64_847 => 33_048,
+    64_887 => 33_048
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
