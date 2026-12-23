@@ -13,7 +13,7 @@ Of the **29,413** pieces of generated data on this page, **5,544** (18.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,110 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,759 | 33.2% |
 
-Besides the data, 2,875 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 700 of them are guesses or still to be tuned.
+Besides the data, 2,876 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 701 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -131,8 +131,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 105 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 22 / 64 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 390 / 1,047 |
-| **All** | 5,544 | 14,110 | 9,759 | 33.2% | 700 / 2,875 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 391 / 1,048 |
+| **All** | 5,544 | 14,110 | 9,759 | 33.2% | 701 / 2,876 |
 
 ## Combat and classes
 
@@ -7828,7 +7828,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,047 entries in the [designed-values register](../design/designed-values.md): 390 guess or to tune, 566 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
+1,048 entries in the [designed-values register](../design/designed-values.md): 391 guess or to tune, 566 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7861,7 +7861,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Leap runes | 1 | 0 | 1 | 0 | 0 |
 | Live event world auras: the Winterfest skies (2026-12-22) | 5 | 0 | 5 | 0 | 0 |
-| Logging, testing and tooling | 7 | 5 | 2 | 0 | 0 |
+| Logging, testing and tooling | 8 | 6 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
 | Metrics endpoint | 3 | 1 | 2 | 0 | 0 |
 | Network and session | 26 | 3 | 19 | 3 | 1 |
@@ -8006,6 +8006,7 @@ The guesses and the values still to tune:
 | Logging, testing and tooling | Zone tick lateness and queue alerts | designed, to tune |
 | Logging, testing and tooling | Database pool wait alert | designed, to tune |
 | Logging, testing and tooling | Slow zone message log | designed, to tune |
+| Logging, testing and tooling | Stalled zone report | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log, one line per zone every 10 s | designed, to tune |
 | Login notices (character select and in game) | Character select shows the titles of the first 3 active notices | guess, to tune in the client test |
