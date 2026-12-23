@@ -28507,31 +28507,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 24571,
-   "entity_type": 0,
-   "position": [
-    3445.795,
-    -942.053,
-    -462.208
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 227,
-   "display_info": 23460,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 5588,
-   "role": "cast",
-   "basis": "objective 8393: beside a captured spawn of 25165 its text names (1 of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 34203,
    "entity_type": 0,
    "position": [

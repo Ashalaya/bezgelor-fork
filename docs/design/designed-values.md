@@ -880,13 +880,19 @@ Within each area the most gameplay-relevant entries come first.
   default for 26,699 spells) don't group. Upgraded Bolster (group 2410) counts
   per caster because its type-60 cast prerequisite limits only that caster's
   stacks. Each upgraded Bolster cast keeps its own tick and expiry timers up
-  to the group's two-application cap. Other same-spell reapplications replace
+  to the group's two-application cap. Each cast of a spell whose rows are all
+  Scale, in a group with a cap above 1, also stays an application of its own,
+  up to the cap (19 spells, among them Build Snowlopp 30858 and Wrathbone's
+  Instability 76777): the client multiplies the unit's size when a cast lands
+  (0x1405d8c60) and divides it when that cast is removed (0x1405d8a50), so a
+  replaced cast would take its change of size away. Other same-spell reapplications replace
   the earlier application, carrying one more stack up to stackCap. A cast
   competing for a full group's slot replaces the lowest stackPriority (oldest
   first) or is refused when everything there outranks it. Basis: how the tables use the
   types (debuffs from several players are type 1, self buffs type 0); no
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
-  `add_application/3`. Status: designed.
+  `add_application/3`, `size_only?/1`. Status: designed; derived (the Scale casts,
+  from the client code).
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
@@ -979,7 +985,8 @@ Within each area the most gameplay-relevant entries come first.
   energy. Power Link's helper removes the caster's toggle and periodic auras.
   Pending Blade-on ticks cannot add stacks once the cutoff holds, and existing
   Rage stacks decay normally. Basis: build 16042 rows and the related #550 fix.
-- **A stack is carried by the newest cast:** the old application's buff is
+- **Where a recast replaces the earlier application, the newest cast carries
+  the stacks** ("Stack types" names the exceptions): the old application's buff is
   removed (ServerSpellBuffRemove) and the new one gets the count
   (ServerSpellBuffsUpdate). Where: `spell/auras.ex`, `spell/aura_packets.ex`.
   Status: designed (client handlers 0x1405a5980 / 0x1405a5aa0 read for the
@@ -5964,45 +5971,40 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   marker, and its QuestDirection 110 names two places on the same floor: the west wing (WorldLocation2 25459), which
   the server took, and the east wing (25993), with the same monitors and creatures. Both count now.
   `designed_quest_areas.json`. Status: derived, not checked in a client.
-- **A Frosty Request (5588): the snow mound is a selectable unit** (2026-12-10, #954, reports 464, 2285). "Build a
-  Snowlopp on Avanti's Snow Mound" (8393) is a SpellSuccess of Spell4 30858, a unit-target spell (Spell4Base 17247,
-  target mechanic 20). The mound, Creature2 25165 "Lumpy Snow", is captured in world 51 as a Simple entity (EntityType
-  10, CreationTypeEnum 10); the client does not let a player select it, so the cast stops at "target required" and is
-  never sent (production: 6 characters at 8/8 gathered and 0/3 built, no completion). It is sent as entity type 0, as the
-  NPE Sim-Turret is (`Zone.InstanceHooks.entity_types/1`). Switch: `config :bezgelor_world, snow_mound_target: false`.
-  The entity type alone did not do it (reports 2622 and 2656 came from a build with it): the client's mouse pick
-  (WildStar64 0x1403a2290) skips a unit with a Creature2 row when 0x14046c6a0 says so, which it does when the unit's
-  state word is not 2 (no AnimState prerequisite; 0x14046c4d0), its uiFlags has 0x80 and it has none of the path
-  activations (0x140479560). The mound's row is uiFlags 0xAF, flags 0x16091, no prerequisite and no activation, so it
-  is never picked, whatever its entity type. It is therefore sent with ServerUnitFlags, its own two words less uiFlags
-  0x80 (the client stores the second word as the unit's uiFlags, handler 0x1403dede0), as the retail captures show
-  the server doing for the Sacrificial Warpig (23138, 0x4080 removed). Of the creatures a unit-target SpellSuccess
-  objective names, it is the only one with no way to be picked. Where: `BezgelorData.UnitFlags` `@designed`.
-  The cast was then refused with "Invalid Target" (2026-12-15): the client's cast check (0x1403b2240, through
-  0x1403b44b0) returns Spell4CastResult 89 (TargetGroup) for a unit whose flag word (ServerUnitFlags word 1, stored
-  at unit + 0x24 by 0x1403dede0) has bit 0, unless the spell is the unit's activation spell (0x14046c580) or its
-  cast group holds the unit. Build Snowlopp is neither, and the mound's row flags are 0x16091. The mound is therefore
-  also sent without flags bit 0 (`[0, 1, 0, 0x80]`). Spell4ValidTargets 10 (mask 3) is not the cause: its bit 1 skips
-  the faction check (0x1403ad540) and bit 0 only refuses player entities (0x1403b2240). The XAS Researchers (flags
-  0x1002093, no ServerUnitFlags) take casts, which shows a unit's flag word is not preset from its row.
-  Status: derived from the client code, needs a client check (the mound selectable, the snowlopp grows, no health
-  bar oddity).
-  The cast was still refused with "Invalid Target" on a build with both changes (2026-12-16). The mound is not the
-  spell's target: Spell4Base 17247 has `targetGroupIdCastGroup` 2596 (a column the extracted Spell4Base.json does
-  not carry), a TargetGroup of type 1 that holds only Creature2 24571, "Snowbunny - Spell Target - Personal Spawn",
-  also named Avanti's Snow Mound. With a cast group, 0x1403b44b0 always checks the unit against it (0x1403b4a20) and
-  returns 89 for any unit outside it, the mound's flags notwithstanding. 24571 was never captured, so a designed
-  spawn of it stands 2 m beside the captured mound (`tools/designed_spawns/generate.py`, `ON_UNIT_OBJECTIVES` 8393,
-  placed by the SpellSuccess cast-target rule), shared by every player where retail spawned one per player. The
-  player targets that unit, not the mound, and casts Build Snowlopp. Status: derived from the client tables and code,
-  needs a client check (24571 can be targeted and the step counts 3 casts).
+- **A Frosty Request (5588): the snowlopp grows on the snow mound** (2026-12-23, #954, #2916, reports 464 to 3418).
+  "Build a Snowlopp on Avanti's Snow Mound" (8393) is three casts of Spell4 30858. The client lets it be cast only at
+  the units of its cast group (Spell4Base 17247 `targetGroupIdCastGroup`, TargetGroup 2596), which holds the ball of
+  snow 24571, "Snowbunny - Spell Target - Personal Spawn", alone; any other unit is an "Invalid Target"
+  (0x1403b44b0 through 0x1403b4a20). The ball and the mound 25165 are both named "Avanti's Snow Mound". The mound is sent
+  as captured, a Simple object with its own flags, which the mouse passes over.
+  Reference: two recordings of the retail quest, [2014](https://www.youtube.com/watch?v=Htc_NdUQHuI) (the build) and
+  [BezScemy](https://www.youtube.com/watch?v=FZv9IY_ZUGE&t=545) (the build and the hand-in, Dominion;
+  [the accept](https://www.youtube.com/watch?v=cnv2cPwj3ow&t=2965)). At the accept only the low mound lies there. With the
+  snow gathered the ball stands on it, grows by a quarter with each cast, and with the third the finished snowlopp stands
+  in its place; it still does after the hand-in. Where: `Scripts.FrostyRequest`, `designed_scenery.json`.
+  - The ball is each player's own (`only_for`). It comes when the build is the step: the recordings show it absent right
+    after the accept and present with the snow gathered; that it comes with the eighth snow is a guess. It goes 2 s after
+    the third cast: its outline is seen for 1.6 s, and is gone when the burst of snow ends after 2.5 s.
+  - A player who comes back half way finds the ball at 1.25 to the power of their casts, the spell's own growth (guess: no
+    recording shows a return). For who sees it the client multiplies the size with every cast that lands, so each cast of
+    Build Snowlopp stays an application of its own (`Spell.Auras`; the rule is in "Stack types").
+  - The finished snowlopp is three units with the client's own condition (prerequisite 8223: 5588 achieved or completed):
+    base 24628 (the ball's model at 1.95, which is three growths), body 24576, nose 24630. No capture has them.
+  - Ball, base and body stand on the marker of the step (WorldLocation2 18058) and are turned as it is. The marker is 0.8 m
+    over the snow; ball and base stand at -942.0, the body over them at -940.1 (its height in the recording). Measured in the 2014 recording, its camera solved from props of the client's map
+    and the method corrected with a frame of our own client: 0.3 m from the marker, the body 0.04 rad off its facing. With
+    the marker's facing the base shows the same facets as in the recording.
+  - The nose's place on the face and its tilt are fitted by eye in the client.
+  Status: reference (what the recordings show), derived (the target of the cast, the places of ball, base and body),
+  designed (the ball goes 2 s after the third cast), guess (the ball comes with the eighth snow; its size after a return;
+  the nose's place and tilt). Checked in the game's client on 2026-12-23, from the accept to the hand-in.
 - **Walking on Eggshells (5536, 5723): the Squirg Egg is a selectable unit** (2026-12-15, 1.2.4 test, T-SQUIRG).
   "Squash Squirg Eggs in the Squirg Cave" (objectives 8282 and 8538) is credited by a kill of the egg
   (`Quest.ObjectiveRules`), but a player on the cave floor could neither click nor target one. The Squirg Egg,
-  Creature2 24352, has a row of the same kind as the snow mound's (uiFlags 0xAF, flags 0x4011, no activation), which
-  the client's mouse pick skips (see the snow mound above). It is sent with ServerUnitFlags, its own two words less
-  uiFlags 0x80 and flags bit 0 (its row flags are 0x4011; a unit with bit 0 is refused by the client's cast check as
-  "Invalid Target", as the snow mound was). Where: `BezgelorData.UnitFlags` `@designed`. Status: derived from the
+  Creature2 24352, has uiFlags 0xAF, flags 0x4011 and no activation. The client's mouse pick (0x1403a2290) skips a unit
+  whose uiFlags has 0x80 and that has neither an AnimState prerequisite nor a path activation (0x14046c6a0). It is sent
+  with ServerUnitFlags, its own two words less uiFlags 0x80 and flags bit 0 (the client's cast check,
+  0x1403b2240, can refuse a unit with bit 0 as "Invalid Target"). Where: `BezgelorData.UnitFlags` `@designed`. Status: derived from the
   client code, needs a client check (an egg can be targeted and squashed).
 - **Tresayne's Late Arrival (7759): the shards charge the Primal Capacitors** (2026-12-18, #2484). After 18016 "Jump
   through the Eldan Energy Shards to charge the Primal Capacitor" comes 18011, hidden and required: an
@@ -18849,9 +18851,10 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   straight out); guess (the shards gone when their flight ends, cadence); designed (one hit per player per rock). Where: `extra.magma_rock`, `extra.shards`,
   `Scripts.ProtogamesAcademy.Shrapnel`. Status: guess.
 - **Instability makes a Flameling larger per stack (2026-12-10).** Each stack draws the Flameling 1.1 times larger (two
-  stacks 1.21, nine about 2.36): the script sends the size (ServerEntityCommand SetScale, blended). Basis: derived
-  (76777's only row is a Scale of 1.1); a tester (with the aura alone they kept their size); guess (that each stack
-  multiplies). Where: `extra.swarm.instability.grow`. Status: guess.
+  stacks 1.21, nine about 2.36): each cast stays an application of its own ("Stack types"), and the client multiplies
+  the size by the row for each. Basis: derived (76777's only row is a Scale of 1.1; the client code, 0x1405d8c60 and
+  0x1405d8a50). Where: `Spell.Auras`; `extra.swarm.instability.grow` (the size for a client that is sent the Flameling
+  later). At its death its auras end, and the size they gave with them. Status: derived, needs a client check.
 - **Wrathbone's ability timings, fitted to one timed fight; 3 s between one ability and the next (2026-12-10).**
   Flame Breath first at 10 s, then every 23 s; Ground and Pound first at 20 s, every 33 s; Magma Rock first at 40 s,
   every 28 s; no jitter. A cooldown runs from the cast's start, and an ability that comes due while he is busy waits.
