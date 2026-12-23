@@ -2965,8 +2965,8 @@
       ],
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@friendly_damage_spells",
-         "ids": [29487], "issue": "#1240",
-         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list."},
+         "ids": [29487, 40784], "issue": "#1240",
+         "reason": "Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly unit, and its second row (Damage) kills it, which the client shows as the body bursting. The Damage row lands on a friendly unit only for the spells in this list. Bone Clamp (40784, Grond the Corpsemaker's Bone Cages) has a Damage row of 1000 % of the maximum health for the fleas alone (its target prerequisite 26328 names them), and cage and flea are of one faction (#2733)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@round_caster_spells",
          "ids": [40599, 76742, 82381, 77139, 76329], "issue": "#837",
          "reason": "Blade-Wind's Shock 40599 (Static Field 40598's proxy on him, no Spell4Telegraph row, AoE constraints 360 degrees, 50 m, 5 targets), Protogames Academy's Reset Cooldowns 76329 (proxied on the boss by each Shield and Destroy of the first room, AoE constraints 517: 360 degrees, 200 m, 5 targets), Wrathbone's Ground and Pound 76742 / 82381 (a channel on himself, up to 5 targets in 200 m) and Super-Invulnotron's Pillar - Damage 77139 (up to 20 in 200 m) take their telegraph-flag targets round the casting creature. The same rule for every creature self-cast with no telegraph and no point (6,780 Spell4 rows, 629 in our creature data) is held back to 1.1.6 for a survey (PR 837 split); widening the list or a table rule would remove the entry."},
@@ -5851,11 +5851,7 @@
           ],
           "consumers": [],
           "tests": [],
-          "special_cases": [
-            {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex", "match": "@delivery_bars",
-             "ids": [1574, 1575], "issue": "#2937",
-             "reason": "The two bars of Dicey Deliveries go to the floating bar (7), so that the action bar stays. The other 94 rows with word 1 go to the vehicle bar (0), as retail recordings of two of them show (Tower Defender 45410, Making It Snow 77840); no recording of Dicey Deliveries was read."}
-          ],
+          "special_cases": [],
           "next_experiment": ""
         },
         "dataBits03": {
@@ -6334,6 +6330,16 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@blitz_leap",
+          "ids": [
+            21195,
+            55469
+          ],
+          "issue": "#238",
+          "reason": "The Bruiser Bot's leap (21195) casts Blitz - Proxy Damage (55469) of its tier, the damage and the Taunt tooltip 281281 names; no client row links them, so a rule would need the client's link"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@unaimed",
           "ids": [
             26865,
@@ -6341,6 +6347,16 @@
           ],
           "issue": "#238",
           "reason": "Pounce (26865) with no foe in reach casts Blink no Target (26867) of the same tier, which no client row casts (designed; issue 1001, player reports 596, 599, 1143, 1428); a rule would need the client's link between the two"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@aimed_commands",
+          "ids": [
+            21192,
+            34051
+          ],
+          "issue": "#238",
+          "reason": "The two of `@bot_commands` whose command is cast at the unit the button took, Blitz (21192) and Barrage (34051), as tooltips 281281 and 465895 say; Strobe's stays on the caster"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -6354,7 +6370,7 @@
             58362
           ],
           "issue": "#2765",
-          "reason": "An Engineer bot's ability button (Barrage, Blitz, Strobe - Base: only a Fluff) casts the same tier of the Spell4Base of the same name and icon whose PetCastSpell commands the bot, which no client row casts (designed); a rule would need the client's link between the two"
+          "reason": "An Engineer bot's ability button (Barrage, Blitz, Strobe - Base: only a Fluff) casts the same tier of the Spell4Base of the same name and icon whose PetCastSpell commands the bot, which no client row casts (designed). Barrage's and Blitz's are cast at the unit the button took, as their tooltips (465895, 281281) say; a rule would need the client's link between the two"
         },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",

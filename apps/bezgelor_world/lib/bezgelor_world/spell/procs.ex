@@ -54,10 +54,11 @@ defmodule BezgelorWorld.Spell.Procs do
   | 145 | the holder landed a critical hit or heal | the item specials that act "on critical" (Probing Strike, Pyropulse, Staggering, Vampirism; their tooltips count critical heals); the Warrior's "On Start" 46707 gives Breaching Strikes' Fluff 54378, which its cast needs. Direct hits and heals, with a separate periodic listener for The Power! (row 208461, Telekinetic Storm group 607) |
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 105 | the holder paid a cast's innate cost (fired with the cast, `Zone.Instance`; the two verified rows only) | the Stalker AMPs that act on spending Suit Power: Battle Mastery (60842, row 147518), "Dropping below 30% Suit Power grants an Empower", and 59416 (row 148208), "Dropping below 25% Suit Power grants a chance to regenerate Suit Power"; their conditions read the Suit Power left (Prerequisite type 71). The other rows (Spell Surge's "consume" listeners) are deprecated |
+  | 182 | the holder landed a Taunt or an Intimidate on a creature (fired for the Engineer's two AMPs) | their tooltips: "Landing a Taunt or Intimidate grants you a ... absorb" (43189), "Landing a Taunt or Intimidate applies a Blunder" (Dirty Tricks, 57446) |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
   | 6 | the holder cast a spell, once a cast whatever its phases (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
-  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
+  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician and the procs that remove a server-shown action bar, 31317, only; `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
   enemy damaged: Psychic Frenzy's spell is "Single Target Enemy", Eradication's
@@ -123,7 +124,9 @@ defmodule BezgelorWorld.Spell.Procs do
   @spell_used 6
   @crit_landed 49
   @resource_gained 95
+  @taunt_landed 182
   @moved 11
+  @remove_action_bar 31_317
   @stopped 214
   @cost_paid 105
 
@@ -141,7 +144,10 @@ defmodule BezgelorWorld.Spell.Procs do
   @only_spells %{
     @hit_taken => [88_020] ++ Enum.to_list(88_119..88_126) ++ Enum.to_list(88_337..88_345),
     @spell_landed => [51_963, 56_992, 58_910, 52_081],
-    @spell_cast => [41_594, 58_664],
+    # (82021: the Fearless rune, "Casting a Taunt or Intimidate grants a Defense"; its row names their group, 629)
+    @spell_cast => [41_594, 58_664, 82_021],
+    # (the Catch-22 rune, 82070, has the trigger too, but is "Disabled while in PvE instances")
+    @taunt_landed => [43_189, 57_446],
     @spell_used => [46_707],
     @crit_landed => [41_579, 61_006],
     @resource_gained => [57_786],
@@ -223,6 +229,7 @@ defmodule BezgelorWorld.Spell.Procs do
       actuators_spent: @spell_cast,
       crit_landed: @crit_landed,
       resource_gained: @resource_gained,
+      taunt_landed: @taunt_landed,
       moved: @moved,
       stopped: @stopped,
       cost_paid: @cost_paid
@@ -329,6 +336,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # A hit absorbed by a player's defenses can refund Tier 8 Gamma Rays. It does
   # not opt other damage procs into an event that dealt no health damage.
   defp event_allowed?(:dealt_defense_damage, @dealt_damage, aura), do: gamma_rays_refund?(aura)
+
+  # A server-shown action bar's procs (the Settler Attribute and Resist stations, the Soldier's Weapon
+  # Locker: 24 spells with an ActionBarSet row) cast 31317 "Settler Template - Remove Action Bar" when
+  # the holder moves (trigger 11) or casts one of the bar's spells (trigger 10): they listen too.
+  defp event_allowed?(_event, trigger, %{proc: %{spell4_id: @remove_action_bar}} = aura)
+       when trigger in [@moved, @spell_cast],
+       do: enabled?(aura, trigger)
 
   defp event_allowed?(_event, trigger, aura) do
     enabled?(aura, trigger) and
