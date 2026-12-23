@@ -20400,6 +20400,18 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Thayd, https://www.youtube.com/watch?v=nmeGwN544fg&t=300, 5:01, the own bar back 0.4 s after the sixth charge, no
   press of the third button). That Illium's does the same is derived: its steps are built alike. That it also
   goes when the quest is dropped or fails before that is ours: the recording does not show it.
+  The suit belongs to the city's quest and stays there (2026-12-23): it comes off when its wearer leaves the city, that is
+  WorldZone 2191 (Illium) or 122 (Thayd) with every zone inside, and once they stand: the script looks each 500 ms, and
+  three looks must find them within 2 m of the terrain, or in another place within 0.5 m of the height of the look
+  before, with none between that finds neither. The same place off the ground does not count (a client sends nothing
+  while its player does not move), nor does a taxi; a long level glide looks like a floor. Back in the city by then, they
+  keep it. To another world, and through a login, a suit does not go along: a player's auras are
+  not carried. The stand stays in the wearer's view until the quest's steps are done, so the suit can be put on
+  again and the jumpstarts go on from where they were. Basis: the quest's optional step for it, "Re-equip the
+  Snowblower Power Suit ... if it's removed" (QuestObjective 19133 and 21155), and the suit's tooltip, "Suit is
+  fully-functional only within the containment field!" (text 685679). No recording shows a wearer leaving the city.
+  The city as the border, the looks and the distances are ours. Where: `Scripts.SnowblowerSuitCity`,
+  `zone/player_quests.ex` `ride_kept?/4`. Status: designed.
 - **A ride's bar goes before a suit's in the VehicleBar** (2026-12-22). The rocket bike's set 320 and the blimp's 249
   stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
   ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`

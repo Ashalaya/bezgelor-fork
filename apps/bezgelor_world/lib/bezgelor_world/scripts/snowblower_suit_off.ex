@@ -10,7 +10,8 @@ defmodule BezgelorWorld.Scripts.SnowblowerSuitOff do
   **A quest dropped or failed** before that takes it off too: that part is ours (docs/design/designed-values.md,
   "Snowblower Stoppage's suits").
 
-  The suit's own button is `BezgelorWorld.Scripts.SnowblowerSuit`.
+  The suit's own button is `BezgelorWorld.Scripts.SnowblowerSuit`; a wearer who leaves the city is
+  `BezgelorWorld.Scripts.SnowblowerSuitCity`'s.
   """
   use BezgelorWorld.Script, quest: [10_034, 10_035]
 
