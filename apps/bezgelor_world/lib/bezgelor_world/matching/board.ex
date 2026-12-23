@@ -13,13 +13,16 @@ defmodule BezgelorWorld.Matching.Board do
       {"v": 1, "id": 7, "op": "queue.status"}
       {"v": 1, "re": 7, "ok": true, "lines": [], "data": {"players": 3, "maps": [
         {"map": 10, "world": 382, "name": "Stormtalon's Lair", "type": 1, "veteran": false,
-         "players": 3, "tank": 1, "healer": 0, "dps": 3, "waited": 95}]}}
+         "players": 3, "tank": 1, "healer": 0, "dps": 3, "offers": {"dps": 2, "tank+dps": 1},
+         "waited": 95}]}}
 
     * `players` (top level) counts each player once, however many maps they wait for.
     * A row counts the players who would take that map. A player who picked several maps, or the
       random queue, is in the row of each, so the rows add up to more than the total.
-    * `tank`, `healer` and `dps` count who offers the role; a player who offers two is in both. They are
-      left out where the match type has no roles (expeditions, PvP).
+    * `offers` counts the players by the roles they offer together, each player once: `"tank+dps": 1` is
+      one player who would take either.
+    * `tank`, `healer` and `dps` count who offers the role; a player who offers two is in both.
+    * The role counts are left out where the match type has no roles (expeditions, PvP).
     * `waited` is the longest wait in seconds, `type` the match type's number (`Matching.Rules`).
 
   A request that asks not to find others (the "Don't find others" box) is not counted: nobody can
@@ -105,7 +108,8 @@ defmodule BezgelorWorld.Matching.Board do
       Map.merge(row, %{
         tank: offering(members, Roles.tank()),
         healer: offering(members, Roles.healer()),
-        dps: offering(members, Roles.dps())
+        dps: offering(members, Roles.dps()),
+        offers: Enum.frequencies_by(members, &(&1.roles |> Roles.names() |> Enum.join("+")))
       })
     else
       row

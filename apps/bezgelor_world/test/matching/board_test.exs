@@ -102,6 +102,7 @@ defmodule BezgelorWorld.Matching.BoardTest do
                tank: 1,
                healer: 1,
                dps: 1,
+               offers: %{"tank" => 1, "healer+dps" => 1},
                waited: 60
              }
     end
@@ -133,9 +134,22 @@ defmodule BezgelorWorld.Matching.BoardTest do
       assert %{players: 2, tank: 1, healer: 1, dps: 0} = row(Board.summary(state, 0), 10)
     end
 
+    test "a player who offers two roles is one offer, not two" do
+      board =
+        core()
+        |> queue(player(1, @esper), [10], 0)
+        |> queue(player(2, @esper), [10], 0)
+        |> queue(player(3, @esper), [10], 0, roles: @dps)
+        |> Board.summary(0)
+
+      assert %{players: 3, healer: 2, dps: 3, offers: offers} = row(board, 10)
+      assert offers == %{"healer+dps" => 2, "dps" => 1}
+    end
+
     test "an expedition has no roles; a request that wants no others is not counted" do
       board = core() |> queue(player(1, @warrior), [107], 0) |> Board.summary(0)
       refute Map.has_key?(row(board, 107), :tank)
+      refute Map.has_key?(row(board, 107), :offers)
 
       alone = queue(core(), player(1, @warrior), [107], 0, flags: Rules.flag(:solo_match))
       assert map_size(alone.entries) == 1
@@ -215,9 +229,16 @@ defmodule BezgelorWorld.Matching.BoardTest do
       assert %{"re" => 3, "ok" => true, "data" => %{"players" => 1, "maps" => [row]}} = answer
 
       assert Enum.sort(Map.keys(row)) ==
-               ~w(dps healer map name players tank type veteran waited world)
+               ~w(dps healer map name offers players tank type veteran waited world)
 
-      assert %{"tank" => 1, "healer" => 0, "dps" => 1, "players" => 1} = row
+      assert %{
+               "tank" => 1,
+               "healer" => 0,
+               "dps" => 1,
+               "players" => 1,
+               "offers" => %{"tank+dps" => 1}
+             } = row
+
       refute text =~ "Secret"
       refute text =~ "9460001"
     end
