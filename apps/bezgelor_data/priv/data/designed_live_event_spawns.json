@@ -10766,7 +10766,7 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "guess",
-     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 5 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
+     "basis": "guess: no client row, capture or contributor record places this unit. On the rim of the teleporter's disc that the plug of the Illium plaza (socket 2293) lays there, 13.5 cm over the city's ground, 5 m from Papa Phineas (68648); the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
     },
     {
      "world_id": 22,
