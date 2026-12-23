@@ -2647,6 +2647,13 @@ Within each area the most gameplay-relevant entries come first.
   as its script says. The list is ours, read from the captured spawns and player
   reports. Where: `Zone.SceneProps.passive?/1`,
   `Zone.CreatureCombat.combatant?/1`. Status: designed.
+- **A training dummy** (a home's Target Dummy and its Holo-Target decor, spawn flag `training_dummy`)
+  takes hits and holds its attacker in combat, and never starts a fight, swings, casts, chases or
+  turns. After the threat timeout (10 s) without a hit it lets go and is at full health, as any
+  creature that leaves a fight. It gives no loot and no experience, and a destroyed one stands again
+  after 10 s. The capitals' captured Holo-Targets stay on the passive list. Where:
+  `Zone.CreatureCombat.training_dummy?/1`, `Zone.Loot`, `Zone.HousingProps`, `Housing.Plugs`.
+  Status: designed; checked in a client.
 - **Crowd control on creatures:** Stun, Sleep, Polymorph, Fear, Hold,
   Knockdown, Disable and Subdue stop all action; Root stops movement; Disarm
   and Silence stop attacks. Where: `zone/creature_combat.ex`
@@ -13170,9 +13177,16 @@ are not listed.
   (`config :bezgelor_world, :housing_buff_tick_ms`,
   `:housing_rest_seconds_per_tick`). Status: designed; client check.
 - **Usable decor spawns its `creature2IdActiveProp`** (537 creatures, 684
-  decor) at the decor's position `{1472 + x, y, 1440 + z}` (the placement
-  convention), as a passive creature, and removes it when the decor is crated,
-  destroyed or moved (re-spawned at the new position);
+  decor) at the decor's place in the world, `{1472 + z, y - 715, 1440 - x}`
+  (`Housing.Rules.world_place/2`), as a passive creature, and removes it when the
+  decor is crated, destroyed or moved (re-spawned at the new position). It is sent
+  with its Creature2's own faction, Friendly To All (219) for all but the five
+  Holo-Targets (65803 to 65807, #2557), whose faction 1277 the players may
+  attack: those are training dummies (Combat: creatures, "A training dummy").
+  The client draws both the decor and its unit, so one of the two is sent unseen
+  (`Housing.Props.drawn_by/1`): the unit, as the invisible man (21780), unless the
+  decor's own model is the invisible box; for the Holo-Targets the decor, at 0.01
+  of its size (designed), the owner's size being kept.
   ServerHousingAttachUnitToDecorItem (unit id 32 bits: the client reads 32,
   NF writes 64) tells the client. Display infos are the first display-group
   entry (`tools/housing/generate_props.py`). Where:
@@ -13225,10 +13239,25 @@ are not listed.
   row for places outside the capitals, 21793 the Exile hub's; both serve every
   tradeskill), the invisible model and the unit's height (the plot's ground). The Large
   Crafting Station (228) is internal and names only the build-animation and sign worlds
-  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_unit/2`, `prop_unit_spawns/5`,
+  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`,
   `Zone.HousingPlugs.sync/1`. Status: designed (the kiosk's creature, the model, the
   height); derived (the grill, the places); crafting at the kiosk and cooking at the
   grill checked in a client.
+- **The Vending Machine (plug 206), the Storage Unit (351) and the Training Grounds (91) have their
+  units** (#1020): the Snack-O-Matic 3000 (Creature2 39021, a vendor with its archived stock of 14
+  items), the Private Storage (42328, a banker) and the Antsy Insecurity Turret (42351), and the
+  Target Dummy (50715). Their places along x and z are those an archived fan database recorded in
+  the original game, to the metre, and each falls on a prop of the plug's cell that fits it
+  (`docs/research/2026-12-23-housing-useful-plugs.md`). **Chosen:** the machine's unit half a metre
+  before its front and the bank's beside the vault's door (their recorded places are inside the
+  props, where a client does not offer them), the bank's display (21780; its own is twice the size
+  and hangs the icon above the roof), the place within the recorded metre for the other two, the
+  heights (the machine's 0.2 m, the bank's 0.3 m, the turret's 1 m, the dummy's boards 0.81 m), the
+  dummy's facing (the middle of the plot) and its level: the home owner's, as it was when the home
+  was opened, within its row's 6 to 50 (a home without one: any level of the row). Where:
+  `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`, `Zone.HousingPlugs.sync/1`. Status: reference
+  (which units, their places to the metre); designed (the rest); used in a client, but for the
+  turret's lines.
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214
@@ -13257,7 +13286,7 @@ are not listed.
   the client with a hit radius of 4 m (Creature2DisplayInfo 23478), and not at all with 8 m
   (29604). Its Creature2 display is a smaller well that would stand in the fountain's column.
   Where:
-  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_unit/2`. Status: guess
+  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_units/2`. Status: guess
   (the chances, the amounts but the 75 copper, the daily limit, the timings, the display);
   client check.
 - **The house door is a pair of Activate units the zone spawns from the client's report.**

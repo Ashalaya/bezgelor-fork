@@ -287,13 +287,30 @@ defmodule BezgelorWorld.Housing.Rules do
     end
   end
 
-  # Designed bounds for a placed decor's position (the client sends positions
-  # relative to the property's origin horizontally, NexusForever's commented
-  # IsValidPlotForPosition: world = (1472 + x, y, 1440 + z)).
+  # Designed bounds for a placed decor's position, in the residence's own axes (`world_place/2`).
   @bounds %{x: 1024.0, z: 1024.0, y_min: -4096.0, y_max: 4096.0}
 
   @doc "The designed position bounds of placed decor."
   def bounds, do: @bounds
+
+  # The origin of a residence's own axes in the world: the middle of plot 0, the house's.
+  @origin {1472.0, -715.0, 1440.0}
+
+  @doc """
+  Where a placed decor is in the world: `{position, yaw}` from the position and rotation quaternion a decor
+  update carries. Those are in the residence's own axes, whose origin is the middle of the house's plot
+  #{inspect(@origin)} and which are a quarter turn from the world's: `{ox + z, oy + y, oz - x}`, the yaw plus
+  a quarter turn. Derived from a decor the client reported both ways as it was placed
+  (ClientHousingDecorUpdate and ClientHousingPlaceDecor, which carries the place in the world): the two agree to
+  the last bit of the floats.
+  """
+  @spec world_place({number(), number(), number()}, {number(), number(), number(), number()}) ::
+          {{float(), float(), float()}, float()}
+  def world_place({x, y, z}, {qx, qy, qz, qw}) do
+    {ox, oy, oz} = @origin
+    yaw = :math.atan2(2 * (qx * qz + qy * qw), 1 - 2 * (qx * qx + qy * qy)) + :math.pi() / 2
+    {{ox + z, oy + y, oz - x}, :math.atan2(:math.sin(yaw), :math.cos(yaw))}
+  end
 
   # The client sends a position and rotation only for FreePlace (4),
   # WarplotFreePlace (7), Landscape (6) and Mannequin (8), and a scale only for

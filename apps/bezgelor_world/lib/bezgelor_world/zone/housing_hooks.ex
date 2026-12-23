@@ -170,7 +170,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
               residence_id: r.id,
               plots: Residence.packet_plots(r, DateTime.utc_now(), settled: true)
             }
-          ] ++ P.decor_messages(Residence.packet_decor_list(r))
+          ] ++ HousingProps.as_seen(r, P.decor_messages(Residence.packet_decor_list(r)))
     end
   end
 
@@ -623,7 +623,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   defp decor_entry(@op_change, ctx, entry, {r, changed, deleted, errors}) do
     before = Map.get(r.decor, entry.id)
 
-    with {:ok, r2, decor} <- Residence.change_decor(r, entry),
+    with {:ok, r2, decor} <- Residence.change_decor(r, HousingProps.as_stored(r, entry)),
          :ok <-
            safe_db(fn -> Db.update_decor(r.id, [{decor.id, Residence.decor_to_db(decor)}]) end) ||
              {:error, 29} do
@@ -1414,12 +1414,12 @@ defmodule BezgelorWorld.Zone.HousingHooks do
 
   defp resync(ctx, r, entries) do
     decor = for e <- entries, d = Map.get(r.decor, e.id), do: Residence.packet_decor(r, d)
-    if decor != [], do: send_to(ctx.connection, P.decor_messages(decor))
+    if decor != [], do: send_to(ctx.connection, HousingProps.as_seen(r, P.decor_messages(decor)))
     :ok
   end
 
   defp broadcast(state, packets) do
-    encoded = Enum.map(packets, &encode/1)
+    encoded = residence(state) |> HousingProps.as_seen(packets) |> Enum.map(&encode/1)
 
     for {_guid, %{connection: pid}} <- state.player_info, {opcode, payload} <- encoded do
       Connection.send_packet(pid, opcode, payload)
