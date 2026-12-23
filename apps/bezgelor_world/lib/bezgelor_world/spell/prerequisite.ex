@@ -396,7 +396,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   #     Orbital Strike 45405 and of the tower spells 45452, 45459 and 45460, one share of the target's health for
   #     each kind. Unchecked, every Osun took all three. No other spell's rows name them.
   @type_is_creature 38
-  @checked_is_creature [36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005]
+  # (22204 and 38919: on Blitz's damage and Taunt rows)
+  @checked_is_creature [36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005, 22_204, 38_919]
 
   # Spell233 (client 0x14049d820) compares the selected rank against the required Spell4's rank.
   # Keep the other, unaudited uses unchanged. 36465 is Feedback's Tier 4 Glance proc gate.

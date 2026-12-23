@@ -211,6 +211,10 @@ defmodule BezgelorWorld.Zone.Mounts do
   @spec ride_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def ride_bar(info, slot), do: shown_bar(info[:mount], slot) || shown_bar(info[:taxi], slot)
 
+  @doc "The ShortcutSet slots the player's own ride shows a bar in (`ride_bar/2`)."
+  @spec bar_slots(map() | nil) :: [non_neg_integer()]
+  def bar_slots(info), do: if(ride_bar(info, @vehicle_slot), do: [@vehicle_slot], else: [])
+
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def shown_bar(mount, @vehicle_slot), do: vehicle_bar(mount)
