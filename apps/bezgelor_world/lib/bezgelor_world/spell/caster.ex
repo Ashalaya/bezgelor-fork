@@ -6531,7 +6531,13 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp apply_effect(@effect_damage, effect, effect_id, t, index, spell4, caster_unit, opts, acc) do
     {targets, actions, proxies} = acc
-    victim = current_unit(targets, t.unit)
+    # `current_unit/2` answers with the unit's first entry, so this entry's own mark is put back (`mark_second_entry/2`).
+    victim =
+      targets
+      |> current_unit(t.unit)
+      |> Map.delete(:landed_again?)
+      |> Map.merge(Map.take(t.unit, [:landed_again?]))
+
     info = %{entry: effect, effect_unique_id: effect_id}
 
     {info, new_actions} =
