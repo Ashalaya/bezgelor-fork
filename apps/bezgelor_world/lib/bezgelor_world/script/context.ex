@@ -260,6 +260,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "Does a creature stand for a cast of its own now (not over, nor stopped by an interrupt)?"
+  def casting?(%__MODULE__{z: z, now: now}, guid) do
+    case z.zone_creatures.creatures[guid] do
+      %{casting_until: until} when is_integer(until) -> until > now
+      _ -> false
+    end
+  end
+
   @doc "Live creatures of a Creature2 id."
   def creatures(%__MODULE__{z: z, now: now}, creature_id) do
     for c <- Creatures.list(z.zone_creatures),
@@ -337,6 +345,7 @@ unit the player already used (a taken flag) checks this before acting on the pla
       type: :creature,
       creature_id: e.creature_id,
       name: e.name,
+      display_info: Map.get(e, :display_info),
       position: e.position,
       rotation: e.rotation,
       level: e.level,

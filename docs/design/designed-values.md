@@ -3037,7 +3037,8 @@ Within each area the most gameplay-relevant entries come first.
 - **A dead flyer falls to the terrain straight below it** (#405; retail: dying
   flyers came down; the client never lowers a dead unit itself, and
   NexusForever's OnDeath sends nothing about movement). The landing height is
-  the client's own terrain (`BezgelorData.Terrain`, from the map files).
+  the client's own terrain (`BezgelorData.Terrain`, from the map files), or the
+  floor of a building where its spawn names one (`floor`).
   Where: `zone/corpse_fall.ex`. Status: designed (behaviour reference, the
   rest below guess).
 - **Who is a flyer: Creature2 flags 0x20 or 0x1000, not 0x200 (swimmers), not
@@ -6332,12 +6333,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Each wave comes as a pack from another of WorldLocation2 27403 to 27407, five rows in a row 26 to 48 m from the rock:
     derived (the directions compared in the client).
   - Designed: those who come from one point stand 2.5 m apart there, across their way (`Holdout.abreast/2`; for every
-    holdout); which way the assistant faces; that he comes back 60 s after a death (`respawn_time_ms` in
-    `designed_scenery.json`; a talk target of the designed spawns does not come back); that the canimid go for the
-    players only (in the recording they hurt the assistant a little, and nothing came of it); that a lost holdout waits
+    holdout); that he comes back 60 s after a death (`respawn_time_ms` in
+    `designed_scenery.json`; a talk target of the designed spawns does not come back); that a lost holdout waits
     for him to be talked to again: standing on the rock does not start it, as for Holt in "Gallow's Departed".
+  - The canimid go for the assistant (his target frame, 39:40 to 39:49: 22.8k, 21.6k, 21.4k, 20.4k, and 22.8k again within
+    5 s after the wave is dead): reference. Designed: that a Yearling's hit costs him 5% and a Runt's 1%, one every 2 s,
+    and that he is whole again at once 2 s after a wave. Guess: that a Burrower's costs 5%, and that he can't die of it
+    (his event is not of the Defend kind, and nothing in the recording comes near it).
+  - He goes from the player's view as the step is done (40:47, within half a second), and calls 25 s later that he moved
+    back to camp (CommunicatorMessages 3519, which the client rings itself): reference. That his gate is Prerequisite
+    13631, 7166 achieved or completed (`Zone.VisibilityGates`, `@designed`): derived.
   Where: `designed_quest_holdouts.json`, `designed_scenery.json`, `BezgelorWorld.Path.Holdout` `@abreast_m` (2.5 m), the
-  rest as above. Status: the client and the recording, designed (as listed).
+  rest as above. Status: guess (the guesses), designed (as listed), the rest from the client and the recording.
 - **Quest holdout "Recognition of Faith" (2026-12-22, #1562):** "Protect the Provisions" of 6606 (Ellevar, step 10425, event
   289) runs as the quest holdouts above. Walking up to the Provisions did the step until then.
   - From the client: the kind, the first wave's delay (2.5 s), the time between waves (25 s), the limit (150 s), the
@@ -6533,6 +6540,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     WorldLocation2 near the step's marker 25408 that no other table names (25701, 25702 and 25703, 10.4 to 12.5 m from
     the post on its west side, farther than the 5 to 10 m of the recording), and the attackers come in at four more such
     rows (25356 to 25359, 33 to 38 m west of it): derived.
+  - No Rowsdower is hurt: the three bars of the window stay full through both waves (6:50.7 to 7:02.8 and 7:05 to 7:10, to 3 of 255 pixels, read
+    at 10 frames a second): reference. So the attackers go for the players, with no `attacked` in the record: derived (the
+    recording does not show whom a Munchkin that nobody fights would go for).
   - Designed: which point each attacker takes; that the Rowsdowers go when the run ends, as a Soldier holdout's defended
     units do; that "Rowsdower Rounded Up" also goes when a player in world 51 turns the quest in or drops it (a player
     taken into another player's run before the round-up has no victory after it); and, for every quest holdout, that a
@@ -6947,15 +6957,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   they are there); a spell the record names is cast by each at the unit that started it from the record's `after_ms`
   on and again as each cast ends (its Spell4 cast time, or 1 s for a spell without one); they go as it ends, won or
   lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the place at
-  its speed, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
+  its speed, all at one time or each at its own, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
   once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
-  a holdout defends can't be hurt by players"). Not done, where the record does not ask for it (`attacked`, the next
-  entry): the attackers do not go for the defenders, only for the players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
-  26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=852, 14:12 to 14:15: an Eldan
-  Repair Construct's plate at 18k, then 17.9k, of 21k in the first wave of "We Built This Sentry"), but here the
-  attackers are sent only at the players (`engage`) and their attacks hit only their target, so in play the defenders
-  are not hurt.
-  Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
+  a holdout defends can't be hurt by players"). Without `attacked` (the next entry) the attackers go only for the
+  players who take part.
+  Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/4`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
 - **Quest holdout "Brawn and Brains" (2026-12-21, #1470):** the two steps of 9183, the fourth pillar (17859, event 581)
   and the fifth (17860, event 582), run as the quest holdouts above, with defenders. Walking to a pillar did the step until
@@ -6969,29 +6975,37 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - From the recording ([Mirta, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515), 8:35 to 10:49, read at 2 to 4
     frames a second): using the generator starts it; the three scientists beam in round it and are the window's health
     rings; 8.75 to 9.0 s from the last death of a wave to the next one, four times; the constructs of the fourth pillar
-    beaming in among the scientists 1.25, 0.75 and 0.5 s after their wave is announced; the attackers of the fifth pillar
-    (two Black Hoods Agents, an Agent and an Assassin, two Assassins) running in; the lines in the chat and the bubbles and
-    their times (to 0.5 s at the fourth pillar, to 1 s from the chat at the fifth, each in the wave it falls in); the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after
-    their last line: reference.
-  - Where the scientists stand (WorldLocation2 44168 to 44173) and where the fifth pillar's attackers come in (44174 to
+    coming in white, east of the scientists, 0.8, 0.75 and 0.5 s after their wave is announced, two a wave: two
+    Executioners, an Executioner and a Repair Construct, a large one and a Repair Construct, which stays out and shoots;
+    the attackers of the fifth pillar (two Black Hoods Agents, an Agent and the Assassin with the rifle, both Assassins)
+    running in; the lines in the chat and the bubbles and
+    their times (to 0.5 s at the fourth pillar, to 1 s from the chat at the fifth, each in the wave it falls in); the Datachron call 2 s after the victory; the orange ring on the ground; the scientists kneeling at
+    work with empty hands, one that is hit standing up with its weapon and at work again within 1 to 2 s; the Mechari and
+    the human at the two ends of the fourth generator, the human in front of the fifth, the Mechari beside it and the Chua
+    at the cable; the three going off one after another as each has spoken, 1.5, 2.5 and 3 s (Mechari, Chua, human) and 3,
+    3.5 and 4.5 s (the Mechari last) after the victory, all one way: reference. Where to: at the fourth pillar the pale
+    crystal blocks 57 m south-west of it, read from the player who runs with them, by the shift of the minimap (to about
+    5 m); at the fifth WorldLocation2 46345, a row no table names, that way: derived.
+  - Where the scientists stand (WorldLocation2 44168 to 44173), where the constructs come in (44165 to 44167, 13 to 19 m
+    east of the marker, where Jabbithole's users saw Repair Constructs) and where the fifth pillar's attackers come in (44174 to
     44176, 17 to 22 m west and north of its marker, at once as their wave is announced: the recording shows them half way
     1 s after it) are rows no other table names, where Jabbithole's users saw the scientists and the Black Hoods: derived.
-  - Designed: which scientist says which line (the chat names the squad only) and which large construct (Ballistic 56382
-    or Executioner 62742) comes in each wave at the fourth pillar, where the recording shows two large ones, then one
-    with two Repair Constructs (62741), twice; that the scientists run off 3.5 s (fourth) and 4.5 s (fifth) after the
-    victory, after their last line, 25 m straight out at 7 m/s, and go; which Agent and Assassin rows of the group come.
-  - The attackers hit the scientists in the recording too (their plates at 16k of 18.7k in the third wave at the fourth
-    pillar, and the "Assistance! I require assistance!" lines): not done, as for every quest holdout's defenders (the
-    entry "Who a quest holdout's players protect" above).
+  - Designed: which scientist says which line (the chat names the squad only) and that the large
+    construct of the fourth pillar's third wave is the Ballistic one (56382), whose plate the recording never shows; which
+    of the three rows each construct comes from; the scientists' pace of 7 m/s as they run off; their work (Emotes row 42, Emote_UseKneeling_Loop) from 0.5 s after they are there, and again 1 s after the
+    last hit and from the victory until each runs off (recorded: they kneel until then); which of the Chua and the human goes first at the fifth pillar; who of the fifth pillar comes from which row.
+  - What a hit costs a scientist, 5% of its health every 2 s an attacker: from the recording's rings (4 to 7% a hit, once
+    11%; the worst at 86% at the end of the fourth pillar and at 73% at the fifth; nothing back between the waves), the
+    pace designed; at the Exile pillars the same (guess).
   - The Exile version, 9177 (the Alpha Team at the second pillar, 16615, event 574; the Beta Team at the third, 16616,
     event 575), has no recording. From the client: its generators (56099, 56100), squads (TargetGroup 8715 and 8716),
-    attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586772, 595712 to 595746) and
+    attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586771, 595712 to 595746) and
     Specialist Trinette's Datachron calls (CommunicatorMessages 7177 and 7175), and its first wave 4.5 s after the
     start: reference. Where its squads stand (WorldLocation2 43350 to 43352, 43378 to 43380) and where the Beta Team's
     attackers come in (43359 to 43361, 15 to 21 m off the marker on its west side, rows no other table names, as at the
     fifth pillar): derived. Guess: that the 9 s pause and the times of the lines are the Dominion pillars', and the
-    waves' make-up, the constructs beaming in among the Alpha Team and the run-off are mirrored from them; which
-    member says which line.
+    waves' make-up, the work and the times of the run-off are mirrored from them; that the constructs beam in round
+    the generator, among the Alpha Team; that the squads run 25 m straight out; which member says which line.
   Where: `designed_quest_holdouts.json`, the generators in `designed_spawns.json` (the holdout starter rule of
   `tools/designed_spawns/generate.py`). Status: designed (the choices for 9183), guess (the choices for 9177), the
   rest from the client and the recording.
@@ -7014,28 +7028,49 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - From a recording of 8574 ([BezScemy, 2017](https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832), 13:52 to 14:38,
     read at 1 to 4 frames a second): using the Heat Compensators point starts it; the window with three construct
     health rings; three constructs round the point who keep a beam on it to the end and are gone in the frame of the
-    victory; three Wired Canimids, then two attackers 9.0 s after the last canimid died: reference. The video is cut
+    victory; two Wired Buzzards, then two Wired Canimids 9.0 s after the last buzzard died (by their plates), both waves
+    from the south-east: reference. The video is cut
     before this point, so the other three of 8574 and all of 8984 are not on it.
   - The constructs stand at three WorldLocation2 rows 7.5 m round each point that no table names (34627 to 34629,
     34660 to 34662 and 34689 to 34694; 41001 to 41012), where Jabbithole saw them; the attackers come from rows 16 to 28 m
     round it of the same kind, five a point; the kinds of attacker at each point are those Jabbithole saw there (Shielding: canimids in 8574, buzzards in
     8984; Targeting Module: brancher buzzards; Beam Modulation: all three; Heat Compensators: canimids and buzzards):
     derived.
-  - Designed: the number of attackers at the points the recording does not show (three a wave; a buzzard and two
-    brancher buzzards in the Beam Modulation points' second wave); which of the five rows a wave comes from (the first
-    wave from the lowest-numbered, the second from the next; at the Heat Compensators point of 8574 the first from
-    34700, east of it, the side the canimids come in from as read from the recording's minimap, and the second from
-    34699); the second wave of the Heat Compensators points being two Wired Buzzards (the recording does not show
-    their names; Jabbithole saw buzzards there); that the constructs cast their spell as it starts and again as each
+  - Derived from the recorded point: two attackers a wave at the others, and the kinds of each wave at the Exile Heat
+    Compensators point; the row both waves come from at the one of 8574, 35154, the one of the five on that side.
+  - Designed: the kinds in each wave of the Beam Modulation points (two canimids, then a buzzard and a brancher buzzard);
+    which of the five rows a wave comes from at the other points (the first wave from the lowest-numbered, the second from
+    the next); that the constructs cast their spell as it starts and again as each
     cast ends (its beam shows as a 2 s cast ends: in our client the first 2 s after the start, as on the recording,
-    where the beams come 2.0 s after "Holdout starting!"); that they face the point they mend; that the attackers go
-    for the players, not for the constructs; that a lost run waits for the point to be used again, as for Holt in
+    where the beams come 2.0 s after "Holdout starting!"); that they face the point they mend; that a lost run waits for the point to be used again, as for Holt in
     "Gallow's Departed" (no step of the quest counts the use); that several attackers of one row stand 2.5 m apart
     there, across their way (`Holdout.abreast/2`, the rule of "Hazard Pay").
-  - The turret's cinematic after the Turret Control Board (the board's Spell4 1817, cast text "Teleporting Eldan Sentry
-    Turret"; Spell4 53984 "Giant Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
+  - Whom they go for: both of each wave for the same construct, the south one, whose ring is the window's first; the
+    second is the west one's and the third the north one's: reference (the second wave's target fairly sure). At the
+    other points the ones in the same rows of theirs: guess.
+  - What a hit costs a construct, 2.7% of its health every 2 s an attacker (2 to 4% a hit on the recording's rings, the
+    worst construct at 83% after the first wave), and that all are whole again 1.75 s after a wave is dead (14:14.75 to
+    14:16.5): read from the recording, the pace designed; at the points it does not show, the same (guess).
+  - The turret's cinematic, as the Turret Control Board is used (15:01 to 15:19): the camera (Spline2 20111; 8984:
+    20025), the turret (Creature2 51923), the clone (58982), the turret's white arrival (VisualEffect 27790, of
+    Creature2ActionSet 2750 "Q8574 Q8984 - Giant Turret FX"), and its level gun, the glow as it charges and its beam,
+    which are the model's own animation 5645: reference. That VisualEffect 34616 plays that animation: derived, by its
+    sequence and its duration, the animation's 21.666 s; no table ties it to the scene. Designed: the Exile side has the
+    same turret (51923), not 51924, "EX", which looks the same but plays its own arrival from that action set, 3 s after
+    it is shown (Creature2Action 6324): in our client a second white flash. The clone's place and the
+    turret's, WorldLocation2 41160 and 41161 (41276 and 41277), pairs of rows that no table names: derived, each where the
+    recording shows it, by the camera's path. The blast at the clone, VisualEffect 27953: chosen by its look, the
+    recorded one. From the recording, to
+    0.15 s, counted from the start of the scene: the turret comes in at 4.9 s, the clone begins to die at 11.2 s, the beam
+    comes at 12.85 s, the blast at 13.0 s, the clone is gone at 13.15 s, and it ends at 18.3 s; the animation has to begin
+    1.25 s after the start for its beam to come then (measured in our client). That the clone's last cry is its death
+    (animation 165, by VisualEffect 1699): derived, frame by frame against the model's other animations. Designed: where
+    the blast is, 16 m over the clone's feet and 12 m before them, on a unit of its own (Creature2 52090), for it outlasts
+    the clone on the recording.
+    Guess: the Exile one, which no recording shows; the Cinematic id (0).
   Where: `designed_quest_holdouts.json` (`defenders`, its `cast` from the start), run as "Who a quest holdout's
-  players protect" above. Status: designed (as listed), the rest from the client, Jabbithole and the recording.
+  players protect" above; `BezgelorWorld.Cinematic.SentryTurret`, `Scripts.SentryTurret`. Status: guess (the guesses), designed (as listed),
+  the rest from the client, Jabbithole and the recording.
 - **A quest holdout's story panel (2026-12-22, #1562):** a line can name a text (`panel`) that nobody says: the client's
   default story panel (ServerStoryPanelCustomShow, window 1) shows it for 5 s to the same players as a `message`. The
   recording of "Recognition of Faith" (6606) shows its panel for 4.9 s, read to 0.25 s. Where:
@@ -7044,17 +7079,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Defenders who run in, and attackers who go for them (2026-12-22):** two options of a record's `defenders`.
   With `arrive` they appear at points of their own as it starts and run to their places at its speed, turn there to
   their `look` and keep the spell `pose` until it ends. With `attacked` the attackers go for the defenders and not for
-  the players: each picks one at random, first of those no other attacker is after, runs to 2.5 m from it (within 3.5
-  m it stays where it is) and swings at it with its model's auto-attacks every `every_ms`; each swing takes that
-  `share` of the defender's maximum health, and the first one makes the defender say one of its `text_ids`, picked at
-  random. An attacker a player hurts turns on that player, and goes for a defender again when that fight is over; it
+  the players: each picks one at random, first of those no other attacker is after (or all go for the one at the place
+  `target` while it lives, where the record names it), runs to 2 m from it (within 3.5
+  m it stays where it is) and swings at it with the auto-attacks of its model and what it holds every `every_ms`; one
+  whose attack reaches farther than 5 m (a rifle) attacks from anywhere within that reach, and one farther off is sent
+  to 1 m inside it. One that has its defender in reach as it appears attacks 0.75 s later. Each swing takes that `share` of
+  the defender's maximum health, and the first one makes the defender say one of its `text_ids`, picked at random. As
+  it sets out its viewers see it enter a fight, so that its client can say its own cry
+  (Creature2ActionText, OnEnterCombat: reference, and heard as the attackers arrive in the recording of "Brawn and Brains"). An attacker a player hurts turns on that player, and goes for a defender again when that fight is over; it
   starts no fight with a player itself. A creature's own AI fights players only (`Zone.CreatureCombat`), so the script
   does this: the swings are casts the defender takes no damage from (`invulnerable`), and the health is taken beside
-  them, so no defender enters a fight; nor does one start a fight (`passive`) with an Exile who comes near. It looks
-  at the attackers every 0.5 s, and sends one that is out of reach again when it has not come 0.5 m nearer since the
+  them, so no defender's own AI enters a fight; nor does one start a fight (`passive`) with an Exile who comes near. It looks
+  at the attackers as they appear and every 0.25 s, and sends one that is out of reach again when it has not come 0.5 m nearer since the
   last look or its defender has moved 1 m since it was last sent, but not while it is rooted or incapacitated.
-  Designed: all of these numbers and the choice of the defender; the recording of "A Vigilant Defense" (next entry)
-  shows the attackers of one wave at two defenders, not always the nearest.
+  Designed: all of these numbers and the choice of the defender; the recording of "A Vigilant Defense" (its own entry)
+  shows the attackers of one wave at two defenders, not always the nearest; that of "We Built This Sentry" both
+  attackers of each wave at one, which is not the nearest either. The defenders are seen in the fight too, all of them,
+  from 1 s after the first attackers set out: the recording of "We Built This Sentry" shows the glow of that on its three
+  constructs 1.1 s after the first wave is announced (not those who hold a pose or work, nor the unit a run starts with).
   Where: `BezgelorData.QuestHoldouts` (`arrive`, `attacked`), `Scripts.PathHoldout` (`defenders_come/2`,
   `attack_defenders/2`). Status: designed.
 - **Quest holdout "A Vigilant Defense" (2026-12-22, #2764):** the defence of 6648 (step 10318, event 293, Ellevar) runs
@@ -7065,7 +7107,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     same words, text 491983 to 492026; 324678): reference.
   - From the recording ([Ghost Ravenstorm, 2018](https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728), 4:38:48 to
     4:40:03, read at 1 to 4 frames a second): lighting the flare starts it, and it burns with pink smoke for 8 s; the four defenders run
-    in and kneel round the flare, none turned to it; the attackers of each wave; 3.2 to 3.3 s from a wave's last death to the next wave; that
+    in and kneel round the flare, none turned to it; the attackers of each wave; 3.0 to 3.3 s from a wave's last death to the next wave; that
     the attackers go for the defenders, who cry out; one defender's words at the victory, and that they run off to the
     west about 0.9 s after it; no ring on the ground: reference.
   - The defenders' places (WorldLocation2 28112 to 28115), where they start (28120 to 28123) and where they go (28268),
@@ -7075,14 +7117,70 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     worked out from the four places, to 2 to 7 pixels; the Prowler of the third wave is the least sure: derived. The
     defenders' speed, 7.5 m/s, has them in place 6.6 to 8.7 s after the flare is lit, the recording after 7 to 9 s:
     derived.
+  - Radiant Medic Vacuna (31660) says LocalizedText 324682 as she is talked to and 324688 6 s later, before the flare is
+    lit: reference (4:38:40 and 4:38:46; on the recording the step is done with the second line, here with the talk).
+    That she says them again to who talks to her again before that: designed. `Scripts.MedicVacuna`.
   - The flare burns in StandState 10 and is out in 0; the others up to 9 show nothing in the client: derived.
   - Guess: the spell they kneel with ("Kneel Pose" 38185); that a swing costs a defender 3% of its health, every 2 s
     (in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%);
     which defender has which of the four sets of lines, and who speaks at the victory. Their sets also have lines of
     somebody nearly dead ("I'm about to die..."), which are not said.
-  - Not done: in the recording the defenders come in hurt (their rings about three quarters full), and the one hit of the
-    Packleader takes about a quarter of a ring.
+  - What they lose, from their health rings, read at 4 frames a second (full is an arc of 270 degrees): they come in at
+    71, 76, 77 and 71%, the rings being the north, the west, the south and the east one; the two of the fourth wave open with a red cone on the west and the north one, which costs 3, 3
+    and 7% within 2.5 s; the Packleader opens with a red strip on the east one, which costs 28%: reference. The
+    cone is Spell4 34564 "Dagun (Packleader) - Gnashing Teeth", whose hits come 0.3, 0.9 and 2.7 s after it begins and
+    do 0.805, 0.805 and 1.785 of its damage value: derived. Guess: that the strip is 34565 "Dagun (Shared) - Dagun
+    Dash" (a strip in four parts, up to 14 m away, its hit 2.1 s after it begins). One of the second wave's two opens with the cone as well, on the ground beside its defender,
+    who loses nothing by it: reference (which of the two is the first in range: designed). The other attackers of the
+    first three waves only bite. The defenders cry out three times, as a cone or the strip lands, and at no bite.
   Where: `designed_quest_holdouts.json`. Status: guess (the guesses), the rest from the client and the recording.
+- **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
+  "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
+  to the end or their leaving. Two recordings show it: its icon (UI_ss_knckdwnsgl) comes to the player's buffs with
+  "Holdout starting!" and is gone after the victory in "Brawn and Brains"
+  (https://www.youtube.com/watch?v=s-BcN7FxYtI&t=517, with heals of 50 and 52) and stands there through "A Vigilant
+  Defense" (https://www.youtube.com/watch?v=jI__2rhHVUw&t=16792). Two show the player's buffs without it: "We Built This
+  Sentry" (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=835) and "Hazard Pay"
+  (https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2371). What tells them apart is not known, so each record says it: reference
+  in 6648 and at the fourth pillar of 9183; at its fifth derived from that; in 9177, which no recording shows, mirrored
+  from it (guess); the other holdouts do not give it. A death that does not end the run does not take it ("Auras at death").
+  Where: `designed_quest_holdouts.json` (`vigor`), `Scripts.PathHoldout` (`vigor/3`). Status: reference, derived and guess (as listed).
+- **What the attackers of a quest holdout cost its defenders (2026-12-23):** more options of a record's `defenders`,
+  set from a recording or, for a step that no recording shows, from the recorded step its record follows (guess);
+  each quest's entry says what is chosen in them. `attacked` can give an attacker a share of its own (`shares`) and a Spell4
+  it opens with, once, when its defender is in the spell's range (`spells`; one of 5 m or less from where it swings):
+  each execution of the cast costs its own share at the cast's own time (`Spell.CastMethod.schedule/2`), unless the cast
+  was stopped or its caster is dead; a player who hits the caster meanwhile does not stop it. `of_wave` is how many of a
+  wave open with it at most, the first in range. Where a record names spells, its defenders cry out at the last
+  execution that hurts, not at a swing (in "A Vigilant Defense" they cry out as the cone and the strip land, and at no
+  bite). `works` has the defenders work in the pose of an Emotes row; one that is hit stands up, weapon in hand, and
+  works again `back_ms` after the last hit, and after the victory until it runs off (recorded in "Brawn and Brains"; the time designed). `health` is the share of
+  their health they come in with; `mends_ms` how long after every attacker come so far is dead, with a wave still to
+  come, they have that much again, at once. With `starter` the one attacked is the unit it was started with.
+  - Measured on the health rings of the holdout window, 4 frames a second (a full ring is an arc of 270 degrees):
+    "We Built This Sentry" 2 to 4% a hit, the worst construct at 83%, all three full 1.75 s after the first wave
+    (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=844); "Brawn and Brains" 4 to 7% a hit, once 11%, the worst
+    scientist at 73%, nothing back between the waves (https://www.youtube.com/watch?v=s-BcN7FxYtI&t=523); "A Vigilant
+    Defense" 3%, a bite of three hits of 3, 3 and 7%, one hit of 28%, they come in at 71 to 77%
+    (https://www.youtube.com/watch?v=jI__2rhHVUw&t=16740). Read from the assistant's target frame, as he is not in the
+    window: "Hazard Pay" 1 to 5%, he is at 89% at the worst and full within 5 s after the wave
+    (https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2380).
+  - Several attackers of one defender stand round it 1.5 m apart and 2 m from it, each at the free place nearest to the
+    side it comes from: measured on "Hazard Pay" (https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2421), where they stand
+    round the player: five Runts 1.3 to 1.7 m apart and 1.2 to 2.5 m from him, in an arc of 160 to 200 degrees on the side
+    they came from, three Runts 1.7 to 2.0 m apart (to about 0.3 m, the scale to 10%). That it is the same round a
+    defender: guess, no frame shows a pack at one.
+  - Designed: defenders who run off keep to the terrain where the straight line is more than 1.5 m from it.
+  - A flyer among the attackers that came in on a building's floor (its point has a height of its own, more than 2 m from
+    the terrain there) comes to rest at that height when it dies (`floor`): the dead Wired Buzzard lies on the station's floor in "We Built This Sentry"
+    (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=855). A flyer of any other spawn still falls to the terrain
+    (`Zone.CorpseFall`).
+  - Guess: that a defender can die, and that the run goes on while one lives (no recording shows a death; the client
+    has a loss by the defenders' death, `FailDefenceDeath`); that the unit a holdout was started with cannot (it is
+    left with 1 health: its event is not of the Defend kind, and the client has no loss for it), and that it has all
+    its health again as the run ends.
+  Where: `BezgelorData.QuestHoldouts` (`attacked`, `health`, `mends_ms`, `starter`), `Scripts.PathHoldout` (`hunt/5`,
+  `opening/3`, `blow/3`, `made_whole/2`). Status: guess (the guesses), the rest designed, from the recordings.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
