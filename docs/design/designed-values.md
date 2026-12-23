@@ -7283,6 +7283,16 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   inside it. Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of the
   centre; a correction (`CORRECTED_PLACES`, provenance reference) stands it at the nearest, (3162, -973.5, 821), beside
   a captured Ship Debris (5.6 m). Status: reference (the place), not checked in a client.
+- **Burn Them Out's belongings stand by the camp's tents** (2026-12-22, GitHub #1157). "Burn Them Out" (7162,
+  Malgrave, world 1061) has no capture of its three units, invisible prompts named Flammable Dreg Belongings, five for
+  each step. The marker rule stood them on rings of 12 m in the open, and the "storage tents" ring (42239, objective
+  13225) hung 2.4 m over the floor. The client's map props show the camp: two Dreg tents and shanty tarps inside the
+  radius of the "dwelling tents" marker (42237, objective 13224, WorldLocation2 27310), a Dreg house and awnings
+  inside that of 27308, and piles of barrels, bags, crates and jars beside them. A correction (`CORRECTED_PLACES`)
+  stands each unit on the free floor by one of the five nearest piles of two or more to a tent, tarp, house or awning.
+  The watchtower's ring (42238, objective 13219) stays: the map's tower stands 3 m from its marker, inside the ring.
+  Which places retail used is not known. Status: derived (the camp from the client, the five nearest piles of two or
+  more by our rule), not checked in a client.
 - **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
