@@ -5560,9 +5560,12 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   player, Wigwalli Treasure, has "Quest Completed" alone; it pays no experience and no money. Reputation and a chosen
   item have no line in these recordings. `Zone.PlayerQuests` sends the completion before the rewards and the money with
   ServerChannelUpdateLoot; the server itself counts the completion after the rewards.
-  Public events, challenges and matches pay money without a line, and another character currency a quest pays
-  (Quest2Reward type 3, such as Crafting Vouchers) has no line either: no recording of them was found. Status: reference
-  (order and lines), guess (no line for the others).
+  The amount is rounded to the nearest credit (`Quest.Info.reward_money/1`): 7,483.68 is told as 7,484 and 4,989.12 as
+  4,989 in the recordings, and the client's own reward window shows 7,484 for the first; the archived amounts of six more
+  quests (levels 3 to 37) agree. Public events, challenges and matches keep cutting off (their pay is our design: no source
+  shows an amount). They pay money without a line, and another character currency a quest pays (Quest2Reward type 3, such as
+  Crafting Vouchers) has no line either: no recording of them was found. Status: reference (order and lines), derived (the
+  rounding), guess (no line for the others).
 - **Raving Ravenok's catch and return (6597, QuestObjective 12876; GitHub #2260).** "Catch Escaped Ravenok using
   Splorg Bait at Mistymurk Shore and return them to Dio" is the step of its script (`Scripts.RavingRavenok`,
   `use BezgelorWorld.Script, objectives:`); a kill or a use of a ravenok does not do it. Derived from the client
