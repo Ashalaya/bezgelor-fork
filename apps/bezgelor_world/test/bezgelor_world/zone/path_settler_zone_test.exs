@@ -118,19 +118,32 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     end
   end
 
+  # A Settler's gathered parts, wherever they sit: the supply satchel (a material) plus the bags.
+  defp parts_held(character_id) do
+    Inventory.item_count(Inventory.load(character_id), @salvaged_parts) +
+      SupplySatchel.count(SupplySatchel.load(character_id), @salvaged_parts)
+  end
+
   test "resource nodes are placed and gathered; a depot builds an improvement for the hub mission" do
     {zone, guid, character} = start(1)
 
-    # The hub's resource places got nodes; activating one gives a part.
+    # The hub's resource places got nodes; activating one gives a part, sometimes two
+    # (`Settler.resource_count/1`), to the satchel first when the part is a material.
     [node | _] =
       eventually(fn -> creatures_of(zone, @resource_node, @resource_place, 10.0) end, 3_000)
 
     Instance.activate_unit(zone, guid, node.entity.guid)
 
-    assert eventually(
-             fn -> Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 1 end,
-             10_000
-           )
+    gathered =
+      eventually(
+        fn ->
+          case parts_held(character.id) do
+            n when n in [1, 2] -> n
+            _ -> nil
+          end
+        end,
+        10_000
+      )
 
     assert eventually(
              fn ->
@@ -154,7 +167,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert build_result() == {0, 11}
     _ = await_packet(:server_path_settler_build_status, 60_000)
     assert %{completed: false, flags: 1} = mission_update(@hub_mission)
-    assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 5
+    assert parts_held(character.id) == gathered + 9 - 5
 
     # The Medical Station stands while the improvement does: the test's depot stands far from
     # Settler's Reach, so at the groups' display point (WorldLocation2 17552, the real depot's place).
@@ -168,7 +181,7 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert [_] = eventually(fn -> creatures_of(zone, 25_873, @display_point, 10.0) end, 3_000)
     Instance.path_mission(zone, guid, {:build_tier, 13, 0})
     assert build_result() == {1, 13}
-    assert Inventory.item_count(Inventory.load(character.id), @salvaged_parts) == 0
+    assert parts_held(character.id) == gathered + 9 - 10
 
     assert %{improvements: improvements} = Instance.path_summary(zone)
     assert Enum.map(improvements, & &1.group_id) |> Enum.sort() == [11, 12]

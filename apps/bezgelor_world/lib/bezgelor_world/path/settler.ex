@@ -20,9 +20,9 @@ defmodule BezgelorWorld.Path.Settler do
     * resources: Settler resource nodes ("<item> - Common Settler Resource"
       creatures, which have no spawns in the data) are placed at each hub's
       resource map places, or #{6} in a ring of #{35} units around each depot
-      when it has none; activating one gives one resource item (any path, as
-      the items are ordinary items; only Settlers see the missions); it comes
-      back after #{60} s;
+      when it has none; activating one gives one resource item, with a
+      #{20}% chance of a second (any path, as the items are ordinary items;
+      only Settlers see the missions); it comes back after #{60} s;
     * building a tier costs what the depot window shows (`price/5`): the tier
       and the lower ones not standing yet, from the supply satchel and the
       bags together, as the client counts them; it lasts
@@ -53,6 +53,7 @@ defmodule BezgelorWorld.Path.Settler do
   @ring_count 6
   @ring_radius 35.0
   @node_respawn_ms 60_000
+  @node_bonus_chance 0.20
   @buff_range 30.0
   @buff_pulse_ms 30_000
   # A pulse and a margin for a late one: whoever stays near keeps the effect, and it ends after they leave.
@@ -85,6 +86,16 @@ defmodule BezgelorWorld.Path.Settler do
 
   def result_ok, do: @ok
   def result_refused, do: @refused
+
+  @doc """
+  How many of a resource node's item one activation gives: 1, or 2 with a
+  #{round(@node_bonus_chance * 100)}% chance (a community tester's retail
+  recording shows a Settler collecting two Salvaged Machine Parts from one
+  node, https://youtu.be/nnWrAKr0vxw?t=73). No client table gives a rate;
+  designed. `rand` returns a float in [0, 1).
+  """
+  @spec resource_count((-> float())) :: pos_integer()
+  def resource_count(rand \\ &:rand.uniform/0), do: if(rand.() < @node_bonus_chance, do: 2, else: 1)
 
   @doc "Resource items of a hub (non-zero item2IdResource00-02)."
   def resource_items(hub) when is_map(hub),

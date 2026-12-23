@@ -8636,14 +8636,19 @@ messages; everything below is ours.
   door's targets or activating its surface entrance. Status: designed.
 - **Settler resource nodes:** the "<item> - Common Settler Resource" creature
   at each hub's resource map places, or 6 in a 35-unit ring around each depot
-  when it has none; one item per activation, back after 60 s; spawned once
-  per zone when a Settler enters an episode with hubs. Where:
-  `path/settler.ex`, `zone/path_hooks.ex`. Status: designed. Still the only
-  source for the 16 hub resource items no world-data spawn drops (see Loot,
-  "Settler hub resource drops"); redundant for the 11 the archive places.
+  when it has none; one item per activation, 2 with a 20% chance (a community
+  tester's retail recording shows a double collect,
+  https://youtu.be/nnWrAKr0vxw?t=73; no client table gives the rate), back
+  after 60 s; spawned once per zone when a Settler enters an episode with
+  hubs. A material item goes to the supply satchel first, as a harvested or
+  looted material does, not straight to the bags. Where: `path/settler.ex`,
+  `zone/path_hooks.ex`, `zone/player_paths.ex` `give_items/2`. Status:
+  designed. Still the only source for the 16 hub resource items no
+  world-data spawn drops (see Loot, "Settler hub resource drops"); redundant
+  for the 11 the archive places.
 - **Settler builds:** a tier's resource costs taken from the supply satchel and
   the bags together, satchel first (the client counts both, WildStar64.exe
-  0x1403ac840; looted resources go to the satchel, gathered ones to the bags;
+  0x1403ac840; looted and gathered resources go to the satchel while it has room;
   `Crafting.Payment`, GitHub #993). A tier costs what the depot window shows
   (`Settler.price/5`, GitHub #993): its own cost plus that of every lower tier
   above the one that stands, per improvement group and for the whole zone; once

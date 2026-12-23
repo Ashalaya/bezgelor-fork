@@ -479,13 +479,14 @@ defmodule BezgelorWorld.Zone.PathHooks do
           })
 
         state = despawn(state, unit_id)
-        Logger.info("[Path] #{guid} gathered settler resource #{node.item}")
+        count = Settler.resource_count()
+        Logger.info("[Path] #{guid} gathered #{count}x settler resource #{node.item}")
 
-        :telemetry.execute([:bezgelor, :path, :settler, :resource], %{count: 1}, %{
+        :telemetry.execute([:bezgelor, :path, :settler, :resource], %{count: count}, %{
           item_id: node.item
         })
 
-        effect.(state, {:path_update, guid, &PlayerPaths.give_items(&1, [{node.item, 1}])})
+        effect.(state, {:path_update, guid, &PlayerPaths.give_items(&1, [{node.item, count}])})
     end
   end
 
