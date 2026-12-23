@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Spell.EsperProcs do
       %{
         dealt_damage: :spell_landed,
         dealt_crit: :crit_landed,
-        dealt_periodic_crit: :crit_landed
+        dealt_periodic_crit: :periodic_crit_landed
       },
       hit
     )

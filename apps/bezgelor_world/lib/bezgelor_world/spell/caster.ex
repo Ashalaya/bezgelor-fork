@@ -18,8 +18,8 @@ defmodule BezgelorWorld.Spell.Caster do
       whoever sees it (health update, death). `source` is the hit's spell
       (`%{spell4_id, root_spell4_id}`, the root 0 when not known), which procs
       that name spells check (`Spell.Procs`); `{:dealt_crit, attacker, victim,
-      source}`, `{:avoided, victim, attacker, source}` and `{:glanced, victim,
-      attacker, source}` carry it too
+      source}`, `{:avoided, victim, attacker, source}`, `{:glanced, victim,
+      attacker, source}` and `{:took_crit, victim, attacker, source}` carry it too
     * `{:schedule_queued, delay_ms, channel}` - call `cast_queued/4` for that
       global cooldown channel after the delay
     * `{:schedule_threshold, delay_ms, spell4_id}` - call `threshold_expired/4` after the delay
@@ -72,6 +72,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:heal, guid, amount}` - restore a player's health
     * `{:consume_absorb, guid, amount}` - damage the absorb shield took. Two
       ordered amounts are sent when the primary strike and Multi-Hit use different pools.
+    * `{:absorb_hit, guid, amount, source}` - a player's absorb is about to take `amount` of a hit
+      of `source` (sent just before its `:consume_absorb`; the absorb's procs, `Spell.Procs`)
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
     * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
       landing costs nothing)
@@ -175,6 +177,7 @@ defmodule BezgelorWorld.Spell.Caster do
     PersonalSpellModifiers,
     Prerequisite,
     SettlerCampfire,
+    SpellModifications,
     Summons,
     SupportEffects,
     TelegraphRows,
@@ -461,6 +464,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:heal, non_neg_integer(), non_neg_integer()}
           | {:dealt_multi_heal, non_neg_integer(), non_neg_integer(), source()}
           | {:consume_absorb, non_neg_integer(), non_neg_integer() | [pos_integer()]}
+          | {:absorb_hit, non_neg_integer(), pos_integer(), source()}
           | {:forced_move, non_neg_integer(), tuple()}
           | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:carry_unit, non_neg_integer(), map(), map()}
@@ -578,6 +582,8 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_held_charge(caster, spell4, request, now),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
          spell4 = apply_barrier_bonus(spell4, cast_request, unit),
+         # Lasting ModifySpell rows on the caster: cast time, range, cooldown (Spell.SpellModifications).
+         spell4 = SpellModifications.modify_spell(spell4, unit),
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
          :ok <- check_cast(caster, spell4, cast_request, unit, now, world) do
@@ -3140,6 +3146,26 @@ defmodule BezgelorWorld.Spell.Caster do
     {caster, actions ++ close}
   end
 
+  @doc """
+  The caster's own SpellCounter landed (a dash, Sprint, 75132 "Cancel Cast"): as `interrupt/4`,
+  except an instant cast the server set off (not pressed by the player: a proc, a proxy) that only
+  waits for its execution goes on. A dash's proc casts its buff when the dash starts and the dash's
+  counter runs a moment later, at its execution: it stopped the buff (Speed Burst's Swiftness, Dash
+  for Heals!' Beacon). The player's own presses and every cast under way stop as before.
+  """
+  @spec counter_own(t(), non_neg_integer(), map(), integer()) :: {t(), [action()]}
+  def counter_own(%__MODULE__{} = caster, cast_result, unit, now) do
+    {caster, close} = cancel_charges(caster, unit, now, cast_result, fn _open -> true end)
+
+    {kept, stopped} =
+      Map.split_with(caster.pending, fn {_id, cast} ->
+        not Map.get(cast, :user_initiated, false) and CastMethod.duration(cast.spell4) == 0
+      end)
+
+    {caster, actions} = interrupt_pending(%{caster | pending: stopped}, cast_result, unit.guid)
+    {%{caster | pending: Map.merge(caster.pending, kept)}, actions ++ close}
+  end
+
   defp interrupt_pending(%__MODULE__{pending: pending} = caster, cast_result, guid) do
     why = "interrupted (CastResult 0x#{Integer.to_string(cast_result, 16)})"
     for {id, cast} <- pending, do: log_ended(guid, id, cast, why)
@@ -3174,7 +3200,30 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | pending: Map.merge(caster.pending, down)}, actions, stopped}
   end
 
+  @doc """
+  Is a cast under way that an interrupt would be seen to stop: one with a cast bar or a channel, as
+  `interrupt_under_way/3` counts them? Not an instant cast that only waits for its execution.
+  """
+  @spec under_way?(t()) :: boolean()
+  def under_way?(%__MODULE__{pending: pending}),
+    do: Enum.any?(pending, fn {_id, cast} -> CastMethod.duration(cast.spell4) > 0 and not field_down?(cast) end)
+
+  def under_way?(_caster), do: false
+
   defp field_down?(cast), do: Map.get(cast, :field) == true and Map.get(cast, :went) == true
+
+  @doc """
+  The Spell4 id of the cast under way (one with a cast time or a channel, as `interrupt_under_way/3`
+  counts them), or 0 when there is none. Prerequisite type 191 compares it (`Spell.Prerequisite`).
+  """
+  @spec casting_spell4_id(t()) :: non_neg_integer()
+  def casting_spell4_id(%__MODULE__{pending: pending}) do
+    Enum.find_value(Map.values(pending), 0, fn cast ->
+      if CastMethod.duration(cast.spell4) > 0, do: cast.spell4.id
+    end)
+  end
+
+  def casting_spell4_id(_caster), do: 0
 
   @doc """
   The pending casts whose Spell4 `match?` selects are interrupted as by `interrupt/3`; the others
@@ -7034,6 +7083,14 @@ defmodule BezgelorWorld.Spell.Caster do
           []
       end
 
+    # A player's absorb took the hit: its procs (triggers 130 and 131, `Spell.Procs`) read the hit's
+    # spell, so the zone gets it before the pool is spent (it tells a hit the pool held from one that
+    # destroyed it).
+    consumed =
+      if consumed != [] and match?(%{type: :player}, victim),
+        do: [{:absorb_hit, victim.guid, absorbed + multi_absorbed, source} | consumed],
+        else: consumed
+
     log_creature_hit(caster_unit, victim, d, dealt)
 
     # The shield took its part (DamageCalculator: ShieldMitigationMax).
@@ -7049,13 +7106,21 @@ defmodule BezgelorWorld.Spell.Caster do
          do: Map.put(source, :defense_only?, true),
          else: source
 
+    # The hit's damage type (1 physical, 2 technology, 3 magic) and whether it is a tick: the procs on
+    # dealing and taking damage of a type read them (triggers 229-234, `Spell.Procs`).
+    damage_source =
+      if is_map(damage_source) and d.damage_type in 1..3,
+        do: Map.merge(damage_source, %{damage_type: d.damage_type, periodic: periodic?}),
+        else: damage_source
+
     {d, dealt,
      packets ++
        consumed ++
        [{:damage, victim.guid, dealt, damage_source}] ++
        threat(victim, caster_unit, effect, dealt) ++
        lifesteal_heal(caster_unit, dealt + d.shield_absorb_amount) ++
-       crit_procs(d, caster_unit, victim, source) ++ multi_procs(d, caster_unit, victim, source) ++
+       crit_procs(d, caster_unit, victim, source) ++ took_crit_procs(d, caster_unit, victim, source, periodic?) ++
+       multi_procs(d, caster_unit, victim, source) ++
        glance_procs(d, caster_unit, victim, source, periodic: periodic?) ++
        cc_breaks(victim, dealt)}
   end
@@ -7125,6 +7190,13 @@ defmodule BezgelorWorld.Spell.Caster do
     do: [{:dealt_crit, caster_unit.guid, victim.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _victim, _source), do: []
+
+  # A critical direct hit: the victim's procs on taking a critical hit (Spell.Procs trigger 146). A
+  # critical tick of a damage over time sets off none (the AMPs' rows name direct hits, group 333).
+  defp took_crit_procs(%{combat_result: 1}, caster_unit, victim, source, false),
+    do: [{:took_crit, victim.guid, caster_unit.guid, source}]
+
+  defp took_crit_procs(_d, _caster_unit, _victim, _source, _periodic?), do: []
 
   # Prerequisite 92: kind 8 the player's SpellGo has targets, kind 6 one of them is a critical.
   defp recent_events(%{type: :player, guid: guid}, [_ | _] = infos) do
@@ -7292,6 +7364,13 @@ defmodule BezgelorWorld.Spell.Caster do
     log ++ [{:heal, caster.guid, amount}]
   end
 
+  # Periodic Proxy rows on their own caster whose ticks go at that caster as their target: a tick with no target hits
+  # only the proxied spell's rows aimed at the caster (targetFlags 1), and these proxy spells aim at the target.
+  # Energy Banks' heal over time (79967, the Warrior AMP's proc casts it at the holder) ticks its heal 80305
+  # (targetFlags 2) every second; without a target it never healed. Opt-in: 458 periodic Proxy rows aim at the
+  # target, many of them creature self-auras whose ticks must not hit their own caster.
+  @self_aimed_periodic_proxies [211_142]
+
   # A periodic Proxy row's caster prerequisite (dataBits06) and target prerequisite (dataBits07) hold on
   # every tick, as they do for an instant Proxy (`apply_effect/9`). Sprint 1316's row ticking
   # "Warrior - Kinetic Drive - Add Cell" (40931) is for a Warrior in combat (24579): without the
@@ -7340,7 +7419,12 @@ defmodule BezgelorWorld.Spell.Caster do
   end
 
   def periodic_tick(%{periodic: %{kind: :proxy} = p} = aura, victim, opts) do
-    target = if victim.guid == aura.caster_guid, do: %{}, else: %{target_id: victim.guid}
+    row = Map.get(Map.get(p, :effect) || %{}, :id)
+
+    target =
+      if victim.guid == aura.caster_guid and row not in @self_aimed_periodic_proxies,
+        do: %{},
+        else: %{target_id: victim.guid}
 
     if Map.get(victim, :alive?, true) and periodic_proxy_enabled?(aura, victim) and
          periodic_proxy_holds?(Map.get(p, :effect, %{}), victim, Keyword.get(opts, :caster_unit)),

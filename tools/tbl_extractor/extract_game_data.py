@@ -588,6 +588,13 @@ TABLE_CONFIG = {
         'transform': lambda records: records,
         'compact': True
     },
+    # ModifySpell (55) rows' numbers, by spell4EffectsId (BezgelorWorld.Spell.SpellModifications).
+    'Spell4Modification.tbl': {
+        'output': 'Spell4Modification.json',
+        'key': 'spell4modification',
+        'transform': lambda records: records,
+        'compact': True
+    },
     'Spell4Thresholds.tbl': {
         'output': 'Spell4Thresholds.json',
         'key': 'spell4thresholds',
