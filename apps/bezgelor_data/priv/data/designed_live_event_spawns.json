@@ -10122,9 +10122,9 @@
      "creature_id": 72671,
      "entity_type": 0,
      "position": [
-      -3489.57,
-      -885.0,
-      -1003.75
+      -3488.836,
+      -884.865,
+      -995.006
      ],
      "rotation": [
       0.0,
@@ -10135,7 +10135,7 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "guess",
-     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 13 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 34 m away. Facing 0, not checked in play."
+     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 5 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 29 m away. Facing 0, not checked in play."
     },
     {
      "world_id": 22,

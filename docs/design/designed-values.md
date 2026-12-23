@@ -7020,7 +7020,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   receiver, never captured) 14.7 m from 9687's receiver location 47588, at (-3490.5, -884.964, -956.0): the gate of the
   client's Winterfest decoration (socket 2293) covers the marker and everything nearer, so he stands beside it all year, and
   the map's arrow points into the gate while the decoration is up (`CORRECTED_PLACES`). In the same way Effigy Engineer Barnard
-  (66258, takes 9737) stands on the paving at (-3495.836, -885.0, -1003.006), 2.7 m from his marker 47820: a leg of the decoration's
+  (66258, takes 9737) stands on the paving at (-3490.586, -885.0, -1004.006), 2.8 m from his marker 47820: a leg of the decoration's
   large silo stands over it. Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
   and eight Striketeam (56976-56981) at the Havoc's Threshold markers 44019-44022; the twins share them, one side
   rescues whom the other kills. Units respawn after 60 s, as all designed targets do. The markers are areas 70 to 155 m
