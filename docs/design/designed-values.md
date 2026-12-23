@@ -21938,10 +21938,11 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   spell whose SummonPet made the pet (Artillerybot 42814, Repair Bot 42810, Bruiser Bot 42894), dataBits01 the spell
   the pet casts ("Engineer - Artillery Bot - Player Cast - Barrage" 35123: the Artillerybot casts its target finder
   49502). Every row is on the caster (targetFlags 1). The zone has the owner's pets of that summon cast the spell
-  (`{:pet_cast, owner, summon, spell}`), at the owner's target when it has one, else at the pet itself (designed: the
-  data names no target; the bots' target finder spells pick their own). No pet, nothing. dataBits03-05 (1, 1, 1 on the
-  command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the AMP's prerequisite as their
-  CasterApply, so they only cast with the AMP taken. A spell that takes its targets round its caster
+  (`{:pet_cast, owner, summon, spell, taken}`): at the owner's target when the owner may hurt it and the summon's button
+  reaches it, else at the unit the owner's cast took, else at the pet itself (`Zone.Instance` `pet_cast_target/5`;
+  designed: the data names no target, and the bots' target finder spells pick their own). No pet, nothing.
+  dataBits03-05 (1, 1, 1 on the command rows) are not read. The AMP rows (58755, "Artillery bot - AMP") carry the
+  AMP's prerequisite as their CasterApply, so they only cast with the AMP taken. A spell that takes its targets round its caster
   (`Spell.Caster.round_caster_spell?/1`) is cast at the pet whatever the owner has targeted: the Esper's Companion's
   heal (42222 ticks 87631, whose row has the pet cast 42223) has no telegraph, a target mechanic that starts at the
   caster and AoE constraints 789 (360 degrees, 60 m, 1 target, MissingMostHealth), so it heals the ally missing the
@@ -21953,14 +21954,15 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
 - **Pet on-death effects** (2026-12-22). A pet that is killed holding a mode 2 DelayDeath (Spell4Effects 121) casts
   its spell where it stands, as its owner's, stays at 1 health for the row's hold and then dies by the same blow; more
   hits in the hold change nothing, and each spell goes off once per death. A dismissed pet does not die and casts
-  nothing, nor does one whose time is up (but see tier 8 below). A dead pet neither attacks nor moves, and lies where
-  it fell until it is dismissed. Where: `Zone.Instance` `hold_pet_death/3`. Two uses:
+  nothing, nor does one whose time is up (but see tier 8 below). A bot is gone as soon as it dies, and it is not made
+  whole during the hold when its owner leaves combat. Another dead class pet neither attacks nor moves, and lies where
+  it fell until it is dismissed. Where: `Zone.Instance` `hold_pet_death/3`, `pet_killed/3`. Two uses:
   - Self-Destruct (AMP 400, Spell4 57468): 60615 (57470 after 500 ms, 5 foes within 10 m) is a PetCastSpell row of
     58755 to 58804 for each bot and tier, under prerequisite 24257 (the AMP). No row casts those spells, so the bots
     cast 60615 on themselves while the owner meets the prerequisite, on the summon and when the AMPs change
     (`Zone.Pets.death_effects/1`). The other rows of 58755 are not cast, among them 62745 (57469, a heal on death)
-    under 23531, another AMP's. Status: derived (the rows); that the server cast them so is our reading. No attack
-    reaches a class pet yet (`Spell.Unit.attackable?/1`), so no bot or Phantom is killed in play until one does.
+    under 23531, another AMP's. Status: derived (the rows); that the server cast them so is our reading. A bot
+    can be attacked, so this goes off in play; no attack reaches a Phantom (`Spell.Unit.attackable?/1`).
   - Spectral Swarm tier 8: a Phantom's bites (55690, 55698) put the effect (55715, 5 foes within 5 m) on it. A Phantom
     also dies, 9 s after its summon, when its life runs out: "Esper - Spectral Swarm - Death Explosion - Despawn"
     (77094) is twice the caster's maximum health in damage to itself after 9,000 ms, and no row casts it
