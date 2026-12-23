@@ -118,7 +118,6 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       if holdout.objective_id in [5_281, 16_622, 18_275, 16_595, 18_186],
         do: assert(counts =~ ~r/Using .+ starts them/, holdout.name)
 
-
       starts =
         case holdout.objective_id do
           5281 -> "Using Chronicler Holt starts them."

@@ -14,7 +14,6 @@ defmodule BezgelorWorld.Quest.AnomalyChaseExileTest do
   @objective 6165
   @world 426
   @anomaly 12_535
-  @residue 14_014
   @jump 25_466
   @slow_fall 79_423
   @done 152_148
