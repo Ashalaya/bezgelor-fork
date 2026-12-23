@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Combat.AmpVolatilityProcsTest do
     * Volatility Rising: "While between ? and ? Volatility gain 5 Volatility every ?s" (row 137100 casts 57404).
 
   Each row's holder condition and the buff's effect persistence are prerequisite 38897: Volatility above 29 and
-  below 71 (patch notes 2015-05-05 and 2015-09-29: "While between 30 and 70 Volatility"). The AMP's proc aura
+  below 71 (the patch notes of 2015-05-05 and 2015-09-29 give the range as 30 to 70). The AMP's proc aura
   comes from a real zone instance; Volatility changes as a spell's VitalModifier changes it.
   """
   use BezgelorDb.DataCase

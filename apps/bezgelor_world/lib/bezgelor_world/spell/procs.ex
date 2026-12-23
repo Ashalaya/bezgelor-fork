@@ -635,9 +635,9 @@ defmodule BezgelorWorld.Spell.Procs do
   # The Engineer's "While between ? and ? Volatility" AMPs: each row's holder condition is 38897
   # (Volatility above 29 and below 71, or an ExoSuit stance's Activate Bonus, group 503), and the buff's
   # own effect rows keep the same 38897 as their persistence, so the buff goes when Volatility leaves the
-  # range. Patch notes: "While between 30 and 70 Volatility, gain Empower" (Cruisin' for a Bruisin',
-  # 2015-05-05), "While between 30 and 70 Volatility ..." (Razor's Edge, 2015-09-29); Volatility Rising
-  # "would get into a bad state and stop functioning until reapplied" (2016-08-31), a lasting buff.
+  # range. The patch notes of 2015-05-05 (Cruisin' for a Bruisin') and 2015-09-29 (Razor's Edge) give the
+  # range as 30 to 70 Volatility; those of 2016-08-31 fix a fault that stopped Volatility Rising until it was
+  # put on again, so it is a lasting buff.
   # Cruisin' for a Bruisin' (98635 -> 43313), Extra Hurtin' (98755 -> 43217), Razor's Edge
   # (136686 -> 57315), Volatility Rising (137100 -> 57404, its 1 s tick 70827 gives 5 Volatility in
   # combat). Their rows (except Volatility Rising's, which checks 57404 is not on) do not check that the
