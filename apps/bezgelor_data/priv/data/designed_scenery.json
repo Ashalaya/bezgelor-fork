@@ -5273,6 +5273,84 @@
    "role": "scenery",
    "basis": "Holoring 53 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube rLtFAZT1oQc (2018-11-13).",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 26188,
+   "entity_type": 0,
+   "position": [
+    2713.5,
+    -1072.25,
+    1201.5
+   ],
+   "rotation": [
+    2.36626,
+    0.0,
+    0.0
+   ],
+   "area_id": 1314,
+   "display_info": 27136,
+   "faction1": 325,
+   "faction2": 325,
+   "level": 30,
+   "stand_state": 6,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Calmwater Lightning-Bringer who plays one of the three gongs on the south side of the Calmwater Commune's ritual circle (GitHub #2586), where Jabbithole's users saw him (whole metres, cut; Datacube creature 12392). A recording of the retail quest The Calmwater Ritual (youtube F2_qgcXwiBA from 43:45, 2018) shows a Pell at each gong, his back to the crystal, a mallet in each hand. The captures have three other Lightning-Bringers of the commune (Creature2 26188, action set 1275 'RH drums', 'LH Drums') and none of these. That he faces away from the crystal's centre is our placement; StandState 6, in which the client shows him playing with the mallets, was found by trying the states in a client.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 26188,
+   "entity_type": 0,
+   "position": [
+    2724.5,
+    -1072.063,
+    1207.5
+   ],
+   "rotation": [
+    3.123921,
+    0.0,
+    0.0
+   ],
+   "area_id": 1314,
+   "display_info": 27136,
+   "faction1": 325,
+   "faction2": 325,
+   "level": 30,
+   "stand_state": 6,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Calmwater Lightning-Bringer who plays one of the three gongs on the south side of the Calmwater Commune's ritual circle (GitHub #2586), where Jabbithole's users saw him (whole metres, cut; Datacube creature 12392). A recording of the retail quest The Calmwater Ritual (youtube F2_qgcXwiBA from 43:45, 2018) shows a Pell at each gong, his back to the crystal, a mallet in each hand. The captures have three other Lightning-Bringers of the commune (Creature2 26188, action set 1275 'RH drums', 'LH Drums') and none of these. That he faces away from the crystal's centre is our placement; StandState 6, in which the client shows him playing with the mallets, was found by trying the states in a client.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 26188,
+   "entity_type": 0,
+   "position": [
+    2736.5,
+    -1072.344,
+    1201.5
+   ],
+   "rotation": [
+    -2.349737,
+    0.0,
+    0.0
+   ],
+   "area_id": 1314,
+   "display_info": 27136,
+   "faction1": 325,
+   "faction2": 325,
+   "level": 30,
+   "stand_state": 6,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Calmwater Lightning-Bringer who plays one of the three gongs on the south side of the Calmwater Commune's ritual circle (GitHub #2586), where Jabbithole's users saw him (whole metres, cut; Datacube creature 12392). A recording of the retail quest The Calmwater Ritual (youtube F2_qgcXwiBA from 43:45, 2018) shows a Pell at each gong, his back to the crystal, a mallet in each hand. The captures have three other Lightning-Bringers of the commune (Creature2 26188, action set 1275 'RH drums', 'LH Drums') and none of these. That he faces away from the crystal's centre is our placement; StandState 6, in which the client shows him playing with the mallets, was found by trying the states in a client.",
+   "provenance": "reference"
   }
  ]
 }

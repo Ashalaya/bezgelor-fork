@@ -5451,8 +5451,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   so the reading above spawned the wheelbarrow and no chanter, and a talk to a chanter matched
   nothing (9 characters held the quest and none finished it). The chanters (Creature2 34846, the
   Calmwater Lightningchanter) now send unit name id 25575, belong to group 2787 for the server's
-  match, and the generator spawns three of them (one per count, each a checklist bit) on the
-  objective's marker. Basis: the text names the unit; 25575 is the group's only entry; no other
+  match, and the generator spawns three of them (one per count, each a checklist bit) at the
+  objective's marker, in the places Jabbithole's users saw them (`CORRECTED_PLACES`, GitHub #2586). Basis: the text names the unit; 25575 is the group's only entry; no other
   unit stands for it. It holds for 1 of the 228 objectives that use a type 9 group (the others
   either name the group's members, list several ids or are not talks, so nothing says which id
   belongs to which unit). Where: `BezgelorData.UnitNameGroups.aliases/0`,
@@ -7395,6 +7395,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   again. Not built: the prison the client also names (Spell4 73043, a teleport to WorldLocation2 46642, and 72864, its hold), and
   the hold during the questions (72905). Where: `scripts/logical_security.ex`. Test:
   `test/bezgelor_world/script/logical_security_test.exs`. Status: designed, not checked in a client.
+- **The Calmwater Ritual** (2026-12-23, GitHub #2586). "Remain in the circle until the ritual is complete" (The Calmwater
+  Ritual 5853, Whitevale, both factions, QuestObjective 8994) is an ActivateEntity with no `data` and no TargetGroup, so its
+  marker stood for it and the step was done with the last gift. It is now a ritual of 100 s for each player, from the third
+  gift. Reference (two recordings of the retail quest, https://www.youtube.com/watch?v=F2_qgcXwiBA from 43:18, 2018, and
+  https://www.youtube.com/watch?v=4TdXBhBGCqY from 11:40, 2015; times read to a quarter of a second in the first): the timer
+  bar from the third gift on at 1:45 and the step done with 0:05 left; a line of thanks and one more line for each gift; the
+  nine lines at 1, 9 and 12 s, 26, 39, 46.5 and 51 s, 68 and 82 s, whose order differs between the recordings inside each of
+  the three stages; the Datachron line at about 4 s; the first lightning at 7 s, one at the player every
+  3.1 s, every 1.4 s from 55 s; the Calmwater Buff at the end, before the quest is handed in; the beam over the crystal that
+  grows with each gift. Derived (client tables): Hazard 91 (Timer, 105 s, Spell4 39956), the lightning Spell4 31813 (2 s
+  cast, a 3 m circle, half the maximum health), the green sky, which the client shows by itself while this step is current (ClientEvent 96, prerequisite 9032: a lost ritual keeps it), the buff 31847, the circle (WorldLocation2 19605, 25.02 m) and the knockback (Spell4Effects
+  59753: 3 to 5 m, 1 s, 4 m high). Guess: the further lightning from 79 s on (one every 0.7 s at a random place within 18 m;
+  the recording shows three to five circles at once), one Weather Beam 27009 more for each gift, the unit that casts
+  the lightning (26509, by its description; hostile to every player, gone after 4 s), the drawn order of the gifts' lines,
+  which chanter says a line of the ritual, and all that no recording shows: a player who leaves the circle is warned with the client's line 228288 and loses the ritual after
+  10 s outside, by dying or by leaving the zone; it begins again from the start when they stand in the circle. The
+  lightning can strike other players too, with or without the quest, and never the chanters; the strikes at its player pause
+  while they are out of the circle. The three
+  Lightning-Chanters (34846) stand where Jabbithole's users saw them (`CORRECTED_PLACES`), and so do the three
+  Lightning-Bringers (26188) who play the gongs (`designed_scenery.json`; StandState 6 found by trying the states in a
+  client). Not built: the chanters' raised arms (no StandState and none of the emotes tried shows them); the Calmwater Jars
+  (26831) of the achievement Lightning in a Jar (1522), which no capture and neither recording has. Where:
+  `scripts/calmwater_ritual.ex`, `Hazard.packets/4`. Test: `test/bezgelor_world/scripts/calmwater_ritual_test.exs`.
+  Status: reference (the recorded times and lines), derived (the client rows), guess (the rest); checked in a client on
+  2026-12-23.
 - **Strange Idol's ambush** (2026-12-14, GitHub #2148). "Survive an ambush by the Stormwing Falkrin at the Windy
   Hollow" (Strange Idol 5323, Galeras, QuestObjective 8098) is the CompleteEvent of public event 139, which
   PublicEvent.tbl does not have, so its marker stood in for the event and the quest was achieved on arrival. A

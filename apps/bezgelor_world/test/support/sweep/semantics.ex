@@ -174,9 +174,14 @@ defmodule BezgelorWorld.Sweep.Semantics do
         :learn
 
       true ->
-        event_route(o, ctx)
+        event_route(o, ctx) || script_route(o)
     end
   end
+
+  # A step a map script does itself (`BezgelorWorld.Script`, its option `objectives:`): "Remain in the circle until the
+  # ritual is complete" (8994, `BezgelorWorld.Scripts.CalmwaterRitual`).
+  defp script_route(o),
+    do: if(BezgelorWorld.Script.Registry.owned_objective?(o.id), do: :quest_script)
 
   defp event_route(o, ctx) do
     # A kill objective (8, 16) may name a FactionIdGroup: the creatures of its factions
