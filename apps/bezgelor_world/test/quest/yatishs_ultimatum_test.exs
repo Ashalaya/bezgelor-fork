@@ -20,6 +20,8 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
   @beside {2207.0, -780.8, 3068.5}
   @outside {2250.0, -790.0, 3060.0}
   @far_away {2205.55, -780.84, 2900.0}
+  # (70 m off: farther than the run looks for who comes near, nearer than who is out)
+  @off {2205.55, -780.84, 2999.78}
 
   @mudrunner 36_112
   @skullthumper 36_113
@@ -44,6 +46,7 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
 
   @success 9
   @fail_leave 5
+  @fail_death 6
   @patience 30_000
 
   describe "the data" do
@@ -83,21 +86,7 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
   end
 
   describe "the holdout" do
-    setup do
-      id = 97_000 + 10 * System.unique_integer([:positive])
-      MemoryStore.reset(id)
-      on_exit(fn -> MemoryStore.reset(id) end)
-      scripts = for {module, args} <- Registry.lookup(:map, 1061), do: {:map, :all, module, args}
-
-      zone =
-        start_zone(
-          world_id: 1061,
-          instance_id: 886_000 + System.unique_integer([:positive]),
-          scripts: scripts
-        )
-
-      {:ok, id: id, zone: zone}
-    end
+    setup :zone
 
     test "walking up to the mound does not do the step, nor start it", %{id: id, zone: zone} do
       guid = at_mound(zone, id)
@@ -197,18 +186,300 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
     end
   end
 
-  defp at_mound(zone, id) do
+  # The recording's second holdout (13:02 to 14:54): a player whose quest is done stands 15 m from another's fight for
+  # 6 s with no window, and has it in the frame of her first hit (13:13.7), until the last attacker dies.
+  describe "a player who is not on the step" do
+    setup :zone
+
+    setup %{id: id, zone: zone} do
+      MemoryStore.reset(id + 1)
+      on_exit(fn -> MemoryStore.reset(id + 1) end)
+      owner = at_mound(zone, id, listener(:owner))
+      plant(zone, owner)
+      run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+      # (the 1 ms the run waits to listen to an attacker is kept)
+      hold_timers(zone, run.id, 100)
+      helper = at_mound(zone, id + 1, listener(:helper), 3)
+      wave(zone)
+      {:ok, owner: owner, helper: helper, other: id + 1}
+    end
+
+    @tag timeout: 180_000
+    test "has the window from the first hit on, once, and the quest's credit never", %{
+      id: id,
+      zone: zone,
+      owner: owner,
+      helper: helper,
+      other: other
+    } do
+      [first] = living(zone, elem(hd(@waves), 0))
+      trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+      assert packets(:helper) == []
+
+      listened(zone)
+      damage(zone, first.entity.guid, helper, 1)
+      damage(zone, first.entity.guid, helper, 1)
+      # (the clock of the run, not one of its own: the wave that came is counted)
+      assert eventually(fn -> packets(:helper) != [] end, @patience)
+      assert [{:status, @event, 3, 0}] = packets(:helper)
+      assert %{helpers: helpers, participants: ours} = script_state(zone, "PathHoldout")
+      assert {MapSet.to_list(helpers), MapSet.to_list(ours)} == {[helper], [owner]}
+
+      damage(zone, first.entity.guid, owner, 10_000_000)
+
+      for {{who, _places}, i} <- Enum.with_index(@waves), i > 0 do
+        wave(zone)
+        units = living(zone, who)
+        assert eventually(fn -> {:wave, @event, i} in packets(:helper) end, @patience)
+        for c <- units, do: damage(zone, c.entity.guid, helper, 10_000_000)
+      end
+
+      assert eventually(fn -> {:end, @event, @success} in packets(:owner) end, @patience)
+
+      assert eventually(
+               fn -> List.last(packets(:helper)) == {:end, @event, @success} end,
+               @patience
+             )
+
+      # (nothing twice: a hit of who has the window opens no other)
+      waves = fn from ->
+        Enum.flat_map(from..4, &[{:status, @event, 3, &1}, {:wave, @event, &1}])
+      end
+
+      won = [{:end, @event, @success}]
+      assert packets(:helper) == [{:status, @event, 3, 0}] ++ waves.(1) ++ won
+      assert [{:status, @event, _, _} | rest] = packets(:owner)
+      assert rest == waves.(0) ++ won
+
+      assert eventually(fn -> hd(objectives(id)) == 1 end, @patience)
+      assert [%{state: 3, objectives: []}] = MemoryStore.load(other)
+      assert script_errors(zone) == []
+    end
+
+    test "is told that it is over when the owner drops the quest, and does not keep it going", %{
+      zone: zone,
+      owner: owner,
+      helper: helper
+    } do
+      hit(zone, helper)
+      Instance.quest_abandon(zone, owner, @quest)
+      trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+      assert eventually(fn -> {:end, @event, @fail_leave} in packets(:helper) end, @patience)
+      assert script(zone, "PathHoldout") == nil
+      assert script_errors(zone) == []
+    end
+
+    test "does not save it when its last player dies", %{zone: zone, owner: owner, helper: helper} do
+      hit(zone, helper)
+      BezgelorWorld.GodMode.set(owner, false)
+      assert {:ok, :killed} = Instance.death_admin(zone, owner, :kill)
+      assert eventually(fn -> {:end, @event, @fail_death} in packets(:helper) end, @patience)
+      assert script(zone, "PathHoldout") == nil
+    end
+
+    test "is out when far away, and in again with the next hit on the same attacker", %{
+      zone: zone,
+      helper: helper
+    } do
+      hit(zone, helper)
+      Instance.update_entity(zone, helper, &%{&1 | position: @far_away})
+      trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+
+      assert eventually(
+               fn -> List.last(packets(:helper)) == {:end, @event, @fail_leave} end,
+               @patience
+             )
+
+      # (the run goes on without them, and a hit from there opens nothing: the attackers follow that far)
+      [first] = living(zone, elem(hd(@waves), 0))
+      damage(zone, first.entity.guid, helper, 1)
+      assert MapSet.size(script_state(zone, "PathHoldout").helpers) == 0
+
+      Instance.update_entity(zone, helper, &%{&1 | position: @beside})
+      hit(zone, helper)
+    end
+
+    test "who leaves the zone is told that it is over, and the run goes on", %{
+      zone: zone,
+      helper: helper
+    } do
+      hit(zone, helper)
+      Instance.leave(zone, helper)
+
+      assert eventually(
+               fn -> List.last(packets(:helper)) == {:end, @event, @fail_leave} end,
+               @patience
+             )
+
+      assert MapSet.size(script_state(zone, "PathHoldout").helpers) == 0
+    end
+
+    @tag timeout: 180_000
+    test "comes in from 70 m with a hit when the step is theirs, and the victory does it", %{
+      zone: zone,
+      owner: owner,
+      helper: helper,
+      other: other
+    } do
+      Instance.update_entity(zone, helper, &%{&1 | position: @off})
+      hit(zone, helper)
+      take(zone, helper)
+      trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+      # (too far off to be taken in for standing there)
+      assert helper in script_state(zone, "PathHoldout").helpers
+
+      # (on the step from the start of theirs)
+      third = other + 1
+      MemoryStore.reset(third)
+      on_exit(fn -> MemoryStore.reset(third) end)
+      late = at_mound(zone, third, listener(:late))
+      Instance.update_entity(zone, late, &%{&1 | position: @off})
+      [first] = living(zone, elem(hd(@waves), 0))
+      damage(zone, first.entity.guid, late, 1)
+      trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+      assert late in script_state(zone, "PathHoldout").participants
+      assert eventually(fn -> packets(:late) == [{:status, @event, 3, 0}] end, @patience)
+      damage(zone, first.entity.guid, owner, 10_000_000)
+
+      for {{who, _places}, i} <- Enum.with_index(@waves), i > 0 do
+        wave(zone)
+        units = living(zone, who)
+        listened(zone)
+        for c <- units, do: damage(zone, c.entity.guid, helper, 10_000_000)
+      end
+
+      for name <- [:helper, :late],
+          do:
+            assert(
+              eventually(
+                fn -> List.last(packets(name)) == {:end, @event, @success} end,
+                @patience
+              )
+            )
+
+      for id <- [other, third],
+          do: assert(eventually(fn -> hd(objectives(id)) == 1 end, @patience), "#{id}")
+
+      assert script_errors(zone) == []
+    end
+
+    test "takes part once the step is theirs, with the window they have", %{
+      zone: zone,
+      helper: helper
+    } do
+      hit(zone, helper)
+      before = packets(:helper)
+      take(zone, helper)
+
+      assert eventually(
+               fn ->
+                 trigger(zone, "PathHoldout", :on_timer, [:area, nil])
+                 s = script_state(zone, "PathHoldout")
+                 helper in s.participants and helper not in s.helpers
+               end,
+               @patience
+             )
+
+      assert packets(:helper) == before
+    end
+
+    # (the clock is held: each wave is sent by hand)
+    defp wave(zone), do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+
+    defp take(zone, helper) do
+      {:ok, _} = Instance.quest_command(zone, helper, {:reset, @quest})
+      {:ok, _} = Instance.quest_command(zone, helper, {:add, @quest})
+    end
+
+    defp hit(zone, helper) do
+      [first] = living(zone, elem(hd(@waves), 0))
+      listened(zone)
+      damage(zone, first.entity.guid, helper, 1)
+
+      assert eventually(
+               fn -> List.last(packets(:helper)) == {:status, @event, 3, 0} end,
+               @patience
+             )
+    end
+
+    # (the run listens to an attacker 1 ms after it came)
+    defp listened(zone),
+      do: assert(eventually(fn -> script(zone, "PathHoldoutAttacker") end, @patience))
+
+    # A player's connection that keeps the holdout packets it is sent.
+    defp listener(name) do
+      {:ok, pid} = Agent.start_link(fn -> [] end)
+      relay = spawn_link(fn -> relay(pid) end)
+      Process.put({:listener, name}, pid)
+      relay
+    end
+
+    defp relay(pid) do
+      receive do
+        {:"$gen_cast", {:send_packet, opcode, data}} ->
+          if packet = holdout_packet(opcode, data), do: Agent.update(pid, &(&1 ++ [packet]))
+
+        _other ->
+          :ok
+      end
+
+      relay(pid)
+    end
+
+    defp packets(name), do: Agent.get(Process.get({:listener, name}), & &1)
+
+    defp holdout_packet(:server_path_soldier_holdout_status, data) do
+      r = PacketReader.new(data)
+      {:ok, event, r} = PacketReader.read_bits(r, 14)
+      {:ok, 0, r} = PacketReader.read_bits(r, 32)
+      {:ok, _unit, r} = PacketReader.read_bits(r, 32)
+      {:ok, _boss, r} = PacketReader.read_bits(r, 1)
+      {:ok, mode, r} = PacketReader.read_bits(r, 32)
+      {:ok, _clock, r} = PacketReader.read_bits(r, 32)
+      {:ok, wave, _} = PacketReader.read_bits(r, 32)
+      {:status, event, mode, wave}
+    end
+
+    defp holdout_packet(:server_path_soldier_hold_out_next_wave, data), do: numbers(:wave, data)
+    defp holdout_packet(:server_path_soldier_holdout_end, data), do: numbers(:end, data)
+    defp holdout_packet(_opcode, _data), do: nil
+
+    defp numbers(what, data) do
+      r = PacketReader.new(data)
+      {:ok, event, r} = PacketReader.read_bits(r, 14)
+      {:ok, number, _} = PacketReader.read_bits(r, 32)
+      {what, event, number}
+    end
+  end
+
+  defp zone(_context) do
+    id = 97_000 + 10 * System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+    scripts = for {module, args} <- Registry.lookup(:map, 1061), do: {:map, :all, module, args}
+
+    zone =
+      start_zone(
+        world_id: 1061,
+        instance_id: 886_000 + System.unique_integer([:positive]),
+        scripts: scripts
+      )
+
+    {:ok, id: id, zone: zone}
+  end
+
+  defp at_mound(zone, id, conn \\ nil, state \\ 1) do
     MemoryStore.save_quest(id, %{
       id: @quest,
-      state: 1,
+      state: state,
       flags: 2,
-      objectives: [0, 0],
+      objectives: if(state == 1, do: [0, 0], else: []),
       checklist: %{},
       reset: nil
     })
 
     guid =
-      enter(zone, connection(),
+      enter(zone, conn || connection(),
         id: id,
         position: @beside,
         character: [level: 45],

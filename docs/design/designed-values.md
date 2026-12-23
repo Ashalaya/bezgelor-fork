@@ -6004,16 +6004,29 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - The ring on the ground while a holdout runs, as both recordings show it, is Creature2 16585 "Soldier Holdout Ring -
     Global Soldier Holdout Unit" (display 23527, the model HoldoutRing_01_ORA): derived.
   - Designed: which of the three captured Exile Defenders speaks (19819); that players on the step within 60 m take part
-    and share the step, and that one who goes more than 80 m away, or drops the quest, is out (the Soldier holdouts'
-    ranges); that its attackers turn back once they are 80 m from where their fight began, not at the ordinary 40 m; and
+    and share the step, that one who stands up to 80 m away can come in with a hit on an attacker, and that one who
+    goes more than 80 m away, or drops the quest, is out (the Soldier holdouts' ranges); that its attackers turn back
+    once they are 80 m from where their fight began, not at the ordinary 40 m; and
     that a lost holdout, or one that has not run for them yet, starts for a player on the step who is alive within 20 m
     of the place (6900: and has armed the charge; 6956: and has spoken with Alchemist Polovic), 10 s after the last one
     ended at the earliest. Its attackers are sent at the nearest of its players who can be attacked, not at somebody
     nearer to where they come in; one with nobody left to fight goes back there, and the check every 2 s can send it out
     again. A player who is still arriving ("Arrival grace") does not start one that way. The Exile Defender's run ahead
     of the player is not done.
+  - A player who is not on the step can get the holdout's window by hitting one of its attackers: in the recording of
+    "Yatish's Ultimatum" ([Kirsti, 2015](https://www.youtube.com/watch?v=dMBxk7w4GWU&t=782), 13:02 to 14:54, read at 8
+    frames a second) a player whose quest is done stands about 15 m from another's fight for 6 s without it, and has it
+    in the frame of her first hit (13:13.7), with the clock and the waves of the run, to its end. She gets the
+    experience of the kills and their credit for another quest, as for any kill, and nothing of the holdout's quest:
+    reference. Designed: that the window is given this way in every quest holdout, also to a player who never took the
+    quest; that such a player gets no unit of their own at the victory (the `leavers` a record has for each player), is
+    not who the attackers are sent at, and neither keeps a holdout going nor loses it; that they are out more than 80 m
+    away, as those who take part are, and that a hit from there does not open the window; that they are told of the end
+    as those are, a lost one too; that a pet's hit is its owner's, as for the kill; and that healing somebody who takes
+    part is not enough. Where: `Scripts.PathHoldout` (`helpers`), `Scripts.PathHoldout.Attacker`.
   Where: `designed_quest_holdouts.json`, `BezgelorData.QuestHoldouts`, `Scripts.QuestHoldouts` (the start),
-  `Scripts.PathHoldout` (the run). Status: designed (the last list), the rest from the client and the recordings.
+  `Scripts.PathHoldout` (the run). Status: designed (what the last two points call designed), the rest from the client
+  and the recordings.
 - **Quest holdout "Gallow's Departed" (2026-12-16, #1513):** the memorial of 4023 (step 5281, event 92, marker
   WorldLocation2 13150) runs as the quest holdouts above, with attackers who run in from far off, a wave that comes
   after its announcement, and the speeches of the memorial.
@@ -6119,8 +6132,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - The points are WorldLocation2 28332 to 28335, four unnamed rows 23 to 37 m round the mound, by the directions the
     attackers come from. The Perchmaster came from the west in one holdout and from the southeast in the other: his point
     is drawn from these two (a list of points in place of one, `Holdout.draw_points/1`): derived.
-  - Designed: that only players on the step take part, as in the holdouts above (in the recording a player whose quest
-    is done has the window too, from the moment they join the fight); the row of the banner (8418, one of those with the
+  - Designed: the row of the banner (8418, one of those with the
     recording's model, the Lopp flag post with the carrot; none names this quest); its place and turn, those of the
     Enemy Ground (compared in the client, its size and turn are the recording's from both sides); that it is one unit for everybody, whom nobody can hurt (a record's `leavers` with `"on": "start"`), and
     goes at once when the holdout is lost or won; that a lost one waits for the banner to be planted again; that its
