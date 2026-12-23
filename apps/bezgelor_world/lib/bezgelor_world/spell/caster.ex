@@ -6705,8 +6705,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # tables). Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly
   # unit, and its second row (Damage, physical, 1.5 s after the cast, 10000 + 9 x the target's maximum health) kills
   # them: the client shows that killing blow as the body bursting into flesh (FinishingMoveDeathVisual, giblets), as
-  # retail footage shows (a community tester).
-  @friendly_damage_spells [29_487]
+  # retail footage shows (a community tester). Bone Clamp (40784, Grond's Bone Cages in Kel Voreth): a cage and a
+  # Bloodsucker Flea are both of faction 691, and the spell's first row (1000% of the target's maximum health, target
+  # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
+  @friendly_damage_spells [29_487, 40_784]
 
   defp friendly_hit?(victim, spell4),
     do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0

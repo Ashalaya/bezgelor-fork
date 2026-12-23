@@ -1025,6 +1025,46 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       assert Prerequisite.met?(33_535, player)
     end
 
+    # GitHub #2733: a flea led into a Bone Cage lived. The cage and the flea are both of faction 691, so the clamp's
+    # 1000% row, meant for fleas alone, was refused as damage between friends.
+    for {difficulty, flea, share} <- [{0, 33_837, 0.2}, {1, 56_485, 0.35}] do
+      test "a flea (#{flea}) that gets into a Bone Cage dies; a player in one loses #{share} of their health" do
+        zone = dungeon_zone(unquote(difficulty))
+        [first, second | _] = Dungeon.cage_points()
+        centre = {195.4, -899.4, 225.7}
+
+        assert eventually(fn -> length(creatures_of(zone, 54_294, centre, 120.0)) == 79 end, 3_000)
+        player = join(zone, position: centre)
+
+        Instance.scripts(zone, {:signal_maps, :spawn, {unquote(flea), first, 25}})
+        assert_action(zone, {:apply_aura, _, 40_784, _}, 4_000)
+
+        dead? = fn -> Enum.any?(creatures_of(zone, unquote(flea), first, 20.0), &(&1.ai.state == :dead)) end
+        assert eventually(dead?, 3_000), "the flea lives: #{inspect(creatures_of(zone, unquote(flea), first, 20.0), limit: 5)}"
+
+        Instance.player_moved(zone, player, second, {0.0, 0.0, 0.0})
+        assert eventually(fn -> player_health(zone, player) < @sturdy end, 4_000), "the clamp hurts the player"
+        assert_in_delta player_health(zone, player) / @sturdy, 1.0 - unquote(share), 0.05
+        assert script_errors(zone) == []
+      end
+    end
+
+    # GitHub #2733: kited round the pit, a flea ran home after the 40 m of an ordinary creature.
+    test "a flea follows as far as Grond does" do
+      zone = dungeon_zone()
+      at = {195.4, -899.4, 225.7}
+
+      for flea <- [33_837, 56_485] do
+        Instance.scripts(zone, {:signal_maps, :spawn, {flea, at, 25}})
+        assert eventually(fn -> creatures_of(zone, flea, at, 10.0) != [] end, 3_000)
+        assert eventually(fn -> Enum.all?(creatures_of(zone, flea, at, 10.0), &(Map.get(&1, :leash_range) == 90.0)) end, 2_000)
+      end
+
+      grond = Enum.find(Instances.for_world(1336)["encounters"], &(&1["id"] == "grond"))
+      assert script_of(grond)["leash_range"] == 90.0
+      assert script_errors(zone) == []
+    end
+
     # A community tester (retail): Grond comes after three of the ring's groups; the rest leave the arena over the
     # stairs and go. Their way out is the top of those stairs (a tester's /loc); one a player is fighting stays.
     test "the Blood Pit's ring stands 6 gladiators and 4 necromancers; when 445 is done the rest walk out and go" do
