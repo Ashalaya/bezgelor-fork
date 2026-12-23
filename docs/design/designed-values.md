@@ -4782,9 +4782,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **The show in Fallen Stars** (2026-12-23, #3061): of the band "Fallen Stars" (9621 for the Exiles, 9618 for the
   Dominion, The Defile) has the player gather, only the Exiles' Webbed and Devoured Singer stood in the world, so 9621
   could not be done past its second step, and 9618 not at all.
-  - From [a recording of the quest](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126) (2015, to a quarter of a second):
-    a freed singer says their line as the trap bursts, stands for 5 s and runs off; the Desynced Singer and the dead lead
-    stay; the lead chosen answers at once and stays; at the hand-in the screen goes black within 0.8 s and a scene of
+  - From [a recording of the quest](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126) (2015, to a quarter of a second,
+    the spotlights and bursts to half a second): a freed singer says their line as the trap bursts; the Sticky Singer stands
+    for 5 s and runs off, the other two are not seen; the Desynced Singer and the dead lead stay; the lead chosen answers at once and stays; at the hand-in the screen goes black within 0.8 s and a scene of
     55 s plays, with the player among the dancers and without Clay; then the band is on the stage: its cameras, texts,
     spotlights, bursts and who stands where in the crowd. From
     [another one](https://www.youtube.com/watch?v=b_yEzfOB2Mo) (2017): a passer-by sees the band too, and
@@ -4795,16 +4795,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     on the ring that both have (`Zone.VisibilityGates`). The places of the Sticky, the Desynced and the Lead Singer
     (65054, 65056, 65057; the Dominion's 64870, 64887, 63616, and its 63555 and 64847), their steps' markers; the
     ring the Desynced Singer goes, Spline2 20835; where the three who may lead stand (Jabbithole's sightings) and the
-    way the freed Sticky Singer runs, along the sightings of her; who appears in the scene and in the concert, the
+    way the freed Sticky Singer runs, along the sightings of her; the music, the quest's own three pieces (Spell4 77337, 77578
+    and 77579, the proxies of "Q9618/Q9621 - Aura for Music", circles of 25 m): the recordings of Morgano's and Ravar's
+    concerts repeat every 24.15 s and Nicette's every 26.9 s, and the client's Funky Buff and Dance Evolution loop every
+    24.0 and 26.75 s; it begins with the scene and goes on into the camp without a break; who appears in the scene and in the concert, the
     creatures named for it (Creature2 "GC133", "q9618 - Cinematic Spawn", "Q9621" and "Q9618 Vignette Finale NPC"), at the stage's and the crowd's
     WorldLocation2 rows; that their dances, and the fireworks of the unit 65307, are their Creature2ActionSets, which
     the client plays; that a concert is for everybody in the camp: its creatures have no visibility prerequisite, as the
     three to choose from do.
-  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols; the ways the Webbed and the
-    Devoured Singer run, and that they all run 6 m/s; which way the three leads look; Nicette's and Guyen's answers, by
+  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols; that the Webbed and the
+    Devoured Singer run off as the Sticky one does, and the ways they run; that all three run 6 m/s; which way the three leads look; Nicette's and Guyen's answers, by
     their characters (613007, 613011; Morgano's, 613008, is on the recording); which woman of the crowd is Belle Walker;
-    a concert of **10 minutes** (the recording of one ends after 5, with the band still on); that the last hand-in's lead
-    sings, and a second hand-in with the same lead only makes the concert longer.
+    a concert of **10 minutes** (the recording of one ends after 5, with the band still on); that the lead of
+    the last scene to end sings, and a second scene with the same lead only makes the concert longer; that the giver and the
+    band are back in view 15 s after the scene's length when the client does not report its end; that Morgano, or Ravar for
+    the Dominion, sings when the quest has no choice on record; the number of the scenes, 133; which music Guyen, Berkof and Ambar
+    sing to; that the stage is the middle of the music's circle; that the scene turns the game's other sounds off.
   - The Dominion's 9618 is made after the Exiles' where no recording shows it: the freed singers' ways, the scene after its
     first 8 s (each still camera, Spline2 21612 to 21615 and 21619, has one singer's marker in its middle, which gives the
     order), who stands where in the crowd, and Berkof's and Ambar's answers (611461, 611462) by their characters; Ravar's
@@ -7279,7 +7285,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   inside it. Jabbithole's users saw the barrel at five places round the Radiant Beta Down, none within 28 m of the
   centre; a correction (`CORRECTED_PLACES`, provenance reference) stands it at the nearest, (3162, -973.5, 821), beside
   a captured Ship Debris (5.6 m). Status: reference (the place), not checked in a client.
-- **Kill targets and objects to use respawn after 60 s; NPCs don't.** The
+- **Kill targets and objects to use respawn after 60 s; NPCs don't**, except the six who may lead the band of "Fallen
+  Stars" (9621, 9618), whom a player of the other faction can kill. The
   same creature is not placed twice within **40 units** (a creature that is
   both a receiver and a talk target). Status: designed.
 - **A kill target that hides in another unit stands beside that unit's

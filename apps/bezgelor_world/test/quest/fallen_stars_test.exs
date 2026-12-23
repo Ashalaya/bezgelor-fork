@@ -58,6 +58,9 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
   ]
 
   @fireworks 65_307
+  @music [77_337, 77_578, 77_579]
+  # The leads whose music a recording has: Morgano, Nicette, Ravar.
+  @recorded %{65_070 => 77_578, 65_072 => 77_337, 63_620 => 77_578}
   @cinematic_ended 3
   # How long a test waits for what has to come (ms). Only one that fails waits that long.
   @patience 30_000
@@ -99,8 +102,9 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
             @patience
           )
 
+          # (read from the script's log, not from a look at them on the way)
           assert eventually(
-                   fn -> Enum.any?(mine(c, freed), &(distance(&1.entity.position, at) > 15)) end,
+                   fn -> Enum.any?(runs(c, step), &(distance(&1, at) > 25)) end,
                    @patience
                  )
 
@@ -151,6 +155,10 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
           giver = unit(c, c.side.giver).entity.guid
           assert eventually(fn -> giver in Instance.hidden_units(c.zone, player) end, @patience)
 
+          # The lead's music plays from the scene's start on, into the concert.
+          assert eventually(fn -> music(c) != [] end, @patience)
+          [music] = music(c)
+          assert music == Map.get(@recorded, lead, music)
           # (The stage is the last show's until this player's scene is over.)
           Instance.cinematic_state(c.zone, player, @cinematic_ended)
           assert eventually(fn -> length(near(c, on_stage)) == 1 end, @patience)
@@ -161,32 +169,61 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
               do: assert(near(c, Scene.lead(other)) == [])
 
           refute giver in Instance.hidden_units(c.zone, player)
+          # (The music is looked at every second.)
+          Process.sleep(1_500)
+          assert [apply_aura: ^music] = music_changes(c)
+          assert music(c) == [music]
+
+          # A passer-by hears the band by its stage, and nobody does far from it.
+          passer = player(c, 5)
+          MemoryStore.reset(passer.id)
+          near = come(passer, c.side.giver)
+          assert eventually(fn -> music(near) == [music] end, @patience)
+          Instance.leave(c.zone, near.guid)
+          far = come(passer, c.side.dead)
+          Process.sleep(1_500)
+          assert music(far) == []
+          Instance.leave(c.zone, far.guid)
           Instance.leave(c.zone, player)
         end
 
         assert script_errors(c.zone) == []
       end
 
-      test "a band that plays already is out of view during a player's own scene", c do
+      test "a band that plays already is out of view during a player's own scene, and back after it",
+           c do
         [first, second | _] = Map.keys(c.side.leads)
         one = handed_in(c, first)
-        Instance.cinematic_state(c.zone, one.guid, @cinematic_ended)
+        end_scene(one)
         assert eventually(fn -> length(near(one, Scene.lead(first))) == 1 end, @patience)
+        band = band(one)
+        assert length(band) == 4
 
-        two = handed_in(%{c | id: c.id + 1}, second)
-        on_exit(fn -> MemoryStore.reset(two.id) end)
-        band = for u <- near(two, c.side.chorus), do: u.entity.guid
-
-        assert eventually(
-                 fn -> band -- hidden(two) == [] end,
-                 @patience
-               )
-
+        # Another lead: the band is out of this player's view alone.
+        two = handed_in(player(c, 1), second)
+        assert eventually(fn -> band -- hidden(two) == [] end, @patience)
         assert band -- hidden(one) == band
 
-        Instance.cinematic_state(c.zone, two.guid, @cinematic_ended)
+        # The lead who is on already: the same band is there after the scene.
+        three = handed_in(player(c, 2), first)
+        assert eventually(fn -> band -- hidden(three) == [] end, @patience)
+        end_scene(three)
+        assert eventually(fn -> band -- hidden(three) == band end, @patience)
+        assert band(three) == band
+
+        # A band that comes on while somebody sits in their own scene is not seen by them. (The timer that takes the
+        # giver out of their view takes the band that is on then: it has to be over.)
+        four = handed_in(player(c, 3), first)
+        giver = unit(c, c.side.giver).entity.guid
+        assert eventually(fn -> giver in hidden(four) end, @patience)
+        end_scene(two)
         assert eventually(fn -> length(near(two, Scene.lead(second))) == 1 end, @patience)
         assert near(two, Scene.lead(first)) == []
+        new = band(two)
+        assert length(new) == 4
+        assert new -- band == new
+        assert new -- hidden(four) == []
+        assert new -- hidden(two) == new
       end
 
       test "the closing scene names the lead it has, over the player's copy in the crowd", c do
@@ -215,17 +252,20 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
   test "each player sees the singers of their own quest alone, where both quests' stand", %{
     zone: zone
   } do
-    both =
-      for side <- @sides,
-          do: Enum.map(Enum.take(side.caught, 2), &elem(&1, 1)) ++ [elem(side.desynced, 0)]
+    # Those of a side who share a place with the other's. (A Sticky Singer is in view at her own step alone.)
+    shared = fn side, step ->
+      [webbed, devoured, sticky] = Enum.map(side.caught, &elem(&1, 1))
+      if step == 2, do: [sticky], else: [webbed, devoured, elem(side.desynced, 0), side.dead]
+    end
 
-    for {side, own, others} <- Enum.zip([@sides, both, Enum.reverse(both)]) do
+    for {side, other} <- Enum.zip(@sides, Enum.reverse(@sides)), step <- [0, 2] do
       id = 95_000 + 10 * System.unique_integer([:positive])
       on_exit(fn -> MemoryStore.reset(id) end)
-      c = at_step(%{id: id, zone: zone, side: side}, 0, hd(own))
-      hidden = Instance.hidden_units(zone, c.guid)
+      own = shared.(side, step)
+      c = at_step(%{id: id, zone: zone, side: side}, step, hd(own))
+      hidden = hidden(c)
       for creature <- own, do: refute(unit(c, creature).entity.guid in hidden)
-      for creature <- others, do: assert(unit(c, creature).entity.guid in hidden)
+      for creature <- shared.(other, step), do: assert(unit(c, creature).entity.guid in hidden)
       Instance.leave(zone, c.guid)
     end
   end
@@ -268,19 +308,54 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
   defp assert_stays(c, unit) do
     refute_receive {:sent, :server_entity_destroy, <<^unit::little-32, _::binary>>, _}, 1_000
     assert c.client in CreatureViewers.viewers(unit)
+    assert unit in hidden(c)
   end
 
   defp hidden(c), do: c.zone |> Instance.hidden_units(c.guid) |> MapSet.to_list()
 
+  # The player chooses the lead and hands the quest in, without leaving the zone.
   defp handed_in(c, lead) do
     c = at_step(c, 5, lead)
     Instance.entity_interact(c.zone, c.guid, unit(c, lead).entity.guid)
     assert eventually(fn -> state(c) == 2 end, @patience)
-    Instance.leave(c.zone, c.guid)
-    c = come(c, c.side.giver)
     Instance.quest_complete(c.zone, c.guid, c.side.quest, 0, false)
     assert eventually(fn -> state(c) == 3 end, @patience)
-    c
+    %{c | at: unit(c, c.side.giver).entity.position}
+  end
+
+  # One more player on the same quest.
+  defp player(c, n) do
+    id = c.id + n
+    on_exit(fn -> MemoryStore.reset(id) end)
+    %{c | id: id}
+  end
+
+  # The quest's music on the player, and what the script did about it.
+  defp music(c) do
+    for %{spell4_id: spell} <- Instance.spell_state(c.zone, c.guid).auras,
+        spell in @music,
+        do: spell
+  end
+
+  defp music_changes(c) do
+    player = c.guid
+
+    for {_script, {kind, ^player, spell}} when kind in [:apply_aura, :remove_aura] <-
+          actions(c.zone),
+        do: {kind, spell}
+  end
+
+  defp end_scene(c), do: Instance.cinematic_state(c.zone, c.guid, @cinematic_ended)
+
+  defp band(c), do: Enum.sort(for u <- near(c, c.side.chorus), do: u.entity.guid)
+
+  # Where the script sent the singer whom the player freed at `step`.
+  defp runs(c, step) do
+    player = c.guid
+
+    for {_script, {:move_to, {:spawned, {:freed, {^player, _quest, ^step}}}, to, _speed}} <-
+          actions(c.zone),
+        do: to
   end
 
   defp use_unit(c, creature),

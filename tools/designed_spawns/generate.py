@@ -265,9 +265,9 @@ CORRECTED_PLACES = {
     # so the first of the two quests, 9618, places all six, on one ring round its camp's marker. Jabbithole's users saw each of them in the
     # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
     # (WorldLocation2 47080 and 46800), a guess.
-    (1061, 65070, 9618): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505, 'reference'),
-    (1061, 65072, 9618): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707, 'reference'),
-    (1061, 65074, 9618): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868, 'reference'),
+    (1061, 65070, 9618): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505, 'reference', {'area': 4158}),
+    (1061, 65072, 9618): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707, 'reference', {'area': 4158}),
+    (1061, 65074, 9618): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868, 'reference', {'area': 4158}),
     (1061, 63620, 9618): ((4125.0, -935.94, -4391.0), LEAD_SEEN, -0.4441, 'reference'),
     (1061, 64909, 9618): ((4138.0, -935.01, -4385.0), LEAD_SEEN, -0.2077, 'reference'),
     # (Ambar was seen at (4141, -4406), on a door of the client's map: she stands 1 m beside it.)
@@ -455,15 +455,22 @@ CORRECTED_PLACES = {
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
 }
 
+# People to speak with who come back when they are killed (NPCs do not otherwise): the six who may lead the band of "Fallen
+# Stars" (9618, 9621). A player of the other faction's quest sees them too, and can kill them.
+RESPAWNING_NPCS = {63620, 64909, 64914, 65070, 65072, 65074}
+
 # Units that walk a spline of the client's (Spline2), as captured spawns do: (world, creature, quest) -> (spline, client
 # spline mode, pace in m/s, why).
 PATROLS = {
     # "Fallen Stars" (GitHub #3061): the ring of 18 m round the Exanite Resonance Tower that begins at the step's marker
-    # (WorldLocation2 46995). Mode 2 goes round and round; the table has no times for it, so the pace is a guess.
+    # (WorldLocation2 46995). Mode 2 goes round and round; the table's frame times are the distance along it, so the pace
+    # is a guess.
     (1061, 65056, 9621): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker and on which Jabbithole's "
-                                         "users saw her some 80 times"),
+                                         "users saw her some 80 times; her pace, 3 m/s, is the most common one of "
+                                         "captured patrols, a guess"),
     (1061, 64887, 9618): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker, as her twin 65056 of the "
-                                         "Exiles' quest does"),
+                                         "Exiles' quest does; her pace, 3 m/s, is the most common one of captured "
+                                         "patrols, a guess"),
 }
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
@@ -505,7 +512,7 @@ PLACED_REPEATABLES = {
     # stands there from them and this entry places nothing while it does.
     7488: "Electrical Disturbance, Crimson Badlands level 50 daily: the second Surge Beacon Placement 36373 at objective "
           "13569's marker 28609",
-    # GitHub #3061: only the Webbed and the Devoured Singer of the Exiles' quest are captured; nobody else of it stood anywhere.
+    # GitHub #3061: only the Webbed and the Devoured Singer of the Exiles' quest are captured; nobody else of the band stood anywhere.
     9621: "Fallen Stars, The Defile level 50 daily (Exile): the Sticky, Desynced and Lead Singer 65054, 65056, 65057 at their "
           "steps' markers 46989, 46995, 46789, and the three who may lead the band, 65070, 65072, 65074, in Hope's Dare",
     9618: "Fallen Stars, The Defile level 50 daily (Dominion): the five singers 63555, 64847, 64870, 64887, 63616 at the same "
@@ -3058,10 +3065,12 @@ def main():
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
-        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise)."""
+        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
+        WorldZone it moves the unit to as {'area': id}."""
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
-            turn = [x for x in extra if not isinstance(x, str)]
+            area = next((x['area'] for x in extra if isinstance(x, dict)), None)
+            turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
@@ -3076,6 +3085,8 @@ def main():
                 to_world, pos = t if len(t) == 2 else (world, t)
                 e['world_id'] = to_world
                 e['position'] = [round(v, 4) for v in pos]
+                if area:
+                    e['area_id'] = area
                 if rotation:
                     e['rotation'] = [round(v, 6) for v in rotation]
                 if (world, cid, qid) in KEEP_HEIGHT:
@@ -3086,6 +3097,10 @@ def main():
                 e['provenance'] = how[0] if how else 'derived'
 
     correct_places()
+
+    for e in out:
+        if e['creature_id'] in RESPAWNING_NPCS:
+            e['respawn_time_ms'] = RESPAWN_MS
 
     def set_patrols():
         for key, (spline, mode, speed, why) in sorted(PATROLS.items()):

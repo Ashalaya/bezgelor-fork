@@ -4,13 +4,17 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   gathers for its show in the camp. Modelled on a recording of the Exiles' retail quest ([Sajjuuk, 2015](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126)); what is read
   off it, what is derived and what is a guess is in docs/design/designed-values.md, Quests. In this script:
 
-    * a freed singer appears where they were caught, for that player alone, says their line, and runs off 5 s later;
+    * a freed singer appears where they were caught (the Devoured one 6 m from there), for that player alone, says their
+      line, and runs off 5 s later;
     * the Desynced Singer stays before the player who synced her, and so does the dead lead;
     * the new lead answers the player who chose them. Who it was is read from the quest's own record of the unit spoken
       with (`used_units`), which is saved with the quest, so it holds over a relog;
     * the hand-in plays the closing scene with that lead (`BezgelorWorld.Cinematic.FallenStars`). Who gave the quest and
-      the band of an earlier show are out of the player's view meanwhile: the scene has its own;
-    * then the band gives its concert on the camp's stage, for everybody there. The lead of the last hand-in sings.
+      the band of an earlier show are out of the player's view meanwhile: the scene has a band of its own, and no
+      quest giver;
+    * the lead's music plays from the scene's start on, and to everybody within 25 m of the stage while the band is on;
+    * then the band gives its concert on the camp's stage, for everybody there. The lead of the last scene to end
+      sings.
   """
   use BezgelorWorld.Script, map: [1061]
 
@@ -40,8 +44,9 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   # No spell damages them and they start no fight.
   @inert %{untargetable: true, passive: true}
 
-  # The way of who is freed at each step (WorldLocation2 or the caught singer's place, then clear in the client's collision
-  # geometry for a body of 0.5 m, tools/traversal/world_trace.py). The two quests' singers are caught at the same places.
+  # The way of who is freed at each step: from the caught singer's place (the Devoured Singer's from the other place where
+  # Jabbithole's users saw a singer of that name, 6 m from it), then clear in the client's collision geometry for a body of
+  # 0.5 m (tools/traversal/world_trace.py). The two quests' singers are caught at the same places.
   @ways %{
     0 => [
       {4331.522, -930.287, -4267.64},
@@ -69,6 +74,24 @@ defmodule BezgelorWorld.Scripts.FallenStars do
       {4566.0, -951.38, -4446.0}
     ]
   }
+
+  # The quest's three pieces of music, by the lead who sings: the proxies of its music auras (Spell4 77334, 77576 and 77577,
+  # "Q9618/Q9621 - Aura for Music", circles of 25 m), each an endless effect that puts its piece in the place of the
+  # zone's music. Heard in recordings: Morgano's and Ravar's repeats every 24 s, Nicette's every 26.8 s, the lengths of the
+  # client's Funky Buff and Dance Evolution. The third piece is left for the third lead; Berkof's and Ambar's are a guess.
+  @dance_evolution 77_337
+  @funky_buff 77_578
+  @space_club 77_579
+  @music %{
+    65_070 => @funky_buff,
+    65_072 => @dance_evolution,
+    65_074 => @space_club,
+    63_620 => @funky_buff,
+    64_909 => @dance_evolution,
+    64_914 => @space_club
+  }
+  @music_range 25.0
+  @music_check_ms 1_000
 
   # `freed`: by step, who appears and their line.
   # `stays`: the unit that stays in view once used, and what it says.
@@ -121,9 +144,9 @@ defmodule BezgelorWorld.Scripts.FallenStars do
              do: {unit, {quest, line}}
 
   # `leads`: the lead each player chose, until their hand-in. `watching`: who sits in the closing scene of which quest.
-  # `concerts`: the lead on each stage.
+  # `concerts`: the lead on each stage. `hearing`: the music each player has.
   @impl true
-  def on_load(_ctx), do: {[], %{leads: %{}, watching: %{}, concerts: %{}}}
+  def on_load(_ctx), do: {[], %{leads: %{}, watching: %{}, concerts: %{}, hearing: %{}}}
 
   @impl true
   def on_objective_update(%{guid: player}, quest, step, progress, ctx)
@@ -166,7 +189,7 @@ defmodule BezgelorWorld.Scripts.FallenStars do
         {[], remember(s, ctx, player, quest)}
 
       new == @completed and old == @achieved ->
-        premiere(s, player, quest)
+        s |> premiere(player, quest) |> music(ctx)
 
       true ->
         {[], forget(s, player, quest)}
@@ -201,7 +224,9 @@ defmodule BezgelorWorld.Scripts.FallenStars do
             do: action
 
     s = Enum.reduce(@quests, s, &forget(&2, player, &1))
-    {actions, %{s | watching: Map.delete(s.watching, player)}}
+
+    {actions,
+     %{s | watching: Map.delete(s.watching, player), hearing: Map.delete(s.hearing, player)}}
   end
 
   def on_remove_from_map(_entity, _ctx), do: :ok
@@ -236,6 +261,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
     s = state(ctx)
     {[{:despawn, {:spawned, {:concert, quest}}}], %{s | concerts: Map.delete(s.concerts, quest)}}
   end
+
+  def on_timer(:music, _data, ctx), do: music({[], state(ctx)}, ctx)
 
   def on_timer(_name, _data, _ctx), do: :ok
 
@@ -347,4 +374,33 @@ defmodule BezgelorWorld.Scripts.FallenStars do
         {player, {^quest, _lead}} <- s.watching,
         do: {:hide_from, player, {:spawned, {:concert, quest}}}
       )
+
+  # -- the music ---------------------------------------------------------------------------------------
+
+  # Who sits in the closing scene has its lead's music, and who stands within 25 m of a stage its band's: looked at every
+  # second while there is any, so it goes on without a break from the scene into the camp.
+  defp music({actions, s}, ctx) do
+    heard = for p <- Context.players(ctx), piece = piece(s, p), into: %{}, do: {p.guid, piece}
+
+    changes =
+      for({player, old} <- s.hearing, heard[player] != old, do: {:remove_aura, player, old}) ++
+        for {player, new} <- heard, s.hearing[player] != new, do: {:apply_aura, player, new}
+
+    again =
+      if heard == %{} and s.concerts == %{}, do: [], else: [{:timer, :music, @music_check_ms}]
+
+    {actions ++ changes ++ again, %{s | hearing: heard}}
+  end
+
+  defp piece(%{watching: watching}, %{guid: guid}) when is_map_key(watching, guid) do
+    {_quest, lead} = watching[guid]
+    @music[lead]
+  end
+
+  defp piece(s, %{position: position}) do
+    Enum.find_value(s.concerts, fn {quest, lead} ->
+      {stage, _yaw} = @shows[quest].lead_at
+      if Context.distance(position, stage) <= @music_range, do: @music[lead]
+    end)
+  end
 end

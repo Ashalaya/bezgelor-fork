@@ -6,7 +6,7 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
 
   A recording of the released game shows the Exiles' with Morgano
   ([Sajjuuk, 2015](https://www.youtube.com/watch?v=mY0718xJaSU&t=4687), 1:18:07 to 1:19:02). From there: which camera is on
-  when, when each text shows, when the spotlights and bursts come (to half a second), who stands where in the crowd, and
+  when, when each text shows, when the spotlights and bursts come (to half a second), who stands where in the crowd (but for Belle Walker), and
   that the player dances in it. The first 8 s of the Dominion's are in
   [another one](https://www.youtube.com/watch?v=JLU3iURt52M) (2014) and keep the same times.
 
@@ -18,13 +18,17 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
       clock, and the cuts of the recording fall on it;
     * the places: the WorldLocation2 rows of the stages (47080 to 47084; 46796 to 46800) and of the crowds (49078, 49080 to
       49084; 49067 to 49072). Projected along the cameras the Exiles' lie where the recording shows the people;
-    * the cameras: Spline2 21623 to 21630, 21632 and 21626, all at twice their pace, which the zoom in the still ones and
+    * the cameras: Spline2 21623 to 21630 and 21632, all at twice their pace, which the zoom in the still ones and
       the length of the flights give; 21612 to 21619 and 21621 are their like at the Dominion's stage, and each still one
       has one singer's place in the middle.
 
-  Derived: the effects of the bursts (VisualEffect 24222) and of the player's dance (43356, what the crowd's action sets
-  play), by their looks. Guesses: who stands where in the Dominion's crowd, as their like do in the Exiles';
-  and that the Dominion's scene has the Exiles' number, 133 (the "GC133" of its cast's names), as no table gives it another.
+  Its music is the lead's, an aura the script puts on the player as the scene starts; the scene turns the game's other
+  sounds off (VisualEffect 21853), as the recorded scene of the Northern Wilds' tower does beside its music.
+
+  Derived: the effects of the bursts (VisualEffect 24222) and of the player's dance (43356, what half of the crowd's action
+  sets play), by their looks. Guesses: which woman of the Exiles' crowd is Belle Walker; who stands
+  where in the Dominion's crowd, as their like do in the Exiles'; and the number of both scenes, 133 (the "GC133" of the
+  Exiles' cast's names), which the client's Cinematic table does not have.
   """
   alias BezgelorWorld.Cinematic
 
