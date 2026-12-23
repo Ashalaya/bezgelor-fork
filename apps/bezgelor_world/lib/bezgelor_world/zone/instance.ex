@@ -6110,6 +6110,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # Admission at launch does not protect an in-flight attack from a truce,
   # team change, or ended duel. Use the same gate as the player's health debit
   # before settling the hit, announcing it, or spending either defense.
+  # A pet counts as its owner (`Pets.with_owner_side/2`).
   defp damage_impact_allowed?(state, caster, target, landed) do
     hostile_hit? =
       Enum.any?(landed, fn
@@ -6119,10 +6120,12 @@ defmodule BezgelorWorld.Zone.Instance do
         _ -> false
       end)
 
-    case {hostile_hit?, Map.get(state.player_info, target), Map.get(state.entities, target)} do
+    victim = Pets.owner(state, target) || target
+
+    case {hostile_hit?, Map.get(state.player_info, victim), Map.get(state.entities, victim)} do
       {true, %{}, %Entity{health: health}} ->
         attacker = Pets.owner(state, caster) || caster
-        DuelHooks.health_after_hit(state, target, attacker, health) != :drop
+        DuelHooks.health_after_hit(state, victim, attacker, health) != :drop
 
       _ ->
         true
@@ -6370,7 +6373,7 @@ defmodule BezgelorWorld.Zone.Instance do
         {caster, actions} =
           case Function.info(fun, :arity) do
             {:arity, 1} -> fun.(caster)
-            {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
+            {:arity, 2} -> fun.(caster, state |> spell_creature(creature) |> with_owner_power(state, guid))
           end
 
         state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
@@ -6380,6 +6383,10 @@ defmodule BezgelorWorld.Zone.Instance do
         state
     end
   end
+
+  # A creature as spells see it; a player's pet with its owner's duel and match (Zone.Pets.with_owner_side/2).
+  defp spell_creature(state, creature),
+    do: creature |> Unit.from_creature() |> Pets.with_owner_side(state.player_info)
 
   # A pet casts with its owner's power (Zone.Pets.with_owner_power/2); other creatures with their own.
   defp with_owner_power(unit, state, guid) do
@@ -6749,7 +6756,7 @@ defmodule BezgelorWorld.Zone.Instance do
     case Map.get(state.player_info, guid) do
       nil ->
         with %{entity: _} = c <- Creatures.get(state.zone_creatures, guid, now),
-             do: Unit.from_creature(c)
+             do: spell_creature(state, c)
 
       info ->
         with %Entity{} = entity <- state.entities[guid], do: player_unit(entity, info, now)
@@ -8694,8 +8701,15 @@ defmodule BezgelorWorld.Zone.Instance do
     case state.player_info[guid] do
       nil ->
         case state.zone_creatures.creatures[guid] do
-          nil -> nil
-          creature -> Unit.damage_impact_fields(creature)
+          nil ->
+            nil
+
+          # (a pet with its owner's match, by which a hit between two sides of it is scaled)
+          creature ->
+            creature
+            |> Unit.damage_impact_fields()
+            |> Map.put(:owner_guid, Pets.owner(state, guid))
+            |> Pets.with_owner_side(state.player_info)
         end
 
       info ->
@@ -9378,7 +9392,7 @@ defmodule BezgelorWorld.Zone.Instance do
         creatures =
           state.zone_creatures
           |> Creatures.in_range(position, radius, false, now)
-          |> Enum.map(&Unit.from_creature/1)
+          |> Enum.map(&spell_creature(state, &1))
 
         creatures ++ players_near.(position, radius)
       end,
@@ -9396,7 +9410,7 @@ defmodule BezgelorWorld.Zone.Instance do
             {hit_radius, radii} = kept_hit_radius(radii, id)
 
             if keep?.(Unit.light_from_creature(creature, hit_radius)),
-              do: {[Unit.from_creature(creature)], radii},
+              do: {[spell_creature(state, creature)], radii},
               else: {[], radii}
           end)
 
@@ -9419,7 +9433,7 @@ defmodule BezgelorWorld.Zone.Instance do
           |> Creatures.in_range(position, radius, false, now)
           |> Enum.sort_by(&distance_to.(&1.entity.position))
           |> Enum.find_value(fn creature ->
-            unit = Unit.from_creature(creature)
+            unit = spell_creature(state, creature)
             if accept?.(unit), do: unit
           end)
 
@@ -9444,7 +9458,7 @@ defmodule BezgelorWorld.Zone.Instance do
             # A despawned creature (DespawnUnit, waiting for its respawn) is not in the world.
             case Creatures.get(state.zone_creatures, guid, now) do
               %{despawned: true} -> nil
-              %{entity: _} = creature -> Unit.from_creature(creature)
+              %{entity: _} = creature -> spell_creature(state, creature)
               nil -> nil
             end
         end

@@ -1795,8 +1795,19 @@ Within each area the most gameplay-relevant entries come first.
   damage. Basis: a player's account of retail: bots were quite tanky to area attacks, so that one lagging behind its
   owner was not killed in one hit, and less so, but serviceable, against auto-attacks. No client row or patch note
   found gives a share. The other class pets take no attack. Where: `spell/damage_calculator.ex` `area_multiplier/2`,
-  `spell/unit.ex` `attackable?/1`. Status: guess (the 10%, what counts as area damage, that a bot can be attacked at any
-  time).
+  `spell/unit.ex` `attackable?/1`. Status: guess (the 10%, what counts as area damage, that creatures can
+  attack a bot at any time).
+- **A pet counts as its owner between players.** Another player, or another player's pet, can hurt or control it only
+  where it can hurt its owner: the opponent of an active duel (`Zone.Duels.hostile?/2`) and the other team of a running
+  match (`Pvp.Combat.hostile?/2`). In the open world and within a group nobody is a pet's foe by faction, as no player
+  is another's. The same rule holds the other way for what a pet's own spells may hurt. In a match a pet has its
+  owner's team faction. Creatures fight an Engineer's bot as before. Basis: the client's nameplate and target frame
+  color a pet by its owner's flag and group (`Nameplates.lua`, `TargetFrame.lua`); patch notes 2014-05-21 ("Class Pets
+  now respect their Master's PvP Offense and Defense"), 2014-11-11 (friend or foe fields attack "engineer bots of the
+  correct faction") and 2015-02-03 ("Hostile players or player pets in instanced pvp"). Not modelled: a bot attacking a
+  player by itself, and its owner's PvP Defense on a hit it takes. Where: `zone/pets.ex` `with_owner_side/2`,
+  `faction.ex` `units_hostile?/2`, `zone/instance.ex` `damage_impact_allowed?/4`. Status: derived (a pet follows its
+  owner's PvP state), designed (never in the open world: the server has no PvP flag).
 - **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
   Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of
   2013 and 2014 say that bots scale with the Engineer's stats and describe them as another pool of health; no source

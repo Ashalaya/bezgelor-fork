@@ -37,7 +37,8 @@ defmodule BezgelorWorld.Zone.Pets do
       until it ends.
     * **Health** (the bots): a bot can be attacked and has its owner's maximum
       health; area attacks do it a tenth of their damage (`Spell.DamageCalculator`),
-      an attack aimed at it all. At 0 it is gone like a dismissed one (`died/3`) and is
+      an attack aimed at it all. Other players and their pets can hurt it only where they can hurt its
+      owner, in a duel or a running match (`with_owner_side/2`). At 0 it is gone like a dismissed one (`died/3`) and is
       summoned again with its button; out of combat it is whole again. The other
       pets (the Geist, Phantoms) take no attack.
     * **Bot bars** (retail's, from a contributor's packet logs): while the owner has a bot (a
@@ -222,7 +223,7 @@ defmodule BezgelorWorld.Zone.Pets do
       creature_id = Map.get(effect, :dataBits00, 0)
       duration = Map.get(effect, :durationTime) || 0
       expires_at = if duration > 0, do: now + duration
-      faction = Map.get(info.character, :faction_id) || 166
+      faction = owner_faction(info)
 
       # A passive pet (the Scientist's scanbot) only follows. Its place: the first that none
       # of the owner's other pets holds, whatever spell summoned them.
@@ -387,7 +388,7 @@ defmodule BezgelorWorld.Zone.Pets do
       }
 
       level = BezgelorWorld.CreatureProperties.level(creature_id) || entity.level || 1
-      faction = Map.get(info.character, :faction_id) || 166
+      faction = owner_faction(info)
 
       case Creatures.spawn_pet(state.zone_creatures, creature_id, position, level, faction, pet, {yaw(entity), 0.0, 0.0}) do
         {{:ok, guid}, zone_creatures} ->
@@ -645,6 +646,26 @@ defmodule BezgelorWorld.Zone.Pets do
       do: %{pet_unit | properties: Map.merge(own || %{}, owner)}
 
   def with_owner_power(pet_unit, _owner_unit), do: pet_unit
+
+  @doc """
+  A creature's spell unit (`Spell.Unit.from_creature/1`, `target_fields/1`) with what the rules between players
+  read of its owner, when it is a player's pet: the duel opponent (`Zone.Duels.hostile?/2`) and the team, the
+  state and the faction of its match (`Pvp.Combat.hostile?/2`, `Zone.PvpHooks.unit_fields_of/1`). Between two
+  players' sides a pet counts as its owner: whoever may fight the owner may fight the pet, and nobody else
+  (`Faction.units_hostile?/2` never makes two player sides enemies). Designed
+  (docs/design/designed-values.md, "A pet counts as its owner between players"). `player_info` is the
+  zone's; any other unit, and a pet whose owner has left, is unchanged.
+  """
+  @spec with_owner_side(map(), map()) :: map()
+  def with_owner_side(%{owner_guid: owner} = unit, player_info) when is_map_key(player_info, owner) do
+    info = Map.fetch!(player_info, owner)
+
+    unit
+    |> Map.put(:duel_opponent, info[:duel_opponent])
+    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+  end
+
+  def with_owner_side(unit, _player_info), do: unit
 
   @doc "Dismiss the pets `owner` summoned with `spell4_id` (the scanbot: 0)."
   @spec dismiss_spell(map(), non_neg_integer(), non_neg_integer()) :: map()
@@ -939,15 +960,23 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
-  # The owner as the faction rules see it (its faction and reputation).
+  # The owner as the rules of who may hurt whom see it: its faction and reputation, its match, and its guid (a pet
+  # of `info`'s names it), by which a duel opponent's pet knows it (`Zone.Duels.hostile?/2`).
   defp owner_unit(info) do
     character = Map.get(info, :character) || %{}
 
     %{
+      guid: Enum.find_value(Map.get(info, :pets) || %{}, fn {_guid, pet} -> Map.get(pet, :owner) end),
       type: :player,
       faction: Map.get(character, :faction_id) || 166,
       reputation: BezgelorWorld.Progress.ReputationCache.get(Map.get(character, :id))
     }
+    |> Map.merge(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info))
+  end
+
+  # The faction a pet is made with, which its owner's allies and foes see: its team's in a match, else its own.
+  defp owner_faction(info) do
+    Map.get(BezgelorWorld.Zone.PvpHooks.unit_fields_of(info), :faction) || Map.get(info.character, :faction_id) || 166
   end
 
   defp gathering_node?(%{entity_type: 5, creature_id: id}),
@@ -1037,7 +1066,7 @@ defmodule BezgelorWorld.Zone.Pets do
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
          # Not the whole unit: a pet asks this of the creatures around it four times a second.
-         unit = BezgelorWorld.Spell.Unit.target_fields(c),
+         unit = c |> BezgelorWorld.Spell.Unit.target_fields() |> with_owner_side(state.player_info),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
          true <- owner_may_hurt?(owner_unit(info), unit) do

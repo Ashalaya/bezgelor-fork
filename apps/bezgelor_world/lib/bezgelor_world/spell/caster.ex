@@ -6813,7 +6813,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A rolled hit on a creature needs launch state for Lifesteal, Transference,
   # threat and source attribution. The zone supplies live control auras and marks.
-  defp damage_impact_snapshot(%{type: :creature}, caster, effect, spell4) do
+  # (A pet in a match has its owner's team, `Zone.Pets.with_owner_side/2`: a hit on it is scaled as one on a player.)
+  defp damage_impact_snapshot(%{type: :creature} = victim, caster, effect, spell4) when not is_map_key(victim, :pvp_team) do
     # After the roll only RatingLifesteal, BaseLifesteal and ThreatMultiplier are read.
     properties = Map.take(Map.get(caster, :properties, %{}), [25, 137, @property_threat_multiplier])
 

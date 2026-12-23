@@ -181,7 +181,8 @@ defmodule BezgelorWorld.Spell.Unit do
   @doc """
   The fields of a creature's unit (`from_creature/1`) that say whether a player or its pet can attack it
   (`Spell.Caster.damageable?/2`, `Faction.units_hostile?/2`), with the same values and none of the rest: for a
-  class pet's search, which builds no whole unit. A field those rules come to read belongs here too.
+  class pet's search, which builds no whole unit. A field those rules come to read belongs here too. What a
+  pet has of its owner's duel and match the zone adds to either (`Zone.Pets.with_owner_side/2`).
   """
   @spec target_fields(map()) :: map()
   def target_fields(%{entity: entity} = creature_state) do
@@ -200,6 +201,7 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
+      bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
       owner_guid: get_in(spawn_def, [:pet, :owner])
     }
   end
@@ -345,7 +347,8 @@ defmodule BezgelorWorld.Spell.Unit do
       # Spells it is immune to (SpellImmunity auras: Spell.Caster).
       spell_immunities:
         creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.spell_immunities(),
-      # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners).
+      # A class pet's owner (Zone.Pets; Zone.Duels counts pets for their owners). What the owner's duel and match
+      # say of the pet the zone adds, which knows the owner (`Zone.Pets.with_owner_side/2`).
       owner_guid: get_in(spawn_def, [:pet, :owner]),
       # The residence a housing plug or house belongs to (prerequisites 182, 186, 260).
       residence_id: get_in(spawn_def, [:housing, :residence_id]),
