@@ -136,7 +136,9 @@ defmodule BezgelorWorld.Travel.LogoutMidairTest do
   # the one they last stood at, which is where they got on.
   for {what, ms} <- [{"during the fall", 0}, {"later, still in the air", 10_000}] do
     test "let off in the air by a ride and gone #{what}: the place is the ground below", %{state: state, id: id} do
-      state = step(state, {12.0, 20.0, 30.0})
+      # The place they last stood at is newer than the last save (the question makes sure that the zone has it).
+      state = state |> step({12.0, 20.0, 30.0}) |> walk({14.0, 20.0, 30.0})
+      refute Instance.airborne?({@world, 1}, state.session_data.entity_guid)
 
       # (a millisecond later at least, as the times are compared)
       stood = System.monotonic_time(:millisecond)
