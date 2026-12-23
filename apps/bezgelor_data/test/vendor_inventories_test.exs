@@ -72,7 +72,8 @@ defmodule BezgelorData.VendorInventoriesTest do
     assert length(guessed) >= 300
 
     for inv <- guessed do
-      assert inv["basis"] =~ "filtered",
+      # (The list of the one vendor of the same name is a recorded one: nothing was filtered from it.)
+      assert inv["basis"] =~ "filtered" or inv["basis"] =~ "one vendor of the same name",
              "vendor #{inv["vendor_id"]}: basis does not mention the filter"
 
       for entry <- inv["items"] do
@@ -131,8 +132,15 @@ defmodule BezgelorData.VendorInventoriesTest do
     assert length(database) >= 150
 
     for inv <- database, item <- inv["items"] do
-      # Its own list is `reference`; the list of its name, when Jabbithole did not see it, `derived`.
-      expected = if inv["basis"] =~ "matched by stock", do: "derived", else: "reference"
+      # Its own list is `reference`; the list of its name, when Jabbithole did not see it, `derived`,
+      # or `guess` where the name has one vendor only.
+      expected =
+        cond do
+          inv["basis"] =~ "matched by stock" -> "derived"
+          inv["basis"] =~ "one vendor of the same name" -> "guess"
+          true -> "reference"
+        end
+
       assert inv["provenance"] == expected, "#{inv["name"]} (#{inv["creature_id"]})"
 
       assert {:ok, _} = Store.get(:items, item["item_id"]),
@@ -146,11 +154,15 @@ defmodule BezgelorData.VendorInventoriesTest do
     # capture spawns them and several creatures share a name; where all of Jabbithole's vendors of the
     # name sold the same items, ours sell those (derived). A name whose vendors differ stays a guess.
     by_stock = Enum.filter(inventories, &((&1["basis"] || "") =~ "matched by stock"))
-    assert length(by_stock) >= 30
+    assert length(by_stock) >= 10
 
     for inv <- by_stock do
       assert inv["provenance"] == "derived"
       assert inv["items"] != [], "#{inv["name"]} (#{inv["creature_id"]})"
+
+      # Two or more vendors of the name agree.
+      assert [_, vendors] = Regex.run(~r/sold \((\d+) vendors/, inv["basis"])
+      assert String.to_integer(vendors) >= 2, "#{inv["name"]} (#{inv["creature_id"]})"
     end
 
     totems =
@@ -162,5 +174,17 @@ defmodule BezgelorData.VendorInventoriesTest do
 
     assert length(totems) >= 6
     assert Enum.all?(totems, fn {_, items} -> items == [14_724, 14_726, 14_727] end), inspect(totems)
+  end
+
+  test "a list that rests on one vendor of the same name is a guess, and its basis holds no name",
+       %{inventories: inventories} do
+    one = Enum.filter(inventories, &((&1["basis"] || "") =~ "one vendor of the same name"))
+    assert length(one) >= 40
+
+    for inv <- one do
+      assert inv["provenance"] == "guess", "#{inv["name"]} (#{inv["creature_id"]})"
+      assert inv["items"] != [], "#{inv["name"]} (#{inv["creature_id"]})"
+      refute inv["basis"] =~ inv["name"], "#{inv["creature_id"]}: the basis spells the name"
+    end
   end
 end

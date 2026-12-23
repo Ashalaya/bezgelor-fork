@@ -27,7 +27,8 @@ LocalizedText) and:
     captured spawn, and one name stands for several creatures (six "Settler Tech-Totem Vendor" rows in
     npc_vendors.json, ten Jabbithole vendors of that name, all selling the same three Tech-Totems). The list
     is that of the lowest Jabbithole id, in its order; the generator gives it provenance `derived` (another
-    creature's list, the same everywhere the name was seen).
+    creature's list, the same everywhere the name was seen), or `guess` where the name has one Jabbithole vendor
+    only (`vendors` 1: nothing agrees with it).
 
 A vendor that matches none, or several with different stock, keeps what it had. The file is not committed (like
 jabbithole_vendors.json): the generator keeps the records it made from it when it is absent.
