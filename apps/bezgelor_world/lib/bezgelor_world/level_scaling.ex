@@ -163,8 +163,8 @@ defmodule BezgelorWorld.LevelScaling do
 
   @doc """
   Whether a run is rallied without anyone choosing it: every normal expedition with a level of its
-  own, from its portal, the Group Finder or a GM ("Shiphand instances will now use the rallying
-  system", patch notes of 2014-07-01).
+  own, from its portal, the Group Finder or a GM (the patch notes of 2014-07-01 give
+  shiphands the rallying system).
   """
   @spec expedition_rally?(atom(), non_neg_integer(), non_neg_integer()) :: boolean()
   def expedition_rally?(:expedition, 0, world_id),

@@ -34,11 +34,8 @@ defmodule BezgelorWorld.Cinematic.InfestationDeparture do
     shots: [{7, 0}, {8, @inside}, {9, 13_033}],
     sound: 48_270,
     texts: [
-      # "Between the alien monsters, hull breaches, and poisonous gas,"
       {721_482, 1_300, 6_800},
-      # "you hope that Captain Tolben's haul is worth the price he paid for it."
       {721_484, 7_300, 12_300},
-      # "The lesson learned? Salvaging can be a deadly business."
       {721_485, 12_800, 19_200}
     ],
     effects: [{46_873, [delay: @inside, duration: @duration - @inside]}]

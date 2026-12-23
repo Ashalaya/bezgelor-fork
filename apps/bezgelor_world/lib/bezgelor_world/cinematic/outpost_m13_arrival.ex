@@ -35,11 +35,8 @@ defmodule BezgelorWorld.Cinematic.OutpostM13Arrival do
     shots: [{7, 0}, {8, 3_900}, {9, 7_567}, {10, 12_233}],
     sound: 48_260,
     texts: [
-      # "The mines of Outpost M-13 are crawling with slimy alien creatures."
       {721_284, 1_000, 8_400},
-      # "Are these deadly parasites the asteroid's only threat?"
       {721_286, 8_500, 13_000},
-      # "Or does something larger... and hungrier... await deeper within the shadows?"
       {721_287, 13_100, 22_400}
     ],
     effects: [{46_873, [duration: 26_000]}]

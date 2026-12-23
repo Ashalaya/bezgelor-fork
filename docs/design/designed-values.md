@@ -51,7 +51,7 @@ Within each area the most gameplay-relevant entries come first.
   * The Group Finder rallies every normal dungeon and adventure, with no option, as retail is remembered
     to have done (no patch note says so).
   * Every normal expedition (shiphand) is rallied, from its portal, the Group Finder or a GM command, with no option:
-    its portal (InstancePortal type 1) opens no dialog. Basis: "Shiphand instances will now use the rallying system"
+    its portal (InstancePortal type 1) opens no dialog. Basis: shiphands were given the rallying system
     (patch notes 2014-07-01, `docs/research/2026-10-13-shiphands.md`); that it is not a choice is our reading.
   * Item power is capped at the effective level (retail clamped rallied gear in PvP, patch notes 2015-09-29; the exact retail formula is not known).
   * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
@@ -18637,7 +18637,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   reference / derived / guess.
 - **The intro drop ship sets off 10 s after the first arrival and flies its loop round and round, with the Caretaker and then
   Dawson on its deck; its door opens 59 s after the arrival.** Basis: a client test against a retail video
-  (https://www.youtube.com/watch?v=z-pT1XFYwZU: the Caretaker appears and says "Are you prepared? Then let us begin." (745369),
+  (https://www.youtube.com/watch?v=z-pT1XFYwZU: the Caretaker appears and says line 745369,
   the ship sets off 10 s later and players who come later join it in flight, his communicator lines with 745370 between them,
   he goes at 35 s, Dawson appears at 36 s and says 162291, 162292, 455316, the door opens at 59 s and the ship flies on while
   the group jumps). The loop is Spline2 4643 (184 s, 17 nodes, its own node times and facings; derived) in loop mode 2. The
@@ -18797,7 +18797,7 @@ choices for two of the nine pairs, every position, every cadence, the escort and
 - **Priority Target: the Security Controls are two desks and a panel of the client's map (`prop`), two Shatterforce Troopers at each; the Church Door force
   field closes the church's open front until the third is off; after the 21 s speech (2177) two Vanguards attack, and Arsenax once they are down.** Basis:
   derived (the props, the opening, the door's model), reference (Jabbithole sightings of the controls and the Troopers;
-  https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1144s, t=1228 "Interior Force Field Generators: DISABLED", t=1350 "[3 remaining]" with Arsenax still
+  https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1144s, t=1228 for the force field, t=1350 for the tracker that counts three left to kill with Arsenax still
   friendly), guess for where the force field stands and that the three are the two Vanguards and he. Where: `STAGES[433]` in the generator. Status: guess.
 - **Priority Target: both Shatterforce Vanguards (17932, 52719) are of faction 1452, the Dominion's soldiers in Hycrest.** Basis: 17932 is by his Creature2
   row (derived); 52719's row says 219, friendly to everybody, with which no player can hurt him and he attacks nobody, so Arsenax never turned on the group and

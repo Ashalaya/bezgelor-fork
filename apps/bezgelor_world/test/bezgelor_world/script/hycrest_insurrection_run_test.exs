@@ -357,7 +357,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionRunTest do
     end
 
     # The client offers no press for the Rebel Farmer (no activate spell, no prerequisite): it only plays the farmer's
-    # line, "That's perfect. Just add it to the pile.", and sends nothing. So the part changes hands when its carrier is there.
+    # line of thanks, and sends nothing. So the part changes hands when its carrier is there.
     test "Leveling the Field: a carrier who comes to a Rebel Farmer has handed the part over, without a press" do
       zone = adventure_zone()
       player = join(zone)

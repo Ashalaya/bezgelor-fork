@@ -32,11 +32,8 @@ defmodule BezgelorWorld.Cinematic.OutpostM13Departure do
     shots: [{7, 0}, {8, 16_500}],
     sound: 48_261,
     texts: [
-      # "The mysterious parasites of Outpost M-13 might have been better left undiscovered."
       {721_293, 1_000, 8_800},
-      # "But now that you've overcome the alien swarm, one question remains:"
       {721_294, 8_900, 15_300},
-      # "what else lies hidden within the asteroid's darkest core?"
       {721_295, 15_400, 21_600}
     ],
     effects: [{46_875, [delay: 11_600, duration: @duration - 11_600]}]

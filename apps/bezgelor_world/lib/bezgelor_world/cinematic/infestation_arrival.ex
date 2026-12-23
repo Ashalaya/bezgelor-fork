@@ -37,13 +37,9 @@ defmodule BezgelorWorld.Cinematic.InfestationArrival do
     shots: [{7, 0}, {8, 8_033}, {9, 11_633}, {10, @aboard, 1_200}],
     sound: 48_269,
     texts: [
-      # "The profit-minded Ekose Captain Tolben,"
       {721_473, 500, 3_600},
-      # "has found a derelict starship floating in deep space."
       {721_476, 3_900, 8_300},
-      # "But unfortunately for the captain and his crew,"
       {721_474, 8_700, 11_500},
-      # "this particular derelict isn't exactly empty..."
       {721_475, 12_700, 18_900}
     ],
     effects: [{46_873, [duration: @aboard]}],

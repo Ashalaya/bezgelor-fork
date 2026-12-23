@@ -174,10 +174,10 @@ STAGES[418] = {
         tr('vesna', 'start', [sp(17778, 'i_vesna', at=VESNA, no_attack=True, **PROP)]),
         # The intro as a retail video shows it (https://www.youtube.com/watch?v=z-pT1XFYwZU, timed in a client test against it;
         # times from the first arrival): the Caretaker (56685 "The Caretaker Disguise - Adventure Intro") appears on the deck of
-        # the drop ship and says 745369 ("Are you prepared? Then let us begin."), the group green with the Transimulator
+        # the drop ship and says line 745369, the group green with the Transimulator
         # Synchronization (57750, a client test); 10 s later the ship sets off on its loop (Spline2 4643, 184 s) and keeps
         # circling, the Caretaker and Dawson riding on its deck; players who come later join the flying ship. His communicator
-        # lines (534606, 534607, 12 s each) with 745370 ("Do not think that you are impervious to harm ...") between them;
+        # lines (534606, 534607, 12 s each) with line 745370 between them;
         # at 35 s he goes, the group desynchronizes (63103) and Dawson appears and says 162291, 162292 and 455316; at 59 s the
         # ship's door opens (StandState 4: a guess) and the group can jump. The lines' exact moments between are ours.
         # The ship's side doors are units of their own (Creature2 18338 / 28509 "Dominion Transport Door - Right / Left - Platform -
@@ -200,7 +200,7 @@ STAGES[418] = {
         tr('dawson2', 'timer:dawson2', [{'say': 162292, 'by': 18365}, {'timer': 'dawson3', 'ms': 8000}]),
         tr('dawson3', 'timer:dawson3', [{'say': 455316, 'by': 18365}]),
         tr('door', 'timer:door', [{'stand_state': 18338, 'state': 4}, {'stand_state': 28509, 'state': 4}]),
-        # Vesna greets the group at the barn (160643, "Ah, you are here at last. Let us begin the briefing.") (reference: the
+        # Vesna greets the group at the barn (line 160643) (reference: the
         # text; when it is said is a guess).
         tr('exit', 'done:189', [{'say': 160643, 'by': 17778}, {'log': 'the intro is over'}]),
     ],
@@ -774,8 +774,8 @@ DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196'
 BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assassinate"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: "Listen to Arsenax Severus") and 196 (assassinate him; flag 0x10) (derived). '
               '(' + ML + '; ' + GS + '). '
               'The three Security Controls are two desks of the Town Hall and a control panel of the barracks themselves: furniture of the client\'s map where the archived Jabbithole database saw the Security Controls (derived places, reference), and the whole desk lights up in a retail video (' + RW_VIDEO + '&t=1144s, t=1165, t=1220: reference). '
-              'Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off: "Interior Force Field Generators: DISABLED" (t=1228: reference). '
-              'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: "[3 remaining] Assassinate Arsenax Severus" stands there while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). Both Vanguards fight for the Dominion (1452), as the first of the two does by his table row; the second (52719) is of faction 219 there, friendly to everybody, and could not be fought (ours). '
+              'Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off, which the game then reports (t=1228: reference). '
+              'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: the tracker counts three left to kill while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). Both Vanguards fight for the Dominion (1452), as the first of the two does by his table row; the second (52719) is of faction 219 there, friendly to everybody, and could not be fought (ours). '
               'A Hycrest Rebel 32047 waits before the church (t=1322: reference).')
 
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
