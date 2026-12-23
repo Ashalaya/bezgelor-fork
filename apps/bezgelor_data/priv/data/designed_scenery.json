@@ -5064,14 +5064,14 @@
    "creature_id": 21938,
    "entity_type": 10,
    "position": [
-    5291.9,
-    -821.0,
-    -3470.0
+    5292.4,
+    -821.42,
+    -3469.6
    ],
    "rotation": [
     2.6,
-    0.0,
-    0.0
+    -0.505,
+    0.283
    ],
    "area_id": 1034,
    "faction1": 219,
@@ -5079,8 +5079,9 @@
    "level": 18,
    "respawn_time_ms": 0,
    "quest_id": 4805,
+   "keep_height": true,
    "role": "scenery",
-   "basis": "One of the seven dead of the Crimson Legion on the way up to Trooper Rowe, where \"Striking Morale\" (quest 4805) is handed in (Kirsti, 2014, https://www.youtube.com/watch?v=wnkfPYwQB28&t=1788, 29:48 to 30:00). The unit is the client's: Creature2 21938 'Dominion Destructor - Galeras - Focus of Air Base DEAD', a corpse (uiFlags 0x100) that crackles with blue lightning (action set 799), as this body on the frames does, shown by its prerequisiteIdVisibility 7124 once 4805 is achieved, and from then on. No capture has it. Place and facing measured on two frames, their cameras computed from Rowe and the light strips of the platform, and compared in the client, to about a metre: derived",
+   "basis": "One of the seven dead of the Crimson Legion on the way up to Trooper Rowe, where \"Striking Morale\" (quest 4805) is handed in (Kirsti, 2014, https://www.youtube.com/watch?v=wnkfPYwQB28&t=1788, 29:48 to 30:00). The unit is the client's: Creature2 21938 'Dominion Destructor - Galeras - Focus of Air Base DEAD', a corpse (uiFlags 0x100) that crackles with blue lightning (action set 799), as this body on the frames does, shown by its prerequisiteIdVisibility 7124 once 4805 is achieved, and from then on. No capture has it. Place and facing measured on two frames, their cameras computed from Rowe and the light strips of the platform, and compared in the client, to about a metre. It lies on the ramp and is tilted with it (33 degrees), as on the frames: sent at its own height with pitch and roll: derived",
    "provenance": "derived"
   },
   {
@@ -5088,14 +5089,14 @@
    "creature_id": 21937,
    "entity_type": 10,
    "position": [
-    5299.0,
-    -822.6,
-    -3467.6
+    5299.7,
+    -822.45,
+    -3468.0
    ],
    "rotation": [
-    2.8,
-    0.0,
-    0.0
+    2.15,
+    -0.339,
+    0.471
    ],
    "area_id": 1034,
    "faction1": 219,
@@ -5103,8 +5104,9 @@
    "level": 18,
    "respawn_time_ms": 0,
    "quest_id": 4805,
+   "keep_height": true,
    "role": "scenery",
-   "basis": "One of the seven dead of the Crimson Legion on the way up to Trooper Rowe, where \"Striking Morale\" (quest 4805) is handed in (Kirsti, 2014, https://www.youtube.com/watch?v=wnkfPYwQB28&t=1788, 29:48 to 30:00). The unit is the client's: Creature2 21937 'Dominion Benedictor - Galeras - Focus of Air Base DEAD', a corpse (uiFlags 0x100) that smokes (action set 418), as this body on the frames does, shown by its prerequisiteIdVisibility 7124 once 4805 is achieved, and from then on. No capture has it. Place and facing measured on two frames, their cameras computed from Rowe and the light strips of the platform, and compared in the client, to about a metre: derived",
+   "basis": "One of the seven dead of the Crimson Legion on the way up to Trooper Rowe, where \"Striking Morale\" (quest 4805) is handed in (Kirsti, 2014, https://www.youtube.com/watch?v=wnkfPYwQB28&t=1788, 29:48 to 30:00). The unit is the client's: Creature2 21937 'Dominion Benedictor - Galeras - Focus of Air Base DEAD', a corpse (uiFlags 0x100) that smokes (action set 418), as this body on the frames does, shown by its prerequisiteIdVisibility 7124 once 4805 is achieved, and from then on. No capture has it. Place and facing measured on two frames, their cameras computed from Rowe and the light strips of the platform, and compared in the client, to about a metre. It lies on the ramp and is tilted with it (33 degrees), as on the frames: sent at its own height with pitch and roll: derived",
    "provenance": "derived"
   }
  ]

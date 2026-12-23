@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorData.Paths, as: PathData
   alias BezgelorProtocol.PacketReader
-  alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
+  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerPathSoldierHoldOutNextWave}
   alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
@@ -959,6 +959,16 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                21_938 => 1,
                21_939 => 4
              }
+
+      # (the two on the ramp are tilted with it, which the client does only for a unit in the Free mode)
+      ramp = for c <- dead, elem(c.spawn_position, 2) > -3471, do: c
+      assert length(ramp) == 2
+
+      for c <- ramp do
+        create = ServerEntityCreate.from_creature(c)
+        {_yaw, pitch, roll} = create.rotation
+        assert {create.mode, pitch < -0.3, roll > 0.2} == {3, true, true}
+      end
 
       # {the state of 4805, of 4806 "Confront Colonel Audax", whether they are in view} (the client's gate 7124 also asks
       # that 4806 is not achieved or not completed, one of the two: that is always so)

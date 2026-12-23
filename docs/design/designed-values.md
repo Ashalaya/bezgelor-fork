@@ -6148,6 +6148,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     7124; its second half, 4806 not achieved or not completed, always holds): reference. Which row lies where is
     told by those effects. No capture has them; places and facings are measured on two frames, whose cameras were
     computed from Rowe and the platform's light strips, and compared in the client, to about a metre: derived.
+    The two on the ramp are tilted with it (33 degrees), sent at their own height with pitch and roll in the Free
+    movement mode (`DesignedSpawns`): derived.
   Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `Scripts.StrikingMorale`,
   `designed_scenery.json`, and the facings in `designed_spawns.json` (`tools/designed_spawns/generate.py`,
   `CORRECTED_PLACES`). Status: designed (the designed points), the rest from the client and the recording.

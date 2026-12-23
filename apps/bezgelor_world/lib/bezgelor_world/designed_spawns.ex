@@ -132,6 +132,7 @@ defmodule BezgelorWorld.DesignedSpawns do
     }
     |> put_active_prop(e["active_prop_id"])
     |> put_keep_height(e["role"], e["keep_height"])
+    |> put_free_mode()
     |> put_switch(e["switch"])
   end
 
@@ -145,6 +146,16 @@ defmodule BezgelorWorld.DesignedSpawns do
   defp put_keep_height(spawn_def, "display", _keep), do: Map.put(spawn_def, :keep_height, true)
   defp put_keep_height(spawn_def, _role, true), do: Map.put(spawn_def, :keep_height, true)
   defp put_keep_height(spawn_def, _role, _keep), do: spawn_def
+
+  # An entry sent at its own height and tilted (a flame jet of the Broodlab, turned to the queen and tilted down) is
+  # created in the Free movement mode: in the Walk mode the client keeps a unit upright and applies the yaw alone, as
+  # for a script's tilted unit (`Zone.ScriptHooks`).
+  @mode_free 3
+  defp put_free_mode(%{keep_height: true, rotation: [_yaw, pitch, roll]} = spawn_def)
+       when abs(pitch) > 0.001 or abs(roll) > 0.001,
+       do: Map.put(spawn_def, :mode, @mode_free)
+
+  defp put_free_mode(spawn_def), do: spawn_def
 
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do
