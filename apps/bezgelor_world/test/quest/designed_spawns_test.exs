@@ -35,7 +35,9 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # from the cages the players see. Jabbithole's users saw the cage at (5899, -144) and (5950, -175), where
     # the client's map has a cage prop each; the units stand on the props' origins, as the captured one does.
     cages =
-      for s <- DesignedSpawns.for_world(51), s.creature_id == 20_427, do: {Enum.at(s.position, 0), Enum.at(s.position, 2)}
+      for s <- DesignedSpawns.for_world(51),
+          s.creature_id == 20_427,
+          do: {Enum.at(s.position, 0), Enum.at(s.position, 2)}
 
     assert Enum.sort(cages) == [{5899.805, -144.358}, {5950.71, -175.349}]
   end
@@ -778,15 +780,25 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
   end
 
   test "Ellevar's daily quest givers return after an Exile kills them" do
-    {_count, cs} = Creatures.load_spawns(Creatures.new(22), [])
-    exile = %{type: :player, faction: 167}
+    assert_return(22, 167, [51_166, 58_644])
+  end
+
+  test "the leads of Fallen Stars (9618, 9621) return after the other faction kills them" do
+    assert_return(1061, 167, [63_620, 64_909, 64_914])
+    assert_return(1061, 166, [65_070, 65_072, 65_074])
+  end
+
+  # Each of `ids`, killed by a player of `faction`, is back where it stood, in full health.
+  defp assert_return(world, faction, ids) do
+    {_count, cs} = Creatures.load_spawns(Creatures.new(world), [])
+    killer = %{type: :player, faction: faction}
     now = System.monotonic_time(:millisecond)
 
-    for id <- [51_166, 58_644] do
+    for id <- ids do
       assert [{guid, %{entity: entity}}] =
                Enum.filter(cs.creatures, fn {_guid, c} -> c.entity.creature_id == id end)
 
-      assert BezgelorWorld.Faction.units_hostile?(exile, entity)
+      assert BezgelorWorld.Faction.units_hostile?(killer, entity)
 
       assert {{:ok, :killed, _}, dead} =
                Creatures.damage(cs, guid, 0x2000_0001, entity.health, now)

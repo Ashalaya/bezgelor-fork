@@ -5979,6 +5979,181 @@
    "role": "scenery",
    "basis": "The nose of the snowlopp built with Avanti (Creature2 24630, 'Snow Bunny Nose'). Shown once A Frosty Request (5588) is achieved or completed (its own visibility prerequisite 8223). No capture has it: its place on the face and its tilt are fitted by eye in the game's client to the retail recording youtube Htc_NdUQHuI (2014-07-09); a capture of the unit would settle them",
    "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4615.161,
+    -944.017,
+    -4430.596
+   ],
+   "rotation": [
+    1.2867,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. A recording of 9621 (youtube mY0718xJaSU, 4250 to 4262 s, 2015) shows it orange round the step's marker (WorldLocation2 46989), before and after the rescue; on the terrain.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4613.906,
+    -943.909,
+    -4426.263
+   ],
+   "rotation": [
+    2.8,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4616.759,
+    -944.355,
+    -4434.308
+   ],
+   "rotation": [
+    0.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4619.697,
+    -943.439,
+    -4428.238
+   ],
+   "rotation": [
+    1.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4610.283,
+    -944.813,
+    -4433.575
+   ],
+   "rotation": [
+    -1.8832,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4605.671,
+    -945.804,
+    -4433.867
+   ],
+   "rotation": [
+    -0.7832,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64947,
+   "entity_type": 0,
+   "position": [
+    4601.54,
+    -946.372,
+    -4434.02
+   ],
+   "rotation": [
+    -2.6832,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 24322,
+   "faction1": 218,
+   "faction2": 218,
+   "level": 1,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "scenery",
+   "basis": "Honey on the ground round the Sticky Singer of \"Fallen Stars\" (9621 and 9618, GitHub #3061): the client's name for the unit is \"Honey Stain - Q9618/Q9621 Objective 2 Flavor\", and its gate (32901) is either quest accepted. One unit covers 7 m; the recording shows a band some 13 m wide at the singer and a trail of 15 m to the west, so seven are laid, by eye against its frames at 4251 and 4253 s; on the terrain.",
+   "provenance": "guess"
   }
  ]
 }

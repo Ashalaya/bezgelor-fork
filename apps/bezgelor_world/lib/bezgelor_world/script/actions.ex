@@ -113,6 +113,7 @@ defmodule BezgelorWorld.Script.Actions do
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
     * `{:stop, who}`
+    * `{:pause_patrol, who, ms}` - stand still for `ms`, then walk on along the patrol
     * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
@@ -343,7 +344,7 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
+  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
