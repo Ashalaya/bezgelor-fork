@@ -2743,7 +2743,7 @@
    "entity_type": 0,
    "position": [
     5165.0,
-    -1226.9,
+    -1226.56,
     -4199.0
    ],
    "rotation": [
@@ -2759,7 +2759,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 0,
    "role": "scenery",
-   "basis": "Eldan Protector Mark I (Creature2 36639, 'Eldan Protector Mark I - Algoroc Tract 3', display group 26986 -> 24399) in Exo-Lab 14's corridor of the Eldan Cages, where Jabbithole's users saw it at four places (about (5165, -4199), (5167, -4214), (5169, -4224), y -1226); a client test saw one walking by the cages. It walks the corridor (BezgelorWorld.Scripts.ExoLab14Protectors); level 13 as the client test showed it; faction the lab's Eldan constructs' (763); height the sightings' less 0.9",
+   "basis": "Eldan Protector Mark I (Creature2 36639, 'Eldan Protector Mark I - Algoroc Tract 3', display group 26986 -> 24399) in Exo-Lab 14's corridor of the Eldan Cages, where Jabbithole's users saw it at four places (about (5165, -4199), (5167, -4214), (5169, -4224), y -1226); a client test saw one walking by the cages. It walks the corridor (BezgelorWorld.Scripts.ExoLab14Protectors); level 13 as the client test showed it; faction the lab's Eldan constructs' (763); height of the floor there in the client's geometry",
    "provenance": "derived"
   },
   {

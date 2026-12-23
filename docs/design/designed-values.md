@@ -7252,8 +7252,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   and a Mark II (23850, level 14) the upper floor, each there and back along the places Jabbithole saw it
   (`designed_scenery.json`, `BezgelorWorld.Scripts.ExoLab14Protectors`; the order of the places and the walk, 2 m/s,
   are designed). The upper floor's datacube (21908) and Explorer's Journal (37256) stand where Jabbithole saw them.
-  The Journal and the Mark II's walk are at the height of the floor in the client's geometry (the sightings less 0.9
-  sank them 0.5 m). The Caretaker keeps the captured height, 0.65 m below the top of its platform.
+  The Journal and both walks are at the height of the floor in the client's geometry (the sightings less 0.9 sank them
+  0.3 to 0.5 m). The Caretaker keeps the captured height, 0.65 m below the top of its platform.
   Basis: Jabbithole's database (its users' copy), client tests. Status: derived.
 - **Exo-Lab 14's Purifiers come when the Avatar Control Panel is used** (2026-12-12). Breaching Security (4828): no
   designed spawn stands for Purifier Mark I (21009) or Mark II (21571) (`SCRIPTED_UNITS` in

@@ -159,9 +159,9 @@ defmodule BezgelorWorld.Zone.ExoLab14SpawnsTest do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(@algoroc)
     beats = BezgelorWorld.Scripts.ExoLab14Protectors.beats()
 
-    # Mark II stands on the floor of the client's geometry, which falls 0.4 m on its way south.
+    # Both walk on the floor of the client's geometry; Mark II's falls 0.4 m on its way south.
     for {creature_id, floors} <- [
-          {36_639, [-1226.9, -1226.9, -1226.9]},
+          {36_639, [-1226.56, -1226.61, -1226.51]},
           {23_850, [-1207.43, -1207.43, -1207.8, -1207.8]}
         ] do
       [{bx, by, bz} | _] = beat = Map.fetch!(beats, creature_id)
