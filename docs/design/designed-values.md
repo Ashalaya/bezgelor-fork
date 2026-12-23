@@ -6491,14 +6491,30 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     is a checklist bitmask the client reads; its prop carries one bit as its QuestChecklistIdx
     (`Zone.HousingProps`), and the microphone's prerequisite 40285 is a QuestChecklistBit (type 94, NotEqual) on
     objective 0 of both quests: the client retires the microphone of a home the player has sung at. Two homes
-    32 apart share a bit, which a player who visits six homes never meets. Any distinct numbering would behave
-    the same. Status: designed.
+    32 apart share a bit, and the client then takes the microphones of the second for used, though the server would
+    count it. Six homes with consecutive ids never meet this; six taken at random do in about 39 of 100 cases
+    (1 - 32!/(26! 32^6)), and that player needs a seventh home. Status: designed.
   - **A home's record in a quest is written with the home's own key** (designed). The step records the home it
     counted in the quest's used units, `{:residence, id, :visited}`; a relog reads the quest back from the
     database, so the key has a form of its own in the saved row (`"r"` is the residence id, beside the
     spawn-life `"c"`/`"p"` and the plain unit `"u"`). Every part matters: a key that JSON cannot hold loses the
     whole save (the write-behind writer drops it), and a key of two elements reads as a unit with a respawn
     period (`QuestLog.ref_key/1`), which makes every home one unit. Status: designed.
+  - **A microphone stands by the entrance of every home while Winterfest is on: ours, not retail's** (2026-12-23).
+    Retail had no such unit. It asked for six homes with six different holograms ("There are six different jingles to be sung,
+    indicated by the holograms decorating the microphone. You can only sing at one of each", the quest's text), at microphones
+    the owners had bought and placed, and players of 2015 kept lists of whose plot had which of six colours. Here a player could
+    do the step only by finding six homes of others whose owners had placed one, with nothing to say which. So a residence puts up
+    the same creature (72513) itself, and any six homes of others will do, with no colours. It is seen only by a visitor with the
+    step of 10459 or 10460 open, never by the home's owner, and goes from view 2 s after the song. It is no decor: not stored, not
+    counted, not to be picked up. A microphone the owner placed counts as before; a home counts once, whichever is used. Where the
+    home shares its bit with one already sung in, it stays out of view and a chat line says to visit another home.
+    Place: (1575.5, -707.93, 1328.5) in world 1229, on the landing pad that is part of the map, turned to the arrival point.
+    Measured on the client's collision geometry: floor at -707.93, no prop at the spot and nothing over it, 29 free standing spots
+    within 1.5 m, 3.2 m from the pad's edge, 6.1 m from the arrival point (WorldLocation2 17419), 9.7 m from the exit teleporter and
+    4 m off the line from the arrival point to the ramp. Decor an owner has placed on the pad is not looked at. Where:
+    `zone/housing_microphone.ex`. Basis: the quest's text (reference); the colours of retail's plots (a forum post of 2015, seen in
+    extracts); unit, place and rule are our choice. Status: designed.
   - **The givers stand at the quests' receiver markers** (designed; `designed_live_event_spawns.json`,
     Winterfest). Protostar Cheer Coordinator (Creature2 67507) gives and receives both quests
     (`questIdGiven00` 10459, 01 10460, and the same receives) and no spawn file places it. It stands at

@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugPayment, Plugs, Residence, Rules}
   alias BezgelorWorld.Spell.Unit, as: Spell
-  alias BezgelorWorld.Zone.{HousingBuffs, HousingDoors, HousingPlugs, HousingProps}
+  alias BezgelorWorld.Zone.{HousingBuffs, HousingDoors, HousingMicrophone, HousingPlugs, HousingProps}
 
   require Logger
 
@@ -97,6 +97,8 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             |> HousingPlugs.loaded()
             |> HousingProps.reconcile()
             |> BezgelorWorld.Zone.HousingExit.spawn()
+            |> HousingMicrophone.sync()
+            |> elem(0)
         end
     end
   end
@@ -199,6 +201,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
         })
 
         HousingProps.introduce(state, connection)
+        HousingMicrophone.entered(state, guid, connection)
         HousingBuffs.entered(state)
 
       _ ->

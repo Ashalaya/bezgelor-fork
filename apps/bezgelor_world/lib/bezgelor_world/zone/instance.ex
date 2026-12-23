@@ -119,6 +119,7 @@ defmodule BezgelorWorld.Zone.Instance do
   alias BezgelorWorld.Zone.AppearanceHooks
   alias BezgelorWorld.Zone.LoreHooks
   alias BezgelorWorld.Zone.TeleporterHooks
+  alias BezgelorWorld.Zone.HousingMicrophone
   alias BezgelorWorld.Zone.LiveEventAuras
   alias BezgelorWorld.Zone.LiveEventHooks
   alias BezgelorWorld.Zone.LiveEventPlugs
@@ -1834,6 +1835,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   @impl true
   def handle_cast(:live_events_changed, state) do
+    # A home's caroling microphone.
+    {state, microphone} = HousingMicrophone.sync(state)
+    Enum.each(microphone, &introduce_creature(state, &1))
     {state, added} = LiveEventHooks.sync(state)
     # The units it leaves for a hand-in go from the view of everyone else, before any is sent.
     state = state.player_info |> Map.keys() |> Enum.reduce(state, &refresh_gates(&2, &1))
@@ -12086,6 +12090,7 @@ defmodule BezgelorWorld.Zone.Instance do
             Map.get(info, :tremor_ridge_escapes, %{})
           )
         )
+        |> MapSet.union(HousingMicrophone.hidden(state, info))
 
       info = Map.put(info, :gated_units, new)
       state = put_in(state.player_info[guid], info)
@@ -12152,8 +12157,9 @@ defmodule BezgelorWorld.Zone.Instance do
   defp done_look_gate?(state, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
       %{entity: %Entity{creature_id: creature_id}} when is_integer(creature_id) ->
-        Map.has_key?(Map.get(state, :checklist_gates, %{}), creature_id) and
-          PlayerQuests.done_look?(creature_id)
+        HousingMicrophone.unit?(state, unit_id) or
+          (Map.has_key?(Map.get(state, :checklist_gates, %{}), creature_id) and
+             PlayerQuests.done_look?(creature_id))
 
       _ ->
         false
