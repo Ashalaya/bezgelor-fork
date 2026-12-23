@@ -515,6 +515,28 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert held(character) == {3, 4}
   end
 
+  # A satchel slot holds 250 (`SupplySatchel.limit/0`). `{bags, satchel}` before and after a node gives two parts.
+  for {name, before, left} <- [
+        {"room for both", {3, 4}, {3, 6}},
+        {"room for one", {0, 249}, {1, 250}},
+        {"a full satchel", {0, 250}, {2, 250}}
+      ] do
+    test "gathered parts go to the satchel while it has room, the rest to the bags: #{name}" do
+      {_account, character} = account_with_character(%{world_id: 426, world_zone_id: 35})
+      {bags, satchel} = unquote(before)
+      stock(character, bags, satchel)
+      info = %{character: %{id: character.id}}
+
+      assert {^info, packets} = PlayerPaths.give_items(info, [{@salvaged_parts, 2}])
+      assert held(character) == unquote(left)
+
+      # The client hears of the slot's new count, and only when it changed.
+      {_, now} = unquote(left)
+      told = for {:player, :server_supply_satchel_update, data} <- packets, do: satchel_update(data)
+      assert told == if(now == satchel, do: [], else: [{@parts_material, now}])
+    end
+  end
+
   # ServerPathSettlerBuildStatusList: hub (14 bits), count (32), then per group: id (14), tier
   # (32), time left (32), bundles (32). `%{group_id => tier}`.
   defp status_list do

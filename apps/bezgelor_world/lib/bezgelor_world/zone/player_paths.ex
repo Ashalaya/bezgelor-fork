@@ -1208,7 +1208,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
 
           {satchel2, added, rest} ->
             packets = SupplySatchel.save(id, satchel, satchel2, write_behind: true)
-            BezgelorWorld.EconomyEvents.items(id, [{item_id, added}], :harvest)
+            EconomyEvents.items(id, [{item_id, added}], :path_reward)
             if rest > 0, do: packets ++ give_item(info, item_id, rest), else: packets
         end
     end
