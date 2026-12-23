@@ -20,7 +20,10 @@ defmodule BezgelorWorld.Appearance.StylistTest do
   # client sends, each at its first offered value, from the client tables
   # (CustomizationReference reads the JSON on its own). Among them hair color (label 4) and
   # face (22).
-  @human_man Ref.base(Ref.load(), {167, 1, 0})
+  @human_man if(BezgelorData.DataDir.available?(),
+               do: Ref.base(Ref.load(), {167, 1, 0}),
+               else: []
+             )
   @labels Enum.map(@human_man, &elem(&1, 0))
   @values Enum.map(@human_man, &elem(&1, 1))
   @bones [0.0, 0.0, 0.0]

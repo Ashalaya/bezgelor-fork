@@ -28,7 +28,10 @@ defmodule BezgelorWorld.Appearance.StylistLoadTest do
 
   # A Human man of faction 167 (the fixture's character), as in StylistTest: the labels of his
   # index, the ones the client sends, each at its first offered value, from the client tables.
-  @human_man Ref.base(Ref.load(), {167, 1, 0})
+  @human_man if(BezgelorData.DataDir.available?(),
+               do: Ref.base(Ref.load(), {167, 1, 0}),
+               else: []
+             )
   @labels Enum.map(@human_man, &elem(&1, 0))
   @values Enum.map(@human_man, &elem(&1, 1))
   # Hair color (label 4) goes back and forth between 1 and 2: each save changes it, 15 gold.
