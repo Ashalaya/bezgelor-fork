@@ -1,7 +1,7 @@
 defmodule BezgelorWorld.Cinematic.LevianBayEscape do
   @moduledoc """
-  "GC032 - Escape From Levian Bay": the stolen Exile transport ship leaves the bay. Played when the player uses the Navigation
-  Controls for "A Daring Escape" (5866), before the ship sets them down in Ellevar
+  "GC032 - Escape From Levian Bay": the stolen Exile transport ship leaves the bay. Played when the player uses the
+  Navigation Controls for "A Daring Escape" (5866), before the ship sets them down in Ellevar
   (`BezgelorWorld.Scripts.LevianBayCinematics`). Retail: https://www.youtube.com/watch?v=9BXloggrupk&t=2536s
 
   No capture holds it; it is put together from the client data and that video:

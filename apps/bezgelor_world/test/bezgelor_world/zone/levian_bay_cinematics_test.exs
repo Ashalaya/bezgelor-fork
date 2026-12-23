@@ -93,6 +93,15 @@ defmodule BezgelorWorld.Zone.LevianBayCinematicsTest do
       refute_packet(:server_cinematic_notify, 500)
     end
 
+    test "who logs in with the steps done sees no cinematic again", %{id: id, zone: zone} do
+      save(id, 5868, 1, [1, 0, 0])
+      save(id, 8826, 2, [1])
+      save(id, 5866, 2, [1, 1])
+      dominion(zone, id, @console_at)
+      refute_packet(:server_cinematic_notify, 1_000)
+      refute_receive {:teleport_to, _}, 100
+    end
+
     test "the Navigation Controls play GC032, and set the player down in Ellevar when it ends",
          %{id: id, zone: zone} do
       guid = escape(zone, id)

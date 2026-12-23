@@ -16,8 +16,9 @@ defmodule BezgelorWorld.Cinematic.LevianBayElderCube do
       the first, have the vault's foggy one (38089). Each is ended at its cut: they have no length of their own;
     * the subtitles are the texts 578473 to 578480, at the times the video shows them. There are seven voices for the
       eight: the first (30495, 10.2 s) has the first three texts, and the last (30507, 0.8 s) has none. Their
-      times are where the client's sound files are found in the video's sound, up to 0.7 s before the text. The music is 24611 ("Play_Cinematic_Eldercube") and the sounds are 24613, with 21853 muting the game's audio, as
-      in `BezgelorWorld.Cinematic.LevianBayOnCreate`.
+      times are where the client's sound files are found in the video's sound, up to 0.7 s before the text. The music
+      is 24611 ("Play_Cinematic_Eldercube") and the sounds are 24613, with 21853 muting the game's audio, as in
+      `BezgelorWorld.Cinematic.LevianBayOnCreate`.
 
   Guessed: the fades.
   """
