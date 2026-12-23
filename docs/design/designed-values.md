@@ -877,13 +877,19 @@ Within each area the most gameplay-relevant entries come first.
   default for 26,699 spells) don't group. Upgraded Bolster (group 2410) counts
   per caster because its type-60 cast prerequisite limits only that caster's
   stacks. Each upgraded Bolster cast keeps its own tick and expiry timers up
-  to the group's two-application cap. Other same-spell reapplications replace
+  to the group's two-application cap. Each cast of a spell whose rows are all
+  Scale, in a group with a cap above 1, also stays an application of its own,
+  up to the cap (19 spells, among them Build Snowlopp 30858 and Wrathbone's
+  Instability 76777): the client multiplies the unit's size when a cast lands
+  (0x1405d8c60) and divides it when that cast is removed (0x1405d8a50), so a
+  replaced cast would take its change of size away. Other same-spell reapplications replace
   the earlier application, carrying one more stack up to stackCap. A cast
   competing for a full group's slot replaces the lowest stackPriority (oldest
   first) or is refused when everything there outranks it. Basis: how the tables use the
   types (debuffs from several players are type 1, self buffs type 0); no
   client or NF source names them. Where: `spell/auras.ex` `rule/1`,
-  `add_application/3`. Status: designed.
+  `add_application/3`, `size_only?/1`. Status: designed; derived (the Scale casts,
+  from the client code).
 - **Expired stack candidates can still have a final tick due.** Exclude
   them from stacking and slot competition. If the next tick was scheduled
   at or before the deadline, keep that row for the zone's
@@ -976,7 +982,8 @@ Within each area the most gameplay-relevant entries come first.
   energy. Power Link's helper removes the caster's toggle and periodic auras.
   Pending Blade-on ticks cannot add stacks once the cutoff holds, and existing
   Rage stacks decay normally. Basis: build 16042 rows and the related #550 fix.
-- **A stack is carried by the newest cast:** the old application's buff is
+- **Where a recast replaces the earlier application, the newest cast carries
+  the stacks** ("Stack types" names the exceptions): the old application's buff is
   removed (ServerSpellBuffRemove) and the new one gets the count
   (ServerSpellBuffsUpdate). Where: `spell/auras.ex`, `spell/aura_packets.ex`.
   Status: designed (client handlers 0x1405a5980 / 0x1405a5aa0 read for the
@@ -17849,9 +17856,10 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   straight out); guess (the shards gone when their flight ends, cadence); designed (one hit per player per rock). Where: `extra.magma_rock`, `extra.shards`,
   `Scripts.ProtogamesAcademy.Shrapnel`. Status: guess.
 - **Instability makes a Flameling larger per stack (2026-12-10).** Each stack draws the Flameling 1.1 times larger (two
-  stacks 1.21, nine about 2.36): the script sends the size (ServerEntityCommand SetScale, blended). Basis: derived
-  (76777's only row is a Scale of 1.1); a tester (with the aura alone they kept their size); guess (that each stack
-  multiplies). Where: `extra.swarm.instability.grow`. Status: guess.
+  stacks 1.21, nine about 2.36): each cast stays an application of its own ("Stack types"), and the client multiplies
+  the size by the row for each. Basis: derived (76777's only row is a Scale of 1.1; the client code, 0x1405d8c60 and
+  0x1405d8a50). Where: `Spell.Auras`; `extra.swarm.instability.grow` (the size for a client that is sent the Flameling
+  later). At its death its auras end, and the size they gave with them. Status: derived, needs a client check.
 - **Wrathbone's ability timings, fitted to one timed fight; 3 s between one ability and the next (2026-12-10).**
   Flame Breath first at 10 s, then every 23 s; Ground and Pound first at 20 s, every 33 s; Magma Rock first at 40 s,
   every 28 s; no jitter. A cooldown runs from the cast's start, and an ability that comes due while he is busy waits.

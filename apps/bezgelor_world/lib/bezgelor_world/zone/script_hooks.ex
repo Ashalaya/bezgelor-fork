@@ -1926,6 +1926,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end)
   end
 
+  # (`ServerEntityCreate`'s SetScale: a client that has the unit gets each growth from the spell itself)
+  defp apply_action(state, key, {:keep_scale, who, scale}, _e) do
+    update_creatures(state, units(state, key, who), fn c ->
+      Map.put(c, :spawn_def, Map.put(Map.get(c, :spawn_def) || %{}, :scale, scale))
+    end)
+  end
+
   defp apply_action(state, key, {:door, who, open_or_close}, _e) do
     open? = open_or_close == :open
     guids = units(state, key, who)

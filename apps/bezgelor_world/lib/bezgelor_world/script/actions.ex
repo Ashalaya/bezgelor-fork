@@ -170,6 +170,9 @@ defmodule BezgelorWorld.Script.Actions do
       remembered: a player who comes into view later sees the unit as created
     * `{:keep_stand_state, who, state}` - the same, and a creature is created in it from now on for who comes
       into view later (the screen of an Exo-Lab console, `BezgelorWorld.Scripts.QuestHoldouts`)
+    * `{:keep_scale, who, scale}` - a creature is created in this size from now on for who comes into view later,
+      whose client has none of the spells that gave it (a ball of snow the player's casts have made larger,
+      `BezgelorWorld.Scripts.FrostyRequest`); nothing is sent to those who see it now
 
   ## Players and quests
 
@@ -330,7 +333,7 @@ defmodule BezgelorWorld.Script.Actions do
             evade set_health kill door advance_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state award
+            set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state keep_scale award
             touch settle pose face turn)a
 
   @doc "Every action verb."
