@@ -54329,14 +54329,14 @@
    "creature_id": 56099,
    "entity_type": 10,
    "position": [
-    4137.477,
-    -995.35,
-    -4937.5
+    4137.479,
+    -995.3499,
+    -4937.5078
    ],
    "rotation": [
-    0.0,
-    0.0,
-    0.0
+    2.657779,
+    -0.088103,
+    -1.570796
    ],
    "area_id": 3017,
    "display_info": 28834,
@@ -54346,22 +54346,24 @@
    "respawn_time_ms": 0,
    "quest_id": 9177,
    "role": "activate",
-   "basis": "quest 9177 objective 16615 holdout starter (use) at its marker WorldLocation2 43349",
-   "provenance": "derived"
+   "basis": "quest 9177 objective 16615 holdout starter (use) at its marker WorldLocation2 43349; corrected by hand: stands on the map's own generator (prop 6067010, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6067010,
+   "keep_height": true
   },
   {
    "world_id": 1061,
    "creature_id": 56100,
    "entity_type": 10,
    "position": [
-    4255.378,
-    -995.409,
-    -4847.844
+    4255.3784,
+    -995.4091,
+    -4847.8462
    ],
    "rotation": [
-    0.0,
-    0.0,
-    0.0
+    0.747662,
+    -0.065474,
+    -1.570796
    ],
    "area_id": 3017,
    "display_info": 28834,
@@ -54371,8 +54373,10 @@
    "respawn_time_ms": 0,
    "quest_id": 9177,
    "role": "activate",
-   "basis": "quest 9177 objective 16616 holdout starter (use) at its marker WorldLocation2 49907",
-   "provenance": "derived"
+   "basis": "quest 9177 objective 16616 holdout starter (use) at its marker WorldLocation2 49907; corrected by hand: stands on the map's own generator (prop 6067002, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6067002,
+   "keep_height": true
   },
   {
    "world_id": 1061,
@@ -54479,14 +54483,14 @@
    "creature_id": 56101,
    "entity_type": 10,
    "position": [
-    4072.305,
-    -995.347,
-    -4852.383
+    4072.3066,
+    -995.3466,
+    -4852.3794
    ],
    "rotation": [
-    0.0,
-    0.0,
-    0.0
+    -2.335241,
+    -0.101848,
+    -1.570796
    ],
    "area_id": 3017,
    "display_info": 28834,
@@ -54496,22 +54500,24 @@
    "respawn_time_ms": 0,
    "quest_id": 9183,
    "role": "activate",
-   "basis": "quest 9183 objective 17859 holdout starter (use) at its marker WorldLocation2 44195",
-   "provenance": "derived"
+   "basis": "quest 9183 objective 17859 holdout starter (use) at its marker WorldLocation2 44195; corrected by hand: stands on the map's own generator (prop 6066913, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6066913,
+   "keep_height": true
   },
   {
    "world_id": 1061,
    "creature_id": 56102,
    "entity_type": 10,
    "position": [
-    4192.375,
-    -996.083,
-    -4762.954
+    4192.7114,
+    -995.3978,
+    -4761.876
    ],
    "rotation": [
-    0.0,
-    0.0,
-    0.0
+    -0.580726,
+    -0.050218,
+    -1.570796
    ],
    "area_id": 3017,
    "display_info": 28834,
@@ -54521,8 +54527,10 @@
    "respawn_time_ms": 0,
    "quest_id": 9183,
    "role": "activate",
-   "basis": "quest 9183 objective 17860 holdout starter (use) at its marker WorldLocation2 44194",
-   "provenance": "derived"
+   "basis": "quest 9183 objective 17860 holdout starter (use) at its marker WorldLocation2 44194; corrected by hand: stands on the map's own generator (prop 6066973, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6066973,
+   "keep_height": true
   },
   {
    "world_id": 1061,

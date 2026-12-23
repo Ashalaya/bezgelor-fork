@@ -12,7 +12,8 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorData.{QuestHoldouts, Store}
-  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.{ClientOracle, CreatureView, PacketReader}
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.DesignedSpawns
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
@@ -53,6 +54,15 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   @shown %{9183 => 26_699, 9177 => 25_966}
   @faction %{9183 => 166, 9177 => 167}
 
+  # The map's own Portable Generator at each pillar, which the unit is bound to: {the prop's id, its place, its turn (yaw,
+  # pitch, roll: on its side)}. The one of the fifth pillar lies 1.3 m from the step's marker.
+  @props %{
+    56_101 => {6_066_913, {4072.3066, -995.3466, -4852.3794}, {-2.335241, -0.101848, -1.570796}},
+    56_102 => {6_066_973, {4192.7114, -995.3978, -4761.876}, {-0.580726, -0.050218, -1.570796}},
+    56_099 => {6_067_010, {4137.479, -995.3499, -4937.5078}, {2.657779, -0.088103, -1.570796}},
+    56_100 => {6_067_002, {4255.3784, -995.4091, -4847.8462}, {0.747662, -0.065474, -1.570796}}
+  }
+
   @success 9
   @patience 30_000
 
@@ -90,12 +100,17 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
       end
     end
 
-    test "the generators stand at the markers, shown to who is on the quest and has not done it" do
+    test "the generators are the map's own at the markers, shown to who is on the quest and has not done it" do
       for {quest, _, _, generator, marker, _, _, _} <- @steps do
-        assert [%{position: [x, y, z]}] =
+        assert [%{position: position, rotation: rotation} = unit] =
                  for(s <- DesignedSpawns.for_world(@world), s.creature_id == generator, do: s)
 
-        assert distance({x, y, z}, marker(marker)) < 0.5
+        {prop, place, turn} = @props[generator]
+
+        stands = {unit[:active_prop_id], List.to_tuple(position), List.to_tuple(rotation)}
+        assert {generator, stands} == {generator, {prop, place, turn}}
+
+        assert distance(place, marker(marker)) < 1.5
         # (prerequisite 26699 or 25966: the quest accepted, and not achieved)
         shown = @shown[quest]
         assert {:ok, %{prerequisiteIdVisibility: ^shown}} = Store.get_creature_full(generator)
@@ -208,6 +223,24 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
         )
 
       {:ok, id: id, zone: zone}
+    end
+
+    # Bound, the client draws the unit in place of the prop, not a second one standing in it; it tilts a unit only in the
+    # Free mode (3).
+    test "each generator is sent bound to its prop, lying as the prop does", %{zone: zone} do
+      for {generator, {prop, place, {yaw, pitch, roll}}} <- @props do
+        assert [unit] = creatures_of(zone, generator, place, 0.05)
+        create = ServerEntityCreate.from_creature(unit)
+        assert {generator, create.active_prop_id, create.mode} == {generator, prop, 3}
+
+        for {sent, turn} <- Enum.zip(Tuple.to_list(create.rotation), [yaw, pitch, roll]),
+            do: assert_in_delta(sent, turn, 0.001)
+
+        [{:server_entity_create, data} | _] = CreatureView.packets_for(unit)
+
+        if ClientOracle.available?(),
+          do: assert(ClientOracle.accepts?(:server_entity_create, data) == :ok)
+      end
     end
 
     # (four holdouts with two characters: about 21 s of it no time scale shortens, the 1.5 s casts and the run-offs, and

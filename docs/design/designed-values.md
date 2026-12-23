@@ -8262,9 +8262,21 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   the four markers (Datacube creature 26374), and a recording of the retail
   quest (Mirta, 2018, https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515) shows
   the generator at the foot of its pillar, where the marker is (the Dominion
-  pillars; the Exile ones were not recorded). In the recording the generator lies
-  on its side; the rule gives each starter the rotation (0, 0, 0), our choice.
-  Status: derived (the place), designed (the rotation).
+  pillars; the Exile ones were not recorded). The rule alone gives a starter the
+  rotation (0, 0, 0), our choice. The four generators do not keep it (2026-12-23):
+  the client's map has its own Portable Generator at each pillar, the unit's own
+  model lying on its side, as in the recording (props 6066913, 6066973, 6067010 and
+  6067002; 0.00 m from the marker, 1.32 m at the fifth pillar), and the upright unit
+  stood inside it. Each is bound to that prop (ActivePropId), at its place and turn,
+  so the client draws the unit in its place. Basis: the prop records of the map; the
+  reading of their turn gives the turn of the captured tilted units that are bound to
+  a prop; retail binds units a player sees only at times to props too (74 captured
+  units of 23 creatures have a visibility prerequisite, most of them a quest's state,
+  and an ActivePropId). Where:
+  `CORRECTED_PLACES` and `ACTIVE_PROPS` of `tools/designed_spawns/generate.py`. The
+  Exile creatures have a model scale of 0.8, so theirs may look smaller than the
+  map's while it is in view. Status: derived, client check pending (also: that the
+  map's generator shows again when the unit is not in view).
 - **A Soldier Assassinate, Demolition, Rescue or SWAT mission whose beacon the
   captures lack gets it at the mission's first location** (PathMission
   `worldLocation2Id00`; role `beacon`, quest id 0; 2026-12-05): 17 missions of

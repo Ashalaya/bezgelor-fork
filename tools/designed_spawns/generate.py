@@ -71,7 +71,8 @@ An objective named in WAY_IN_MARKER_OBJECTIVES, whose map marker is only the way
 catch-all entry), places its units at that direction's first location instead (Breaching Security 4828).
 
 A unit a rule places where no player can use it is stood by hand, after all the rules, on the spot
-the client data and the capture give (CORRECTED_PLACES, each with its reason and reports).
+the client data and the capture give (CORRECTED_PLACES, each with its reason and reports). One that belongs on a prop of
+the map is bound to it (ACTIVE_PROPS), so the client draws it in place of that prop.
 The quest units in SCRIPT_SPAWNED, which a map script spawns, are written to `unplaced` with that script as the reason.
 
 An activation objective needs its `count` in distinct live units (a used unit
@@ -262,6 +263,8 @@ TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station V
                   "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
 SPIRIT_WALKER = ("on the marker of the step (WorldLocation2 23356), facing as that row does; the poisoned spirit-walker to "
                  "examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them")
+PORTABLE_GENERATOR = ("stands on the map's own generator (prop %d, prp_arkship_generatorsmall_000.m3, the model the unit is "
+                      "drawn with), lying on its side as that prop does")
 CORRECTED_PLACES = {
     # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
     # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
@@ -481,6 +484,17 @@ CORRECTED_PLACES = {
     # the crash site, 3 m from the Sensor Array Scrap (30312) of the last step 10538.
     (22, 30560, 6613): ((-2049.3, -743.0872, -3769.503),
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
+    # "Brawn and Brains" (9183) and its Exile twin (9177): the Portable Generators that start their holdouts. The map has
+    # one lying at each pillar; upright on the markers the units stood inside them (tools/placement_check). Bound to them
+    # by ACTIVE_PROPS.
+    (1061, 56101, 9183): ((4072.3066, -995.3466, -4852.3794),
+                          PORTABLE_GENERATOR % 6066913, (-2.335241, -0.101848, -1.570796)),
+    (1061, 56102, 9183): ((4192.7114, -995.3978, -4761.876),
+                          PORTABLE_GENERATOR % 6066973, (-0.580726, -0.050218, -1.570796)),
+    (1061, 56099, 9177): ((4137.479, -995.3499, -4937.5078),
+                          PORTABLE_GENERATOR % 6067010, (2.657779, -0.088103, -1.570796)),
+    (1061, 56100, 9177): ((4255.3784, -995.4091, -4847.8462),
+                          PORTABLE_GENERATOR % 6067002, (0.747662, -0.065474, -1.570796)),
 }
 # Quest units a map script spawns, for the quest's player alone: (creature, quest) -> the reason written to `unplaced`.
 # `leave_to_scripts` takes out the ones a rule has placed.
@@ -493,6 +507,15 @@ SCRIPT_SPAWNED = {
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height.
 KEEP_HEIGHT = {(51, 35249, 5261)}
+# Units of CORRECTED_PLACES bound to a prop of the client's map (`active_prop_id`, the prop's id): the client draws the
+# unit in place of that prop (BezgelorWorld.PropBindings). The correction gives the prop's own place and turn, so the unit
+# is sent at its height too (`keep_height`: a tilted unit is lowered and set upright without it).
+ACTIVE_PROPS = {
+    (1061, 56101, 9183): 6066913,
+    (1061, 56102, 9183): 6066973,
+    (1061, 56099, 9177): 6067010,
+    (1061, 56100, 9177): 6067002,
+}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -3088,7 +3111,10 @@ def main():
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
-        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise)."""
+        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise).
+        A unit named in ACTIVE_PROPS is bound to that prop of the map."""
+        if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
+            sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
             turn = [x for x in extra if not isinstance(x, str)]
@@ -3108,7 +3134,9 @@ def main():
                 e['position'] = [round(v, 4) for v in pos]
                 if rotation:
                     e['rotation'] = [round(v, 6) for v in rotation]
-                if (world, cid, qid) in KEEP_HEIGHT:
+                if (world, cid, qid) in ACTIVE_PROPS:
+                    e['active_prop_id'] = ACTIVE_PROPS[world, cid, qid]
+                if (world, cid, qid) in KEEP_HEIGHT or (world, cid, qid) in ACTIVE_PROPS:
                     e['keep_height'] = True
                 e['basis'] = '%s; corrected by hand: %s' % (e['basis'], why)
                 # The spot is a client row (a marker or a direction entry), not a guess; or a retail sighting, when the
