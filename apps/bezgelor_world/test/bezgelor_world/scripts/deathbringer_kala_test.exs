@@ -142,6 +142,8 @@ defmodule BezgelorWorld.Scripts.DeathbringerKalaTest do
     assert eventually(fn -> match?([_], kalas(zone)) end, 6_000)
     [called] = kalas(zone)
     assert eventually(fn -> fighting?(zone, called.entity.guid, guid) end, 3_000)
+    # (Her line comes with the zone's next tick, which is when the scripts hear of the fight.)
+    assert said?(@starts)
 
     # Nobody left to fight.
     Instance.leave(zone, guid)
