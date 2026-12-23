@@ -6558,7 +6558,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **A kill leaves a collecting step's item as loot, and the pickup is the progress** (2026-12-23, GitHub #2763,
   reports 3315 and 3557). A kill that serves a VirtualCollect (32) step leaves the virtual item in a bag for each
   player who has the kill's credit; taking it adds what it holds. We counted one at the kill. Basis (reference):
-  retail recordings of twenty such steps, in each of which the tracker moves at the pickup and not at the death; in
+  retail recordings of twenty such steps: where death and pickup can be told apart, the tracker moves at the pickup; in
   "Deep-Fry Everything" (7205) a kill step of the same fight moves at each death while the collecting step waits
   (https://www.youtube.com/watch?v=8taEZG7Pl20&t=272). How many pieces is **our choice**, since no client table gives it:
   - *General draw:* `mean = max(1, 0.065 * count, 1.4 * XpMultiplier ^ 0.3)` (UnitProperty2 131, at most a Prime's 3.2),
