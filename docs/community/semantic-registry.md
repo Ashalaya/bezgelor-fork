@@ -11,7 +11,7 @@ Statuses: **established** (the client's code or several independent sources agre
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Quest objective types | 40 | 8 | 18 | 10 | 4 | 7804 of 10031 (78%) | 45 |
-| Prerequisites | 273 | 64 | 26 | 143 | 40 | 43065 of 49184 (88%) | 2 |
+| Prerequisites | 273 | 64 | 26 | 143 | 40 | 43069 of 49184 (88%) | 3 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128139 of 131010 (98%) | 68 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1315 of 3703 (36%) | 247 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
@@ -176,9 +176,9 @@ Registry: [`apps/bezgelor_data/priv/semantics/prerequisites.json`](../../apps/be
 
 Coverage (data conditions our implementation handles generically, from the generalisation test):
 
-* all conditions: **43065 of 49184** (88%);
+* all conditions: **43069 of 49184** (88%);
 * conditions of established or probable values: **42288 of 42473** (100%);
-* special cases: **7** registered; the lint finds 2 per-id code paths in the implementation (0 unlisted).
+* special cases: **8** registered; the lint finds 3 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the condition; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
@@ -209,7 +209,7 @@ Handled means our code has a generic route that could complete the condition; wh
 | 24 | InPhase | unknown | 97 | 0% |  |
 | 25 | CanSeePhase | unknown | 48 | 0% |  |
 | 26 | InSubZone | established | 711 | 100% | `BezgelorWorld.Spell.Prerequisite` |
-| 27 | InTriggerVolume | hypothesis | 386 | 0% |  |
+| 27 | InTriggerVolume | hypothesis | 386 | 1% | `BezgelorWorld.Spell.Prerequisite` |
 | 28 | InCombat | established | 230 | 100% | `BezgelorWorld.Spell.Prerequisite` |
 | 29 | TimeOfDay | hypothesis | 22 | 0% |  |
 | 30 | FacilityWithinDistance | hypothesis | 54 | 0% |  |
@@ -432,8 +432,9 @@ Types in PrerequisiteType.tbl that no Prerequisite row uses (41) are in the regi
 
 | where | kind | ids | issue |
 |---|---|---|---|
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:400` | id list attribute `@checked_is_creature` | 36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005, 22_204 ... | #864 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:411` | id list attribute `@checked_spell_rank` | 36_465, 37_363, 31_689, 37_389, 38_941 | #708 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:292` | id list attribute `@volume_zones` | 8_222, 2_194, 8_457, 2_554 | #322 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:410` | id list attribute `@checked_is_creature` | 36_882, 26_653, 16_168, 26_327, 26_687, 26_688, 30_005, 22_204 ... | #864 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex:421` | id list attribute `@checked_spell_rank` | 36_465, 37_363, 31_689, 37_389, 38_941 | #708 |
 
 Registered outside the linted files:
 
@@ -808,7 +809,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:63` | id list attribute `@verified_stack_multipliers` | 137_162, 137_224, 137_226, 217_981, 221_395 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:68` | id list attribute `@redundant_morale_category_rows` | 126_428, 126_429, 126_430, 126_438, 126_439, 126_440, 126_448, 126_449 ... | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/property_modifiers.ex:117` | membership in literal ids `in [157_947, 229_304]` | 157_947, 229_304 | #237 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:104` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex:105` | id list attribute `@ravel_signal_left_out` | 44_214 | #746 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/vital.ex:238` | comparison with an id `base == 23_531` | 23_531 | #237 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:81` | id list attribute `@riding_spells` | 52539, 80530 | #238 |
 | `apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex:102` | id list attribute `@vehicle_bars` | 22_404, 320, 26_359, 249 | #238 |

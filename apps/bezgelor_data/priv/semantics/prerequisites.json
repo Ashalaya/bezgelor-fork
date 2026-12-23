@@ -7846,7 +7846,9 @@
    "tests": []
   },
   "27": {
-   "consumers": [],
+   "consumers": [
+    "BezgelorWorld.Spell.Prerequisite"
+   ],
    "evidence": [
     {
      "kind": "client-table",
@@ -7884,12 +7886,25 @@
      "statement": "The condition tests what the failure text names ('You are out of bounds'); which field (objectId or value) it compares, and how, is not known"
     }
    ],
-   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition.",
+   "meaning": "Probably what the client's failure text says: 'You are out of bounds'. The client always fails it: a server-side condition. The server has no trigger volumes; it reads two of them, 8222 and 8457, as the WorldZone the same rows name beside them (2194 and 2554).",
    "name": "InTriggerVolume",
    "next_experiment": "Extract the trigger volumes from the map files; until then the condition is not evaluated (the client's own manager answers 0 for it, so it only has meaning on a server).",
-   "special_cases": [],
+   "special_cases": [
+    {
+     "ids": [
+      8222,
+      8457
+     ],
+     "issue": "#322",
+     "match": "@volume_zones",
+     "reason": "The boost zones of Snowblower Stoppage's power suits in Illium and Thayd: each of the four rows that name the volume (37925, 37943, 39804, 39805) names a WorldZone beside it with the same comparison, so the volume is read as that zone. The other volumes have no place in our data.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    }
+   ],
    "status": "hypothesis",
-   "tests": []
+   "tests": [
+    "apps/bezgelor_world/test/live_events/winterfest_suit_boost_test.exs"
+   ]
   },
   "270": {
    "consumers": [],

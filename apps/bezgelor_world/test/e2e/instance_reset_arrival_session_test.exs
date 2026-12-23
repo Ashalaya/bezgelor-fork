@@ -49,6 +49,8 @@ defmodule BezgelorWorld.E2E.InstanceResetArrivalSessionTest do
   end
 
   setup do
+    # These tests assert that no instance is left; one of an earlier test may still be running empty.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     Application.put_env(:bezgelor_world, :gm_commands_for_all, true)
 
     on_exit(fn ->
