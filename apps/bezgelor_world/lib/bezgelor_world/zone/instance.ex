@@ -3450,13 +3450,17 @@ defmodule BezgelorWorld.Zone.Instance do
         spell4_id: BezgelorWorld.Spell.AuraEffects.bar_spell(info[:auras], spell4_id),
         target_id: b.target,
         ground_position: b.position,
-        client_cast_id: b.client_cast_id
+        client_cast_id: b.client_cast_id,
+        bar_button: true
       }
 
+      Logger.info("[ActionBar] #{guid} pressed button #{b.index} of bar #{set_id} (slot #{b.set}): spell4 #{spell4_id}")
       {:noreply, state} = handle_cast({:cast_spell, guid, request}, state)
       {:reply, :cast, state}
     else
-      _ -> {:reply, :none, state}
+      _ ->
+        Logger.info("[ActionBar] #{guid} pressed button #{b.index} of slot #{b.set}: no bar shown there")
+        {:reply, :none, state}
     end
   end
 
