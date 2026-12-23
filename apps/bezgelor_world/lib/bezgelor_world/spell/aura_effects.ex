@@ -99,7 +99,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Settler
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
-  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
+  alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers, SpellModifications}
   alias BezgelorWorld.Spell.ThreatControl
 
   @effect_vital_modifier 0x01
@@ -226,6 +226,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Barrier's five-second Crisis Wave bonus, verified by build 16042 tooltip 640563.
   def handles?(%{effectType: @effect_modify_spell, id: 228_563, dataBits01: 747} = effect),
     do: lasting?(effect)
+
+  # The ModifySpell rows whose numbers a tooltip prints (Spell.SpellModifications).
+  def handles?(%{effectType: @effect_modify_spell} = effect),
+    do: lasting?(effect) and SpellModifications.handles?(effect)
 
   # The verified class rows apply a timed shield disable, not a shield drain.
   def handles?(%{effectType: @effect_shield_overload, id: id, durationTime: duration})
@@ -537,8 +541,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   end
 
   defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
+    extra =
+      if SpellModifications.handles?(effect),
+        do: %{spell_mod: SpellModifications.from_effect(effect)},
+        else: %{}
+
     if t.unit.guid == caster.guid,
-      do: lasting(effect, effect_id, t, i, spell4, caster, acc, %{}),
+      do: lasting(effect, effect_id, t, i, spell4, caster, acc, extra),
       else: acc
   end
 
@@ -763,10 +772,20 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # dead). 12 rows aim at the caster itself (Dash 25293-25296, Sprint 1316, the spaceship dashes,
   # 75132 "Cancel Cast"), for the dashes their only effect: those stop the caster's own cast, so a
   # dash ends a cast under way (owner's retest of 2026-12-08: a cast going on through a dash failed).
+  # The caster's own counter is `{:interrupt_cast, guid, :own_cast}`: it spares the instant casts the
+  # server set off that only wait for their execution (a proc, a proxy), so a dash does not stop the
+  # buff its own dash proc just started (Speed Burst, Dash for Heals!; `Spell.Caster.counter_own/4`).
   defp run(@effect_spell_counter, effect, effect_id, t, index, _spell4, caster, acc) do
-    if hostile?(t.unit, caster) or own_counter?(t.unit, caster),
-      do: acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid}),
-      else: acc
+    cond do
+      own_counter?(t.unit, caster) ->
+        acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid, :own_cast})
+
+      hostile?(t.unit, caster) ->
+        acc |> listed(t, index, effect, effect_id) |> add_action({:interrupt_cast, t.unit.guid})
+
+      true ->
+        acc
+    end
   end
 
   defp run(@effect_remove_stealth, effect, effect_id, t, index, _spell4, _caster, acc) do

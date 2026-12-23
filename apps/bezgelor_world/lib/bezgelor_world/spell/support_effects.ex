@@ -126,8 +126,10 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   Heal `target` by `effect` from `caster` (an instant Heal or one HoT tick):
   NexusForever's formula, capped at the missing health. Returns the
   ServerSpellGo effect info and the actions (CombatLogHeal, `{:heal, guid,
-  amount}`, and `{:dealt_heal, caster, target, source}` for the caster's procs on a
-  heal landed, `Spell.Procs` trigger 20, even when the target was at full health).
+  amount}`, `{:heal_landed, caster, target, source}` for a direct heal or shield heal, and
+  `{:dealt_heal, caster, target, source}` for the caster's procs on a
+  heal landed, `Spell.Procs` trigger 20, even when the target was at full health;
+  `{:heal_crit, caster, target, source}` for a critical direct heal, trigger 147).
   Direct player health heals can also report a separate Multi-Heal and proc event.
   A timed heal keeps its rolls but settles both amounts against the target on impact,
   including the owner-specific healing modifiers active then.
@@ -149,7 +151,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       roll: d,
       announce_cast_id: opts[:announce_cast_id],
       multi_heal_severity: roll_multi_heal_severity(caster_unit, target, d.adjusted_damage, opts),
-      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}
+      source: %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)},
+      # A direct heal (not a tick of a heal over time) also counts as a heal landed (Spell.Procs trigger 27).
+      direct?: not Keyword.get(opts, :periodic, false)
     }
 
     info = %{entry: effect, effect_unique_id: effect_id}
@@ -194,7 +198,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     actions =
       health_heal_actions(:heal, effect, caster_unit, target, primary, healed, overheal, primary_log?)
 
-    landed = [{:dealt_heal, caster_unit.guid, target.guid, source}]
+    landed =
+      [{:dealt_heal, caster_unit.guid, target.guid, source}] ++
+        if Map.get(heal, :direct?, false), do: [{:heal_landed, caster_unit.guid, target.guid, source}], else: []
 
     {extra_actions, extra_procs} =
       case max(round(amount * (heal.multi_heal_severity || 0.0)), 0) do
@@ -222,7 +228,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     {result,
      actions ++
-       extra_actions ++ crit_procs(d, caster_unit, target, source) ++ landed ++ extra_procs}
+       extra_actions ++ crit_procs(d, caster_unit, target, source) ++
+       heal_crit_procs(d, heal, caster_unit, target, source) ++ landed ++ extra_procs}
   end
 
   defp roll_multi_heal_severity(%{type: :player} = caster, %{type: :player}, amount, opts) do
@@ -295,7 +302,20 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
     [{:to_all, :server_combat_log, log}] ++
       if(restored > 0, do: [{:heal_shield, target.guid, restored}], else: []) ++
-      HealThreat.action(caster_unit, target, effect, restored, :heal)
+      HealThreat.action(caster_unit, target, effect, restored, :heal) ++
+      shield_heal_landed(caster_unit, target, spell4, opts)
+  end
+
+  # A direct shield heal landed (Spell.Procs trigger 27: Invigorating Shields, Reboot, Hypercharge
+  # name group 496, the Medic's shield heals), even one that restores nothing: Reboot's row reads the
+  # target's shield itself. A tick of a shield heal over time does not count.
+  defp shield_heal_landed(caster_unit, target, spell4, opts) do
+    if Keyword.get(opts, :periodic, false),
+      do: [],
+      else: [
+        {:heal_landed, caster_unit.guid, target.guid,
+         %{spell4_id: spell4.id, root_spell4_id: Keyword.get(opts, :root_spell4_id, 0)}}
+      ]
   end
 
   @doc """
@@ -721,6 +741,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     do: [{:dealt_crit, caster_unit.guid, target.guid, source}]
 
   defp crit_procs(_d, _caster_unit, _target, _source), do: []
+
+  # A critical direct heal (not a tick of a heal over time): the healer's procs on a critical heal
+  # (Spell.Procs trigger 147: Spectral Shield, Burst Power, Hyper Shield).
+  defp heal_crit_procs(%{combat_result: 1}, %{direct?: true}, caster_unit, target, source),
+    do: [{:heal_crit, caster_unit.guid, target.guid, source}]
+
+  defp heal_crit_procs(_d, _heal, _caster_unit, _target, _source), do: []
 
   defp pick([], _random), do: nil
 
