@@ -81,8 +81,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       "drops the caster from any creature threat lists", has no ThreatModification row to do it.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), ItemVisualSwap (76), FacilityModification (71),
-      Disguise (31) and FullScreenEffect (95) (client looks: the server keeps no display
-      change). ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
+      Disguise (31) and FullScreenEffect (95). A Disguise aura carries `disguise:` the
+      Creature2 of its dataBits02, which the zone sends as the holder's look
+      (`BezgelorWorld.Zone.DisguiseAuras`): the client has no effect object of its own for
+      type 31 and draws no new model by itself. The others are client looks: the server
+      keeps no display change. ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
       object of its own for type 76 (case 11, vtable 0x140b6df10), so it draws the swap.
 
   **Acting on auras** (`{:remove_auras, guid, selector, reason, opts}`):
@@ -707,14 +710,23 @@ defmodule BezgelorWorld.Spell.AuraEffects do
        when type in [@effect_fluff, @effect_unit_state_set, @effect_scale, @effect_item_visual_swap, @effect_facility_modification],
        do: lasting(effect, effect_id, t, index, spell4, caster, acc, weapon_bar(spell4.id))
 
-  # Disguise (31) and FullScreenEffect (95): NexusForever's Disguise sets the target's display
-  # to Creature2 dataBits02's, FullScreenEffect is an empty handler (the client draws the
-  # screen effect for durationTime; dataBits00 is its FullScreenEffect row). Both are
-  # client-side looks: listed in ServerSpellGo so the client plays them, and an aura while
-  # the row lasts (the 544 Disguise and 136 FullScreenEffect rows nearly all have a duration or
-  # flag 0x2). The server does not change the unit's display.
-  defp run(type, effect, effect_id, t, index, spell4, caster, acc)
-       when type in [@effect_disguise, @effect_full_screen_effect] do
+  # Disguise (31): the holder looks like Creature2 dataBits02 while the row lasts (NexusForever's
+  # Disguise sets the target's display to that creature's). The client's effect factory
+  # (0x140718120) has no case for type 31, so the effect object it builds only plays the spell's
+  # visual; the new model comes from the server, as the CreatureId and DisplayInfo of
+  # ServerEntityVisualUpdate (`BezgelorWorld.Zone.DisguiseAuras`). Listed in ServerSpellGo, and an
+  # aura that carries the creature while the row lasts (the 544 Disguise rows nearly all have a
+  # duration or flag 0x2).
+  defp run(@effect_disguise, effect, effect_id, t, index, spell4, caster, acc) do
+    if lasting?(effect),
+      do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{disguise: Map.get(effect, :dataBits02) || 0}),
+      else: listed(acc, t, index, effect, effect_id)
+  end
+
+  # FullScreenEffect (95): NexusForever's handler is empty; the client draws the screen effect for
+  # durationTime (dataBits00 is its FullScreenEffect row). Listed in ServerSpellGo so the client
+  # plays it, and an aura while the row lasts (the 136 rows nearly all have a duration or flag 0x2).
+  defp run(@effect_full_screen_effect, effect, effect_id, t, index, spell4, caster, acc) do
     if lasting?(effect),
       do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{}),
       else: listed(acc, t, index, effect, effect_id)
