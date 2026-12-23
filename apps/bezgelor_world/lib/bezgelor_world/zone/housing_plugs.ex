@@ -49,7 +49,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugChallenges, Plugs, Residence, Rules}
-  alias BezgelorWorld.Zone.{Creatures, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, Lifts, Platforms, ScriptHooks}
 
   require Logger
 
@@ -121,6 +121,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
       end)
 
     state = put_in(state.housing[:nodes], Map.merge(kept, spawned))
+    # (The Rocket Platform's elevator, the Ferris Wheel's cars.)
+    state =
+      if removed == [] and added == [],
+        do: state,
+        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond))
+
     sync_challenge_plots(state)
   end
 
@@ -186,8 +192,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     socket_id = Plugs.plot_socket_id(r.property_info_id, index)
     nodes = Plugs.node_spawns(r.id, index, plug, anchor, socket_id)
     units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor, Map.get(r, :owner_level))
-    for spawn_def <- nodes ++ units, do: put_in(spawn_def.housing[:gen], gen)
+    for spawn_def <- nodes ++ Enum.map(units, &at_socket(&1, socket_id)), do: put_in(spawn_def.housing[:gen], gen)
   end
+
+  # A unit that takes over a prop of its plug's cell: the client knows that prop by the plot's world socket too.
+  defp at_socket(%{active_prop_id: _} = spawn_def, socket_id), do: Map.put(spawn_def, :socket_id, socket_id)
+  defp at_socket(spawn_def, _socket_id), do: spawn_def
 
   defp facing(plot), do: BezgelorWorld.Housing.Rules.facing(Map.get(plot || %{}, :plug_facing))
 

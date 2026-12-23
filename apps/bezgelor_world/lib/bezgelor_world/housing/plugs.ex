@@ -56,6 +56,18 @@ defmodule BezgelorWorld.Housing.Plugs do
     * **The Large Training Grounds** (272): the Super Duper Computer 39214, the
       SDC-AI 39274 and the Workbench 46239
       (`BezgelorWorld.Scripts.Housing.TrainingGrounds`).
+    * **The Dominion and the Exile Hologram** (314, 392): a Hologram Projector
+      and a Hologram on the stand (`BezgelorWorld.Scripts.Housing.Hologram`).
+    * **The Tiki Lounge** (377): the Service Bell 45840, the Lounge Events
+      board 45957 and the drinks; the bell and the board bring the rest
+      (`BezgelorWorld.Scripts.Housing.TikiLounge`).
+    * **The Ferris Wheel** (312): the turning wheel 62394
+      (`BezgelorWorld.Scripts.Housing.FerrisWheel`) and its twelve cars 41286
+      (`Zone.Platforms`).
+    * **The Rocket Platform** (548): its elevator 72936 (`Zone.Lifts`).
+    * **The Hobo Train** (304): its nine hobos, the Opened Containers 48777 and
+      the Dusty Belongings 48854
+      (`BezgelorWorld.Scripts.Housing.HoboTrain`).
 
   The turret and the dummy stand where an archived fan database recorded them
   in the original game, to the metre. It recorded the vendor and the bank
@@ -131,6 +143,8 @@ defmodule BezgelorWorld.Housing.Plugs do
   @garden_spacing 5.0
 
   @invisible_display 21_780
+  # The invisible man at twice the size: a unit whose use has no range of its own is in reach within its size.
+  @wide_invisible_display 21_526
 
   # The Wishing Well's places: eight around the fountain's centre (its prop's place in the cell), 5.5 m
   # out (inside the rim, which is 6.2 m out at its narrowest and 8.3 m at its widest; the column's foot
@@ -268,6 +282,182 @@ defmodule BezgelorWorld.Housing.Plugs do
             display_info: 27_818
           }
         end
+    ],
+    # Dominion Hologram: the Hologram Projector (its own display, 21526, is the invisible man at twice the size) at
+    # the front edge of prp_decoration_imperium_002, and the Hologram on it, facing the ramp. Both recorded at
+    # -6..-5, 0..1. A display of 0 is drawn from the Creature2's display group.
+    1925 => [
+      %{
+        kind: :hologram_projector,
+        creature_id: 40_227,
+        offset: {-3.7, 3.6, 0.7},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :hologram,
+        creature_id: 40_229,
+        offset: {-5.3, 3.3, 0.7},
+        yaw: -:math.pi() / 2,
+        entity_type: 0,
+        display_info: 0,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Exile Hologram: the same on prp_machinery_generic_holostation_000, recorded at -3..-2, 0..1.
+    2174 => [
+      %{
+        kind: :hologram_projector,
+        creature_id: 50_333,
+        offset: {-1.2, 2.9, 0.1},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :hologram,
+        creature_id: 59_933,
+        offset: {-2.5, 3.05, 0.1},
+        yaw: -:math.pi() / 2,
+        entity_type: 0,
+        display_info: 0,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Tiki Lounge: the Service Bell (recorded at 1..2, 0..1, on the counter of prp_table_tiki_bottom_000) and the
+    # Lounge Events board (6..7, -5..-4, prp_blanksign_oldwooden_000), each on the ground a step in front of where it
+    # was recorded, for a player to walk up to; and two of each drink on the counter and the tables, at places where
+    # they were recorded. The bell and the board have their own display, the drinks their models.
+    1959 => [
+      %{
+        kind: :tiki_bell,
+        creature_id: 45_840,
+        offset: {1.1, -0.1, 1.7},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @wide_invisible_display,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :tiki_board,
+        creature_id: 45_957,
+        offset: {6.8, -0.1, -3.2},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @wide_invisible_display,
+        spawn: %{keep_height: true}
+      }
+      | for {creature_id, display, places} <- [
+              {46_168, 29_060, [{-2.6, 1.03, 4.75}, {-4.7, 1.04, 1.3}]},
+              {46_174, 28_163, [{0.45, 1.04, 5.6}, {-0.55, 1.33, 0.9}]},
+              {46_177, 21_671, [{3.2, 0.98, 4.2}, {-4.2, 1.08, 3.65}]}
+            ] do
+          %{
+            kind: :tiki_drink,
+            creature_id: creature_id,
+            places: for(place <- places, do: {place, 0.0}),
+            entity_type: 10,
+            display_info: display,
+            spawn: %{keep_height: true}
+          }
+        end
+    ],
+    # Hobo Train: Hubcap Willie (recorded at -1..0, 8..9), Traintrack Tezza (-1..0, 2..3) and Rambler Rusty
+    # (-1..0, 3..4) in the carriage, Itchy and Musty (both 1..2, -9..-8) on the engine by the bed, and the Dusty
+    # Belongings (0..1, 17..18) on the open cardboard box; its own display (27818) is the invisible man. The four
+    # that walk about beside the train, and Opened Containers (recorded all along the train) on the benches' side
+    # and by the campfire.
+    1837 =>
+      for {creature_id, display, {offset, yaw}} <- [
+            {48_764, 21_348, {{-0.5, 0.95, 8.5}, 2.6}},
+            {48_770, 0, {{-1.5, 1.66, 1.7}, 3.0}},
+            {48_781, 24_133, {{0.6, 1.4, 4.2}, 2.4}},
+            {48_767, 21_808, {{0.9, 4.67, -9.1}, -1.9}},
+            {48_769, 21_808, {{2.1, 4.46, -7.9}, 1.2}},
+            {48_773, 22_591, {{10.5, 0.1, -9.0}, 0.0}},
+            {48_774, 22_350, {{-10.5, 0.1, -8.0}, 0.0}},
+            {48_775, 21_818, {{3.0, 0.1, -26.0}, 0.0}},
+            {48_776, 21_841, {{12.5, 0.1, 12.0}, 0.0}}
+          ] do
+        %{
+          kind: :hobo,
+          creature_id: creature_id,
+          offset: offset,
+          yaw: yaw,
+          entity_type: 0,
+          display_info: display,
+          spawn: %{keep_height: true}
+        }
+      end ++
+        [
+          %{
+            kind: :hobo_container,
+            creature_id: 48_777,
+            places: [{{0.9, 0.2, 15.0}, 0.0}, {{10.6, 0.1, -6.0}, 0.0}],
+            entity_type: 10,
+            display_info: 21_671,
+            spawn: %{keep_height: true}
+          },
+          %{
+            kind: :hobo_belongings,
+            creature_id: 48_854,
+            offset: {0.6, 1.2, 17.6},
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: @invisible_display
+          }
+        ],
+    # Ferris Wheel: the wheel, bound to the one the cell draws (prp_ferriswheel_000, prop 2368695), so that one turns
+    # and no second is drawn, and its twelve cars,
+    # one for each mount of the rim, a twelfth of the way round apart. They start at the lowest point of the client's
+    # path for them (Spline2 12934, at -22804.6 -1015.9 -29952.4 in the plug's world, whose cell has its centre at
+    # -22800 -29952 and its ground at -1024.125) and go round as the model's turn does, in 40 s.
+    1918 =>
+      [
+        %{
+          kind: :ferris_wheel,
+          creature_id: 62_394,
+          offset: {-4.617, 0.031, -0.357},
+          yaw: 0.0,
+          entity_type: 10,
+          display_info: 34_998,
+          spawn: %{keep_height: true, active_prop_id: 2_368_695}
+        }
+      ] ++
+        for car <- 0..11 do
+          %{
+            kind: :ferris_wheel_car,
+            creature_id: 41_286,
+            offset: {-4.6, 8.225, -0.4},
+            yaw: 0.0,
+            entity_type: 11,
+            display_info: 28_198,
+            spawn: %{keep_height: true, platform_path: %{spline_id: 12_934, period_ms: 40_000, phase: car / 12}}
+          }
+        end,
+    # Rocket Platform: its elevator at the foot of the client's path for it (Spline2 22719, at -21263.75 -1019.95
+    # -21229.64 in the plug's world, whose cell has its centre at -21264 -21248 and its ground at -1024).
+    3440 => [
+      %{
+        kind: :lift,
+        creature_id: 72_936,
+        offset: {0.25, 4.05, 18.36},
+        yaw: 0.0,
+        entity_type: 11,
+        display_info: 30_243,
+        spawn: %{
+          keep_height: true,
+          lift: %{
+            "creature_id" => 72_936,
+            "spline" => 22_719,
+            "path_from_unit" => true,
+            # The platform is 4.7 m wide; whoever stands by the shaft at the other end calls it.
+            "reach" => 2.4,
+            "call_reach" => 4.5
+          }
+        }
+      }
     ],
     # Large Training Grounds: the Super Duper Computer before prp_geothermalmonitoringstation_grey_000 (recorded
     # at 0..1, -26..-25, inside it), the SDC-AI on the holostation by it (recorded at 8..9, -23..-22), looking at

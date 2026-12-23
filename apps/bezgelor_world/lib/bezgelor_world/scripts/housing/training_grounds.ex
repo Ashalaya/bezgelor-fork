@@ -32,12 +32,10 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
   use BezgelorWorld.Script, map: 1229
 
   alias BezgelorCore.Telegraph
-  alias BezgelorWorld.Housing.Plugs
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Housing.PlugUnits
 
   @plug 272
-  # The facing whose plug world (1907) holds the training grounds.
-  @facing 2
   @computer 39_214
   @workbench 46_239
 
@@ -89,7 +87,6 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
 
   # The plot is 32 m by 64 m: a player anywhere on it is within this of its computer and its workbench (m).
   @plot_reach 60.0
-  @watch_ms 2_000
 
   @doc "The computer's Creature2 id."
   def computer, do: @computer
@@ -129,23 +126,32 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
   def on_signal(_name, _data, _ctx), do: :ok
 
   defp pressed({:foes, difficulty}, %{position: at} = view, ctx) do
-    with %{guid: computer} = unit <- nearest(ctx, @computer, at) do
+    with %{guid: computer} = unit <- PlugUnits.nearest(ctx, @computer, at, @plot_reach) do
       tag = {:foes, computer}
       computer_at = unit.position
       level = view.level || 1
 
       spawns =
         for {creature_id, offset} <- Enum.zip(foes(difficulty), @foe_places) do
-          place = place(unit, :training_computer, offset)
-          {:spawn, creature_id, place, tag: tag, level: level, yaw: Telegraph.angle_to(place, computer_at), keep_height: true, experience: false}
+          place = PlugUnits.place(unit, @plug, :training_computer, offset)
+
+          {:spawn, creature_id, place,
+           tag: tag,
+           level: level,
+           yaw: Telegraph.angle_to(place, computer_at),
+           keep_height: true,
+           experience: false}
         end
 
-      [{:log, :info, "#{view.name} chose #{difficulty} at computer #{computer}"} | despawn(ctx, tag)] ++
+      [
+        {:log, :info, "#{view.name} chose #{difficulty} at computer #{computer}"}
+        | PlugUnits.despawn(ctx, tag)
+      ] ++
         spawns ++
         [
           {:set_flags, {:spawned, tag}, %{no_loot: true, no_experience: true}},
           {:set_leash, {:spawned, tag}, @foe_leash},
-          {:timer, {:watch, computer}, @watch_ms}
+          PlugUnits.watch(computer)
         ]
     else
       nil -> :ok
@@ -153,21 +159,33 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
   end
 
   defp pressed(:deactivate, %{guid: player, position: at}, ctx) do
-    foes = if unit = nearest(ctx, @computer, at), do: despawn(ctx, {:foes, unit.guid}), else: []
-    foes ++ put_away(ctx, player, [@computer_bar])
+    foes =
+      if unit = PlugUnits.nearest(ctx, @computer, at, @plot_reach),
+        do: PlugUnits.despawn(ctx, {:foes, unit.guid}),
+        else: []
+
+    foes ++ PlugUnits.put_away(ctx, player, [@computer_bar])
   end
 
   defp pressed({:dummy, spell4_id}, %{position: at} = view, ctx) do
-    with %{guid: bench} = unit <- nearest(ctx, @workbench, at) do
+    with %{guid: bench} = unit <- PlugUnits.nearest(ctx, @workbench, at, @plot_reach) do
       {creature_id, pit} = dummy(spell4_id)
       tag = {:dummy, bench, pit}
-      place = place(unit, :training_workbench, Map.fetch!(@pits, pit))
-      yaw = Telegraph.angle_to(place, place(unit, :training_workbench, @armoury))
+      place = PlugUnits.place(unit, @plug, :training_workbench, Map.fetch!(@pits, pit))
+      yaw = Telegraph.angle_to(place, PlugUnits.place(unit, @plug, :training_workbench, @armoury))
 
-      [{:log, :info, "#{view.name} set up dummy #{creature_id} at workbench #{bench}"} | despawn(ctx, tag)] ++
+      [
+        {:log, :info, "#{view.name} set up dummy #{creature_id} at workbench #{bench}"}
+        | PlugUnits.despawn(ctx, tag)
+      ] ++
         [
-          {:spawn, creature_id, place, tag: tag, yaw: yaw, faction: @holo_target_faction, keep_height: true, training_dummy: true},
-          {:timer, {:watch, bench}, @watch_ms}
+          {:spawn, creature_id, place,
+           tag: tag,
+           yaw: yaw,
+           faction: @holo_target_faction,
+           keep_height: true,
+           training_dummy: true},
+          PlugUnits.watch(bench)
         ]
     else
       nil -> :ok
@@ -175,7 +193,7 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
   end
 
   defp pressed(:debuffs, %{position: at}, ctx) do
-    with %{guid: bench} <- nearest(ctx, @workbench, at) do
+    with %{guid: bench} <- PlugUnits.nearest(ctx, @workbench, at, @plot_reach) do
       for pit <- Map.keys(@pits),
           dummy <- Context.spawned(ctx, {:dummy, bench, pit}),
           spell <- @debuffs,
@@ -189,15 +207,11 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
 
   # The plug is gone (removed, replaced or run down), and what its computer or workbench brought goes too.
   @impl true
-  def on_timer({:watch, unit}, _data, ctx) do
-    tags = [{:foes, unit} | for(pit <- Map.keys(@pits), do: {:dummy, unit, pit})]
-
-    cond do
-      Enum.all?(tags, &(Context.spawned(ctx, &1) == [])) -> :ok
-      Context.creature(ctx, unit) -> [{:timer, {:watch, unit}, @watch_ms}]
-      true -> Enum.flat_map(tags, &despawn(ctx, &1))
-    end
-  end
+  def on_timer({:watch, unit}, _data, ctx),
+    do:
+      PlugUnits.watched(ctx, unit, [
+        {:foes, unit} | for(pit <- Map.keys(@pits), do: {:dummy, unit, pit})
+      ])
 
   def on_timer(_name, _data, _ctx), do: :ok
 
@@ -206,29 +220,9 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
   def on_remove_from_map(%{type: :player, same_instance?: true}, _ctx), do: :ok
 
   def on_remove_from_map(%{type: :player, guid: player}, ctx),
-    do: put_away(ctx, player, [@computer_bar, @workbench_bar | @raid_buffs])
+    do: PlugUnits.put_away(ctx, player, [@computer_bar, @workbench_bar | @raid_buffs])
 
   def on_remove_from_map(_entity, _ctx), do: :ok
-
-  # -- helpers --------------------------------------------------------------------------------------------
-
-  defp nearest(ctx, creature_id, at) do
-    Context.creatures(ctx, creature_id)
-    |> Enum.filter(&(Context.distance(&1.position, at) <= @plot_reach))
-    |> Enum.min_by(&Context.distance(&1.position, at), fn -> nil end)
-  end
-
-  # The place at `offset` from the centre of the plot whose unit of `kind` is `unit`.
-  defp place(%{position: {x, y, z}}, kind, {dx, dy, dz}) do
-    {ux, uy, uz} = Enum.find(Plugs.prop_units(@plug, @facing), &(&1.kind == kind)).offset
-    {x - ux + dx, y - uy + dy, z - uz + dz}
-  end
-
-  defp put_away(ctx, player, spells),
-    do: for(spell <- spells, Context.has_aura?(ctx, player, spell), do: {:remove_aura, player, spell})
-
-  defp despawn(ctx, tag),
-    do: if(Context.spawned(ctx, tag) == [], do: [], else: [{:despawn, {:spawned, tag}}])
 
   defmodule Buttons do
     @moduledoc """
@@ -236,7 +230,20 @@ defmodule BezgelorWorld.Scripts.Housing.TrainingGrounds do
     pressed with its bar shown tells the residence's script.
     """
     use BezgelorWorld.Script,
-      spell: [41_361, 41_362, 41_363, 41_364, 42_869, 45_110, 45_111, 45_112, 45_114, 45_115, 87_328, 83_738]
+      spell: [
+        41_361,
+        41_362,
+        41_363,
+        41_364,
+        42_869,
+        45_110,
+        45_111,
+        45_112,
+        45_114,
+        45_115,
+        87_328,
+        83_738
+      ]
 
     alias BezgelorWorld.Script.Context
     alias BezgelorWorld.Scripts.Housing.TrainingGrounds

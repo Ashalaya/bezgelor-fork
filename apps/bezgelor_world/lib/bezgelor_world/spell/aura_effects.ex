@@ -1083,7 +1083,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # timed or until removed: the ride's end removes it. The tutorial hoverboard's "Ability Disable"
   # (85563) holds its rider's abilities (AbilityRestriction) that way.
   defp own_cc?(t, effect, spell4, caster),
-    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
+    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or drink_cc?(t, spell4, caster)
+
+  # What a drink of two housing plugs does to the player who drinks it, each one row aimed at the target: the Tiki
+  # Lounge's Spell4 45013 "Packs a Punch" (Knockdown), 45014 "Blackout" (Blind) and 45015 "Disorient", 8 s each
+  # (Scripts.Housing.TikiLounge), and the Hobo Train's 47135 "Blind Drunk", 4 s (Scripts.Housing.HoboTrain).
+  @housing_drinks [45_013, 45_014, 45_015, 47_135]
+  defp drink_cc?(t, spell4, caster),
+    do: t.unit.guid == caster.guid and Map.get(caster, :type) == :player and Map.get(spell4, :id) in @housing_drinks
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell

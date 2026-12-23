@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.{Commands, Plugs, Wishes}
-  alias BezgelorWorld.Scripts.Housing.{FireworkLauncher, TrainingGrounds, WishingWell}
+  alias BezgelorWorld.Scripts.Housing.{FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
@@ -927,6 +927,186 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
       key
       |> Instance.creatures_in_range(at, range)
       |> Enum.filter(&(&1.entity.creature_id == creature_id))
+
+  # A plug on a 1x2 or 1x1 plot of the owner's home, the owner at its unit `creature_id`.
+  defp plug_at_home(state, owner, plug, creature_id, count) do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "#{plug}", "2"], state)
+    wait_until(fn -> length(nodes(key)) == count end, 3_000)
+    unit = Enum.find(nodes(key), &(&1.creature_id == creature_id))
+    guid = state.session_data.entity_guid
+    Instance.player_moved(key, guid, unit.position, nil)
+    {state, key, pid, guid, unit}
+  end
+
+  test "a Hologram Projector shows another hologram at the same place, and unplugging leaves none", %{owner: owner, state: state} do
+    {state, key, _pid, oguid, projector} = plug_at_home(state, owner, 314, 40_227, 2)
+    shown = fn -> units_of(key, 40_229, projector.position) end
+    [%{entity: %{guid: first, position: place, rotation: rotation}}] = shown.()
+
+    for _ <- 1..2 do
+      [%{entity: %{guid: before}}] = shown.()
+      Instance.activate_unit(key, oguid, projector.guid)
+      wait_until(fn -> match?([%{entity: %{guid: g}}] when g != before, shown.()) end, 5_000)
+    end
+
+    assert [%{entity: %{guid: last, position: ^place, rotation: turned}}] = shown.()
+    assert last != first
+    assert_in_delta elem(turned, 0), elem(rotation, 0), 0.001
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> shown.() == [] end, 5_000)
+  end
+
+  test "the Tiki Lounge opens with a bartender and a Trivia Night; its bell and its board change them; a drink works; all go with the plug",
+       %{owner: owner, state: state} do
+    {bell_id, board_id} = TikiLounge.fixtures()
+    {state, key, pid, oguid, bell} = plug_at_home(state, owner, 377, bell_id, 8)
+    at = bell.position
+    board = Enum.find(nodes(key), &(&1.creature_id == board_id))
+    [bell_bar, board_bar] = TikiLounge.bars()
+    here = fn ids -> ids |> Enum.filter(&(units_of(key, &1, at) != [])) |> Enum.sort() end
+    bartenders = TikiLounge.greetings() |> Map.keys() |> Enum.sort()
+    dating = TikiLounge.guests(:dating) |> Map.keys() |> Enum.sort()
+    trivia = TikiLounge.guests(:trivia) |> Map.keys() |> Enum.sort()
+    said = fn -> for {:say, {:spawned, {:bartender, _}}, {:text_id, text}} <- script_log(key), do: text end
+
+    # Somebody is there from the start: Mojo, who greets the owner at the bar once, and the guests of a Trivia Night.
+    {first_bartender, :trivia} = TikiLounge.opening()
+    wait_until(fn -> here.(bartenders) == [first_bartender] and here.(trivia) == trivia end, 5_000)
+    wait_until(fn -> said.() != [] end, 5_000)
+    look = fn ->
+      %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "TikiLounge"))
+      Instance.scripts(key, {:trigger, id, :on_timer, [:look, nil]})
+    end
+    look.()
+    assert length(said.()) == 1
+    assert here.(dating) == []
+
+    # The bell: one bartender at a time, and Cancel puts the bar away.
+    Instance.activate_unit(key, oguid, bell.guid)
+    wait_until(fn -> bell_bar in auras(pid, oguid) end, 4_000)
+    assert :cast == press(key, oguid, 1)
+    wait_until(fn -> here.(bartenders) == [45_888] end, 3_000)
+    assert :cast == press(key, oguid, 2)
+    wait_until(fn -> here.(bartenders) == [45_891] end, 3_000)
+    assert :cast == press(key, oguid, 3)
+    wait_until(fn -> bell_bar not in auras(pid, oguid) end, 3_000)
+    assert length(said.()) == 3
+
+    # The board: one evening at a time.
+    Instance.activate_unit(key, oguid, board.guid)
+    wait_until(fn -> board_bar in auras(pid, oguid) end, 4_000)
+    assert :cast == press(key, oguid, 0)
+    wait_until(fn -> here.(dating) == dating and here.(trivia) == [] end, 3_000)
+    assert :cast == press(key, oguid, 1)
+    wait_until(fn -> here.(trivia) == trivia and here.(dating) == [] end, 3_000)
+
+    # Thunkit's first question.
+    question = {:text_id, elem(hd(TikiLounge.scene(:trivia)), 1)}
+    wait_until(fn -> Enum.any?(script_log(key), &match?({:say, _, ^question}, &1)) end, 5_000)
+
+    # The end of the event leaves the bartender, and no other event begins by itself.
+    assert :cast == press(key, oguid, 2)
+    wait_until(fn -> here.(trivia) == [] end, 3_000)
+    look.()
+    look.()
+    assert here.(dating ++ trivia) == []
+    assert here.(bartenders) == [45_891]
+
+    # A drink.
+    drink = Enum.find(nodes(key), &(&1.creature_id == 46_168))
+    Instance.player_moved(key, oguid, drink.position, nil)
+    Instance.activate_unit(key, oguid, drink.guid)
+    wait_until(fn -> TikiLounge.drinks()[46_168] in auras(pid, oguid) end, 5_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> here.(bartenders) == [] end, 5_000)
+  end
+
+  test "the Hobo Train's hobos are friendly and four of them walk; the liquor blinds and the belongings disguise",
+       %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "304", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 12 end, 3_000)
+    oguid = state.session_data.entity_guid
+    unit = fn creature_id -> Enum.find(nodes(key, @large_plot), &(&1.creature_id == creature_id)) end
+    %{liquor: liquor, disguise: disguise} = HoboTrain.spells()
+
+    for %{creature_id: id, guid: guid} <- nodes(key, @large_plot), id in Map.keys(HoboTrain.lines()) do
+      faction = Instance.get_creature(key, guid).entity.faction
+      assert BezgelorWorld.Faction.disposition(faction, owner.faction_id) != :hostile
+    end
+
+    walkers = for id <- Map.keys(HoboTrain.walks()), do: unit.(id).guid
+    wait_until(fn -> walkers -- for({:patrol, guid, _, _} <- script_log(key), do: guid) == [] end, 8_000)
+
+    container = unit.(48_777)
+    Instance.player_moved(key, oguid, container.position, nil)
+    Instance.activate_unit(key, oguid, container.guid)
+    wait_until(fn -> liquor in auras(pid, oguid) end, 6_000)
+    wait_until(fn -> liquor not in auras(pid, oguid) end, 8_000)
+
+    # The belongings put the disguise on, and off again.
+    belongings = unit.(48_854)
+    Instance.player_moved(key, oguid, belongings.position, nil)
+    Instance.activate_unit(key, oguid, belongings.guid)
+    wait_until(fn -> disguise in auras(pid, oguid) end, 6_000)
+    Instance.activate_unit(key, oguid, belongings.guid)
+    wait_until(fn -> disguise not in auras(pid, oguid) end, 6_000)
+  end
+
+  test "the Rocket Platform's elevator takes a player who stands on it to the deck, comes when called, and goes with its plug",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "548", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 1 end, 3_000)
+    [%{guid: elevator, position: {x, y, z}}] = nodes(key, @large_plot)
+    oguid = state.session_data.entity_guid
+
+    height = fn ->
+      {:ok, {now_x, now_y, now_z}} = Instance.platform_to_world(key, elevator, {0.0, 0.0, 0.0})
+      assert abs(now_x - x) + abs(now_z - z) < 0.01
+      now_y
+    end
+
+    assert_in_delta height.(), y, 0.01
+
+    Instance.player_moved(key, oguid, {x, y + 0.1, z}, nil)
+    wait_until(fn -> height.() > y + 5 and height.() < y + 15 end, 8_000)
+    wait_until(fn -> height.() > y + 20 end, 10_000)
+
+    # From the ground beside the shaft: it comes down again.
+    Instance.player_moved(key, oguid, {x, y - 1.1, z - 3.8}, nil)
+    wait_until(fn -> abs(height.() - y) < 0.01 end, 30_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)
+    wait_until(fn -> Instance.platform_to_world(key, elevator, {0.0, 0.0, 0.0}) == :error end, 5_000)
+  end
+
+  test "the Ferris Wheel turns, its cars go round for who sees them, a rider is where the car is, and all goes with the plug",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "312", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 13 end, 3_000)
+    cars = for %{creature_id: 41_286, guid: guid} <- nodes(key, @large_plot), do: guid
+    [wheel] = for %{creature_id: 62_394, guid: guid} <- nodes(key, @large_plot), do: guid
+
+    # The wheel is the one the cell draws: the client knows it by the prop's id and the plot's world socket.
+    socket = Plugs.plot_socket_id(Housing.residence_of(owner.id).property_info_id, @large_plot)
+    assert socket > 0
+    assert %{active_prop_id: 2_368_695, socket_id: ^socket} = Instance.get_creature(key, wheel).spawn_def
+
+    places = fn -> for(car <- cars, do: elem(Instance.platform_to_world(key, car, {0.0, 0.0, 0.0}), 1)) end
+    before = places.()
+    heights = for {_, y, _} <- before, do: y
+    assert Enum.max(heights) - Enum.min(heights) > 44
+    wait_until(fn -> Enum.zip(before, places.()) |> Enum.all?(fn {a, b} -> distance(a, b) > 3 end) end, 5_000)
+    wait_until(fn -> {:stand_state, wheel, 4} in script_log(key) end, 6_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)
+    wait_until(fn -> Instance.platform_to_world(key, hd(cars), {0.0, 0.0, 0.0}) == :error end, 5_000)
+  end
 
   defp script_log(key), do: Enum.map(Instance.scripts(key, :log), & &1.action)
 

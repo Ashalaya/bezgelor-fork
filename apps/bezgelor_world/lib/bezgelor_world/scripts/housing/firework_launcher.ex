@@ -20,6 +20,7 @@ defmodule BezgelorWorld.Scripts.Housing.FireworkLauncher do
   use BezgelorWorld.Script, map: 1229
 
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.Housing.PlugUnits
 
   @lever 56_345
   @launchers [56_337, 56_338, 56_339, 56_340, 56_343]
@@ -56,7 +57,8 @@ defmodule BezgelorWorld.Scripts.Housing.FireworkLauncher do
   @spec show() :: [{non_neg_integer(), pos_integer(), pos_integer()}]
   def show do
     for n <- 0..(@shots - 1) do
-      {n * @step_ms, Enum.at(@launchers, rem(n, length(@launchers))), Enum.at(@fireworks, rem(n, length(@fireworks)))}
+      {n * @step_ms, Enum.at(@launchers, rem(n, length(@launchers))),
+       Enum.at(@fireworks, rem(n, length(@fireworks)))}
     end
   end
 
@@ -81,7 +83,8 @@ defmodule BezgelorWorld.Scripts.Housing.FireworkLauncher do
       sky = if unit = launchers[@middle], do: [{:visual_effect, unit, @sky_show}], else: []
 
       {[{:log, :info, "#{player} set off the fireworks of lever #{lever}"} | sky] ++
-         shots ++ [{:timer, {:over, lever}, @show_ms}], %{state | running: Map.put(running, lever, player)}}
+         shots ++ [{:timer, {:over, lever}, @show_ms}],
+       %{state | running: Map.put(running, lever, player)}}
     end
   end
 
@@ -104,12 +107,8 @@ defmodule BezgelorWorld.Scripts.Housing.FireworkLauncher do
   # The launchers of the lever's plot, Creature2 id => unit: of each, the nearest to the lever.
   defp launchers_near(ctx, at) do
     for creature_id <- @launchers,
-        %{guid: guid, position: position} <- [nearest(ctx, creature_id, at)],
-        Context.distance(position, at) <= @plot_reach,
+        %{guid: guid} <- [PlugUnits.nearest(ctx, creature_id, at, @plot_reach)],
         into: %{},
         do: {creature_id, guid}
   end
-
-  defp nearest(ctx, creature_id, at),
-    do: Enum.min_by(Context.creatures(ctx, creature_id), &Context.distance(&1.position, at), fn -> nil end)
 end

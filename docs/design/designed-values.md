@@ -13278,6 +13278,53 @@ are not listed.
   invisible man. Where: `Scripts.Housing.TrainingGrounds`, `Housing.Plugs.prop_units/2`. Status: reference
   (the units, the buttons, the debuffs and buffs, the places to the metre); guess (how many holograms, where
   they stand, what ends them).
+- **The Dominion and the Exile Hologram (plugs 314 and 392)** (#1020): a Hologram Projector (Creature2 40227,
+  50333) and a Hologram (40229, 59933) on each cell's stand. **Chosen:** a use of the projector shows another
+  person of the hologram's display group, drawn at random; the projector's unit stands before the stand.
+  Which of the two holograms belongs to which plug follows their ids (40227 and 40229 were made together).
+  Where: `Scripts.Housing.Hologram`, `Housing.Plugs.prop_units/2`. Status: reference (the units, their places
+  to the metre); guess (what a use does, which hologram is whose).
+- **The Tiki Lounge (plug 377)** (#1020): the Service Bell (Creature2 45840) and its three bartenders, the
+  Lounge Events board (45957) with Speed Dating and Trivia Night, and three drinks. **Chosen:** a lounge opens
+  with Mojo behind the bar and a Trivia Night, each time the plug is built or the residence starts; the bell and the
+  board change them, the board also ends the event, and all go with the plug; a bartender greets when chosen,
+  and whoever comes within 6 m of the bell once a minute, with one of their own lines; no line is said while nobody
+  is on the plot (25 m); the order and the pace of the evenings' lines (5 to 7 s apart, over
+  again), the bell on the ground before the counter and the board before its sign, up to 1.5 m from the metres they
+  were recorded in, where a player walks up to them; who of the guests says which and who is right (Thunkit's congratulations name a Grumpel, a Krogg and an
+  Ekose, and the guests are one each); two of each drink, at places where they were recorded, which are
+  never used up; and which drink does what: Coconut Cocktail knocks down (Spell4 45013 "Packs a Punch"), Lopp
+  Sweetwine blinds (45014 "Blackout") and Aged Brew disorients (45015 "Disorient"), 8 s each, the two lists
+  in the order of their ids. Those three spells land on the player who drinks (`Spell.AuraEffects`,
+  `@housing_drinks`), where crowd control otherwise needs a hostile target. Where:
+  `Scripts.Housing.TikiLounge`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the buttons, the
+  lines, the places to the metre, the 8 s); guess (the rest).
+- **The Hobo Train (plug 304)** (#1020): its five hobos with a name, four without (Creature2 48773 to 48776), the
+  Opened Containers (48777) and the Dusty Belongings (48854). **Chosen:** a container's "Unidentified Liquor"
+  blinds the player who drinks it (Spell4 47135 "Blind Drunk", 4 s; it lands as the Tiki Lounge's drinks
+  do); the belongings put the Hobo Disguise on (47021) and take it off again, and it stays in the residence;
+  the four walk between two or three points beside the train, at 1.5 m/s with a stop of 8 s; every 20 s one of the
+  hobos with a player within 20 m says one of the client's lines; the hobos that were recorded inside or on top of the
+  train stand inside; Itchy and Musty, both recorded in one metre, stand 1.7 m apart, each up to 0.2 m outside it;
+  Traintrack Tezza and Rambler Rusty, recorded in neighbouring metres, stand 3.3 m apart, up to 0.6 m outside them.
+  Where: `Scripts.Housing.HoboTrain`, `Housing.Plugs.prop_units/2`. Status: reference (the
+  units, the spells, the lines, the places to the metre of the six); guess (the rest).
+- **The Rocket Platform's elevator (plug 548)** (#1020): Creature2 72936, a Platform unit, on the client's own path
+  for it (Spline2 22719, 20.45 m up in 8.18 s). **Chosen:** the Arboretum lift's rules ("Lifts" above: it rests at the
+  bottom, goes when a player has stood on it for 1.5 s, waits 4 s, comes back empty after 15 s), with a reach of
+  2.4 m on the platform, which is 4.7 m wide, and of 4.5 m at the end where it is not, so that a player beside the
+  shaft calls it. The two control panels the cell draws do nothing: the client has no unit for them that we
+  know of. The path lies in the plug's own world, so a trip is sent as places with their times, one every 250 ms
+  (`CreatureMovement.key_commands/5`). Where: `Housing.Plugs.prop_units/2`, `Zone.Lifts`. Status: reference (the
+  unit, its path and its speed); guess (what makes it go).
+- **The Ferris Wheel (plug 312)** (#1020): the wheel (Creature2 62394) takes over the one its cell draws (prop 2368695),
+  and cars (41286) go round the client's path for them (Spline2 12934, 46 m across). **Chosen:** twelve cars, one for each
+  mount of the rim, a twelfth of the way round apart; it always turns (the lever the cell draws does nothing); once
+  round takes 40 s, as the turn of the wheel's model does, where the path's own nodes say 39.96 s, so that the cars
+  stay at their mounts; the wheel is told to turn each time a mount passes the lowest point (every 3.33 s), so whoever
+  comes into view sees it start in step. A viewer is sent a car's places for the next 60 s, one a second, every 30 s.
+  Where: `Housing.Plugs.prop_units/2`, `Scripts.Housing.FerrisWheel`, `Zone.Platforms`. Status: reference (the units,
+  the path, the model's turn); guess (the number of cars, when it turns).
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214

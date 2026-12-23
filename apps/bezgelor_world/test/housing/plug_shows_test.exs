@@ -1,14 +1,26 @@
 defmodule BezgelorWorld.Housing.PlugShowsTest do
   @moduledoc """
-  The Firework Launcher (HousingPlugItem 159) and the Large Training Grounds (272), pure (#1020): the units their
-  plugs stand and the client data their scripts name. The two in a residence are in `PlugFlowTest`.
+  The Firework Launcher (HousingPlugItem 159), the Large Training Grounds (272), the Dominion and Exile Holograms
+  (314, 392), the Tiki Lounge (377), the Hobo Train (304), the Rocket Platform (548) and the Ferris Wheel (312), pure (#1020):
+  the units their plugs stand and the client data their scripts name. The same plugs in a residence are in `PlugFlowTest`.
   """
   use ExUnit.Case, async: true
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorData.Store
+  alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.Housing.Plugs
-  alias BezgelorWorld.Scripts.Housing.{FireworkLauncher, TrainingGrounds}
+
+  alias BezgelorWorld.Scripts.Housing.{
+    FerrisWheel,
+    FireworkLauncher,
+    HoboTrain,
+    Hologram,
+    TikiLounge,
+    TrainingGrounds
+  }
+
+  alias BezgelorWorld.Zone.{Lifts, Platforms}
 
   # Spell4EffectType Proxy and UnitPropertyModifier.
   @proxy 26
@@ -29,7 +41,14 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
       for facing <- 0..3 do
         units = Plugs.prop_unit_spawns(7, 2, 159, facing, {1456.0, -714.75, 1488.0})
 
-        assert [%{creature_id: 56_345, entity_type: 10, display_info: 21_780, position: [x, y, z]} = lever] =
+        assert [
+                 %{
+                   creature_id: 56_345,
+                   entity_type: 10,
+                   display_info: 21_780,
+                   position: [x, y, z]
+                 } = lever
+               ] =
                  Enum.filter(units, &(&1.housing.kind == :firework_lever))
 
         assert lever.creature_id == FireworkLauncher.lever()
@@ -44,7 +63,9 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
       end
 
       assert description(FireworkLauncher.lever()) =~ "Housing - 1x1 Fireworks - The Launcher"
-      for id <- FireworkLauncher.launchers(), do: assert(description(id) =~ "Housing - 1x1 Fireworks - Launcher")
+
+      for id <- FireworkLauncher.launchers(),
+          do: assert(description(id) =~ "Housing - 1x1 Fireworks - Launcher")
     end
 
     test "a show is the lever's 25 s: every launcher fires twice, in all four colours, and is out by the end" do
@@ -54,8 +75,12 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
       assert cooldown == FireworkLauncher.show_ms()
 
       show = FireworkLauncher.show()
-      assert show |> Enum.frequencies_by(&elem(&1, 1)) |> Enum.sort() == for(id <- Enum.sort(FireworkLauncher.launchers()), do: {id, 2})
-      assert show |> Enum.map(&elem(&1, 2)) |> Enum.uniq() |> Enum.sort() == FireworkLauncher.fireworks()
+
+      assert show |> Enum.frequencies_by(&elem(&1, 1)) |> Enum.sort() ==
+               for(id <- Enum.sort(FireworkLauncher.launchers()), do: {id, 2})
+
+      assert show |> Enum.map(&elem(&1, 2)) |> Enum.uniq() |> Enum.sort() ==
+               FireworkLauncher.fireworks()
 
       # (a firework's VisualEffects, 45464 to 45467, last 6667 ms)
       {last, _launcher, _spell} = List.last(show)
@@ -85,7 +110,12 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
     end
 
     test "the bars' buttons are the ones the script answers, and the two it leaves to the client" do
-      set = fn id -> for index <- 0..11, {6, spell} <- [Store.action_bar_shortcut(id, index)], spell > 0, do: spell end
+      set = fn id ->
+        for index <- 0..11,
+            {6, spell} <- [Store.action_bar_shortcut(id, index)],
+            spell > 0,
+            do: spell
+      end
 
       assert set.(373) == [41_361, 41_362, 41_363, 41_364, 42_869]
       assert set.(419) == [45_110, 45_111, 45_112, 45_114, 45_115, 87_328]
@@ -93,7 +123,11 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
 
       answered = Map.keys(TrainingGrounds.buttons())
       # The raid buffs and Cancel are effects of their own spells.
-      assert Enum.sort(set.(373) ++ set.(419) ++ set.(1658)) -- Enum.sort(answered) == [45_359, 83_730]
+      assert Enum.sort(set.(373) ++ set.(419) ++ set.(1658)) -- Enum.sort(answered) == [
+               45_359,
+               83_730
+             ]
+
       assert Enum.sort(TrainingGrounds.Buttons.__script__().ids) == Enum.sort(answered)
 
       {:ok, computer} = Store.get_creature_full(TrainingGrounds.computer())
@@ -109,7 +143,9 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
         for id <- foes do
           assert description(id) =~ "Housing - 1x2 Training Area - #{rank} "
           faction = BezgelorWorld.CreatureProperties.faction(id)
-          for player <- [166, 167], do: assert(BezgelorWorld.Faction.disposition(faction, player) == :hostile)
+
+          for player <- [166, 167],
+              do: assert(BezgelorWorld.Faction.disposition(faction, player) == :hostile)
         end
       end
     end
@@ -131,8 +167,326 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
 
     test "the debuffs and the raid buffs are the rows of the client's own spells" do
       assert TrainingGrounds.debuffs() == proxies(83_721)
-      for id <- TrainingGrounds.debuffs(), do: assert([%{effectType: @property} | _] = Store.get_spell4_effects(id))
+
+      for id <- TrainingGrounds.debuffs(),
+          do: assert([%{effectType: @property} | _] = Store.get_spell4_effects(id))
+
       assert proxies(83_730) -- TrainingGrounds.raid_buffs() == []
+    end
+  end
+
+  # The buttons of an ActionBarShortcutSet (their Spell4 ids).
+  defp buttons(set),
+    do:
+      for(
+        index <- 0..11,
+        {6, spell} <- [Store.action_bar_shortcut(set, index)],
+        spell > 0,
+        do: spell
+      )
+
+  # The whole metres of a place, as the archived fan database gives them.
+  defp metres({x, _y, z}), do: {floor(x), floor(z)}
+
+  describe "the Dominion and the Exile Hologram" do
+    test "stand a projector before the stand and a hologram on it, at every facing" do
+      for {plug, name, projector, place} <- [
+            {314, "Dominion Hologram", 40_227, {-6, 0}},
+            {392, "Exile Hologram", 50_333, {-3, 0}}
+          ] do
+        assert Data.name(Data.plug(plug)) == name
+        hologram = Map.fetch!(Hologram.holograms(), projector)
+
+        for facing <- 0..3 do
+          assert [
+                   %{creature_id: ^projector, position: [px, py, _]},
+                   %{creature_id: ^hologram, position: [x, y, z]} = shown
+                 ] =
+                   Plugs.prop_unit_spawns(7, 2, plug, facing, {0.0, 0.0, 0.0})
+
+          assert metres({x, y, z}) == place
+
+          # In front of the stand, on the side of the ramp, and lower than a person's height over it.
+          assert px - x > 1.2 and px - x < 2.0
+          assert_in_delta py, y, 0.5
+          # One of the display group's people, not a fixed one.
+          assert shown.display_info == 0
+        end
+
+        assert description(projector) =~ "Housing - 1x1 Hologram - Hologram Projector"
+        assert description(hologram) =~ "Housing - 1x1 Hologram - Hologram"
+      end
+    end
+  end
+
+  describe "the Tiki Lounge" do
+    test "stands the bell before the counter, the board before the sign and two of each drink" do
+      assert Data.name(Data.plug(377)) == "Tiki Lounge"
+      {bell, board} = TikiLounge.fixtures()
+
+      for facing <- 0..3 do
+        units = Plugs.prop_unit_spawns(7, 2, 377, facing, {0.0, 0.0, 0.0})
+        at = fn id -> for %{creature_id: ^id, position: [x, y, z]} <- units, do: {x, y, z} end
+
+        # Both on the ground, at most 1.5 m from the metre they were recorded in, and clear of whoever is there.
+        for {id, {cx, cz}} <- [{bell, {1.5, 0.5}}, {board, {6.5, -4.5}}] do
+          assert [{x, y, z}] = at.(id)
+          assert y < 0 and abs(x - cx) < 0.5 and z - cz > 1.0 and z - cz < 1.5
+
+          for event <- [:trivia, :dating], {_, {{gx, _, gz}, _}} <- TikiLounge.guests(event),
+              do: assert(:math.sqrt((gx - x) ** 2 + (gz - z) ** 2) > 1.4)
+        end
+
+        # As wide as their own display, so that the board, whose use has no range, is in reach.
+        for %{creature_id: id, display_info: display} <- units, id in [bell, board],
+            do: assert(display == 21_526)
+
+        for drink <- Map.keys(TikiLounge.drinks()), do: assert(length(at.(drink)) == 2)
+      end
+
+      for id <- [bell, board | Map.keys(TikiLounge.drinks())],
+          do: assert(description(id) =~ "1x1 Tiki Lounge")
+    end
+
+    test "its two bars' buttons are all answered" do
+      assert buttons(417) ++ buttons(418) == [
+               44_782,
+               44_783,
+               44_784,
+               45_358,
+               44_852,
+               44_853,
+               45_360,
+               45_356
+             ]
+
+      assert Enum.sort(buttons(417) ++ buttons(418)) ==
+               TikiLounge.buttons() |> Map.keys() |> Enum.sort()
+
+      for {spell, set} <- Enum.zip(TikiLounge.bars(), [417, 418]),
+          do: assert(Enum.any?(Store.get_spell4_effects(spell), &(&1.dataBits00 == set)))
+    end
+
+    test "the guests of an evening stand where they were recorded, and all of them speak their lines" do
+      recorded = %{
+        trivia: %{
+          46_029 => {1, 2},
+          46_030 => {0, 7},
+          46_031 => {-3, 5},
+          46_034 => {-6, 3},
+          46_037 => {4, 5}
+        },
+        dating: %{
+          45_962 => {4, 4},
+          45_963 => {-3, 5},
+          45_965 => {0, 6},
+          45_966 => {-6, 1},
+          45_968 => {0, 4},
+          45_969 => {-4, 0},
+          45_970 => {2, 3},
+          45_974 => {-3, 3}
+        }
+      }
+
+      for {event, places} <- recorded do
+        guests = TikiLounge.guests(event)
+        assert Map.new(guests, fn {id, {place, _looks_at}} -> {id, metres(place)} end) == places
+        for id <- Map.keys(guests), do: assert(description(id) =~ "Tiki Lounge")
+
+        for {who, text, ms} <- TikiLounge.scene(event) do
+          assert is_map_key(guests, who)
+          assert is_binary(BezgelorData.Names.text(text)) and BezgelorData.Names.text(text) != ""
+          assert ms >= 5_000
+        end
+      end
+
+      # Thunkit asks three questions and names who was right after each: the Grumpel, the Krogg and the Ekose.
+      assert for({46_029, text, _} <- TikiLounge.scene(:trivia), do: text) ==
+               [423_536, 423_585, 423_537, 423_582, 423_538, 423_584]
+
+      # The answer before each of the three is that guest's.
+      right =
+        TikiLounge.scene(:trivia)
+        |> Enum.chunk_every(2, 1, :discard)
+        |> Enum.filter(&match?([_, {46_029, t, _}] when t in [423_585, 423_582, 423_584], &1))
+
+      assert for([{who, _, _}, _] <- right, do: who) == [46_037, 46_030, 46_034]
+    end
+
+    test "every bartender has greetings of their own" do
+      greetings = TikiLounge.greetings()
+
+      assert greetings |> Map.keys() |> Enum.sort() ==
+               for({:bartender, id} <- Map.values(TikiLounge.buttons()), do: id) |> Enum.sort()
+
+      for {_id, texts} <- greetings,
+          text <- texts,
+          do: assert(is_binary(BezgelorData.Names.text(text)))
+
+      assert Enum.all?(greetings[45_765], &(BezgelorData.Names.text(&1) =~ ~r/Mojo|drink/))
+    end
+  end
+
+  describe "the Rocket Platform" do
+    # The centre and the ground of the plug's cell in its own world (World 3440's chunk bounds and plugAverageHeight).
+    @cell {-21_264.0, -1024.0, -21_248.0}
+
+    test "stands its elevator at the foot of the client's path for it, which carries it up to the deck" do
+      assert Data.name(Data.plug(548)) == "Rocket Platform"
+      {ax, ay, az} = anchor = {1424.0, -714.0, 1408.0}
+
+      assert [
+               %{creature_id: 72_936, entity_type: 11, keep_height: true, position: [x, y, z]} =
+                 unit
+             ] = Plugs.prop_unit_spawns(7, 1, 548, 2, anchor)
+
+      assert description(72_936) =~ "Rocket Platform Elevator"
+
+      {:ok, %{world_id: 3440, nodes: nodes}} = Store.get_spline(unit.lift["spline"])
+      {cx, cy, cz} = @cell
+      in_cell = fn node -> {node.position0 - cx, node.position1 - cy, node.position2 - cz} end
+      {fx, fy, fz} = in_cell.(Enum.at(nodes, 1))
+      for {a, b} <- [{x - ax, fx}, {y - ay, fy}, {z - az, fz}], do: assert_in_delta(a, b, 0.02)
+
+      {:ok, lift} = Lifts.build(0x4000_0001, unit.lift, {x, y, z})
+      assert lift.bottom == {x, y, z}
+      {tx, ty, tz} = lift.top
+      assert {tx, tz} == {x, z}
+      assert_in_delta ty - ay, 24.5, 0.05
+      assert_in_delta lift.up.cycle_ms, 8177, 1
+
+      # The client gets the places on the plot with their times, not the id of a path in another world.
+      assert [%{type: :set_state}, %{type: :set_move}, %{type: :set_position_keys, keys: keys}] =
+               CreatureMovement.key_commands(lift.up, 0, lift.up.cycle_ms, 250, 1_000)
+
+      assert {1_000, {^x, ^y, ^z}} = hd(keys)
+      assert {9_177, {_, last, _}} = List.last(keys)
+      assert_in_delta last, ty, 0.01
+      heights = for {_, {_, h, _}} <- keys, do: h
+      assert heights == Enum.sort(heights)
+    end
+  end
+
+  describe "the Ferris Wheel" do
+    @cars 12
+    test "stands the wheel that turns on the cell's and twelve cars at the foot of the client's path" do
+      assert Data.name(Data.plug(312)) == "Ferris Wheel"
+      units = Plugs.prop_unit_spawns(7, 1, 312, 2, {0.0, 0.0, 0.0})
+
+      assert [%{creature_id: 62_394, entity_type: 10, active_prop_id: 2_368_695}] =
+               Enum.filter(units, &(&1.housing.kind == :ferris_wheel))
+
+      cars = Enum.filter(units, &(&1.housing.kind == :ferris_wheel_car))
+      assert length(cars) == @cars
+
+      assert for(%{platform_path: %{phase: phase}} <- cars, do: round(phase * @cars)) ==
+               Enum.to_list(0..(@cars - 1))
+
+      for %{creature_id: id} <- units, do: assert(description(id) =~ "1x2 Ferris Wheel")
+
+      # The centre and the ground of the plug's cell in its own world (World 1918).
+      {:ok, %{world_id: 1918, nodes: nodes}} = Store.get_spline(12_934)
+      foot = Enum.at(nodes, 1)
+
+      for %{entity_type: 11, position: [x, y, z]} <- cars do
+        assert_in_delta x, foot.position0 + 22_800, 0.02
+        assert_in_delta y, foot.position1 + 1024.125, 0.02
+        assert_in_delta z, foot.position2 + 29_952, 0.02
+      end
+    end
+
+    test "carries each car once round in 40 s, a twelfth apart, at the mounts of the still wheel when the script turns it" do
+      now = -123_456_789
+
+      [%{platform_path: path, position: [x, y, z]} | _] =
+        for(
+          %{platform_path: _} = car <- Plugs.prop_unit_spawns(7, 1, 312, 2, {0.0, 0.0, 0.0}),
+          do: car
+        )
+
+      cars =
+        for k <- 0..(@cars - 1) do
+          creature = %{spawn_position: {x, y, z}, entity: %{rotation: {0.0, 0.0, 0.0}}}
+          {:ok, platform} = Platforms.on_loop(%{path | phase: k / @cars}, creature, now)
+          assert_in_delta platform.spline.cycle_ms, 40_000, 1
+          platform
+        end
+
+      # The hub: 31.2 m up, the rim's mounts 23 m from it.
+      hub = {y + 22.99, z}
+
+      angle = fn {_, cy, cz} ->
+        {hy, hz} = hub
+        :math.atan2(cz - hz, hy - cy) * 180 / :math.pi()
+      end
+
+      meet = now + FerrisWheel.until_mounts_meet(now)
+      assert (meet - now) in 1..3_334
+
+      angles = for car <- cars, do: angle.(Platforms.position(car, meet))
+      for a <- angles, do: assert_in_delta(a / 30, round(a / 30), 0.02)
+
+      assert angles |> Enum.map(&Integer.mod(round(&1 / 30), 12)) |> Enum.sort() ==
+               Enum.to_list(0..11)
+
+      # The model's turn takes the foot of the wheel towards +z; so do the cars, 9 degrees a second.
+      [first | _] = cars
+      start = first.started
+      assert_in_delta angle.(Platforms.position(first, start)), 0.0, 0.5
+      assert_in_delta angle.(Platforms.position(first, start + 5_000)), 45.0, 0.5
+      assert_in_delta angle.(Platforms.position(first, start + 45_000)), 45.0, 0.5
+    end
+  end
+
+  describe "the Hobo Train" do
+    test "stands its hobos where they were recorded, in the cell of facing 2 alone" do
+      assert Data.name(Data.plug(304)) == "Hobo Train"
+      assert for(facing <- [0, 1, 3], do: Plugs.prop_units(304, facing)) == [[], [], []]
+      units = Plugs.prop_unit_spawns(7, 1, 304, 2, {0.0, 0.0, 0.0})
+      at = Map.new(units, fn %{creature_id: id, position: [x, y, z]} -> {id, {x, y, z}} end)
+
+      # Hubcap Willie and the Dusty Belongings.
+      recorded = %{48_764 => {-1, 8}, 48_854 => {0, 17}}
+
+      assert Map.new(recorded, fn {id, _} -> {id, metres(at[id])} end) == recorded
+      for id <- Map.keys(at), do: assert(description(id) =~ "1x2 Hobo Train")
+
+      # Itchy and Musty were both recorded in the metre from (1, -9): each is within a quarter of a metre of it, and
+      # far enough from the other to be seen as two.
+      for id <- [48_767, 48_769], {x, _, z} = at[id] do
+        assert x > 0.75 and x < 2.25 and z > -9.25 and z < -7.75
+      end
+
+      apart = fn a, b ->
+        {{ax, _, az}, {bx, _, bz}} = {at[a], at[b]}
+        :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
+      end
+
+      assert apart.(48_767, 48_769) > 1.6
+
+      # Traintrack Tezza and Rambler Rusty, two big ones recorded in neighbouring metres, (-1, 2) and (-1, 3): each
+      # is within 1.3 m of its own.
+      for {id, {cx, cz}} <- [{48_770, {-0.5, 2.5}}, {48_781, {-0.5, 3.5}}], {x, _, z} = at[id] do
+        assert abs(x - cx) < 1.3 and abs(z - cz) < 1.3
+      end
+
+      assert apart.(48_770, 48_781) > 3.0
+
+      # The walkers stay on their plot (32 m by 64 m) and out of the train, 10 m to each side.
+      for {id, points} <- HoboTrain.walks(), {x, _, z} = at[id], {dx, _, dz} <- points do
+        assert abs(x + dx) < 16 and abs(z + dz) < 32
+        assert abs(x + dx) > 10 or z + dz < -20
+      end
+    end
+
+    test "every line is one of the client's, said by a hobo of the train" do
+      units =
+        for %{creature_id: id} <- Plugs.prop_unit_spawns(7, 1, 304, 2, {0.0, 0.0, 0.0}), do: id
+
+      for {id, texts} <- HoboTrain.lines() do
+        assert id in units
+        for text <- texts, do: assert(is_binary(BezgelorData.Names.text(text)))
+      end
     end
   end
 end
