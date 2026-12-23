@@ -10,7 +10,7 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7803 of 10031 (78%) | 48 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7815 of 10031 (78%) | 48 |
 | Prerequisites | 273 | 64 | 26 | 143 | 40 | 43069 of 49184 (88%) | 3 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128139 of 131010 (98%) | 67 |
 | Public event objectives | 33 | 11 | 17 | 5 | 0 | 1315 of 3703 (36%) | 247 |
@@ -29,18 +29,18 @@ Registry: [`apps/bezgelor_data/priv/semantics/quest_objectives.json`](../../apps
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **7803 of 10031** (78%);
-* rows of established or probable values: **7721 of 9648** (80%);
+* all rows: **7815 of 10031** (78%);
+* rows of established or probable values: **7733 of 9648** (80%);
 * special cases: **48** registered; the lint finds 48 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
 
 | type | name | status | rows | handled | consumers |
 |---:|---|---|---:|---:|---|
-| 2 | KillCreature | established | 599 | 96% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Zone.PlayerQuests.creature_killed/4` +1 |
+| 2 | KillCreature | established | 598 | 96% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Zone.PlayerQuests.creature_killed/4` +1 |
 | 3 | TalkTo | established | 350 | 97% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Zone.PlayerQuests.interacted/3` |
 | 4 | CollectItem | probable | 327 | 72% | `BezgelorWorld.Quest.Info.collect_item/1`, `BezgelorWorld.Zone.PlayerQuests.items_changed/2` +1 |
-| 5 | ActivateEntity | probable | 1556 | 68% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.Info` +7 |
+| 5 | ActivateEntity | probable | 1556 | 69% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.Info` +7 |
 | 8 | KillTargetGroups | established | 498 | 98% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3`, `BezgelorWorld.Quest.Info.dynamic?/1` |
 | 9 | ActivateEntity2 | probable | 18 | 94% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 10 | Unknown10 | hypothesis | 52 | 63% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
@@ -58,7 +58,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 22 | EnterArea | probable | 511 | 99% | `BezgelorWorld.Quest.ObjectiveRules.location_objective?/1`, `BezgelorWorld.Zone.PlayerQuests.moved/3` +1 |
 | 23 | ActivateTargetGroup | established | 96 | 93% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 24 | CompleteQuest | established | 39 | 100% | `BezgelorWorld.Zone.PlayerQuests` |
-| 25 | CompleteEvent | probable | 151 | 100% | `BezgelorWorld.Zone.PublicEvents`, `BezgelorWorld.Scripts.QuestHoldouts` +3 |
+| 25 | CompleteEvent | probable | 152 | 100% | `BezgelorWorld.Zone.PublicEvents`, `BezgelorWorld.Scripts.QuestHoldouts` +3 |
 | 27 | Unknown27 | unknown | 1 | 0% |  |
 | 28 | Unknown28 | hypothesis | 5 | 60% | `BezgelorWorld.Quest.ObjectiveRules.matches?/3` |
 | 29 | Unknown29 | unknown | 2 | 0% |  |
@@ -82,10 +82,10 @@ Handled means our code has a generic route that could complete the row; whether 
 
 | type | name | unhandled | errors | sample ids |
 |---:|---|---:|---:|---|
-| 2 | KillCreature | 26 of 599 | 0 | 4772, 5294, 5322, 6231, 6235, 6239, 6243, 6246 |
-| 3 | TalkTo | 10 of 350 | 0 | 3908, 4062, 6206, 6207, 6213, 6214, 6215, 6216 |
+| 2 | KillCreature | 26 of 598 | 0 | 4772, 5294, 5322, 6231, 6235, 6239, 6243, 6246 |
+| 3 | TalkTo | 9 of 350 | 0 | 3908, 4062, 6206, 6207, 6213, 6214, 6215, 6216 |
 | 4 | CollectItem | 90 of 327 | 0 | 1277, 1278, 1279, 1280, 1957, 1959, 1960, 2337 |
-| 5 | ActivateEntity | 495 of 1556 | 0 | 1962, 1978, 2932, 2933, 3095, 3096, 3097, 3098 |
+| 5 | ActivateEntity | 484 of 1556 | 0 | 1962, 1978, 2932, 2933, 3095, 3096, 3097, 3098 |
 | 8 | KillTargetGroups | 12 of 498 | 0 | 1891, 8561, 9259, 17640, 18869, 18871, 18873, 18981 |
 | 9 | ActivateEntity2 | 1 of 18 | 0 | 2365 |
 | 11 | SpellSuccess | 4 of 128 | 0 | 9882, 15816, 16525, 16577 |
