@@ -16712,6 +16712,15 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   that plays the models' own AP_State3_Idle on it, VisualEffect 18643; that a
   returning player does not see the arrival again), designed (the 5 s of grace). Where: `Cinematic.OutpostM13Arrival`,
   `Cinematic.OutpostM13Departure`, `Cinematic.ShiphandScene`, `Scripts.OutpostM13`. Status: guess.
+- **Infestation's arrival cinematic (GC180) plays once to each player who begins the mission at its entrance, its departure
+  (GC182) to a player who uses "Return to Nexus" once the mission is done; they leave when it ends or they skip it (25 s after the
+  click if the client never reports it).** Basis: derived (the actors, their sequences and cuts, the arrival's place, WorldLocation2
+  49654, the player's attachment 22, the sounds and the subtitles' texts from the client data), retail footage
+  (https://www.youtube.com/watch?v=iTLWx8Evla8&t=5s and &t=1246s: when they play, the subtitles' times, the black and white, the
+  fades, and the player and the group in the arrival's last shot), guess (VisualEffect 46873 for the black and white; the
+  departure's place, WorldLocation2 49655; that a returning player does not see the arrival again; that a player who gives up
+  leaves without the departure), designed (the 5 s of grace). Where: `Cinematic.InfestationArrival`,
+  `Cinematic.InfestationDeparture`, `Cinematic.ShiphandScene`, `Scripts.InfestationCinematics`. Status: guess.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the

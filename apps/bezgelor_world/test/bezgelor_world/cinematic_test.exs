@@ -17,6 +17,8 @@ defmodule BezgelorWorld.CinematicTest do
     ElderootAwakens,
     ElderootBurns,
     EverstarGroveOnCreate,
+    InfestationArrival,
+    InfestationDeparture,
     LevianBayOnCreate,
     NorthernWildsOnCreate,
     NoviceTutorialCombatProjector,
@@ -40,7 +42,9 @@ defmodule BezgelorWorld.CinematicTest do
     OpeningDoorsRescue,
     CalidorsAugmentation,
     OutpostM13Arrival,
-    OutpostM13Departure
+    OutpostM13Departure,
+    InfestationArrival,
+    InfestationDeparture
   ]
   @exile %{guid: 0x2000_0042, position: {4100.0, -660.0, -5140.0}, faction: 167, race: 1}
   @dominion %{guid: 0x2000_0043, position: {40.0, -852.0, -530.0}, faction: 166, race: 4}
@@ -244,6 +248,95 @@ defmodule BezgelorWorld.CinematicTest do
       assert texts == for({_, id} <- lines, id != 0, do: id)
       assert lines == Enum.sort(lines) and Enum.all?(lines, fn {delay, _} -> delay < duration end)
     end
+  end
+
+  test "Infestation: each at the place the client's table has for it, cut as its camera is" do
+    for {module, location, actors, shots, duration, sound, texts, grey} <- [
+          {InfestationArrival, 49_654, Enum.to_list(70_347..70_352),
+           [{7, 0}, {8, 8_033}, {9, 11_633}, {10, 19_500}], 26_667, 48_269,
+           [721_473, 721_476, 721_474, 721_475], {0, 19_500}},
+          {InfestationDeparture, 49_655, Enum.to_list(70_353..70_358),
+           [{7, 0}, {8, 6_300}, {9, 13_033}], 20_000, 48_270, [721_482, 721_484, 721_485],
+           {6_300, 20_000}}
+        ] do
+      packets = packets(module, @exile)
+      assert module.duration_ms() == duration
+      assert %World.ServerCinematicNotify{delay: ^duration} = hd(packets)
+
+      models =
+        for %World.ServerCinematicActorAdd{creature2_id: id} = a <- packets, id != 0, do: a
+
+      assert Enum.map(models, & &1.creature2_id) == actors
+      {:ok, at} = BezgelorData.get_world_location(location)
+      assert at.worldId == 1232
+
+      for %{position: {x, y, z}} <- models do
+        assert_in_delta x, at.position0, 0.001
+        assert_in_delta y, at.position1, 0.001
+        assert_in_delta z, at.position2, 0.001
+      end
+
+      camera = hd(models).unit_id
+
+      assert shots ==
+               for(
+                 %World.ServerCinematicCameraAttach{parent_unit_id: ^camera} = c <- packets,
+                 do: {c.attach_id, c.delay}
+               )
+
+      effects = for %World.ServerCinematicVisualEffectAdd{} = e <- packets, do: e
+      played = Enum.map(effects, &{&1.visual_effect_id, &1.unit_id})
+      for %{unit_id: id} <- models, do: assert({45_237, id} in played)
+      assert {sound, @exile.guid} in played
+
+      # Black and white for this part of it.
+      {from, until} = grey
+      assert [%{delay: ^from} = sky] = Enum.filter(effects, &(&1.visual_effect_id == 46_873))
+
+      assert [^until] =
+               for(
+                 %World.ServerCinematicVisualEffectEnd{} = e <- packets,
+                 e.visual_effect_unique_id == sky.visual_effect_unique_id,
+                 do: e.delay
+               )
+
+      lines = for %World.ServerCinematicText{} = t <- packets, do: {t.delay, t.localized_text_id}
+      assert texts == for({_, id} <- lines, id != 0, do: id)
+      assert lines == Enum.sort(lines) and Enum.all?(lines, fn {delay, _} -> delay < duration end)
+    end
+  end
+
+  test "Infestation's arrival ends with the viewer and the group in the picture" do
+    packets = packets(InfestationArrival, @exile)
+    actors = for %World.ServerCinematicActorAdd{} = a <- packets, do: a
+    [platform] = Enum.filter(actors, &(&1.creature2_id == 70_352))
+
+    # The viewer's copy, on the "Player" model.
+    assert [%{unit_id: copy, delay: 0}] = Enum.filter(actors, &(&1.creature2_id == 0))
+
+    assert [%{actor_unit_id: ^copy, attachment_id: 22} = ride] =
+             for(%World.ServerCinematicPlatformAdd{} = p <- packets, do: p)
+
+    assert ride.platform_unit_id == platform.unit_id
+
+    # The world, with the rest of the group, is hidden until the last shot; the viewer's own unit stays hidden.
+    [{_, last_shot} | _] =
+      Enum.reverse(
+        for %World.ServerCinematicCameraAttach{} = c <- packets, do: {c.attach_id, c.delay}
+      )
+
+    shown = for %World.ServerCinematicActorVisibility{} = v <- packets, do: v
+
+    assert [{0, true}, {^last_shot, false}] =
+             for(%{unit_id: 0} = v <- shown, do: {v.delay, v.hide})
+
+    guid = @exile.guid
+    assert [{^last_shot, true}] = for(%{unit_id: ^guid} = v <- shown, do: {v.delay, v.hide})
+
+    # The other mission arrivals show no players.
+    others = packets(OutpostM13Arrival, @exile) ++ packets(InfestationDeparture, @exile)
+    refute Enum.any?(others, &match?(%World.ServerCinematicPlatformAdd{}, &1))
+    refute Enum.any?(others, &match?(%World.ServerCinematicActorVisibility{hide: false}, &1))
   end
 
   test "Opening Doors keeps projectiles on cinematic actors and removes them before the end" do

@@ -1,6 +1,7 @@
 defmodule BezgelorWorld.Cinematic.ShiphandScene do
   @moduledoc """
-  What the arrival and departure cinematics of a Shiphand mission have in common (`OutpostM13Arrival`, `OutpostM13Departure`).
+  What the arrival and departure cinematics of a Shiphand mission have in common (`OutpostM13Arrival`, `OutpostM13Departure`,
+  `InfestationArrival`, `InfestationDeparture`).
 
   Each is a set of models (the "GC" rows of Creature2) that share one origin and one clock: the sequence "Cinematic_Misc_00"
   (7832, played by VisualEffect 45237) runs each of them through the whole cinematic, and the camera model's attachments 7, 8, 9
@@ -12,8 +13,15 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
   below the ground. So a prop that would stand in the picture gets a bound actor, Creature2 34156 "Generic Unit - Cinematic
   Active Prop Controller 1", that plays it (VisualEffect 18643). When the actor goes, the client gives the prop back to the
   world's unit on it (34156 again, among the instance's spawns), and the ship stands there as before.
+
+  An arrival may end where the group stands (`:arrive`): the viewer's copy rides the scene's "Player" model, and the world's
+  units, the rest of the group among them, are shown again for the last shot. ServerCinematicActorVisibility for unit 0 is the
+  whole world, for a guid that unit alone, and a unit hidden by its guid stays hidden when the world is shown
+  (WildStar64.exe `0x1405cf640`, `0x140459b3e`): the viewer's own unit is, or they would stand there twice.
   """
   import BezgelorWorld.Cinematic
+
+  alias BezgelorProtocol.Packets.World
 
   @whole_sequence 45_237
   @mute_game_audio 21_853
@@ -26,11 +34,13 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
     * `:origin`, `:duration` (ms)
     * `:actors` - Creature2 ids, the camera first
     * `:props_away` - `[{map prop, its position}]`, the props to keep out of the picture
-    * `:shots` - `[{camera attachment, when it begins}]`
+    * `:shots` - `[{camera attachment, when it begins}]`, or `{attachment, begins, fade}` for one that comes out of black
+      over `fade` ms
     * `:sound` - VisualEffect
     * `:fade` - `{in, out}` (ms)
     * `:texts` - `[{LocalizedText, from, until}]`, the subtitles
     * `:effects` - `[{VisualEffect, options}]` on the viewer
+    * `:arrive` (optional) - `{Creature2 of the "Player" actor, its attachment, when the world is shown}`
   """
   def build(viewer, %{duration: duration, fade: {fade_in, fade_out}} = scene) do
     c =
@@ -61,11 +71,12 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
     camera = get_actor(c, hd(scene.actors))
 
     shots =
-      for {attachment, delay} <- scene.shots, reduce: [] do
-        shots -> shots |> camera_attach(camera, delay, attachment) |> camera_transition(delay, 0)
+      for shot <- scene.shots, reduce: [] do
+        shots -> shots ++ shot(camera, shot)
       end
 
     c
+    |> arrive(viewer, scene)
     |> add_camera(shots)
     |> scale_transition(2, 1500, 0, 1500)
     |> add_keyframes(
@@ -73,4 +84,27 @@ defmodule BezgelorWorld.Cinematic.ShiphandScene do
         [visual_effect(@mute_game_audio, viewer.guid), visual_effect(scene.sound, viewer.guid)]
     )
   end
+
+  @cut 0
+  @through_black 3
+
+  defp shot(camera, {attachment, delay}),
+    do: [] |> camera_attach(camera, delay, attachment) |> camera_transition(delay, @cut)
+
+  defp shot(camera, {attachment, delay, fade}),
+    do:
+      []
+      |> camera_attach(camera, delay, attachment)
+      |> camera_transition(delay, @through_black, 0, 0, fade)
+
+  defp arrive(c, viewer, %{arrive: {creature, attachment, delay}} = scene) do
+    c
+    |> set_player_actor(get_actor(c, creature), scene.origin, attachment)
+    |> add_keyframes([
+      %World.ServerCinematicActorVisibility{delay: delay, unit_id: viewer.guid, hide: true},
+      %World.ServerCinematicActorVisibility{delay: delay, unit_id: 0, hide: false}
+    ])
+  end
+
+  defp arrive(c, _viewer, _scene), do: c
 end
