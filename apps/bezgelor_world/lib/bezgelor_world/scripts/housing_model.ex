@@ -11,9 +11,12 @@ defmodule BezgelorWorld.Scripts.HousingModel do
 
   The trip is Recall - House's own, without its cast and cooldown: the residence's entrance, and the exit pad
   leads back to the hologram. A player without a residence stays and is told. The step counts before the trip
-  (`Zone.Instance`).
+  (`Zone.Instance`), and the hologram stays in view after it (`unit?/1`).
   """
   use BezgelorWorld.Script, creature: [26_350], name: "HousingModel"
+
+  @doc "Is it the Housing Model? The zone does not hide it as a spent quest unit."
+  def unit?(creature_id), do: creature_id == 26_350
 
   @impl true
   def on_activate(%{guid: player}, _unit, :activate, _ctx), do: [{:go_home, player}]

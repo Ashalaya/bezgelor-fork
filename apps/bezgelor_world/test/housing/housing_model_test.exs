@@ -42,6 +42,20 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
     end
   end
 
+  test "the hologram stays after it did the quest's step, and takes the player home again" do
+    {zone, character, quest} = city("Thayd", 14)
+    {:ok, _residence} = Housing.ensure_residence(character)
+
+    {guid, unit} = use_hologram(zone, character, "Thayd")
+    assert_receive {:teleport_to, %{world_id: @house}}, 5_000
+    assert eventually(fn -> objectives(character.id, quest) == [1, 1, 4, 1] end, 4_000)
+
+    # Not taken from view, as a spent quest unit is.
+    refute_receive {:connection_message, {:hide_creature, ^unit}}, 1_000
+    Instance.activate_unit(zone, guid, unit, :cast, 8)
+    assert_receive {:teleport_to, %{world_id: @house}}, 5_000
+  end
+
   test "a player without a residence stays, and is told" do
     {zone, character, _quest} = city("Illium", 3)
     assert Housing.residence_of(character.id) == nil
@@ -79,7 +93,7 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
     {zone, character, quest}
   end
 
-  # The player stands by the hologram and uses it, as the client does.
+  # The player stands by the hologram and uses it, as the client does: `{the player's unit, the hologram's}`.
   defp use_hologram(zone, character, name) do
     {_, _, {x, y, z} = at, _} = @cities[name]
     near = {x + 1.5, y, z}
@@ -97,6 +111,7 @@ defmodule BezgelorWorld.Housing.HousingModelTest do
     Instance.player_moved(zone, guid, near, {Telegraph.angle_to(near, at), 0.0, 0.0})
     _ = collect_packets(300)
     Instance.activate_unit(zone, guid, unit, :cast, 7)
+    {guid, unit}
   end
 
   defp objectives(id, quest),
