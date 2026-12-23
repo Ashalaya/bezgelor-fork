@@ -383,6 +383,7 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityPassTest do
                 :ground -> :ground
                 {:hover, _} -> :hover
                 {:raised_floor, _} -> :raised
+                {:hang, _} -> :hanging
                 {:off, _} -> :off
                 {:no_terrain, _} -> :no_terrain
               end)
