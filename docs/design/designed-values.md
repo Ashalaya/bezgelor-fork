@@ -9146,7 +9146,7 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
-- **The Elder Vault's south pad leads up to Surfskitter Cave, for anyone and any number of times** (2026-12-23, issue
+- **The Elder Vault's north pad leads up to Surfskitter Cave, for anyone and any number of times** (2026-12-23, issue
   3248). Only step 9255 of "Lost in the Fog" (5865) moved a player there, once, when it completed (below). Who went back
   into the vault could not return to Greyshore. QuestDirection 12, the quest's way to Greyshore, names the pad
   (WorldLocation2 20585, captured unit Creature2 26007) as the way from inside the vault (WorldZone 1309); the far end is

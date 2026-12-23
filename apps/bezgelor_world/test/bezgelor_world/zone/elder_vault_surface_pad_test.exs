@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Zone.ElderVaultSurfacePadTest do
   @moduledoc """
-  Issue 3248: the pad at the south end of The Elder Vault (Levian Bay, world 1387) worked once. Only the
+  Issue 3248: the pad at the north end of The Elder Vault (Levian Bay, world 1387) worked once. Only the
   step "Use the Eldan Teleporter to access the cave to the surface" (9255) of "Lost in the Fog" (5865)
   moved a player, when it completed. A player who went back into the vault stood on the pad and stayed
   there, with the rest of the quest on the other side.
@@ -11,7 +11,7 @@ defmodule BezgelorWorld.Zone.ElderVaultSurfacePadTest do
   alias BezgelorWorld.Teleporters
   alias BezgelorWorld.Zone.Instance
 
-  # The step's marker on the pad (WorldLocation2 20585) and two spots north of it, in the
+  # The step's marker on the pad (WorldLocation2 20585) and two spots south of it, in the
   # hall, both outside the step's 15 m area: the step and the pad are reached by one update.
   @marker {-2712.3, -1326.6, -6200.9}
   @beside {-2712.3, -1326.6, -6180.0}
