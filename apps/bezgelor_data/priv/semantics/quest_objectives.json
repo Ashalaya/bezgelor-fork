@@ -912,6 +912,16 @@
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@power_suits",
+     "ids": [
+      70902,
+      72523
+     ],
+     "issue": "#3059",
+     "reason": "Designed: the power suits of Snowblower Stoppage stay usable until the quest's steps are done, since the jumpstarts are a button on the suit's bar and the quest has a step of its own for putting it on again. The rule that would cover the uniforms of Dicey Deliveries would cover these too."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
      "match": "quest_id == 5925",
      "issue": "#1778",
      "reason": "Workaround: the Bonebound Totem stall in A Meeting in Darkness."

@@ -21,7 +21,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
   The rotation offers a daily only on the day its set draws it (`Quest.HolidayDailies`), so the
   accept is made with an offered day's context, as `QuestLog.accept/3` reads the day (`ctx.now`);
   the zone's own accept reads the wall clock, which a test cannot move. The rest of the quest runs
-  in a real Illium and Thayd, with the live event's units standing where the spawn data puts them.
+  in a real Illium and Thayd, with the live event's units standing where the spawn data puts them and the
+  scripts the server binds (`scripts: nil`: a zone of `ScriptCase` has none otherwise, and the suit stayed on).
 
   Fewer places than jumpstarts: the client marks four places in Illium and two in Thayd for the six
   jumpstarts, so a Snowblower comes back for the player after its spawn's respawn period
@@ -332,7 +333,11 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
       assert taken.state == 1
       assert taken.objectives == [0, 0, 0], "a taken daily starts at 0 of each of its three steps"
 
-      zone = start_zone(world_id: world, instance_id: 1, load_timeout: @load_timeout)
+      zone =
+        start_zone(world_id: world, instance_id: 1, load_timeout: @load_timeout, scripts: nil)
+
+      assert script(zone, "SnowblowerSuitOff"), "the zone does not run SnowblowerSuitOff"
+
       {rx, ry, rz} = Map.fetch!(@receiver_at, quest_id)
 
       guid =
@@ -362,6 +367,9 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
       assert outfit_worn?(payload(suit, :server_entity_visual_update)),
              "the suit's outfit #{@outfit_display} was never sent"
 
+      %{suit_spell: suit_spell} = Map.fetch!(@quests, quest_id)
+      assert wears?(zone, guid, suit_spell)
+
       # 2. Six jumpstarts with Static Charges, pressed from the suit's bar.
       index = Enum.find_index(quest_steps(quest_id), &(&1 == jump_o))
       jumps = six_jumpstarts(zone, guid, character_id, quest_id, index, @jumpstart_deadline_ms)
@@ -379,6 +387,10 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
       assert eventually(fn -> state(character_id, quest_id) == 2 end, 5_000),
              "the quest is not achieved: #{inspect(quest(character_id, quest_id))}"
 
+      # The suit comes off by itself with the sixth (the retail recording; GitHub #3059), and the bar with it.
+      assert eventually(fn -> not wears?(zone, guid, suit_spell) end, 2_000),
+             "the suit is still on"
+
       # 3. Hand in at the Tradition Troubleshooter for 10 ColdCash.
       [receiver] = creatures_of(zone, @receiver, Map.fetch!(@receiver_at, quest_id), 6.0)
       Instance.entity_interact(zone, guid, receiver.entity.guid)
@@ -393,6 +405,75 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerTest do
 
       assert script_errors(zone) == []
     end
+
+    test "Snowblower Stoppage #{quest_id}: dropped with the suit on, the suit comes off" do
+      quest_id = unquote(quest_id)
+      %{faction: faction, suit_spell: suit_spell} = Map.fetch!(@quests, quest_id)
+      character_id = 68_000_000 + System.unique_integer([:positive])
+      MemoryStore.reset(character_id)
+      on_exit(fn -> MemoryStore.reset(character_id) end)
+      take_daily(character_id, quest_id)
+
+      # An empty world will do: the suit is cast on the player, with no stand to take it from.
+      zone = start_zone(scripts: nil)
+
+      guid =
+        enter(zone, connection(),
+          id: character_id,
+          character: [level: 10, faction_id: faction, race: 1]
+        )
+
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: suit_spell,
+        target_id: guid,
+        user_initiated: false
+      })
+
+      cast_id = await_cast_start(suit_spell)
+      Instance.client_side_interaction(zone, guid, cast_id, 3)
+      Instance.client_side_interaction(zone, guid, cast_id, 1)
+      assert eventually(fn -> wears?(zone, guid, suit_spell) end, 5_000), "the suit is not on"
+      assert state(character_id, quest_id) == 1
+
+      Instance.quest_abandon(zone, guid, quest_id)
+
+      assert eventually(fn -> not wears?(zone, guid, suit_spell) end, 2_000),
+             "the suit is still on"
+
+      refute state(character_id, quest_id) == 1
+      assert script_errors(zone) == []
+    end
+  end
+
+  describe "the suit without its quest" do
+    alias BezgelorWorld.Scripts.SnowblowerSuitOff
+
+    test "a dropped, failed or handed-in quest takes either suit off; reaching Achieved alone does not" do
+      off = [{:remove_aura, 7, 80_397}, {:remove_aura, 7, 83_529}]
+
+      for quest_id <- [10_034, 10_035] do
+        for gone <- [nil, 3, 4, 5],
+            do:
+              assert(
+                SnowblowerSuitOff.on_quest_state_change(%{guid: 7}, quest_id, gone, 1, %{}) == off
+              )
+
+        assert SnowblowerSuitOff.on_quest_state_change(%{guid: 7}, quest_id, 2, 1, %{}) == :ok
+        assert SnowblowerSuitOff.on_quest_state_change(%{guid: 7}, quest_id, 1, nil, %{}) == :ok
+      end
+    end
+
+    test "only the sixth jumpstart takes it off" do
+      assert SnowblowerSuitOff.on_objective_update(%{guid: 7}, 10_034, 1, 5, %{}) == :ok
+      assert SnowblowerSuitOff.on_objective_update(%{guid: 7}, 10_034, 0, 6, %{}) == :ok
+      assert [_, _] = SnowblowerSuitOff.on_objective_update(%{guid: 7}, 10_034, 1, 6, %{})
+    end
+  end
+
+  defp wears?(zone, guid, spell4_id) do
+    pid = BezgelorWorld.ProcessLookup.whereis(BezgelorWorld.ZoneRegistry, zone)
+    auras = :sys.get_state(pid).player_info[guid][:auras] || %{}
+    Enum.any?(Map.values(auras), &(&1.spell4_id == spell4_id))
   end
 
   defp payload(packets, opcode),
