@@ -21334,6 +21334,25 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   - **Trigger.** 2.5 m round the rune (a guess): the runes of one island stand 10 to 17 m apart and 5 to 8 m from its middle.
   - In-game check: `/c teleport coordinates 2466.7 -726.3 -3274.6 51`, run along a rune's arrow and over the rune.
 
+## A crowd-control state on the unit a player used
+
+- **A CCState row on the primary target (Spell4Effects `targetFlags` 2) of a creature's own activate spell lands on the
+  unit the player used, hostile or not** (2026-12-23, #2962). Crowd control landed only on a hostile target, so the
+  Pugilist of "So, Ye Wanna Be a Pirate" stood on after the lost fistfight; both recordings of the quest (youtube
+  d3ipZtLiIOY 4:58, 0PnJ8oTtf8Y 0:35) show him thrown down, stars round his head, as the Knockdown row 229281 of
+  87571 says. Six of the 2,125 activate spells have such a row that names its state: 87571, "Snap Out of It!" 24301
+  (Traumatized Survivors 12954 to 12964) and "Slap" 29247 (22200) with a Knockdown of 4 s, "Freeing Traveler" 42461
+  (39689) with one of 2 s, "Totem Incineration" 43140 (43173) with a Disable of 5 s, and "Mugging" 54146 (47110) with a
+  Root of 4 s. Diffuse Bomb 29217 and Bottle Toss 40839 name no state and are left out, as on the player's side below
+  (Bottle Toss's Redmoon units can be fought: its Stun lands on them as on any foe, as before).
+  Never a player, never another unit in the spell's area, and not a unit that fights, evades or is dead; the unit's interrupt armor,
+  immunity and resilience count.
+  **Our reading:** 87571's row lasts until removed and no other spell removes it; it ends with the spell's other rows on
+  the unit, 4 s. The client keeps such a row whatever time it is sent, and takes the state off only when the whole buff
+  is removed first (seen in the client: after the single message, or the other way round, he stays down), so that is
+  the order sent. Where: `Spell.AuraEffects` (`used_unit_cc?/4`), `Spell.AuraPackets.for_events/3` (`client_holds`).
+  Status: established for 87571 (rows, recordings); derived for the other five, on no recording yet.
+
 ## A crowd-control state a player puts on itself
 
 - **A CCState row aimed at its caster alone (Spell4Effects `targetFlags` 1) lands on a player caster only when its spell
