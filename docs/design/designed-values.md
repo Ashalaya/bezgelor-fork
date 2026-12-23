@@ -19577,13 +19577,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
   distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
   example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. Among the spells
-  a player casts that have one are a jet pack's bar (75911, 72645), the toy Sky High (84070), the gas vents of Star-Comm
-  Basin (69530, 28 m, on whoever opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410,
-  is not placed). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no
-  harm while it only logs. In `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up
-  and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
-  `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
-  designed (who is listed), not checked in a client.
+  a player casts that have one are a jet pack's bar (75911, 72645), the Jet Boost of Snowblower Stoppage's power suits
+  (80396 in Illium, 83530 in Thayd), the toy Sky High (84070), the gas vents of Star-Comm Basin (69530, 28 m, on whoever
+  opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410, is not placed). The movement
+  check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no harm while it only logs. In
+  `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up and 20 m forward takes about
+  38 m of it, so the second of two boosts in a row would be put back in mid-air. Where: `Spell.SupportEffects`
+  (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code), designed (who is listed),
+  not checked in a client.
 - **Whoever is thrown by such a move lands free once** (GitHub #322, 2026-12-23). The first landing after a listed move
   costs no health, on the height it left or a lower ledge. Before, the fall from a gas vent of Star-Comm Basin (28 m)
   counted, since using a unit gives none of the grace a pressed ability has. Basis: the tooltip of the vents' own knock-up
@@ -20291,6 +20292,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
   `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
   (the places).
+- **The boost of Snowblower Stoppage's suits: the boost zone is the whole named zone** (2026-12-22, GitHub #322). The
+  rows of the Jet Boost (Spell4 80396 in Illium, 83530 in Thayd) ask for two things at once: the trigger volume 8222 and
+  the zone 2194 (Legion's Way), or the volume 8457 and the zone 2554 (Fortune's Ground); Prerequisites 37943 and 39804
+  for being inside, 37925 and 39805 with NotEqual for being outside. The volumes are server data the client does not
+  hold. Ours: each of the two volumes is read as the zone named beside it, the zones inside it included (Legion's Way has
+  4403 and 4429), so the boost works in all of that zone and may reach further than retail's did. The suits stand in other
+  districts (2196, 4408), where it does nothing. The volumes of the other power suits (79999 in Grimvault, 83422 in
+  Arcterra) have no zone beside them and stay undecided.
+  The best evidence for the zones is the client's refusal of Thayd's boost outside it: "Must be near Snowblowers"
+  (LocalizedText 741677, on Prerequisite 40281). In Illium the button is silent outside the zone.
+  A player has 83882 "In Flight Zone" ("You're in the boost zone! Jump into the sky!") whenever two things hold, whichever
+  comes first: they are in the zone and the jumpstart step is open. The zone's process looks every 250 ms at the players
+  who have one of the two quests; the dead get it when they stand again. Thayd's boost asks for that spell (40281) and no
+  client row casts it. That Illium shows it too is derived from its name and its condition 40283, which name both quests.
+  Where: `Spell.Prerequisite` (`@volume_zones`), `Scripts.SnowblowerBoostZone`. Test:
+  `winterfest_suit_boost_test.exs`. Status: designed (the volume as the zone), established (the rows), not checked in a
+  client.
 - **The Cheer Coordinator in the two capitals** (2026-12-19). The Protostar
   Cheer Coordinator (Creature2 67507) gives and receives "Commercial Caroling" (10459/10460), which the rotation
   does not offer. Our file places it at the contributor's two places (`designed_live_event_spawns.json`, one entry per capital,
