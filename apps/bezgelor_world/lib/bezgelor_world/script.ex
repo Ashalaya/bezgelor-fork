@@ -69,7 +69,10 @@ defmodule BezgelorWorld.Script do
   `on_add_to_map(entity, ctx)` (players, and creatures spawned by scripts),
   `on_remove_from_map(entity, ctx)`, `on_enter_zone(player, world_zone_id, ctx)`
   (NF IWorldEntityScript.OnEnterZone), `on_cinematic_end(player_guid, cinematic, ctx)` (the
-  client reported the player's cinematic `cinematic` Ended; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
+  client reported the player's cinematic `cinematic` Ended; not in NF),
+  `on_exit_portal(player_guid, creature_id, ctx)` (the player uses an exit portal of the instance; a script that
+  answers with actions keeps them in and lets them out itself with `{:leave_instance, player}`, after a cinematic
+  say; not in NF), `on_unit_death(unit, killer_guid, ctx)`,
   `on_unit_evade(creature, ctx)` (a creature lost its targets or was leashed and resets: a wipe),
   `on_public_event_finish(event_id, result, ctx)`, `on_public_event_objective(event_id,
   objective_id, status, count, ctx)` (an objective of any event of the zone became `:active`, progressed or
@@ -148,6 +151,7 @@ defmodule BezgelorWorld.Script do
   @callback on_remove_from_map(entity(), Context.t()) :: result()
   @callback on_enter_zone(entity(), non_neg_integer(), Context.t()) :: result()
   @callback on_cinematic_end(non_neg_integer(), module(), Context.t()) :: result()
+  @callback on_exit_portal(non_neg_integer(), non_neg_integer(), Context.t()) :: result()
   @callback on_unit_death(entity(), non_neg_integer() | nil, Context.t()) :: result()
   @callback on_unit_evade(entity(), Context.t()) :: result()
   @callback on_public_event_finish(non_neg_integer(), term(), Context.t()) :: result()
@@ -241,6 +245,7 @@ defmodule BezgelorWorld.Script do
                       on_remove_from_map: 2,
                       on_enter_zone: 3,
                       on_cinematic_end: 3,
+                      on_exit_portal: 3,
                       on_unit_death: 3,
                       on_unit_evade: 2,
                       on_public_event_finish: 3,

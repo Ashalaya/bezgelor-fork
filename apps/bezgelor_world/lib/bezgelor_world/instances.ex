@@ -599,14 +599,31 @@ defmodule BezgelorWorld.Instances do
     end
   end
 
+  # Does a map script of the instance keep the player for now (a departure cinematic, `on_exit_portal`)?
+  # Without an answer from the zone the portal takes them out.
+  defp held_by_script?(session, creature_id) do
+    with {_world_id, instance_id} = key when instance_id != @open_world <- session[:zone_key],
+         guid when is_integer(guid) <- session[:entity_guid] do
+      BezgelorWorld.Zone.Instance.scripts(key, {:exit_portal, guid, creature_id}) == :held
+    else
+      _ -> false
+    end
+  catch
+    :exit, _ -> false
+  end
+
   defp use_portal(state, _unit_id, %{direction: :exit_unit, to: to}) do
     send(self(), {:teleport_to, Map.put(to, :source, :objective)})
     {[], state}
   end
 
-  defp use_portal(state, _unit_id, %{direction: :exit}) do
-    {_result, packets, state} = exit_instance(state, :exit_portal)
-    {packets, state}
+  defp use_portal(state, _unit_id, %{direction: :exit} = portal) do
+    if held_by_script?(state.session_data, portal.creature_id) do
+      {[], state}
+    else
+      {_result, packets, state} = exit_instance(state, :exit_portal)
+      {packets, state}
+    end
   end
 
   # A transport ship: to its place in the open world.

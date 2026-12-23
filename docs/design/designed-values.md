@@ -16702,6 +16702,16 @@ transformation of Katja. What they do not: Creature2 links to no spell, so
   Infector (4415), Space Fraz (12022) and Space Frizlet (11872) list more than the generic list had for their
   Creature2 rows (and nothing for the veteran rows): designed records in creature_abilities.json give each row, normal
   and veteran, the page's spells without its auto-attacks.
+- **Outpost M-13's arrival cinematic (GC176) plays once to each player who lands on the surface, its departure (GC179) to a
+  player who uses the shuttle's ladder; they leave when it ends or they skip it (33.7 s after the click if the client never
+  reports it).** Basis: derived (the actors, their sequences and cuts, the places, WorldLocation2 49828 and 49672, the sounds
+  and the subtitles' texts from the client data), retail footage (https://www.youtube.com/watch?v=UXxj9Q5NgyA&t=234s and
+  &t=1002s: when they play, the subtitles' times, the black and white and the fades), guess (VisualEffects 46873 and 46875 for
+  the black and white; how the landed ship, prop 1050346, and the parked shuttle, prop 1250626, are away meanwhile, as they are
+  in the footage: a unit of Creature2 34156 bound to each, as the capture has on other maps' arrival props, and an actor 34156
+  that plays the models' own AP_State3_Idle on it, VisualEffect 18643; that a
+  returning player does not see the arrival again), designed (the 5 s of grace). Where: `Cinematic.OutpostM13Arrival`,
+  `Cinematic.OutpostM13Departure`, `Cinematic.ShiphandScene`, `Scripts.OutpostM13`. Status: guess.
 - **Outpost M-13's Exit Panel (Creature2 23470) stands in the ship from the start, at
   the place measured in the client (9687.39 -926.88 5035.08, on the wall: `keep_height`, new for instance spawns; the Jabbithole
   archive's one retail sighting, 9687 -926 5035, agrees); using it completes 262 "Go to the asteroid surface" and the

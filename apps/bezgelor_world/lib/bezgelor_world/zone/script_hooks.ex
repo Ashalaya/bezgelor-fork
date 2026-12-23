@@ -1169,6 +1169,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       {:cinematic, guid, module} ->
         {:ok, play_cinematic(state, guid, module)}
 
+      # A player uses an exit portal of the instance (`Instances.portal_interact/2`): `:held` when a map script
+      # answered with actions (it lets the player out itself), else `:leave`. A script that fails holds nobody.
+      {:exit_portal, guid, creature_id} ->
+        exit_portal(state, guid, creature_id, effect)
+
       # The real outcome: `{:ok, health_left, lost_pct}` (what was truly taken, as a share of the maximum),
       # or `{:error, :no_target | :invulnerable | :evading | :creature_dead}` when the hit is refused
       # (`Creatures.refusal/1`), so the GM's reply does not claim damage that was not dealt.
@@ -1338,6 +1343,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   defp fire_type(state, type, hook, args, effect) do
     Enum.reduce(Scripts.keys(scripts(state), type), state, &fire(&2, &1, hook, args, effect))
+  end
+
+  defp exit_portal(state, guid, creature_id, effect) do
+    Enum.reduce(Scripts.keys(scripts(state), :map), {:leave, state}, fn key, {answer, state} ->
+      case Scripts.invoke(scripts(state), key, :on_exit_portal, [guid, creature_id], state) do
+        {s, []} -> {answer, put(state, s)}
+        {s, actions} -> {:held, run(put(state, s), key, actions, effect)}
+      end
+    end)
   end
 
   @doc false
