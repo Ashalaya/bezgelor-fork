@@ -6540,6 +6540,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     WorldLocation2 near the step's marker 25408 that no other table names (25701, 25702 and 25703, 10.4 to 12.5 m from
     the post on its west side, farther than the 5 to 10 m of the recording), and the attackers come in at four more such
     rows (25356 to 25359, 33 to 38 m west of it): derived.
+  - No Rowsdower is hurt: the three bars of the window stay full through both waves (6:50.7 to 7:02.8 and 7:05 to 7:10, to 3 of 255 pixels, read
+    at 10 frames a second): reference. So the attackers go for the players, with no `attacked` in the record: derived (the
+    recording does not show whom a Munchkin that nobody fights would go for).
   - Designed: which point each attacker takes; that the Rowsdowers go when the run ends, as a Soldier holdout's defended
     units do; that "Rowsdower Rounded Up" also goes when a player in world 51 turns the quest in or drops it (a player
     taken into another player's run before the round-up has no victory after it); and, for every quest holdout, that a
