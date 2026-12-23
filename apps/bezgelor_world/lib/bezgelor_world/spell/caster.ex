@@ -177,7 +177,7 @@ defmodule BezgelorWorld.Spell.Caster do
     PersonalSpellModifiers,
     Prerequisite,
     SettlerCampfire,
-    SpellModifications,
+    SpellModification,
     StandingStill,
     Summons,
     SupportEffects,
@@ -591,8 +591,7 @@ defmodule BezgelorWorld.Spell.Caster do
          :ok <- check_held_charge(caster, spell4, request, now),
          {:ok, spell4, cast_request, threshold} <- threshold_step(caster, spell4, request, now),
          spell4 = apply_barrier_bonus(spell4, cast_request, unit),
-         # Lasting ModifySpell rows on the caster: cast time, range, cooldown (Spell.SpellModifications).
-         spell4 = SpellModifications.modify_spell(spell4, unit),
+         spell4 = apply_spell_mods(spell4, cast_request, unit),
          :ok <- check_threshold_costs(threshold, unit),
          :ok <- check_not_casting(caster, spell4, cast_request, threshold, now),
          :ok <- check_cast(caster, spell4, cast_request, unit, now, world) do
@@ -3331,6 +3330,11 @@ defmodule BezgelorWorld.Spell.Caster do
 
   defp apply_barrier_bonus(spell4, _request, _unit), do: spell4
 
+  # The caster's ModifySpell auras (Spell.SpellModification): the cast time and cooldown of the
+  # spells they select. Their costs follow in Spell.Vital.costs/2.
+  defp apply_spell_mods(%{barrier_bonus: true} = spell4, _request, _unit), do: spell4
+  defp apply_spell_mods(spell4, _request, unit), do: SpellModification.apply(spell4, unit)
+
   defp cast_costs(%{barrier_bonus: true} = spell4, unit),
     do: Enum.reject(Vital.costs(spell4, unit), &(&1.vital == 18))
 
@@ -5079,6 +5083,7 @@ defmodule BezgelorWorld.Spell.Caster do
     |> Enum.flat_map(&field_row(&1, spell4, Map.get(params, :field)))
     |> Enum.map(
       &(&1
+        |> SpellModification.effect(caster_unit)
         |> bound_periodic_damage(spell4)
         |> cap_duration(Map.get(params, :aura_duration_ms))
         |> pulse_row(spell4, caster_unit)

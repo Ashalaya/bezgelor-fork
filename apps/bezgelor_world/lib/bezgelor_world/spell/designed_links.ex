@@ -63,6 +63,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       run, or as soon as the player stops it, dashes or casts anything else, which always
       ends it (designed). Crowd control and death give nothing (designed).
 
+    * Neutralize (Spell4Base 23218, Stalker): its tooltip (Spell4 38838 and its tiers) says "Each use
+      increases the Suit Power cost by `$(smod=399.mod01rawInt)` for `$(eff=140721.durationMs)`s. Stacks
+      `$(spell=58664.sc)` times": the ModifySpell row 140721 of "Stalker - Neutralize - Debuff" (Spell4
+      58664, +5 Suit Power for Neutralize's group, 8 s; `Spell.SpellModification`), which no row of
+      Neutralize casts ("Neutralize - Cost Proxy", 82549, proxies it and nothing casts that). Cast on the
+      caster when Neutralize executes; a second cast adds a stack.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -73,7 +80,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
 
   @links %{
     22522 => [42148],
-    25951 => [78061]
+    25951 => [78061],
+    # Neutralize's Suit Power cost debuff (moduledoc).
+    23218 => [58664]
   }
 
   # Ricochet and Bio Shell's Volatility, by Spell4Base.

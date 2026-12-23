@@ -138,7 +138,6 @@ defmodule BezgelorWorld.Zone.Instance do
     FieldUnit,
     PlayerProperties,
     Procs,
-    SpellModifications,
     SupportEffects,
     ThreatControl,
     Unit,
@@ -9389,7 +9388,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> Map.update(:reputation, %{}, &PlayerAuras.with_overrides(&1, info))
     |> Map.put(:cooldown_modifier_auras, CooldownModifier.auras(own))
-    |> Map.put(:spell_mod_auras, SpellModifications.auras(active_own))
     # The cast under way, for prerequisite type 191 (0: none).
     |> Map.put(:casting_spell4_id, Caster.casting_spell4_id(info[:caster]))
     |> Map.put(:auras, Enum.map(active_auras, & &1.spell4_id))
@@ -9402,6 +9400,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:aura_casters, BezgelorWorld.Spell.Auras.casters(Map.get(info, :auras, %{})))
     |> Map.put(:personal_mods, Auras.personal_mods(own_auras))
     |> Map.put(:cooldown_mods, Auras.cooldown_mods(own_auras))
+    # Its ModifySpell auras: other spells' cast time, cooldown and costs (Spell.SpellModification).
+    |> Map.put(:spell_mods, BezgelorWorld.Spell.SpellModification.auras(active_own))
     |> Map.put(:aura_caster_stacks, caster_stacks)
     |> Map.put(:cc_states, Auras.cc_states(Map.get(info, :auras, %{}), at))
     |> Map.put(:threat_control, ThreatControl.damage_auras(Map.get(info, :auras, %{})))
@@ -9519,7 +9519,8 @@ defmodule BezgelorWorld.Zone.Instance do
       # Augmented Blade (210339) only checks Kinetic Energy and active Overdrive; the range buffs
       # check the resource and their own buff.
       # The max properties too: a percent condition (prerequisite 71, Radiate at full Kinetic
-      # Energy) divides by the resource's max property.
+      # Energy) divides by the resource's max property. The action set and its ranks for the class
+      # tier rows (Bio Shell and Ricochet, "now instant" at tier 5).
       properties =
         case state.entities[guid] do
           %Entity{} = entity -> entity |> player_combat_properties(info, now()) |> elem(3)
@@ -9529,7 +9530,17 @@ defmodule BezgelorWorld.Zone.Instance do
       met? = fn prerequisite, holder, _other ->
         at = now()
         active = for {_id, aura} <- auras, not Auras.expired?(aura, at), do: aura.spell4_id
-        unit = %{guid: guid, class: class, vitals: info.vitals, auras: active, properties: properties}
+
+        unit = %{
+          guid: guid,
+          class: class,
+          vitals: info.vitals,
+          auras: active,
+          properties: properties,
+          action_set: Map.get(info[:spells] || %{}, :action_set, []),
+          ability_tiers: ability_tiers(info)
+        }
+
         holder == guid and BezgelorWorld.Spell.Prerequisite.met?(prerequisite, unit)
       end
 
