@@ -9146,6 +9146,15 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   disarms the pads the player stands in, as an arrival does (`Zone.Instance` `carry_to`).
   Where: `eldan_teleporters.json`, `tools/teleporters/generate.py`, `test/bezgelor_world/zone/enter_the_station_test.exs`.
   Status: derived (the door, the arrival) / designed (one way).
+- **The Elder Vault's south pad leads up to Surfskitter Cave, for anyone and any number of times** (2026-12-23, issue
+  3248). Only step 9255 of "Lost in the Fog" (5865) moved a player there, once, when it completed (below). Who went back
+  into the vault could not return to Greyshore. QuestDirection 12, the quest's way to Greyshore, names the pad
+  (WorldLocation2 20585, captured unit Creature2 26007) as the way from inside the vault (WorldZone 1309); the far end is
+  the one of the 9255 move, the pad with the same unit in Surfskitter Cave (19336). One way: the cave's pad leads to the
+  vault's hub pad, as before. The 9255 move stays; an update that completes the step on the pad moves the player once.
+  That the pad asks for no quest is our choice, as for the vault's other pads. Where: `eldan_teleporters.json`
+  (`wl20585-wl19336:out`, rule designed), `test/bezgelor_world/zone/elder_vault_surface_pad_test.exs`. Status: derived
+  (the pad, the far end) / designed (no quest needed).
 - **The Eldan teleport platforms of Facility Beta and Facility Gamma (Grimvault) lead into the Conduit, and its two pods
   lead back** (2026-12-15, report 2639 on 1.2.2, "On Through the Light" 8598). The platforms (43098 "Phagelab Surface to
   Spire Teleport", no activate spell) credited "Use the Eldan teleport platform to enter the Conduit" (15346) and moved
