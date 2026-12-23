@@ -323,11 +323,13 @@ defmodule BezgelorWorld.Spell.Auras do
   the application only if no stacks remain. `one_stack: true` is shorthand for one.
 
   `keep: ids` leaves the auras with these effect unique ids alone: what the removing cast itself has just
-  put on the unit.
+  put on the unit. Those the removal named start again at one stack (`fresh_stack/2`).
   """
   @spec remove(t(), (aura() -> boolean()) | term(), atom(), keyword()) :: {t(), [event()]}
   def remove(auras, fun, reason, opts \\ []) do
     selected = auras |> Map.values() |> Enum.filter(selector(fun))
+    keep = Keyword.get(opts, :keep, [])
+    {auras, kept_events} = fresh_stack(auras, Enum.filter(selected, &(&1.effect_unique_id in keep)))
 
     selected =
       if Keyword.get(opts, :whole_application, true) do
@@ -337,7 +339,6 @@ defmodule BezgelorWorld.Spell.Auras do
         selected
       end
 
-    keep = Keyword.get(opts, :keep, [])
     selected = Enum.reject(selected, &(&1.effect_unique_id in keep))
 
     selected =
@@ -351,10 +352,27 @@ defmodule BezgelorWorld.Spell.Auras do
 
     stacks = Keyword.get(opts, :stacks, if(opts[:one_stack], do: 1))
 
-    case stacks do
-      n when is_integer(n) and n > 0 -> remove_stacks(auras, selected, n, reason)
-      _ -> drop(auras, selected, reason)
-    end
+    {auras, events} =
+      case stacks do
+        n when is_integer(n) and n > 0 -> remove_stacks(auras, selected, n, reason)
+        _ -> drop(auras, selected, reason)
+      end
+
+    {auras, kept_events ++ events}
+  end
+
+  # The kept auras that the removal named start again at one stack: the cast took over the stacks of the
+  # application it replaced (`add_application/5`, a stack group with a cap), and the removal is the spell's
+  # own way of clearing that application. The Settler Experience Booster (25859, stack group 399) gained a
+  # stack with each cast of its station instead of starting anew.
+  defp fresh_stack(auras, kept) do
+    kept
+    |> Enum.filter(&(Map.get(&1, :stacks, 1) > 1))
+    |> applications()
+    |> Enum.reduce({auras, []}, fn [first | _] = app, {auras, events} ->
+      auras = Enum.reduce(app, auras, &Map.put(&2, &1.effect_unique_id, %{&1 | stacks: 1}))
+      {auras, events ++ [{:stacks, %{first | stacks: 1}, 1}]}
+    end)
   end
 
   defp remove_stacks(auras, selected, count, reason) do

@@ -125,9 +125,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
   #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
   #     (14231: a group of 14230, one creature, and of 2081, the players' factions) and 83380 (1116).
+  #   * Security Clearance 46792 (base 30764): group 6786, Hycrest's two Fleeing Farmers, whom its ally
+  #     mechanic would leave out.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition.
   @aoe_groups %{
     31_757 => 2329,
+    46_792 => 6786,
     77_191 => 12_344,
     77_323 => 12_373,
     80_254 => 12_373,

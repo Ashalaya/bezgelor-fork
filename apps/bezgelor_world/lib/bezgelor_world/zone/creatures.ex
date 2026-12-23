@@ -18,7 +18,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   alias BezgelorCore.{AI, CreatureTemplate, Entity, Spline}
   alias BezgelorData.Store
-  alias BezgelorProtocol.CreatureMovement
+  alias BezgelorProtocol.{CreatureMovement, CreatureView}
   alias BezgelorWorld.{CreatureViewers, WorldManager}
   alias BezgelorWorld.Spell.{AuraPackets, Auras, DiminishingReturns, InterruptArmor}
   alias BezgelorWorld.Zone.{
@@ -804,6 +804,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :still,
     :door_open,
     :platform,
+    :aboard,
     :passengers,
     :creature_row
   ]
@@ -872,7 +873,18 @@ defmodule BezgelorWorld.Zone.Creatures do
     |> project(:ai, @view_ai_keys)
     |> project(:spawn_def, @view_spawn_keys)
     |> project_pet()
+    |> project_look(Map.get(creature_state, :auras))
   end
+
+  # Of its auras only those that change its look (`CreatureView.look/1`).
+  defp project_look(view, %{} = auras) when map_size(auras) > 0 do
+    case for {id, %{look: _} = aura} <- auras, into: %{}, do: {id, Map.take(aura, [:look, :applied_at])} do
+      looks when map_size(looks) > 0 -> Map.put(view, :auras, looks)
+      _ -> view
+    end
+  end
+
+  defp project_look(view, _auras), do: view
 
   @unit_entity_keys [
     :guid,
@@ -1067,16 +1079,17 @@ defmodule BezgelorWorld.Zone.Creatures do
     reach = forget_range * (1 + 1.0e-9) + 1.0e-9
 
     fn creature_state, {near, kept} = acc ->
-      {x, y, z} = current = position_now(creature_state, now)
+      current = position_now(creature_state, now)
+      {x, y, z} = from = BezgelorWorld.Zone.Platforms.seen_from(creature_state, current)
 
       if abs(qx - x) <= reach and abs(qz - z) <= reach and abs(qy - y) <= reach and
            not Map.get(creature_state, :despawned, false) and
-           AI.distance(current, position) <= forget_range do
+           AI.distance(from, position) <= forget_range do
         guid = creature_state.entity.guid
         known? = MapSet.member?(known, guid)
         kept = if known?, do: Map.put(kept, guid, true), else: kept
 
-        if AI.distance(current, position) <= view_range do
+        if AI.distance(from, position) <= view_range do
           new =
             unless known? or MapSet.member?(hidden, guid),
               do: put_in(creature_state.entity.position, current)
@@ -1093,6 +1106,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp view_result({near, kept}, known) do
     entering = for {_guid, creature_state} = new <- near, creature_state != nil, do: new
+    # (what is aboard a platform after it: `Zone.Platforms.seen_from/2`)
+    {aboard, entering} = Enum.split_with(entering, fn {_guid, creature_state} -> Map.has_key?(creature_state, :aboard) end)
+    entering = entering ++ aboard
     {entering, Enum.reject(known, &Map.has_key?(kept, &1))}
   end
 
@@ -1641,11 +1657,11 @@ defmodule BezgelorWorld.Zone.Creatures do
   # control state stayed on the client's unit: a Honeyhive Harvester killed during its Moment of
   # Opportunity (CCState 9 Vulnerability) stayed up in its pose with no death animation until its
   # corpse went (a tester on the client, 2026-12-13).
-  defp end_auras_on_death(%{entity: %{guid: guid}} = creature_state) do
+  defp end_auras_on_death(creature_state) do
     case Map.get(creature_state, :auras, %{}) do
       auras when map_size(auras) > 0 ->
         {auras, events} = Auras.remove(auras, :all, :death)
-        announce(guid, events, auras)
+        announce(creature_state, events, auras)
 
       _ ->
         :ok
@@ -1734,7 +1750,7 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp add_aura(cs, c, guid, aura, now, eligible_threat?) do
     {auras, events} = Auras.add(Map.get(c, :auras, %{}), aura, now)
-    announce(guid, events, auras)
+    announce(c, events, auras)
 
     # (Held with its new auras: an incapacitating state also stops it turning.)
     c = Map.put(c, :auras, auras)
@@ -1817,7 +1833,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     case Map.get(cs.creatures, guid) do
       %{auras: auras} = c when map_size(auras) > 0 ->
         {auras, events} = Auras.remove(auras, selector, reason, opts)
-        announce(guid, events, auras)
+        announce(c, events, auras)
         put(cs, Map.put(c, :auras, auras)) |> recharge_armor_after_cc(guid, events)
 
       _ ->
@@ -1864,7 +1880,7 @@ defmodule BezgelorWorld.Zone.Creatures do
             if events == [] do
               cs
             else
-              announce(guid, events, auras)
+              announce(c, events, auras)
               cs |> put(Map.put(c, :auras, auras)) |> recharge_armor_after_cc(guid, events)
             end
 
@@ -1875,13 +1891,41 @@ defmodule BezgelorWorld.Zone.Creatures do
     end)
   end
 
-  defp announce(guid, events, auras) do
+  # A unit back in its own look gets its lasting effects again this long after its display: sent together, the client
+  # drops them with the old model; 250 ms were enough (seen in the client, the Drunkard's Zs).
+  @effects_after_look_ms 500
+
+  @doc "Send a unit's lasting effects to its viewers again (`{:lasting_effects, guid}`, after its look changed back)."
+  @spec show_lasting_effects(t(), non_neg_integer()) :: :ok
+  def show_lasting_effects(%__MODULE__{creatures: creatures}, guid) do
+    with %{} = c <- Map.get(creatures, guid),
+         false <- Map.get(c, :despawned) == true,
+         do: c |> CreatureView.lasting_effects_packets() |> Enum.each(&broadcast_to_viewers(guid, &1))
+
+    :ok
+  end
+
+  # `c` is the creature as it was before `events`, `auras` its auras after them.
+  defp announce(%{entity: %{guid: guid}} = c, events, auras) do
     log_aura_events(guid, events)
 
     guid
     |> AuraPackets.for_events(events, auras)
     |> Enum.each(&broadcast_to_viewers(guid, &1))
+
+    # A look that came or went (a timed Disguise row on a used unit, `AuraEffects`).
+    if Enum.any?(events, &look_event?/1) do
+      c = Map.put(c, :auras, auras)
+      c |> CreatureView.look_packets() |> Enum.each(&broadcast_to_viewers(guid, &1))
+      if CreatureView.look(c) == nil, do: Process.send_after(self(), {:lasting_effects, guid}, @effects_after_look_ms)
+    end
+
+    :ok
   end
+
+  defp look_event?({:added, %{look: _}}), do: true
+  defp look_event?({:removed, %{look: _}, _reason}), do: true
+  defp look_event?(_event), do: false
 
   # A creature gaining or losing an immunity (SpellEffectImmunity: an NPE Sim-Turret's Turret
   # Immune) or a crowd-control state (a stun, a Moment of Opportunity's Vulnerability and
@@ -2062,7 +2106,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     case Map.get(cs.creatures, guid) do
       %{auras: auras} = c when map_size(auras) > 0 ->
         {auras, events, casts} = BezgelorWorld.Spell.Procs.fire(auras, trigger, guid, other, now, opts)
-        announce(guid, events, auras)
+        announce(c, events, auras)
         {put(cs, Map.put(c, :auras, auras)), casts}
 
       _ ->
@@ -2165,6 +2209,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   @spec forced_move(t(), non_neg_integer(), tuple(), integer(), keyword()) :: t()
   def forced_move(%__MODULE__{} = cs, guid, position, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
+      # Aboard a platform it stays where it is on it (`Zone.Platforms.board/5`).
+      %{aboard: _} ->
+        cs
+
       %{stand_until: until} when is_integer(until) and until > now ->
         cs
 
@@ -2457,7 +2505,7 @@ defmodule BezgelorWorld.Zone.Creatures do
       case Map.get(c, :auras, %{}) do
         auras when map_size(auras) > 0 ->
           {auras, events} = Auras.remove(auras, :all, :removed)
-          announce(guid, events, auras)
+          announce(c, events, auras)
           put(cs, Map.put(c, :auras, auras))
 
         _ ->

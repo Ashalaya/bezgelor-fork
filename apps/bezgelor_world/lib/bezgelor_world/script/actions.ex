@@ -57,8 +57,12 @@ defmodule BezgelorWorld.Script.Actions do
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `training_dummy: true` (it is only hit: it never fights back, turns or gives
-      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`),
+      `rail: spline_id` (with `entity_type: 11`: a platform that runs that spline of the client's once and stands at its
+      end), `aboard: who` (rides on such a platform; `where` and `yaw:` are then relative to it). The
+      creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
+    * `{:halt_platform, who}` - a platform spawned with `rail:` stops where it is (`Zone.Platforms`)
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
     * `{:cast, who, spell4_id, target}` - the creature casts a spell through
@@ -220,6 +224,9 @@ defmodule BezgelorWorld.Script.Actions do
       player and attacks what fights them, until `{:dismiss_companion, player, creature_id}` sends it away, it
       falls, or the player dies or leaves the zone
       (`BezgelorWorld.Zone.Pets.companion/4`; `Context.companion?/3` tells whether they have one)
+    * `{:mount, player, creature_id}`, `{:dismount, player}` - the player rides a mount of that
+      vehicle Creature2, out of any world vehicle it sits in (nothing for one who is dead or
+      mounted already); the player gets off its mount or world vehicle
     * `{:quest_push, player, quest_id}` - start a quest for the player with no
       quest giver (its prerequisites are checked): tutorial steps
     * `{:quest_finish, player, quest_id}` - complete an Achieved quest with its
@@ -250,6 +257,8 @@ defmodule BezgelorWorld.Script.Actions do
       a battleground's victory points), `{:public_event, :drain, event_id,
       {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
       with an optional attacker credited for them: `{objective_id, amount, attacker}`),
+      `{:public_event, :raise, event_id, {objective_id, amount}}` (a running
+      ResourcePool grows, what is left of it by the same amount),
       `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
@@ -329,6 +338,10 @@ defmodule BezgelorWorld.Script.Actions do
       `flight: %{ms: ms, height: metres}` flies the player there along an arc first
       (a launcher's throw), for everybody to see; its landing does no fall damage
       unless the flight says `fall_damage: true`
+    * `{:launch_platform, who}` - send a parked platform (`"platform": {"parked": true, "spline": id}` in the
+      instance's spawns, `Zone.Platforms`) off along its spline; `who` may be `{:creature_id, id}`
+    * `{:teleport, who, {:on_platform, platform, world_location_id}}` - a WorldLocation2 on a parked platform's deck,
+      wherever that platform has since flown (`Zone.Platforms.carried/3`)
 
   ## Flavour
 
@@ -350,7 +363,7 @@ defmodule BezgelorWorld.Script.Actions do
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
-            award touch settle pose face turn)a
+            award touch settle pose face turn mount dismount halt_platform launch_platform)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

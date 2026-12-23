@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 95 | the holder's Resource1 went up through a spell (`Zone.Instance`): the Esper's Psi Points, the Warrior's Kinetic Energy | the AMPs' tooltips: "Building Kinetic Energy grants you an Empower and a Defense for 5s" (Kinetic Amplifier, its row's 1 s window being the "Can only occur every" of the tooltip), True Sight (Esper). Only these two AMPs listen |
   | 29 | the holder gained an aura (`Zone.Instance`, any caster; the source is the aura's spell) | Void Stone's tooltip: "Entering the Void or casting Gather Focus conjures a Void Stone" (row 138494, filter group 739: exactly the Void Slip and Gather Focus buffs of Spell4Aura); the old Esper Bulwark milestone names Phantasmal Armor's group 244. Only Void Stone listens (`@aura_gained_amps`); the Esper rune set and the deprecated milestone stay off |
   | 2 | the holder (or its pet) killed a player (`Zone.Instance`; a duel's defeat is none) | the AMPs' tooltips: "Killing a player grants an Empower" (Antigen Isolation), "Killing an enemy player restores 10 Spell Power" (Headhunter); the PvP item set "BEAX" and the crafted shoulder specials. Only the two AMPs listen (`@killed_player_amps`) |
-  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
+  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician and the procs that remove a server-shown action bar, 31317, only; `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
   enemy damaged: Psychic Frenzy's spell is "Single Target Enemy", Eradication's
@@ -156,6 +156,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @resource_gained 95
   @taunt_landed 182
   @moved 11
+  @remove_action_bar 31_317
   @stopped 214
   @cost_paid 105
   @dashed 124
@@ -926,6 +927,14 @@ defmodule BezgelorWorld.Spell.Procs do
   # A hit absorbed by a player's defenses can refund Tier 8 Gamma Rays. It does
   # not opt other damage procs into an event that dealt no health damage.
   defp event_allowed?(:dealt_defense_damage, @dealt_damage, aura), do: gamma_rays_refund?(aura)
+
+  # A server-shown action bar's procs (the Settler Attribute and Resist stations, the Soldier's Weapon
+  # Locker: 24 spells with an ActionBarSet row) cast 31317 "Settler Template - Remove Action Bar" when
+  # the holder moves (trigger 11) or casts one of the bar's spells (trigger 10): they listen too,
+  # to the executions only, so that one cast does not ask twice.
+  defp event_allowed?(event, trigger, %{proc: %{spell4_id: @remove_action_bar}} = aura)
+       when trigger in [@moved, @spell_cast] and event != :ability_used,
+       do: enabled?(aura, trigger)
 
   # The class AMPs on trigger 10 act on "using an ability": once a cast, whatever its pulses and phases
   # (Runic Healing has four), as triggers 4 and 6 count casts. The other listeners keep every execution.

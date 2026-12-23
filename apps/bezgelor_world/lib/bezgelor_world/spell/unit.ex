@@ -201,8 +201,8 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
-      untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       bot?: BezgelorWorld.Zone.Pets.bot?(spawn_def[:pet]),
+      untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       owner_guid: get_in(spawn_def, [:pet, :owner])
     }
   end
@@ -332,6 +332,8 @@ defmodule BezgelorWorld.Spell.Unit do
       in_combat?:
         get_in(creature_state, [Access.key(:script_flags, %{}), :combat_prerequisites]) == true and
           BezgelorCore.AI.in_combat?(ai),
+      # Whether it fights, whatever its script says: not for Prerequisite 28 (Spell.AuraEffects `used_unit_cc?/4`).
+      fighting?: BezgelorCore.AI.in_combat?(ai),
       # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
       # before it is shown (Spell.Caster `damage_target/6`).
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
