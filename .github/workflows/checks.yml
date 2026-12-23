@@ -4,6 +4,9 @@
 # Runs for every pull request, for pushes to main and release/<version>, and for the release candidate and
 # release tags (v1.2.2-rc.1, v1.2.2).
 #
+# For a pull request GitHub takes this file from its trial merge of the branch into the base. The jobs check out
+# that same merge, so the steps and the code always fit together, also when the branch is older than a step here.
+#
 # A pull request from a fork runs code that nobody here has read. So: `pull_request`, never
 # `pull_request_target`; read access only; no secret, no environment and no deploy step in this file; every
 # action pinned by commit and every image by digest.
@@ -75,8 +78,6 @@ jobs:
             build-essential ca-certificates git openssh-client python3
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A pull request's own head, not GitHub's trial merge with the base: what CircleCI tests.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Check the image against mise.toml
         run: |
@@ -144,8 +145,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # A pull request's own head, not GitHub's trial merge with the base: what CircleCI tests.
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Check release notes
         run: python3 -B -I tools/release_notes.py --check
