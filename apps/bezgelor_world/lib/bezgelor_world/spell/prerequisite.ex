@@ -1871,9 +1871,10 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # the server decides: `objectId` is the client's live event id, and the condition holds while an event
   # of ours that carries that id is on (Equal) or off (NotEqual). Winterfest and the SuperMall both carry 14,
   # so 40058 and 40059 (Winterfest's skybox rows, spells 83708 and 83709, zones 122 and 2191) hold while
-  # Winterfest runs. An id none of our events carries stays unhandled, as before: its event is not ours to
-  # say (SE14's rows name 8, the HA15 flavour auras 52). Not in `@handled_types`, so a damage or proxy row's
-  # target prerequisite that names it stays unchecked, as it did.
+  # Winterfest runs. SE14's rows name 8 (Shade's Eve), the HA15 flavour auras 52 (the Hoverboard zPrix
+  # Invitational). An id none of our events carries (6, 23, 82) stays unhandled: its event is not ours to
+  # say. Not in `@handled_types`, so a damage or proxy row's target prerequisite that names it stays
+  # unchecked, as it did.
   defp condition_met?({@type_live_event, comparison, live_event_id, _value}, _unit) do
     if LiveEvents.known_live_event_id?(live_event_id),
       do: yes_no(comparison, LiveEvents.live_event_active?(live_event_id)),
