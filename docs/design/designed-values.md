@@ -13136,6 +13136,27 @@ are not listed.
   is part of the client's map, and the creature's own display is a keg
   (Creature2DisplayGroup 23946). Status: guess; the F prompt and the return
   work in the client (user test, 2026-10-14).
+- **The renown vendor stands on the arrival platform's hologram stand** in every
+  residence, without a plug: Creature2 68423 "Sergeant Syrrus" for Exile players,
+  68424 "Agent Tetch" for Dominion players, at (1578.64, -706.99, 1326.06), yaw
+  1.999. Basis: the client names both ("Social - Housing Exile Renown Vendor",
+  "Social Housing Renown Dominion"), and their visibility prerequisites (19, 18) are
+  the player's base faction; recordings of housing tours show Tetch there, nameplate
+  "Agent Tetch <Renown Vendor>" (Kaeret_WS, 2016-01-27,
+  https://www.youtube.com/watch?v=dhSfOreTo1I at 1:18), and a blue hologram whose name
+  cannot be read (2016-02-03, https://www.youtube.com/watch?v=eQN5Tjzvtug at 0:00). The client's map
+  of the sky plot has one hologram stand there
+  (`PRP_Machinery_Generic_Holostation_000`): the spot and the height of its top are
+  the map's, the yaw is the stand's own, which looks toward the plot as the vendor
+  does in the recordings. The hologram is the creature's client action set (1973,
+  1750), sent as creation effects. The display, outfit and faction are those of the
+  capitals' vendors (51882, 40534), which the Creature2 rows share. Where:
+  `Housing.RenownVendor`, `Zone.HousingVendor`, `BezgelorData.CreatureVisualEffects`.
+  Status: derived; both work in the client (user test, 2026-12-23).
+- **The housing renown vendor sells what the capital's vendor of the same name sells**
+  (307 items, the archived lists of 51882 and 40534). Basis: the same name, display,
+  outfit and vendor affiliation; no source lists the housing vendor's own stock. Where:
+  `SAME_VENDOR` in `tools/vendor_inventory_generator.py`. Status: derived.
 - **The pad refuses a player in combat** with text 61374 ("You cannot use this
   teleporter while you are in combat."), the client's own text for teleporters;
   the housing bar's Escape does not check. Status: designed.
