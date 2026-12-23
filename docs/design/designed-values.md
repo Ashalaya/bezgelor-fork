@@ -13258,6 +13258,26 @@ are not listed.
   `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`, `Zone.HousingPlugs.sync/1`. Status: reference
   (which units, their places to the metre); designed (the rest); used in a client, but for the
   turret's lines.
+- **The Firework Launcher (plug 159)** (#1020): The Launcher (Creature2 56345) at the lever and its five
+  Launchers (56337 to 56340, 56343) on the cell's five groups of flares. **Chosen:** which launcher stands
+  on which flares; the show, 25 s (the lever's cooldown and lasting effect, reference): the housing sky's
+  fireworks (VisualEffect 31388, 25 s) over the middle of the plot, and the five launchers in turn, twice
+  round, every 2 s, each firing the next of the client's four firework spells (77572 to 77575); a lever
+  whose show is running does nothing; the unit 2 m up on the walkway's side of the lever. Where:
+  `Scripts.Housing.FireworkLauncher`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the
+  lever's place to the metre, the 25 s); guess (what is fired, from where and when).
+- **The Large Training Grounds (plug 272)** (#1020): the Super Duper Computer (Creature2 39214), the SDC-AI
+  (39274) and the Workbench (46239), their buttons and the units each names. **Chosen:** a difficulty brings
+  its three holograms at once, at the level of the player who chose it, on the side of the platform away
+  from the computer (17 m), and they go back beyond 30 m; they give no loot and no experience; choosing
+  again replaces them, and Deactivate or the end of the plug removes them. The adventure's and the dungeon's
+  dummy stand in the armoury's west pit and the raids' in its east one, where the older dummies were
+  recorded, one at a time in each; they are training dummies (Combat: creatures, "A training dummy"). The
+  debuffs go on both. The raid's buffs have no duration, so they end when the player leaves the residence.
+  The computer's unit stands before its prop and the workbench's over the table, both drawn as the plain
+  invisible man. Where: `Scripts.Housing.TrainingGrounds`, `Housing.Plugs.prop_units/2`. Status: reference
+  (the units, the buttons, the debuffs and buffs, the places to the metre); guess (how many holograms, where
+  they stand, what ends them).
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214

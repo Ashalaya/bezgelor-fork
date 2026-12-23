@@ -50,6 +50,12 @@ defmodule BezgelorWorld.Housing.Plugs do
       model, on the boards behind the sandbags. It is a training dummy
       (`Zone.CreatureCombat.training_dummy?/1`) of the home owner's level
       (designed).
+    * **The Firework Launcher** (159): The Launcher 56345 at the lever and its
+      five Launchers on the cell's flares
+      (`BezgelorWorld.Scripts.Housing.FireworkLauncher`).
+    * **The Large Training Grounds** (272): the Super Duper Computer 39214, the
+      SDC-AI 39274 and the Workbench 46239
+      (`BezgelorWorld.Scripts.Housing.TrainingGrounds`).
 
   The turret and the dummy stand where an archived fan database recorded them
   in the original game, to the metre. It recorded the vendor and the bank
@@ -142,7 +148,7 @@ defmodule BezgelorWorld.Housing.Plugs do
   @dummy_respawn_ms 10_000
 
   # Plug world (HousingPlugItem worldIdPlug00..03) => the units it stands on its cell's props, each: its
-  # Creature2, its offset {dx, dy, dz} from the cell's centre and ground and its yaw (the prop's position
+  # Creature2, its offset {dx, dy, dz} from the cell's centre and ground (its World `plugAverageHeight`) and its yaw (the prop's position
   # and yaw in the world's area props; the cell is not turned for the plug's facing, so the offset is
   # not either), or `places: [{offset, yaw}]` for a unit stood at several places, the EntityType it is
   # sent as (its Creature2 CreationTypeEnum) and the display it is drawn with (the cell already draws
@@ -232,6 +238,67 @@ defmodule BezgelorWorld.Housing.Plugs do
         display_info: 23_017,
         level: :owner,
         spawn: %{plain: false, training_dummy: true, respawn_time_ms: @dummy_respawn_ms, keep_height: true}
+      }
+    ],
+    # Firework Launcher: "The Launcher" (recorded at 5..6, -5..-4) before prp_controlpanel_shiphand_lever_000,
+    # on the side of its walkway, and "Launcher" to "Launcher 5" on the cell's five groups of ground flares:
+    # the walkway, the boards and the three cannon carriages. Which launcher stands on which is not recorded.
+    1732 => [
+      %{
+        kind: :firework_lever,
+        creature_id: 56_345,
+        offset: {5.1, 2.0, -4.3},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      }
+      | for {creature_id, offset} <- [
+              {56_337, {5.1, 1.1, -0.6}},
+              {56_338, {-3.5, 0.2, 9.6}},
+              {56_339, {-8.8, 0.4, 6.2}},
+              {56_340, {7.5, 0.5, 9.4}},
+              {56_343, {-0.4, 1.3, 0.3}}
+            ] do
+          %{
+            kind: :firework_launcher,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: 27_818
+          }
+        end
+    ],
+    # Large Training Grounds: the Super Duper Computer before prp_geothermalmonitoringstation_grey_000 (recorded
+    # at 0..1, -26..-25, inside it), the SDC-AI on the holostation by it (recorded at 8..9, -23..-22), looking at
+    # the middle of the platform, and the Workbench over prp_table_maraudermetalrectangle_001 (recorded at 7..8,
+    # 12..13; its own display is that table, which the cell draws). The computer's own display is the invisible
+    # man at twice the size.
+    1907 => [
+      %{
+        kind: :training_computer,
+        creature_id: 39_214,
+        offset: {0.6, 5.4, -23.7},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :training_ai,
+        creature_id: 39_274,
+        offset: {8.8, 6.1, -22.1},
+        yaw: 2.31,
+        entity_type: 0,
+        display_info: 21_338,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :training_workbench,
+        creature_id: 46_239,
+        offset: {7.5, 1.7, 12.6},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
       }
     ]
   }

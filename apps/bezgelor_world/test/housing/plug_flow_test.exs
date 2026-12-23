@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.{Commands, Plugs, Wishes}
-  alias BezgelorWorld.Scripts.Housing.WishingWell
+  alias BezgelorWorld.Scripts.Housing.{FireworkLauncher, TrainingGrounds, WishingWell}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
@@ -513,6 +513,139 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert Characters.get_character(owner.id).total_xp == xp
     # It stands again on its own.
     assert unit.().respawn_timer != nil
+  end
+
+  # The Firework Launcher (#1020): the lever's use starts one show.
+  test "a Firework Launcher's lever sets off its launchers once; a use during the show does nothing", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    oguid = state.session_data.entity_guid
+    {_, _state} = Commands.run(["plug", "#{@mining_plot}", "159"], state)
+    wait_until(fn -> length(nodes(key)) == 6 end, 3_000)
+    unit = fn creature_id -> Enum.find(nodes(key), &(&1.creature_id == creature_id)) end
+    %{guid: lever, position: at} = unit.(FireworkLauncher.lever())
+    Instance.player_moved(key, oguid, at, nil)
+
+    Instance.activate_unit(key, oguid, lever)
+    [{0, first, firework} | _] = FireworkLauncher.show()
+    launcher = unit.(first).guid
+    middle = unit.(List.last(FireworkLauncher.launchers())).guid
+    sky = {:visual_effect, middle, FireworkLauncher.sky_show()}
+    wait_until(fn -> Enum.any?(script_log(key), &match?({:cast, ^launcher, ^firework, ^launcher, _}, &1)) end, 3_000)
+    assert Enum.count(script_log(key), &(&1 == sky)) == 1
+
+    Instance.activate_unit(key, oguid, lever, :plain)
+    _ = summary(key)
+    assert Enum.count(script_log(key), &(&1 == sky)) == 1
+
+    # The second launcher's turn comes two seconds later.
+    [_, {2_000, second, blue} | _] = FireworkLauncher.show()
+    next = unit.(second).guid
+    wait_until(fn -> Enum.any?(script_log(key), &match?({:cast, ^next, ^blue, ^next, _}, &1)) end, 4_000)
+  end
+
+  defp press(key, guid, index, set \\ 7),
+    do: Instance.bar_button(key, guid, %{set: set, index: index, target: 0, position: nil, client_cast_id: 40 + index})
+
+  # The Large Training Grounds (#1020), on a 1x2 plot.
+  @large_plot 1
+  defp training_grounds(state, owner) do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "272", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 3 end, 3_000)
+    unit = fn creature_id -> Enum.find(nodes(key, @large_plot), &(&1.creature_id == creature_id)) end
+    {state, key, pid, state.session_data.entity_guid, unit}
+  end
+
+  test "the Super Duper Computer brings three holograms of a difficulty; another replaces them; Deactivate and unplugging remove them",
+       %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: computer, position: at} = unit.(TrainingGrounds.computer())
+    Instance.player_moved(key, oguid, at, nil)
+    [bar, _] = TrainingGrounds.bars()
+    here = fn difficulty -> Enum.flat_map(TrainingGrounds.foes(difficulty), &units_of(key, &1, at)) end
+
+    Instance.activate_unit(key, oguid, computer)
+    wait_until(fn -> bar in auras(pid, oguid) end, 3_000)
+
+    assert :cast == press(key, oguid, 0)
+    wait_until(fn -> length(here.(:easy)) == 3 end, 3_000)
+
+    # On the platform (5.1 m up), away from the player at the computer, at the player's level.
+    {_, ay, _} = at
+
+    for %{entity: %{level: level, position: {_, y, _} = p}} <- here.(:easy) do
+      assert level == 14
+      assert_in_delta y, ay - 0.3, 0.01
+      assert distance(p, at) > 15.0
+    end
+
+    # One falls: it gives nothing.
+    xp = Characters.get_character(owner.id).total_xp
+    [%{entity: %{guid: foe, max_health: full}} | _] = here.(:easy)
+    assert {:ok, :killed, _} = Instance.damage_creature(key, foe, oguid, full * 2)
+    _ = summary(key)
+    assert Instance.loot_list(pid).drops == []
+    assert Characters.get_character(owner.id).total_xp == xp
+
+    assert :cast == press(key, oguid, 3)
+    wait_until(fn -> length(here.(:elite)) == 3 end, 3_000)
+    assert here.(:easy) |> Enum.reject(&(&1.ai.state == :dead)) == []
+
+    assert :cast == press(key, oguid, 4)
+    wait_until(fn -> here.(:elite) == [] and bar not in auras(pid, oguid) end, 3_000)
+
+    # The plug goes, and its holograms with it.
+    Instance.activate_unit(key, oguid, computer)
+    wait_until(fn -> bar in auras(pid, oguid) end, 3_000)
+    assert :cast == press(key, oguid, 1)
+    wait_until(fn -> length(here.(:normal)) == 3 end, 3_000)
+    {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)
+    wait_until(fn -> here.(:normal) == [] end, 5_000)
+  end
+
+  test "the Workbench sets up a dummy in each pit, one at a time, puts the debuffs on them and the buffs on the player",
+       %{owner: owner, state: state} do
+    {_state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: bench, position: at} = unit.(TrainingGrounds.workbench())
+    Instance.player_moved(key, oguid, at, nil)
+    [_, bar] = TrainingGrounds.bars()
+    dummies = fn button -> units_of(key, elem(TrainingGrounds.dummy(button), 0), at) end
+
+    Instance.activate_unit(key, oguid, bench)
+    wait_until(fn -> bar in auras(pid, oguid) end, 4_000)
+
+    assert :cast == press(key, oguid, 0)
+    wait_until(fn -> length(dummies.(45_110)) == 1 end, 3_000)
+    assert :cast == press(key, oguid, 2)
+    wait_until(fn -> length(dummies.(45_112)) == 1 end, 3_000)
+    # A raid's dummy in place of a raid's, and the dungeon one stays.
+    assert :cast == press(key, oguid, 5)
+    wait_until(fn -> length(dummies.(87_328)) == 1 and dummies.(45_112) == [] end, 3_000)
+    assert [%{entity: %{guid: dummy, position: place, faction: 1277}} = c] = dummies.(45_110)
+    assert BezgelorWorld.Zone.CreatureCombat.training_dummy?(c)
+
+    # The other bar's buttons: the raid's buffs, and its debuffs on both dummies.
+    assert :cast == press(key, oguid, 0, 0)
+    wait_until(fn -> 83_723 in auras(pid, oguid) end, 3_000)
+    assert :cast == press(key, oguid, 1, 0)
+    debuffs = fn guid -> for {_, a} <- Instance.get_creature(key, guid)[:auras] || %{}, do: a.spell4_id end
+    [%{entity: %{guid: raid}}] = dummies.(87_328)
+
+    wait_until(
+      fn -> Enum.all?([dummy, raid], &(TrainingGrounds.debuffs() -- debuffs.(&1) == [])) end,
+      3_000
+    )
+
+    # Hit, a dummy stays where it stands and does nothing back.
+    Instance.update_entity_position(key, oguid, place)
+    assert {:ok, :damaged, _} = Instance.damage_creature(key, dummy, oguid, 5_000)
+    _ = summary(key)
+    assert Instance.get_creature(key, dummy).entity.position == place
+
+    # Cancel puts both bars away; the buffs stay until the player leaves home.
+    assert :cast == press(key, oguid, 2, 0)
+    wait_until(fn -> bar not in auras(pid, oguid) end, 3_000)
+    assert 83_723 in auras(pid, oguid)
   end
 
   test "!house decay runs a plug out at once; !house here lists the position and the anchors", %{owner: owner, state: state} do

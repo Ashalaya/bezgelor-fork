@@ -84,5 +84,53 @@ Holo-Target stored, placed again and moved. Not looked at: the turret's lines an
 * The height of the units: the records hold no height. The dummy stands on its boards; the others are at a height
   that shows their icon or name well.
 * How the original game kept a Holo-Target's decor from being seen.
-* The other plugs whose units are not placed yet, such as the Firework Launcher (159) and the Large Training
-  Grounds (272).
+
+# The Firework Launcher and the Large Training Grounds
+
+The Firework Launcher (159) and the Large Training Grounds (272) drew a lever and a computer that did nothing.
+
+## Where their units stood
+
+The 1x1 plots' centres are as above; the two 1x2 plots, 32 m by 64 m, have theirs at (1424, 1408) and (1424, 1472).
+A cell's heights are taken from its World row's `plugAverageHeight`, which the plot's ground (its WorldSocket's
+`averageHeight`) meets: for the Firework Launcher's cell that is a metre under the ground at its middle.
+
+| Plug | World | Unit (Creature2) | Recorded, from the plot's centre | What the cell draws there |
+|---|---|---|---|---|
+| Firework Launcher (159) | 1732 | The Launcher (56345) | x 5 to 6, z -5 to -4 | A ship's lever, at (5.0, -5.0) |
+| Large Training Grounds (272) | 1907 | Super Duper Computer (39214) | x 0 to 1, z -26 to -25 | A monitoring station 5 m wide, at (0.6, -26.0) |
+| Large Training Grounds (272) | 1907 | SDC-AI (39274) | x 8 to 9, z -23 to -22 | One of the platform's four holostations, at (8.8, -22.0) |
+| Large Training Grounds (272) | 1907 | Workbench (46239) | x 7 to 8, z 12 to 13 | The armoury's table, at (7.5, 12.6) |
+| Large Training Grounds (272) | 1907 | Weak and Formidable Target Dummy | x -9 to -6, z 13 to 19 | A pit in the ground, 0.75 m deep, on the west side of the armoury |
+| Large Training Grounds (272) | 1907 | Raid Target Dummy | x 8 to 9, z 24 to 25 | A second pit, on the east side |
+
+Pages: `20140626121309` `firework-launcher-60`, `20150416112716` `super-duper-computer-60`, `20150416111142`
+`sdc-ai-60`, `20150416101452` `workbench-60`, `20150416095702` `weak-target-dummy-60`, `20150416130946`
+`formidable-target-dummy-60`, `20150416121102` `raid-target-dummy-60`. The Large Training Grounds have a cell of
+their own at one facing only (2); the others name worlds that hold none.
+
+The Weak, Formidable and Raid dummies of 2015 are older than the Holo-Targets the final client's workbench names.
+The five Launchers (56337 to 56340, 56343) have no recorded place. The cell has five groups of ground flares: three
+on small cannon carriages, one on the boards in the middle and one along the walkway to the lever.
+
+## What their spells say
+
+* **The lever** is used with Spell4 62912, "Housing - Activate Fireworks Launcher": 5 m, and 25 s for both its
+  cooldown and its lasting effect. The show is a signal to the original server. The client has four firework spells
+  (77572 to 77575: orange, blue, green, red, 6.7 s each) and a sky show of 25 s named for housing (VisualEffect
+  31388, `Sky_Housing_Fireworks_ORE_000`); no table names either for the launchers.
+* **The computer** (Spell4 41371) shows ActionBarShortcutSet 373: Easy, Normal, Hard and Elite (41361 to 41364),
+  10 s apart, and Deactivate (42869). Twelve Creature2 rows, "Training Area - D2" to "D5", are three holograms for
+  each difficulty. "Just press one of these buttons and terrifying holograms will attempt to eviscerate you!", the
+  SDC-AI says.
+* **The workbench** (Spell4 45094) shows two bars. ActionBarShortcutSet 419 sets up one of six dummies ("a simulated
+  Veteran Adventure boss dummy" and so on up to Robomination). Set 1658 holds the raid's buffs (83730, which puts
+  seven auras on the player), the raid's debuffs on the dummies (83738; Spell4 83721 lists the ten) and Cancel
+  (45359, which takes the bars away).
+
+## Not known about them
+
+* Which launcher stood on which flares, what each fired and in what order.
+* How many holograms came at once, where they appeared, whether they came in waves and what they gave.
+* Where each Holo-Target of the workbench stood, and when it went.
+* Whether the raid's buffs ended by themselves: their rows have no duration.
