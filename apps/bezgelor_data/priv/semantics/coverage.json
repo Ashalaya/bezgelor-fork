@@ -4659,16 +4659,16 @@
     },
     "12": {
       "errors": [],
-      "handled": 1143,
+      "handled": 1142,
       "routes": {
         "escort": 1,
-        "event": 1060,
+        "event": 1059,
         "location": 5,
         "quest_ability": 21,
         "spell_effect": 56
       },
       "rows": 1187,
-      "unhandled_count": 44,
+      "unhandled_count": 45,
       "unhandled_sample": [
         2880,
         3460,
