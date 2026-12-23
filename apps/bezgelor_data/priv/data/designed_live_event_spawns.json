@@ -9987,7 +9987,7 @@
      "entity_type": 14,
      "position": [
       3717.78,
-      -834.297,
+      -839.71,
       -1650.86
      ],
      "rotation": [
@@ -9999,7 +9999,7 @@
      "level": 50,
      "world_location_id": 49203,
      "provenance": "derived",
-     "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800)"
+     "basis": "WorldLocation2 49203, the marker of quest 9830's teleporter step (18800), place and facing. Its height is not the marker's -834.297 but the city's ground there, -839.71 (the server's terrain reads -839.705): the marker stands on the holiday ground of Shindig Hollow, which the city does not show, and the teleporter hung 5.4 m in the air. Back to -834.297 when that ground is shown."
     }
    ]
   }

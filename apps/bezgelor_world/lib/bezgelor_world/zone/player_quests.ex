@@ -2048,6 +2048,29 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     {Map.delete(info, :reward_source), out}
   end
 
+  # An account currency's grant names its source in the ledger: a run's (`{:public_event, id}`) or a quest's.
+  defp account_currency_details({:public_event, event_id}),
+    do: %{reason: "public_event", public_event_id: event_id}
+
+  defp account_currency_details(quest_id), do: %{reason: "quest", quest_id: quest_id}
+
+  # The telemetry's metadata: a quest's grant keeps its quest_id; a run's names the event.
+  defp account_currency_meta({:public_event, event_id}), do: %{public_event_id: event_id}
+  defp account_currency_meta(quest_id), do: %{quest_id: quest_id}
+
+  defp source_label({:public_event, event_id}), do: "public event #{event_id}"
+  defp source_label(quest_id), do: "quest #{quest_id}"
+
+  # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
+  # as the recordings show); every other account gets the amount.
+  defp run_amount(account_id, amount) when is_integer(account_id) do
+    if BezgelorWorld.Account.Tier.of(account_id) == 1,
+      do: BezgelorWorld.PublicEvent.Run.signature(amount),
+      else: amount
+  end
+
+  defp run_amount(_account_id, amount), do: amount
+
   # RewardProperty 1 (experience).
   @reward_property_xp 1
 
@@ -2495,6 +2518,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   defp perform(info, {:xp, amount, reason}), do: grant_xp(info, amount, reason)
 
+  # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
+  # as the recordings show); every other account gets the amount. Quest and store ColdCash are not raised.
+  defp perform(info, {:run_currency, currency_type, amount}) do
+    amount = run_amount(Map.get(info.character, :account_id), amount)
+    perform(info, {:currency, currency_type, amount})
+  end
+
   defp perform(info, {:currency, currency_type, amount}) do
     case character_id(info) do
       nil ->
@@ -2558,31 +2588,31 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   # Account currency reward (Quest2Reward type 7: OmniBits, the Primal Matrix essences).
   # The balance belongs to the account; the client learns of it by ServerAccountCurrencyGrant.
-  defp perform(info, {:account_currency, currency_id, amount, quest_id}) do
+  defp perform(info, {:account_currency, currency_id, amount, source}) do
     case Map.get(info.character, :account_id) do
       account_id when is_integer(account_id) ->
-        case Store.impl().add_account_currency(account_id, currency_id, amount, %{
-               quest_id: quest_id
-             }) do
+        case Store.impl().add_account_currency(
+               account_id,
+               currency_id,
+               amount,
+               account_currency_details(source)
+             ) do
           {:ok, balance, packets} ->
             Logger.info(
-              "[Quest] Character #{Map.get(info.character, :id)} received #{amount} of account currency #{currency_id} for quest #{quest_id}, balance #{balance}"
+              "[Quest] Character #{Map.get(info.character, :id)} received #{amount} of account currency #{currency_id} for #{source_label(source)}, balance #{balance}"
             )
 
             :telemetry.execute(
               [:bezgelor, :quest, :account_currency_reward],
               %{amount: amount},
-              %{
-                quest_id: quest_id,
-                currency_id: currency_id
-              }
+              Map.put(account_currency_meta(source), :currency_id, currency_id)
             )
 
             {info, Enum.map(packets, &player/1)}
 
           {:error, reason} ->
             Logger.warning(
-              "[Quest] Account currency #{currency_id} x#{amount} (quest #{quest_id}) not added: #{inspect(reason)}"
+              "[Quest] Account currency #{currency_id} x#{amount} (#{source_label(source)}) not added: #{inspect(reason)}"
             )
 
             # Inside a turn-in the whole turn-in is undone (`atomically/3`).
@@ -2595,7 +2625,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
       _ ->
         Logger.warning(
-          "[Quest] Character #{Map.get(info.character, :id)} has no account; account currency #{currency_id} x#{amount} (quest #{quest_id}) not added"
+          "[Quest] Character #{Map.get(info.character, :id)} has no account; account currency #{currency_id} x#{amount} (#{source_label(source)}) not added"
         )
 
         {info, []}

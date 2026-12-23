@@ -2758,13 +2758,21 @@ defmodule BezgelorWorld.Zone.Instance do
   # that followed was refused ("the unit is spent for this player").
   @impl true
   def handle_cast({:activate_unit, guid, unit_id, mode, client_cast_id}, state) do
-    case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{spawn_def: spawn_def} = creature ->
+    creature = Creatures.get(state.zone_creatures, unit_id, now())
+
+    cond do
+      # A unit taken by touch alone (a Golden Plushie) has no key: a press counts for nothing.
+      touch_only_unit?(creature) ->
+        {:noreply, state}
+
+      match?(%{spawn_def: _}, creature) ->
+        %{spawn_def: spawn_def} = creature
+
         if VehicleSeats.vehicle_spawn?(spawn_def) and not AI.dead?(creature.ai),
           do: {:noreply, seat_on_vehicle(state, guid, unit_id, 3, 0)},
           else: handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
 
-      _ ->
+      true ->
         handle_cast({:use_unit, guid, unit_id, mode, client_cast_id}, state)
     end
   end
@@ -2818,6 +2826,20 @@ defmodule BezgelorWorld.Zone.Instance do
       uncovered?(state, guid, unit_id) ->
         # Spent for the player and out of their view (Zone.Discoveries): its spell is not cast.
         Logger.debug("[Discovery] #{guid} pressed uncovered indicator #{unit_id}")
+        {:noreply, state}
+
+      refused_by_script?(state, guid, unit_id) ->
+        # A public event's script refuses the press before its cast (a Shop gift the shopper has no room for).
+        refuse_cast(
+          state,
+          guid,
+          %{
+            spell4_id: unit_activate_spell(state, unit_id),
+            client_cast_id: client_cast_id
+          },
+          @cast_result_spell_prerequisites
+        )
+
         {:noreply, state}
 
       spell = blocked_lab_spell(state, guid, unit_id) ->
@@ -3057,7 +3079,7 @@ defmodule BezgelorWorld.Zone.Instance do
       ) do
     # Re-entering (e.g. back to character select and in again on the same
     # connection) replaces the previous registration.
-    state = drop_player(state, entity.guid, :reenter)
+    state = drop_player(state, entity.guid, :reenter, :reload)
     # Whatever changed its equipment while it was away is read again.
     BezgelorDb.WornCache.invalidate(Map.get(character, :id))
 
@@ -9860,6 +9882,21 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  defp refused_by_script?(state, guid, unit_id) do
+    case Creatures.get(state.zone_creatures, unit_id, now()) do
+      %{entity: %{creature_id: creature_id}} when is_integer(creature_id) ->
+        ScriptHooks.use_refused?(state, guid, creature_id)
+
+      _ ->
+        false
+    end
+  end
+
+  defp unit_activate_spell(state, unit_id) do
+    ClientSideInteractions.spell(state.zone_creatures, unit_id) ||
+      ClientSideInteractions.any_spell(state.zone_creatures, unit_id) || 0
+  end
+
   # A player can press again before the client removes a spent control.
   # Reject the activation before the spell starts or marks the unit busy.
   defp blocked_lab_spell(%{zone_id: 2173} = state, guid, unit_id) do
@@ -10401,6 +10438,8 @@ defmodule BezgelorWorld.Zone.Instance do
           from,
           to
         ) and
+        # After the crossing test, which is cheap and false for nearly every unit at every step.
+        touch_credited?(state, guid, creature_id) and
         # Last: the crossing test is cheap and most units are not crossed; the spent check walks the
         # player's quest log and looks the creature up.
         not inert_unit_spent?(state, guid, unit_id, creature_id)
@@ -10427,13 +10466,17 @@ defmodule BezgelorWorld.Zone.Instance do
             checklist_bit(state, unit_id)
           )
         )
+        |> touched(guid, unit_id, creature_id)
         |> pass_through_activity(guid, unit_id)
 
       cond do
-        # The crystal grants its boost before this step. Consume the spawn after quest and
+        # A unit taken by touch (`PassThrough.taken_by_touch?/1`) is taken for everybody. The
+        # crystal grants its boost before this step. Consume the spawn after quest and
         # challenge credit so another movement packet cannot collect the same fragment.
-        creature_id == @algoroc_loftite_crystal ->
-          apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
+        PassThrough.taken_by_touch?(creature_id) ->
+          state = apply_state_action(state, guid, {:despawn_unit, unit_id, 0})
+          # A plushie is taken for good (an instance's unit does not come back): no later step looks at it.
+          if PassThrough.gated?(creature_id), do: PassThrough.drop(state, unit_id), else: state
 
         unit_done?(state, guid, unit_id, creature_id) ->
           Logger.debug(
@@ -10446,6 +10489,28 @@ defmodule BezgelorWorld.Zone.Instance do
           state
       end
     end)
+  end
+
+  # A creature (`Creatures.get/3`, or nil) that is taken by touch alone: a press of it counts for nothing.
+  defp touch_only_unit?(%{entity: %{creature_id: creature_id}}) when is_integer(creature_id),
+    do: PassThrough.touch_only?(creature_id)
+
+  defp touch_only_unit?(_creature), do: false
+
+  # The scripts hear a touch of a unit taken only by touch (`on_activate(player, unit, :touch, ctx)`): the
+  # Golden Plushie renews the gravity device's effect on the player who takes it.
+  defp touched(state, guid, unit_id, creature_id) do
+    if PassThrough.touch_only?(creature_id),
+      do: ScriptHooks.unit_used(state, guid, :touch, unit_id, &script_effect/2),
+      else: state
+  end
+
+  # A unit taken by touch that is `PassThrough.gated?/1` counts only while a public event objective
+  # or a challenge credits it for the player (the Golden Plushies of the Bargain Basement, while
+  # their count is open); every other unit is not asked.
+  defp touch_credited?(state, guid, creature_id) do
+    not PassThrough.gated?(creature_id) or
+      ActivityHooks.crediting(state, guid, :activate, creature_id) != []
   end
 
   # A unit with nothing left to credit for the player (`unit_done?/4`: its quest, path and public
@@ -11459,6 +11524,9 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp inert_unit_trigger(creature_id) do
     cond do
+      trigger = PassThrough.touch_trigger(creature_id) ->
+        trigger
+
       ObjectiveRules.stand_in_pickup?(creature_id) ->
         # The supply rows' 1 m activation reach past the unit and a ground-level height.
         {PassThrough.hit_radius(creature_id) + 1.0, 1.5}
