@@ -787,7 +787,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert next_wave() == {107, wave}
         units = morale_units(zone, expected |> Map.values() |> Enum.sum())
         assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
-        assert Enum.at(objectives(id, @morale), 5) == 0
+        # (nor does the use do the flag's own optional step: the recording's tracker shows it until the victory)
+        assert Enum.drop(objectives(id, @morale), 4) == [0, 0]
         refute flag.entity.guid in Instance.hidden_units(zone, guid)
         kill(zone, units, guid)
       end
@@ -797,7 +798,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert Holdout.max_time_ms(QuestHoldouts.get(@morale_step)) == 18_000
       trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
       assert ending() == {107, @success}
-      assert eventually(fn -> Enum.at(objectives(id, @morale), 5) == 1 end, @patience)
+      assert eventually(fn -> Enum.drop(objectives(id, @morale), 4) == [1, 1] end, @patience)
 
       # (the blue standard takes the red flag's place as the quest is achieved, Creature2 21952's gate 7122 and 21829's
       # 12610; in the recording at 22:28.5)
@@ -942,7 +943,14 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert_shown(zone, done, blue: pairs)
     end
 
-    test "a lost one starts again at the flag for who has used it", %{id: id, zone: zone} do
+    # (`/c quest step`, or a save from before the bits were kept)
+    test "a step done without its standards shows the blue ones alone", %{id: id, zone: zone} do
+      pairs = standards(zone)
+      guid = at_the_flag(zone, id, elem(hd(pairs), 0).spawn_position)
+      assert_shown(zone, guid, blue: pairs)
+    end
+
+    test "a lost one starts again when the flag is used again", %{id: id, zone: zone} do
       scale_time(0.2)
       guid = at_the_flag(zone, id, flag_place())
       [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
@@ -952,6 +960,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
       assert ending() == {107, @fail_death}
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      # (standing there is not enough: nothing says that the flag was used)
+      trigger(zone, "QuestHoldouts", :on_timer, [:check, nil])
+      Process.sleep(500)
+      refute script(zone, "PathHoldout")
+      refute flag.entity.guid in Instance.hidden_units(zone, guid)
+      Instance.activate_unit(zone, guid, flag.entity.guid)
       assert next_wave() == {107, 0}
     end
   end

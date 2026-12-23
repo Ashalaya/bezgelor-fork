@@ -294,6 +294,11 @@ defmodule BezgelorWorld.Why.Objective do
        "plushies land on counts. Board it again if the flight ends before you are done.", false}
   end
 
+  # Striking Morale's flag starts the last step (`BezgelorWorld.Scripts.StrikingMorale`).
+  defp counts_text(%{id: 7742}, _ids) do
+    {"Using the Crimson Legion Battle Flag starts the attack. This step counts when you have held out.", false}
+  end
+
   defp counts_text(o, ids) do
     cond do
       item = Info.collect_item(o) ->

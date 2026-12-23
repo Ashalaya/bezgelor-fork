@@ -5137,7 +5137,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   is the number of set bits, objective vtable +0x48 = 0x140575a90). The
   server keeps its count and sends the mask of the units that advanced the
   objective; progress without such a unit (a script, completion with the
-  quest) adds bits from 31 down. Two units with the same index still count
+  quest) adds bits from 31 down, or from 0 up once a required step is done
+  ("The checklist bits of a step done without its units"). Two units with the same index still count
   apart (the high-bit fill keeps the client's count right). Where:
   `quest/quest_log.ex` `wire_progress/3`, `zone/player_quests.ex`
   `checklist_shown?/3`. Status: reference (client) for the mask; designed
@@ -6133,12 +6134,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     once the quest is achieved; each of the others once the player has swapped the red one there or its step is done
     (gates 7103, 7104, 7105, 7113): reference. The zone reads these gates per unit (`Zone.VisibilityGates`,
     `@whole_gates`) with the checklist index of the red one on the same spot, which goes with the placement: derived.
-  - Not done here: using the flag does the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI) at
-    once, where the recording's tracker shows it until the victory. A step filled without its units (`/c quest step`,
-    or a save with the steps done and no checklist bits) shows the red and the blue standard on the same spot until
-    the quest is achieved.
-  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `designed_scenery.json`. Status: designed
+  - Using the flag does not do the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI): the
+    recording's tracker shows it until the victory, which completes the quest's optional steps: reference. So nothing in
+    the quest says that the flag was used, and a lost defence starts again when it is used again: designed.
+  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `Scripts.StrikingMorale`,
+  `designed_scenery.json`. Status: designed
   (the designed points), the rest from the client and the recording.
+- **The checklist bits of a step done without its units (2026-12-23, #1741):** a required checklist step that is done, and
+  whose units' bits were not all kept (`/c quest step`, a save from before 2026-10-17), is sent with the missing bits set
+  from bit 0 up, as its units are numbered, and no longer from bit 31 down. So its units read as used: the red and the
+  blue standard of "Striking Morale" (4805) stood on one spot. A step still under way, and one completed with its quest
+  (an optional or undriven one), keep the bits from 31 down. Where: `Quest.QuestLog.wire_progress/3`. Status: designed.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
