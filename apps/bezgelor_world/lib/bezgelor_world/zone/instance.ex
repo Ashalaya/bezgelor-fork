@@ -1814,7 +1814,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # And units a player no longer sees once their own checklist bit is set (a freed scanbot).
     state = Map.put(state, :checklist_gates, VisibilityGates.checklist_index(zone_creatures))
-    # Units only one faction sees: the derived returns of the one-way ships.
+    # Units only one faction sees: the derived returns of the one-way ships, and the Soldier beacons
+    # with visibility prerequisite 18 or 19.
     state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
 
     state = SpeedPads.install(state, SpeedPads.index(zone_creatures))
@@ -6074,7 +6075,11 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Enum.reduce(quest_credited, state, fn guid, state ->
       key = unit_key(state, creature.guid, creature_id)
+      # What it leaves for their collecting steps, read before the kill moves their quests: a step this kill opens
+      # wants the next one.
+      bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key))
+      state = Loot.virtual_killed(state, guid, creature, bags)
       state = refresh_imbued(state, guid)
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
@@ -10677,6 +10682,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # Save the pickup in this zone operation. A cast to ourselves can land behind a
+  # departure already in the mailbox, leaving the player without the bag or its credit.
+  @doc false
+  def virtual_looted(state, guid, virtual_id, count, source),
+    do: update_quests(state, guid, &PlayerQuests.virtual_looted(&1, virtual_id, count, source))
+
   # Run a PlayerQuests function for a player and send what it produced. Its
   # level (which experience can raise) is kept on the entity too. An activation can
   # start a visual after its progress packet but before quest visibility changes.
@@ -10689,6 +10700,16 @@ defmodule BezgelorWorld.Zone.Instance do
           {:arity, 2} -> fun.(info, entity)
         end
 
+      old_quests = get_in(state.player_info, [guid, :quests])
+
+      # A quest just Achieved that the client cannot hand in.
+      {info, handed} =
+        if info[:quests] == old_quests,
+          do: {info, []},
+          else: PlayerQuests.hand_in_unreceived(info)
+
+      outbound = outbound ++ handed
+
       # Designed calls: the zone, the level or a quest changed.
       {info, designed} = PlayerQuests.designed_calls(info)
       outbound = outbound ++ designed
@@ -10696,7 +10717,6 @@ defmodule BezgelorWorld.Zone.Instance do
       # Server-started calls of the zone the player is in, when a quest's state changed
       # (`PlayerQuests.quest_changed/3`): a call whose prerequisites a state change just met rings now,
       # not at the next zone entry. A ring does not change the log, so it does not touch `chain_seen`.
-      old_quests = get_in(state.player_info, [guid, :quests])
       {info, zone_calls} = PlayerQuests.quest_changed(info, old_quests)
       outbound = outbound ++ zone_calls
 
@@ -10988,11 +11008,6 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
     |> refresh_imbued(guid)
   end
-
-  # A virtual item looted from a quest unit's pinata (Zone.Loot.virtual_dropped/4): the VirtualCollect
-  # step that collects it progresses.
-  defp quest_event(state, guid, {:virtual_item_looted, virtual_id}),
-    do: update_quests(state, guid, &PlayerQuests.objective(&1, 32, virtual_id, 1))
 
   defp quest_event(state, guid, {:account_item_taken, item_id}),
     do: update_quests(state, guid, &PlayerQuests.redeemed(&1, item_id))
@@ -11887,7 +11902,7 @@ defmodule BezgelorWorld.Zone.Instance do
       ObjectiveRules.scenery_object?(creature_id) or
         ObjectiveRules.touch_collectable?(creature_id) or
         ObjectiveRules.gathered_unit?(creature_id) or
-        ObjectiveRules.tower_loftite_crystal?(creature_id) or
+        ObjectiveRules.jump_crystal?(creature_id) or
           ObjectiveRules.stand_in_pickup?(creature_id) ->
         hide_spent_unit(state, guid, unit_id)
 
@@ -13484,25 +13499,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp unused(info, unit_id), do: Map.update(info, :hidden_units, MapSet.new(), &MapSet.delete(&1, unit_id))
 
-  # How long a unit's used record holds, when it is not killed: a unit that is used up
-  # comes back for the player after its respawn time (retail: it is gone for everyone and
-  # returns), designed default 5 minutes when the spawn has none.
-  @unit_life_ms 300_000
-
-  defp life_ms(creature) do
-    ms =
-      get_in(creature, [:spawn_def, :respawn_time_ms]) ||
-        Map.get(Map.get(creature, :template, %{}), :respawn_time)
-
-    if is_integer(ms) and ms > 0,
-      do: BezgelorCore.TimeScale.scale_ms(:respawn, ms),
-      else: BezgelorCore.TimeScale.scale_ms(:respawn, @unit_life_ms)
-  end
-
   defp ms_to_next_life(state, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{} = creature -> life_ms(creature)
-      nil -> BezgelorCore.TimeScale.scale_ms(:respawn, @unit_life_ms)
+      %{} = creature -> Creatures.life_ms(creature)
+      nil -> Creatures.life_ms(%{})
     end
   end
 
@@ -13510,32 +13510,12 @@ defmodule BezgelorWorld.Zone.Instance do
     BezgelorWorld.Zone.Harvest.harvestable?(state.zone_creatures, unit_id)
   end
 
-  # What identifies a unit for the quest log's used-unit record (`quest.used_units`) and
-  # the path missions' checked units: its Creature2, where it spawns, which life of it this
-  # is (`incarnation`, new at every spawn and respawn): `{key, period_ms}`. A killed unit
-  # counts again at once; a used-up one when its respawn period has passed since the use
-  # (the record's own time, `QuestLog`), as in retail where it is gone and comes back.
-  # Guids are minted per zone instance and a respawn keeps the guid, so the guid is no
-  # key. A server restart gives new incarnations (records no longer match: the units
-  # count again). nil when the creature is not there.
+  # `Creatures.unit_ref/2` of a unit: what the quest log's used-unit record and the path missions' checked units
+  # keep. nil when the creature is not there.
   defp unit_key(state, unit_id, creature_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{} = creature ->
-        case Map.get(creature, :spawn_position) || get_in(creature, [:entity, :position]) do
-          {x, y, z} ->
-            key =
-              {creature_id,
-               Enum.map([x, y, z], &Float.round(&1 / 1, 1)) ++
-                 [Map.get(creature, :incarnation, 0)]}
-
-            {key, life_ms(creature)}
-
-          _ ->
-            nil
-        end
-
-      nil ->
-        nil
+      %{} = creature -> Creatures.unit_ref(creature, creature_id)
+      nil -> nil
     end
   end
 

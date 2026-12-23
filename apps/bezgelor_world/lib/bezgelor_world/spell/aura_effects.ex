@@ -564,7 +564,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       window_at: nil,
       fired: 0,
       target_condition: Map.get(effect, :dataBits06, 0),
-      filter: proc_filter(Map.get(effect, :dataBits07, 0), Map.get(effect, :dataBits08, 0)),
+      filter: proc_filter(Map.get(effect, :dataBits07, 0), Map.get(effect, :dataBits08, 0), effect.id),
       holder_condition: proc_holder_condition(effect)
     }
 
@@ -1101,13 +1101,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ForcedMove row on its targets moves them itself and is left alone. Only creatures: the server
   # moves no player another unit casts a ForcedMove at (`SupportEffects`). Designed
   # (docs/design/designed-values.md, "Knockback, Pushback and Pull").
+  # Tier 8 Whirlwind's Pushback row 210012 names Pull row 309. Follow its move spell
+  # 53596, consistent with the direction in tooltip 516891.
   @cc_moves [16, 17, 18]
+  @cc_pushback 17
+  @cc_pull 18
   @effect_forced_move 0x03
 
   defp cc_move(acc, cc, effect, effect_id, t, spell4) when cc in @cc_moves do
     with :creature <- Map.get(t.unit, :type),
-         %{ccStatesId: ^cc, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
+         %{ccStatesId: named, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
            BezgelorData.Store.cc_state_additional_data(Map.get(effect, :dataBits07)),
+         true <- named == cc or (cc == @cc_pushback and named == @cc_pull),
          false <- moves_targets_itself?(Map.get(spell4, :id)) do
       {targets, actions, proxies} = acc
       proxy = %{spell4_id: move_spell, target_id: t.unit.guid, proxy_effect_id: effect_id}
@@ -1379,8 +1384,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp proc_trigger(trigger, _spell4), do: trigger
 
-  defp proc_filter(0, 0), do: nil
-  defp proc_filter(selector, id), do: {selector, id}
+  # Fury's tooltip (532091) and Indomitable's row (141806) agree on any damage taken.
+  # The other five empty group selectors belong to item effects with no such evidence.
+  @fury_proc 141_744
+  defp proc_filter(0, 0, _row), do: nil
+  defp proc_filter(2, 0, @fury_proc), do: nil
+  defp proc_filter(selector, id, _row), do: {selector, id}
 
   # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,
   # FloatingSpellBar 7. An ActionBarSet row's slot word is not that enum: 0 is the floating bar and 1

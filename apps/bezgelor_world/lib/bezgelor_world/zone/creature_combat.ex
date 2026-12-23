@@ -166,6 +166,15 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     |> Map.put(:profile, with_abilities(profile(creature_state), creature_state))
   end
 
+  @doc "A script's `{:show_fight, who, fighting?}`: its viewers see it enter a fight, or leave one; its AI is not told."
+  @spec show_fight(map(), boolean()) :: map()
+  def show_fight(c, fighting?) do
+    send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: fighting?})
+    combat_stance(c, fighting?)
+    # The stance replaces a held work pose for later viewers too.
+    Map.delete(c, :held_stand)
+  end
+
   @doc """
   Does this creature fight on its own? Objects spawned as creatures (props,
   effects, a "creature" that is an avalanche) have no attack and never enter

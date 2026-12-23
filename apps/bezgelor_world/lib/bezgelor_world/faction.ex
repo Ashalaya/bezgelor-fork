@@ -193,7 +193,12 @@ defmodule BezgelorWorld.Faction do
   defp holdout_defenders do
     case :persistent_term.get({__MODULE__, :holdout_defenders}, nil) do
       nil ->
-        set = MapSet.union(BezgelorData.Paths.holdout_defenders(), BezgelorData.QuestHoldouts.defenders())
+        set =
+          MapSet.union(
+            BezgelorData.Paths.holdout_defenders(),
+            BezgelorData.QuestHoldouts.defenders()
+          )
+
         if MapSet.size(set) > 0, do: :persistent_term.put({__MODULE__, :holdout_defenders}, set)
         set
 

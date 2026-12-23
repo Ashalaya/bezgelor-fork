@@ -4991,10 +4991,12 @@
     },
     "31": {
       "errors": [],
-      "handled": 0,
-      "routes": {},
+      "handled": 240,
+      "routes": {
+        "item": 240
+      },
       "rows": 260,
-      "unhandled_count": 260,
+      "unhandled_count": 20,
       "unhandled_sample": [
         9461,
         9462,
@@ -5015,12 +5017,7 @@
         14834,
         17664,
         19181,
-        19182,
-        19380,
-        19417,
-        19418,
-        19419,
-        19420
+        19182
       ]
     },
     "32": {
@@ -6583,15 +6580,15 @@
     },
     "3": {
       "errors": [],
-      "handled": 4147,
+      "handled": 4148,
       "routes": {
-        "action": 3934,
+        "action": 3935,
         "gated": 62,
         "listed": 151
       },
       "rows": 4645,
       "static_handled": 4645,
-      "unhandled_count": 498,
+      "unhandled_count": 497,
       "unhandled_sample": [
         1619,
         1621,

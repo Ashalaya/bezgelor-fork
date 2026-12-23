@@ -86,6 +86,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       Neutralize casts ("Neutralize - Cost Proxy", 82549, proxies it and nothing casts that). Cast on the
       caster when Neutralize executes; a second cast adds a stack.
 
+    * Tier 8 Whirlwind (Spell4 48302, Warrior, issue 2911). Text 516891 links
+      the opening damage (127215) and pull to 53597, which no row casts.
+      Cast it once around the caster at the first pulse (`on_cast/1`).
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -106,6 +110,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     25626 => [35741],
     25538 => [35967]
   }
+
+  # Tier 8 Whirlwind's opening hit and pull, by Spell4.
+  @cast_links %{48_302 => [53_597]}
 
   @assassinate_tier_8 49_058
   @assassinate_refill 54_652
@@ -151,6 +158,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   end
 
   defp same_tier(_links, _spell4), do: []
+
+  @doc "Spell4 ids to cast on the caster when a Spell4 first executes (a channel: with its first pulse)."
+  @spec on_cast(map()) :: [non_neg_integer()]
+  def on_cast(spell4), do: Map.get(@cast_links, Map.get(spell4, :id), [])
 
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
@@ -324,7 +335,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     do: [@assassinate_refill | on_finish(spell4)]
 
   def reachable(spell4),
-    do: List.wrap(bot_buff_of(spell4)) ++ on_finish(spell4) ++ on_start(spell4)
+    do: List.wrap(bot_buff_of(spell4)) ++ on_cast(spell4) ++ on_finish(spell4) ++ on_start(spell4)
 
   # -- the Engineer's bots' Tier 4 -----------------------------------------------------------
 

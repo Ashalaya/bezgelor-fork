@@ -4174,7 +4174,7 @@
     3915.019
    ],
    "rotation": [
-    3.141593,
+    3.613,
     0.0,
     0.0
    ],
@@ -4186,7 +4186,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 7166,
    "role": "talk",
-   "basis": "The Assistant Jr. Field Marketing Agent of \"Hazard Pay\" (7166), Creature2 34967 \"... Malgrave - Holdout Version\" (questAnimStateId 7166), whom the step \"Protect the Assistant Jr. Field Marketing Agent from attacking canimid\" (QuestObjective 13251) names by its text only, so that no rule placed him and no capture has him. At the step's marker WorldLocation2 27410, the top of the rock, where a recording of the retail quest shows him before and while he is defended (Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1, 2015, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369). Display, faction and level of his own rows, as the capture of his superior (34790) has them. Which way he faces is a guess.",
+   "basis": "The Assistant Jr. Field Marketing Agent of \"Hazard Pay\" (7166), Creature2 34967 \"... Malgrave - Holdout Version\" (questAnimStateId 7166), whom the step \"Protect the Assistant Jr. Field Marketing Agent from attacking canimid\" (QuestObjective 13251) names by its text only, so that no rule placed him and no capture has him. At the step's marker WorldLocation2 27410, the top of the rock, where a recording of the retail quest shows him before and while he is defended (Kaos Sverige, WildStar - Malgrave - Medic - Scientist - Leveling Up #1, 2015, https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2369). Display, faction and level of his own rows, as the capture of his superior (34790) has them. He faces south-south-east (153 degrees, to about 10), before the talk and after it: worked out from his shoulders in nine frames of the recording (2369 to 2377 s) and the camera's direction in them.",
    "provenance": "guess"
   },
   {

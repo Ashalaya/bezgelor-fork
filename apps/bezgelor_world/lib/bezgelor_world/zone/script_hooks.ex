@@ -1992,6 +1992,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  defp apply_action(state, key, {:show_fight, who, fighting?}, _e),
+    do: update_creatures(state, units(state, key, who), &CreatureCombat.show_fight(&1, fighting?))
+
   # (a creature's StandState stat, 12, is its spawn's: what `ServerEntityCreate` sends)
   defp apply_action(state, key, {:keep_stand_state, who, stand_state}, _e) do
     guids = units(state, key, who)
@@ -2855,11 +2858,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # `active_prop_id`: the prop of the client's own map the unit stands for (a door's gate,
         # ServerEntityCreate's WorldPlacement type 1); the client draws and animates that prop as the unit.
         # `keep_height`: sent at its own height (a console on a wall), not set down on the terrain.
+        # `floor`: the height of the floor it is spawned on, a building's, where a flyer comes down (`Zone.CorpseFall`).
         # `scale`: ServerEntityCreate's SetScale, on top of the Creature2 modelScale.
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :floor, :aggro_height, :scale, :script_data, :far_view, :experience, :yields_at, :training_dummy])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.

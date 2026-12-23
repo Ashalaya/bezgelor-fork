@@ -101,9 +101,10 @@ defmodule BezgelorWorld.Spell.Procs do
   A proc may name the spells whose hit sets it off: dataBits07 a selector and
   dataBits08 an id, read as ModifySpellCooldown reads its dataBits00 and 01
   (`Spell.CooldownModifier.matches?/3`, from the client's code): 0 a Spell4Base,
-  1 a Spell4, 2 a spell group (Spell4GroupList). Of the 3,498 Proc rows, 1,350
-  name a group, 90 a Spell4 and 39 a Spell4Base; the rest (selector 0, id 0)
-  take any spell. The reading fits the names: the 39 ids of selector 0 are
+  1 a Spell4, 2 a spell group (Spell4GroupList). Of the 3,498 Proc rows, 1,344
+  name a group, 73 a Spell4 and 39 a Spell4Base. Selector 0 with id 0 takes
+  any spell (2,019 rows). The 17 rows with selector 1 and id 0 match no
+  spell. The reading fits the names: the 39 nonzero ids of selector 0 are
   Spell4Base rows (Arcane Missiles, Mending Probes, Collider), the ids of
   selector 1 Spell4 rows ("Gate - Action Bar"), and the groups match the AMP
   tooltips: Trigger Fingers' "Landing a hit with Quick Draw or Rapid Fire" names
@@ -114,6 +115,11 @@ defmodule BezgelorWorld.Spell.Procs do
   spells: the class abilities' and creatures' direct attacks, not the procs' own
   damage spells) is the "direct hit" of Cheap Shot and Bloodlust; a tooltip says
   so outright: "When you take direct damage" (129693, group 333).
+
+  Selector 2 with id 0 names no group (6 rows). Only Warrior Fury (141744)
+  takes any spell here. Text 532091 and the matching trigger on Indomitable
+  (141806, selector 0) support that reading. The five item rows still match
+  no spell because Spell4GroupList contains no group 0.
 
   The spell of a hit is the Spell4 whose effect landed and the cast that started
   its chain (`:root_spell4_id`, the ability a proxy came from); either matching

@@ -170,6 +170,12 @@
     "drops"
    ]
   },
+  "designed_virtual_kill_drops.json": {
+   "area": "Quests: Collect item drops",
+   "sections": [
+    "objectives"
+   ]
+  },
   "designed_counts_again.json": {
    "area": "Quests: Objectives",
    "sections": [
@@ -236,6 +242,12 @@
    "area": "Instances and bosses: Talking heads",
    "sections": [
     "triggers"
+   ]
+  },
+  "kill_reputation_zones.json": {
+   "area": "Quests, paths and progression: Kill reputation by zone",
+   "sections": [
+    "places"
    ]
   },
   "speed_pads.json": {

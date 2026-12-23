@@ -748,6 +748,11 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
   end
 
+  # For Tier 8 Whirlwind, text 516891 gives the direction of kind 3 on another unit.
+  # Other moves of that kind still have no reading on a target.
+  @move_ahead 3
+  @ahead_pulls [53_596]
+
   # `aimed_at`: where a creature's cast was aimed when it started (nil for a player's).
   defp move_unit(effect, effect_id, t, index, caster_unit, aimed_at, acc) do
     {targets, actions, proxies} = acc
@@ -781,7 +786,9 @@ defmodule BezgelorWorld.Spell.SupportEffects do
             (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
                BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
                Faction.units_hostile?(caster_unit, t.unit)) ->
-          target_move(mode, t.unit, caster_unit, distance)
+          if mode == @move_ahead and Map.get(effect, :spellId) in @ahead_pulls,
+            do: pull(t.unit, caster_unit, distance),
+            else: target_move(mode, t.unit, caster_unit, distance)
 
         true ->
           nil
@@ -943,6 +950,12 @@ defmodule BezgelorWorld.Spell.SupportEffects do
        do: target_id in GroupManager.members(caster_id)
 
   defp same_side?(_caster, _target), do: false
+
+  # Toward the caster, `distance` at most and never nearer than the stop of the other pulls.
+  defp pull(%{position: {x, _, z} = from}, %{position: {cx, _, cz} = to}, distance) do
+    apart = :math.sqrt((cx - x) * (cx - x) + (cz - z) * (cz - z))
+    toward(from, to, max(@stop_short, apart - distance))
+  end
 
   # A point `stop` short of `to`, coming from `from` (height of `to`).
   defp toward({fx, _fy, fz}, {tx, ty, tz}, stop) do

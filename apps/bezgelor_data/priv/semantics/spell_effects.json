@@ -1969,9 +1969,20 @@
       "tests": [
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-        "apps/bezgelor_world/test/spell/forced_move_blink_test.exs"
+        "apps/bezgelor_world/test/spell/forced_move_blink_test.exs",
+        "apps/bezgelor_world/test/spell/whirlwind_pull_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@ahead_pulls",
+          "ids": [
+            53596
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Whirlwind's pull (53596) is a kind 3 row on its target. Text 516891 gives the direction toward the Warrior. The other kind 3 pulls (Collapse, the Generic Pulls) have no reading yet; a rule for kind 3 on a target would replace the list"
+        }
+      ],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
       "columns": {
         "dataBits00": {
@@ -4213,6 +4224,7 @@
         "apps/bezgelor_world/test/spell/aura_effects_test.exs",
         "apps/bezgelor_world/test/combat/death_procs_test.exs",
         "apps/bezgelor_world/test/combat/glance_procs_test.exs",
+        "apps/bezgelor_world/test/combat/warrior_fury_amp_test.exs",
         "apps/bezgelor_world/test/combat/decimate_deflect_test.exs",
         "apps/bezgelor_world/test/combat/fissure_refund_test.exs",
         "apps/bezgelor_world/test/combat/multi_heal_dual_shock_test.exs",
@@ -4223,6 +4235,9 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex", "match": "@fury_proc",
+         "ids": [141744], "issue": "#2911",
+         "reason": "Fury (text 532091) has the same incoming damage trigger as Indomitable (141806). It alone accepts any spell with selector 2 and no group. The other five rows are item effects."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@only_triggers",
          "ids": [58450, 52081, 69704, 57745], "issue": "#463",
          "reason": "Outside Glance, the Engineer On Start passive fires only its Multi-Hit row, the Medic's Atomize and Dual Shock readiness and Tier 8 Gamma Rays refund are scoped, the Spellslinger fires only the Flame Burst critical-hit row, and Tactician (57745) only its movement rows, not its dash row."},
@@ -6443,6 +6458,16 @@
           ],
           "issue": "#238",
           "reason": "Pulse Blast and Volatile Injection cast spells only their tooltips name (42148, 78061); a rule casting a tooltip's unreachable effects would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@cast_links",
+          "ids": [
+            48302,
+            53597
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Whirlwind (48302) casts its opening hit and pull (53597) with its first pulse; only its tooltip (516891) names the spell, no client row casts it"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
