@@ -2681,6 +2681,57 @@
    },
    "provenance": "guess",
    "basis": "The Dominion twin of \"In Too Deep\" (8127, objective 14700): no recording of it was found. The client's tables give both the same steps and the same event (PathSoldierEvent 422 and 451 are equal: three waves, 2.5 s, 30 s, 180 s), and the patch notes of 2015-05-05 call this one a holdout whose waves went from five to three. The attackers, the sides they come from, the pause, the ring and the run of Tinia Pates to where she takes the quest in (WorldLocation2 31564, 91 m along her way) are the Exile quest's. The points are the rows of WorldLocation2 on the same sides of this pod, 15 to 18 m from it: 31443 (north-west), 31444 (south-west) and 31442 (north-east). Her line as she runs (362365) is the client's text that says what Samantha Dustland's does; that it is said here is our choice. Which texts she cries from the pod with each wave is not known, so none is said."
+  },
+  {
+   "objective_id": 14704,
+   "quest_id": 6371,
+   "name": "Blademother's Refuge",
+   "start": {
+    "on": "use",
+    "creature_id": 40981
+   },
+   "ring": 16585,
+   "clear_pause_ms": 9000,
+   "points": {
+    "east": [1290.77, -754.41, -3149.76],
+    "northeast": [1287.76, -754.91, -3184.03],
+    "middle": [1290.96, -754.76, -3164.38]
+   },
+   "waves": [
+    [[40972, 1, ["east", "middle", "northeast"]], [40973, 1, ["east", "middle", "northeast"]]],
+    [[40963, 1, ["east", "middle", "northeast"]], [40970, 1, ["east", "middle", "northeast"]], [40971, 1, ["east", "middle", "northeast"]]],
+    [[40978, 1, ["east", "middle", "northeast"]]]
+   ],
+   "cries": [
+    {
+     "on": "fight",
+     "creature_ids": [40963, 40972, 40973, 40978],
+     "text_ids": [550246, 550247, 550248, 550256],
+     "chance": 80
+    },
+    {
+     "on": "death",
+     "creature_ids": [40963, 40972, 40973, 40978],
+     "text_ids": [550249, 550250, 550252, 550253],
+     "chance": 80
+    },
+    {
+     "on": "kill",
+     "creature_ids": [40963, 40972, 40973, 40978],
+     "text_ids": [550255],
+     "chance": 100
+    }
+   ],
+   "field_provenance": {
+    "start": "reference",
+    "waves": "reference",
+    "points": "derived",
+    "clear_pause_ms": "reference",
+    "ring": "derived",
+    "cries": "reference"
+   },
+   "provenance": "guess",
+   "basis": "Two recordings of the retail quest, FlamingGnats, Wildstar Dominion Playthrough 36 (2018), https://www.youtube.com/watch?v=KmENzJVhUa0&t=2782 (46:22 to 47:22), and Kirsti, Let's Play WildStar Part 97 (2015), https://www.youtube.com/watch?v=lLX5OSLGu1g&t=45 (0:45 to 2:05), read at 4 frames a second: using the Torine Trialstone starts it; the attackers of each of the three waves, the same in both; 8.9, 9.0, 8.9 and 8.7 s from a wave's last kill to the next wave. The descriptions of the attackers' rows put the Heart and the Teeth of Vitara in wave 3 and a Torine Initiate (40980) in wave 1; no recording shows an Initiate and Jabbithole has no sighting of one. The attackers run in from the east rim of the arena. The points are the three rows of WorldLocation2 there that no other table names, 32820 (east), 32821 (northeast) and 32822 (middle), 37 to 44 m from the stone; Jabbithole's sightings have attackers coming from each of them, and one and the same attacker from more than one: so the point is drawn, and that it is drawn evenly, for each attacker, no two of a wave from the same, is our choice. The shouts and their chances are the client's (Creature2ActionText 951, which the rows of the four warriors name; the two cats' rows name none), and the recordings have five of them, in bubbles. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   }
  ]
 }

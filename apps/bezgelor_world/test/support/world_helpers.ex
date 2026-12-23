@@ -77,6 +77,30 @@ defmodule BezgelorWorld.TestHelpers do
     do_wait(fun, deadline)
   end
 
+  @doc """
+  Waits until the running `Telemetry.SysMonitor` has counted every garbage collection there was before this call. The
+  VM hands them on in order through a process of its own, so one made here comes after them.
+  """
+  def flush_collections do
+    parent = self()
+
+    {pid, ref} =
+      spawn_monitor(fn ->
+        list = for i <- 1..2_000_000, do: {i, i}
+        :erlang.garbage_collect()
+        send(parent, {:kept, length(list)})
+        Process.sleep(:infinity)
+      end)
+
+    wait_until(
+      fn -> BezgelorWorld.Telemetry.SysMonitor.collections(pid) not in [nil, {0, 0, 0, 0}] end,
+      30_000
+    )
+
+    Process.exit(pid, :kill)
+    receive do: ({:DOWN, ^ref, :process, _, _} -> :ok)
+  end
+
   defp do_wait(fun, deadline) do
     cond do
       fun.() ->

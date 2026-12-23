@@ -76,6 +76,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @karaoke_step 13_274
   @pool 6956
   @pool_step 12_725
+  # "Blademother's Refuge" (6371), whose own tests are in blademothers_refuge_test.exs
+  @refuge_step 14_704
   # "Seeking the Source", the quest before it: who is on 6956 has done it (prerequisite 22484 shows Polovic to them)
   @before_pool 6955
   @guardian 33_230
@@ -216,7 +218,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
             @karaoke_step,
             @skeleton_step,
             @dominion_pod_step,
-            @pod_step
+            @pod_step,
+            @refuge_step
             | for({step, _, _, _, _} <- @stones, do: step)
           ],
           do: assert(QuestHoldouts.holdout?(step))
