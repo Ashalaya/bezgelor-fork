@@ -212,7 +212,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       The rows that read it for one of ours are 40058 and 40059 (the Winterfest skybox auras 83708 and 83709).
       Other ids stay unhandled. The client's own check fails this type, so the server decides.
 
-    * 27 InTriggerVolume, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
+    * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
+      is not (NotEqual). The server has no volumes, so it answers for two alone, 8222 and 8457, as "in the zone
+      the same rows name beside it" (`@volume_zones`): the boost zones of Snowblower Stoppage in Illium and
+      Thayd. Every other volume stays unhandled, and so does the type for `handled?/1`.
+
+    * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
       registry entries): 27's slot in the client's manager is an empty stub that returns 0
       (0x140001ba0) and 224 of the 318 distinct values name no WorldLocation2 row, so there
       is no volume table to test; 160 reads the client's challenge field +0x14 (FUN_14049fbe0),
@@ -280,6 +285,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_inventory 246
   @type_quest_objective_progress [22, 23, 33, 34, 35, 36]
   @type_in_sub_zone 26
+  @type_in_trigger_volume 27
+  # The trigger volumes read as a WorldZone (designed-values.md, "The boost of Snowblower Stoppage's suits"). The four
+  # rows that name them (37925, 37943, 39804, 39805) all name this zone beside the volume, with the same comparison:
+  # 2194 is Legion's Way in Illium, 2554 Fortune's Ground in Thayd.
+  @volume_zones %{8_222 => 2_194, 8_457 => 2_554}
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -1681,6 +1691,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> false
     end
   end
+
+  # InTriggerVolume (27), for the volumes of `@volume_zones`: as InSubZone of that zone, the comparison included.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_zones, volume),
+       do:
+         condition_met?(
+           {@type_in_sub_zone, comparison, 0, Map.fetch!(@volume_zones, volume)},
+           unit
+         )
 
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),

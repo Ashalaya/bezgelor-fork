@@ -360,12 +360,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
-  Remove a player like `leave/2`, and say whether it was in mid-air (`airborne?/2`) at the
-  moment it left. Asked in the same call, so a busy zone cannot make the answer "mid-air" by
-  not replying in time: a logout's place is always written, unless the player really was falling.
+  Remove a player like `leave/2`, and say which place to store for it (`Zone.FallDamage.place/3`): `:here`, the
+  entity's own; the last place it stood, when it leaves in mid-air; or nil, when the zone knows of none and what is stored
+  stays. Asked in the same call, so a busy zone cannot cost a logout its place by not replying in time.
   """
   @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer()) ::
-          {:ok, Entity.t(), boolean()} | :error
+          {:ok, Entity.t(), :here | BezgelorWorld.Zone.FallDamage.place() | nil} | :error
   def leave_status({zone_id, instance_id}, guid) do
     GenServer.call(via_tuple(zone_id, instance_id), {:leave_status, guid}, @call_timeout)
   end
@@ -376,7 +376,7 @@ defmodule BezgelorWorld.Zone.Instance do
   the game before the server saw the closed game's connection drop), which stays.
   """
   @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer(), pid()) ::
-          {:ok, Entity.t(), boolean()} | :error
+          {:ok, Entity.t(), :here | BezgelorWorld.Zone.FallDamage.place() | nil} | :error
   def leave_status({zone_id, instance_id}, guid, connection) do
     GenServer.call(via_tuple(zone_id, instance_id), {:leave_status, guid, connection}, @call_timeout)
   end
@@ -2334,6 +2334,7 @@ defmodule BezgelorWorld.Zone.Instance do
       handle_cast(
         {:player_moved, guid, position, rotation},
         state
+        |> BezgelorWorld.Zone.FallDamage.forget_ground(guid)
         |> TeleporterHooks.arrived(guid)
         |> PortalPads.arrived(guid)
         |> SpeedPads.arrived(guid)
@@ -2401,6 +2402,8 @@ defmodule BezgelorWorld.Zone.Instance do
             nil,
             &fall_hit/3
           )
+
+        state = BezgelorWorld.Zone.FallDamage.note_ground(state, guid, entity.position)
 
         # Only an actual change of position interrupts casts (rotation alone doesn't).
         state =
@@ -3350,7 +3353,7 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_call({:leave, guid}, from, state) do
     case handle_call({:leave_for_move, guid}, from, state) do
-      {:reply, {:ok, entity, _airborne}, state} -> {:reply, {:ok, entity}, state}
+      {:reply, {:ok, entity, _place}, state} -> {:reply, {:ok, entity}, state}
       other -> other
     end
   end
@@ -3374,10 +3377,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:leave_for_move, guid}, _from, state) do
     case Map.get(state.entities, guid) do
       %Entity{type: :player} = entity ->
-        airborne = BezgelorWorld.Zone.FallDamage.airborne?(state, guid)
+        place = BezgelorWorld.Zone.FallDamage.place(state, guid)
         GroupHooks.left(get_in(state.player_info, [guid, :character]))
         state = ScriptHooks.player_logout(state, guid, &script_effect/2)
-        {:reply, {:ok, entity, airborne}, drop_player(state, guid, :disconnect, :logout)}
+        {:reply, {:ok, entity, place}, drop_player(state, guid, :disconnect, :logout)}
 
       _ ->
         {:reply, :error, state}
@@ -4196,6 +4199,11 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info({:respawn_creature, guid}, state) do
     state = release_riders(state, guid)
     state = %{state | zone_creatures: Creatures.respawn(state.zone_creatures, guid)}
+
+    # Its next life starts with no caster: the last life's cooldowns, charges and casts go with it, and the
+    # zone does not keep a caster for every creature that ever cast. (A dead creature keeps its own until
+    # now, for its casts still waiting for their finish. Casts not gone off yet were interrupted at death.)
+    state = %{state | creature_casters: Map.delete(state.creature_casters, guid)}
     state = QuestFoes.respawned(state, guid)
 
     # Its next life: a player who had used it up sees it again unless it is still spent for them
@@ -6335,7 +6343,8 @@ defmodule BezgelorWorld.Zone.Instance do
   defp update_creature_caster(state, guid, fun) do
     case Creatures.get(state.zone_creatures, guid, now()) do
       %{entity: _} = creature ->
-        caster = Map.get(state.creature_casters, guid) || Caster.new()
+        had = Map.get(state.creature_casters, guid)
+        caster = had || Caster.new()
 
         {caster, actions} =
           case Function.info(fun, :arity) do
@@ -6343,7 +6352,13 @@ defmodule BezgelorWorld.Zone.Instance do
             {:arity, 2} -> fun.(caster, creature |> Unit.from_creature() |> with_owner_power(state, guid))
           end
 
-        state = %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+        # A creature with no caster gets none for nothing (a late execute or finish of its last life's cast,
+        # a cast that was refused): a blank one would only stay in the map.
+        state =
+          if had == nil and caster == Caster.new(),
+            do: state,
+            else: %{state | creature_casters: Map.put(state.creature_casters, guid, caster)}
+
         perform_creature_actions(state, guid, actions)
 
       nil ->
@@ -9777,6 +9792,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     state
+    |> BezgelorWorld.Zone.FallDamage.zone_entered(guid, world_zone_id)
     |> DuelHooks.zone_entered(guid, world_zone_id)
     |> ScriptHooks.zone_entered(guid, world_zone_id, &script_effect/2)
     |> ActivityHooks.zone_entered(guid, world_zone_id, &script_effect/2)
@@ -10378,13 +10394,19 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # A quest step that moves the player where nothing in the client data does
-  # (BezgelorWorld.ObjectiveTeleports, bez-8ta3): its objective completed.
+  # (BezgelorWorld.ObjectiveTeleports, bez-8ta3): its objective completed. A map script may keep the
+  # player for a cinematic first and send them on itself (`{:objective_teleport, ...}`).
   defp objective_teleports(state, _guid, same, same), do: state
 
   defp objective_teleports(state, guid, old_log, new_log) do
     old_log
     |> ObjectiveTeleports.completed(new_log)
-    |> Enum.reduce(state, &carry_to(&2, guid, &1))
+    |> Enum.reduce(state, fn entry, state ->
+      case ScriptHooks.objective_teleport(state, guid, entry.objective, &script_effect/2) do
+        {:leave, state} -> carry_to(state, guid, entry)
+        {:held, state} -> state
+      end
+    end)
   end
 
   # The player's quest log as the use found it: an exit unit's move is decided on it, not on the
@@ -12430,6 +12452,14 @@ defmodule BezgelorWorld.Zone.Instance do
   defp script_effect(state, {:introduce_creature, guid}) do
     introduce_creature(state, guid)
     state
+  end
+
+  # The move of a quest step a script kept back for a cinematic.
+  defp script_effect(state, {:objective_teleport, guid, objective_id}) do
+    case ObjectiveTeleports.for_objective(objective_id) do
+      nil -> state
+      entry -> carry_to(state, guid, entry)
+    end
   end
 
   defp script_effect(state, {:use_unit, player, unit_id}), do: use_unit(state, player, unit_id)

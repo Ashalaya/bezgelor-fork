@@ -7188,7 +7188,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   (21009, 21571) stood on the shaft top and the player in the lab found no panel. QuestDirection 83 points a
   player in WorldZone 2773 at WorldLocation2 16147, where Jabbithole's users saw the panel (2 sightings), and
   QuestDirection 84 at WorldLocation2 13474 in the same room: the panel stands on 16147, the Purifiers on a ring
-  round 13474. Thirty more objectives of placed quests have the same shape (Caged Science 5261 at the same shaft
+  round 13474 (since 2026-12-16 no designed spawn stands for the Purifiers: a script brings them once the panel is
+  used, "Exo-Lab 14's Purifiers come when the Avatar Control Panel is used"). Thirty more objectives of placed quests have the same shape (Caged Science 5261 at the same shaft
   top among them); they are not listed without a review of each. Basis: the client's QuestDirection, confirmed
   for the panel by the Jabbithole sightings. Status: designed.
 - **A character's other copy stands at the step's marker when the copy the capture saw stands far from it**
@@ -7263,6 +7264,64 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   runs 15 m towards the lab's middle and is gone 3 s later (a client test); both stand again a minute later
   (`Scripts.ExoLab14Cages`; the run and the times designed). Basis: Jabbithole's database (its users' copy), client
   tests. Status: derived (places), designed (the cage script).
+- **Exo-Lab 14's Avatar Control Panel, Purifiers, floor pad, Protectors and Caretaker stand inside the lab**
+  (2026-12-12). Breaching Security (4828) has the same one marker as Caged Science, WorldLocation2 37190 at the lab's
+  door on the surface. The way-in rule ("An objective whose map marker is the way in stands at its QuestDirection's
+  first location") stands the Avatar Control Panel (22115) on WorldLocation2 16147, where Jabbithole's users saw it;
+  `CORRECTED_PLACES` keeps it there and turns it to face along its console (yaw -1.570796, after two client tests
+  turned it a quarter and then half a turn; the client tests stood it 0.9 m from there, at Jabbithole's rounded
+  sighting). The Purifiers
+  have no designed spawn (`SCRIPTED_UNITS`): a script brings them (below). The rule also stood the Caretaker (18409),
+  receiver of "Confronting the Caretaker" (4899), on that door marker; 4899 is handed in to the Caretaker inside the
+  lab, so that copy is dropped (`PLACED_ELSEWHERE`; a client test found it at the door). The main room's green
+  Caretaker (18409, shown once Last One In 4853 is handed in, prerequisite 5528) stands where the capture places the
+  red Security Avatar it replaces (23836, shown until then, 7947), with its facing; the generator had it 3 m beside
+  it, facing north. A pad between the lower and the upper floor moves a player who stands in it, as a client test
+  found the retail pad (`eldan_teleporters.json`, `exo-lab-14-floors:up` and `:down`, rule designed): from where the
+  tester stood in it, (5108.19, -1227.42, -4250.39), to where the tester stood on the upper pad, (5111.07, -1206.07,
+  -4253.24), and back; radius 2.5 m (designed). An Eldan Protector Mark I (36639, level 13) walks the cages' corridor
+  and a Mark II (23850, level 14) the upper floor, each there and back along the places Jabbithole saw it
+  (`designed_scenery.json`, `BezgelorWorld.Scripts.ExoLab14Protectors`; the order of the places and the walk, 2 m/s,
+  are designed). The upper floor's datacube (21908) and Explorer's Journal (37256) stand where Jabbithole saw them.
+  The Journal and both walks are at the height of the floor in the client's geometry (the sightings less 0.9 sank them
+  0.3 to 0.5 m). The Caretaker keeps the captured height, 0.65 m below the top of its platform.
+  Basis: Jabbithole's database (its users' copy), client tests. Status: derived.
+- **Exo-Lab 14's Purifiers come when the Avatar Control Panel is used** (2026-12-12). Breaching Security (4828): no
+  designed spawn stands for Purifier Mark I (21009) or Mark II (21571) (`SCRIPTED_UNITS` in
+  `tools/designed_spawns/generate.py`). `BezgelorWorld.Scripts.ExoLab14Purifiers` brings Mark I out of its chamber at the
+  south end of the room (Jabbithole: (5060, -1226, -4257)) once a player on the quest uses the panel, and only then (client test:
+  the event started by itself for a player whose panel step was done); it walks to the middle (5058, -4216) at 3 m/s, neutral (219) and
+  unhurtable, then takes the faction of the lab's Eldan constructs (763) and attacks. When it dies Mark II does the same
+  from the north chamber (5055, -1226, -4176).  Basis: a retail recording of the
+  lab and a client test (the order, the walk and the timeline); the chambers are Jabbithole's farthest sightings, the middle, the speed
+  and the 60 m are designed. It is the public event "Security Avatar Shutdown" (PublicEvent 245, 5 minutes, shown in
+  the retail recording): no objective of it starts active and its kill objectives name no creature, so the script
+  starts it and activates and advances them (its hand-written entry in `public_event_definitions.json`, script start,
+  anchor on the panel, radius 100, takes the place of the generated open-world definition, which started it when a
+  player came near and spawned a Purifier of its own): Listen to the Security Avatar (4681) while Mark I walks, its kill (978), Listen (4682)
+  while Mark II walks, its kill (979), then "Deactivate the Caretaker using the Eldan Control Panel" (980,
+  ActivateTargetGroup 4267 = the panel 22115), which the use of the panel credits and which ends the event. The event's
+  markers (WorldLocation2 15868, 15869) stand within 3 m of the chambers. The room's Security Avatar (18412, "... - ROOMTHREE"), which the panel summons (7778: "Access the Avatar Control Panel to summon the Caretaker") behind it where Jabbithole saw it (5024, -1223, -4219), leads the event on
+  the timeline a community tester timed in the retail recording: lines 315114, 315117, 315129 at 2, 7 and 12 s after the
+  panel's use; at 12 s Mark I appears in its chamber under one cast of the avatar's beam
+  ("Caretaker_PurifierActivation_Fluff", Spell4 29068, cast group TargetGroup 2226: the Purifiers and the avatars),
+  which plays its stretch out of the chamber (client test); at 20 s line 315161 and the walk. From Mark I's death:
+  315173, 315174, 315179 at 5, 10 and 15 s, Mark II out under the beam at 18 s, and at 26 s Mark II's own line 315181
+  (NPCSay) and its walk. On arrival the script sets `own_abilities`, so each Purifier casts Jabbithole's list (Homing
+  Missile Salvo 46845, Energy Storm 46809, Acrobatic Dash 39430; `creature_abilities.json`, source designed): a unit
+  whose flags a script set had only its swings (client test). The avatar goes 6 s after the panel's last use (315191). A player
+  who was there when the event was completed starts it again only after 5 minutes (`@pause_ms`, designed: as long as
+  the generated definition let the event rest), because the quest can be dropped and taken again in the lab and the
+  event pays each time; a player whose own quest still waits for the Purifiers after another's run does not rest. Only
+  a player on the quest starts it, so one who has completed 4828 gets it no more except in another player's run. A player who runs off or logs out leaves the event at
+  once, as every public event; when nobody has been within 125 m of the panel for 30 s (the script fails it; designed,
+  so the panel step and the units go together instead of waiting for the zone's 3-minute reset), when the zone resets
+  it, or when its time runs out, the Purifiers and the avatar go, and the panel step (7778) of each player still on the Purifiers goes back to 0
+  (script action `reset_objective`, `QuestLog.objective_reset/3`), so the panel can be used again (client test: it
+  could not be clicked); a player who comes back with the step done and no event running gets it back the same way
+  (a check every 3 s). The next use starts the event afresh (`on_public_event_finish`). "Eliminate the Purifiers" (6883, count 1
+  of TargetGroup 10963, both Purifiers) is done by Mark II's kill only (`ObjectiveRules` `@last_kill_only`): Mark I's
+  ended it before Mark II came (client test). Status: designed.
 - **The Fuses of Redmoon's Ruin stand where Jabbithole's users saw them** (2026-12-14, GitHub #2077, report 2651).
   "Release splorg to ignite gunpowder kegs in the Redmoon Dockyard" (5577, objective 8222, 6 of the 10 Fuses 24284 and
   24389-24397, no capture) had them on rings 3 to 12 m round the centres of its four markers (WorldLocation2
@@ -11522,6 +11581,37 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   `BezgelorWorld.Zone.Instance.airborne?/2`; test `periodic_position_save_test.exs` (cliff drop).
   Basis: guess (a walk's step is well under 1 m, a jump's rise and any fall are over it). Status: guess, to tune.
 
+- **The flight of a throw is mid-air too** (GitHub #322, 2026-12-23): of a move the player's client flies, such as the
+  one of a gas vent (`FallDamage.thrown/5`). At the top of an arc the steps are as small as a walk's, so
+  the place there was stored, and a character whose connection was lost at that moment came back in the air. At ten
+  positions a second and gravity 32 that is about 0.6 s of any arc, and longer with less gravity. The flight is while
+  the player is more than 2 m above or below the place it left (`@left_m`), until it lands or 1 s after the arc's time
+  (`@flight_lag_ms`: the way of the answer to the client and of its steps back). The top of an ordinary jump is stored
+  as before. Tests: `fall_damage_grounded_test.exs`. The arc's time is the row's
+  (dataBits03) or, for the kinds 11, 14 and 15 with an arc, the time their jump takes if that is longer: the client
+  starts them as fast as gravity 32 needs for the row's height (dataBits06) and leaves the rest to the player's movement
+  (WildStar64.exe 1.7.8, 0x1403a0670). So Sky High (84070), whose row has a height of 50 m and no time and whose spell
+  halves the gravity for 4 s, flies 6.3 s. Another spell's gravity on the player is not counted. Where:
+  `Spell.SupportEffects` `flight_ms/1`; test: `client_flown_moves_test.exs`. Status: derived (the arc's time, not
+  checked in a client), guess, to tune (the 2 m and the 1 s).
+
+- **A character is stored where it is, unless its last steps show it in mid-air** (`FallDamage.place/3`, asked when it
+  leaves). Then it is stored at the last place it stood on a floor, if no periodic save came after that, else what is
+  stored stays, as before. On a floor means a step that kept the height exactly (`note_ground/4`); a slope's or a ramp's
+  steps are not told from a fall's first ones, so those places are not kept. A place on a lift, in a taxi or in a vehicle
+  is not kept either, and a teleport forgets the last one. It matters to riders most: no periodic save is made while
+  riding, so whoever lost the connection in a jump came back where it had mounted. A lift that moves more than a metre
+  in a step, and a slow fall, whose steps are all less than that, are read as before: the first as mid-air, the second
+  not. So are the first steps off an edge (at gravity 32 and a place every 100 ms three of them, down to 1.4 m under
+  it). Where: `Zone.FallDamage`, `BezgelorProtocol.Connection`. Tests: `fall_damage_grounded_test.exs`,
+  `logout_midair_test.exs`. Status: designed.
+
+- **On the terrain is not mid-air, however large the step: at most 2 m above it and 0.5 m under it** (`FallDamage`,
+  `@ground_m`, `@under_ground_m`; asked once, when a character leaves). A mount takes more than a metre in one step on
+  many slopes, and so does a walk down a steep one. Under the terrain are caves and cellars, which it says nothing about;
+  the half metre is for the heights' own error (steps of 1/8 m, 2 m apart, straight between). Test:
+  `fall_damage_grounded_test.exs`. Basis: guess. Status: guess, to tune.
+
 - **The save waits 100 ms at most for the zone's word on mid-air** (`Zone.Instance`, `@airborne_timeout_ms`). The
   player's connection asks, so a longer wait would hold that player's own traffic behind a busy zone; no answer
   counts as mid-air and the save is retried. Test: `airborne_timeout_test.exs`. Basis: guess. Status: guess, to tune.
@@ -12352,6 +12442,10 @@ The scripting layer's own choices (`BezgelorWorld.Script`, `Zone.Scripts`,
 - `Everstar Grove's second camera: spline mode 0, delay 4133` — NF passes 4133 as the mode; its transition is at 4133 ms, so the delay is probably what was intended — `Cinematic.EverstarGroveOnCreate` — NF deviation
 - `Elderoot's cinematics (GC036 on "Waking Elderoot" 6302, GC037 on "Everything You Ever Wanted to Know" 8784) play when the quest goes from Accepted to Achieved; GC037's first shot (Spline2 12358, 4 s), its sky shot (a fixed camera 3 units above Spline2 12368's and 5 back, looking along it), its sound timings (bed 4 s, roar 14.6 s, laugh 24 s, the first reply from 0.5 s) and its end 2 s before its last sequence's` — no capture of either cinematic; the cinematic ids, texts, actors, sequences, cameras and sound effects are the client's, these timings and shots were chosen in game on the Wildstarproject's NexusForever server against a retail video, from which both are ported. That server credits the step when the cinematic ends; here the step is done when the player does it and the cinematic follows — `Cinematic.ElderootAwakens`, `Cinematic.ElderootBurns`, `Scripts.ElderootCinematics` — guess (the timings and the two shots), NF deviation (the credit)
 - `Calidor's Augmentation (GC065) plays when the Exit Teleporter Panel step of "Blinding Light" (6882, objective 2) is done: ten takes at 0, 4.367, 10.3, 17, 24.033, 28.033, 30.367, 41.5, 49.533 and 52.867 s, 59.967 s in all; lines at 42.4, 44.4, 46.8, 50.8 and 53.8 s; Calidor makes way for his augmented self at 30.367 s` — no capture. The takes, their lengths, the cameras (7 to 16 of Calidor's model), the actors, the sound and the texts are the client's; a retail recording (https://www.youtube.com/watch?v=B46Igugjx3c, 14:49 to 15:49) shows the cuts on the same times to within 0.1 s, gives the lines to a third of a second, and the trigger. The machine, the map's prop 2643522, plays on the captured unit bound to it (34156), as the Northern Wilds drop pod does in its capture — `Cinematic.CalidorsAugmentation`, `Scripts.BlindingLight` — derived (the takes), reference (the trigger, the lines), guess (the moment of the swap; that the full mix holds the voice). To confirm in a client
+- `Crimson Isle's cinematics: the shield generator (GC007) when "Powering Down" 5573 or "Seizing Power" 5575 goes from Accepted to Achieved, the Dominion fleet (GC008) when "Tactical Demolitions" 5604 does, the Eldan weapon (GC009) when "Last Resistance" 5594's ship is launched (objective 8366)` — no capture holds them. Actors, sequences, cameras, lengths, cuts, texts, sounds and music are the client's (21853 mutes the game under them, as in the captured Levian Bay arrival); the subtitle times were read off a retail video (https://www.youtube.com/watch?v=4UHJH34Y1OU, 9:24, 35:20 and 43:14). The first three quests each end in a hidden objective with no data (12870, 12871, 15918), taken to stand for the cinematic — `Scripts.CrimsonIsleCinematics`, `Cinematic.CrimsonIsleShieldGenerator`, `Cinematic.CrimsonIsleDominionInvasion`, `Cinematic.CrimsonIsleEldanAnnihilator` — derived; guess: the fades, that the shield's fading sky (VisualEffect 36672, 13 s to WorldSky 248) starts with GC007, in GC009 that the weapon's beams are the Spell4ClientMissiles 3444 and 3445 with the VisualEffects 12184 and 12182 (the client's red Destroyer_Laser at its eyes, 2.2 s and 2 s, fired at 11.3, 16.789 and 24.032 s as in the video; their ends run along the client's Spline2 10161 and 10162, which are as long as the scene and start at its origin), which of the rig's nine places holds which running soldier and what their run animation is (VisualEffect 45854)
+- `The Crimson Isle arrival (GC011): the map's own drill (prop 1622093, played by the controller 34156) with the cameras Spline2 9859, 9860 and 9861, the music 19968 and sounds 22516, the player's own character shown from the last cut (13.333 s), the white-out over the last second, 21 s in all` — NF named Spline2 72364, which does not exist (it is a Creature2), and had no drill, so the scene had no picture and ended at 18.5 s. The three splines are as long as the three shots of the drill's model and start at one point, the drill's; the last one ends looking at the spot the player arrives on — `Cinematic.CrimsonIsleOnCreate` — derived, NF deviation; guess: the white-out's length
+- `A quest step that moves the player (objective_teleports.json) can wait for a cinematic: a map script that answers on_objective_teleport with actions keeps the player and sends them on with {:objective_teleport, player, objective_id}. Crimson Isle's ship leaves when GC009 ends or is skipped, or 30.2 s after it started (its 25.2 s and 5 s of grace) if the client never reports the end` — the move used to come at once, and would have cut the scene off. A player who logs out meanwhile uses the Ship Controls again (their entry for anyone) — `Zone.ScriptHooks.objective_teleport/4`, `Scripts.CrimsonIsleCinematics` — designed
+- `Levian Bay's cinematics: Star-Comm Station (GC030) when "Enter the Station" 5868's power console step (objective 9205) is done, the Elder Cube (GC031) when "The Elder Cube" 8826 is achieved, which its accept at Artemis Zin's side does, the escape (GC032) when "A Daring Escape" 5866's Navigation Controls are used (objective 8999); the player leaves for Ellevar when it ends or is skipped, or 20 s after it started (its 15 s and 5 s of grace)` — no capture holds them. Actors, sequences, cameras, lengths, cuts, skies, texts, voices, sounds and music are the client's; the moments they play, the subtitle times, when GC030's sky opens (19.5 s) and where the voices of GC031 lie in the sound were read off a retail video (https://www.youtube.com/watch?v=9BXloggrupk, 22:03, 33:39 and 42:16). The cube's holder and the escape's ship are the map's props 2391884 and 1168901, played by the units the captures bind to them (30528, 34156); the scenes stand where those props and the surface teleporter's (2978316) do — `Scripts.LevianBayCinematics`, `Cinematic.LevianBayStarCommStation`, `Cinematic.LevianBayElderCube`, `Cinematic.LevianBayEscape` — derived; guess: the fades
 - `Cinematic unit and visual effect ids from one counter at 0x40000000, wrapping below 0x80000000` — NF GlobalCinematicManager starts there and never wraps — `BezgelorWorld.Cinematic.next_id/0` — NF-equivalent
 - `An intro cinematic can keep world units out of the arriving player's view until it ends (IntroCinematic hide_during:; Levian Bay's landed transport 50576)` — the Levian Bay arrival lands its own transport (actor 50442) while the world's landed copy (a SimpleCollidable, entity type 32) is not covered by the cinematic's hide-all, so it stood there before the landing (production report 21, bez-tdwd; no map prop to bind it to as Everstar's 48242). The unit leaves that player's view when the intro starts and comes back on ClientCinematicState Ended (the new map hook on_cinematic_end), or 49 s after the start (the cinematic's 34 s plus the 15 s grace) if the client never reports it; other players see it as always; leaving the zone drops the hidden set — `Scripts.IntroCinematic`, `Zone.ScriptHooks.cinematic_state/4` — designed, to confirm in a client
 - `A creature casting a scripted spell stands, faces its target and doesn't swing for the spell's cast bar` — NF: "non-player entities will be stood still to cast"; our creatures chase, so the script holds them. The cast bar is the client's (`Spell.CastMethod.duration/1`, WildStar64.exe 0x14053d1f0): a channel's channelMaxTime, a Multiphase spell without a cast time its phases, any other spell its cast time; until #293 it was cast time plus channelMaxTime for every spell, which held Gruh'ar 9 s for his 3 s Fatal Shot and 3,562 Spell4 rows of other methods with channel columns likewise. Exception (designed): a Multiphase spell without a cast time does not hold the creature (`CastMethod.stand_ms/1`): its phases are often a whole sequence (Renhakul's Activate Machines 200 s, Kraggar's Tectonic Fracture targeting 24 s, Sulak's Call of the Mutated 2 s), and holding the boss for them stalled the encounters (Sulak's calls came one per 2 s); whether the client lets the caster act meanwhile is not settled — `Zone.ScriptHooks.creature_cast/5`, `CreatureCombat` (`casting_until`) — designed (the stand-still and the Multiphase exception), client (the length)
@@ -16416,6 +16510,20 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   announcing so the packets leave before the sockets close.** Where:
   `Matching.Messages.restart_notice/1`, `Application.announce_restart_to_queues/0`.
   Status: designed.
+- **An add-on may ask how many players are queued for each map, by role, with the longest wait, at most 10 times in
+  10 seconds; it is never told who they are.** Basis: the client shows a player only their own request, and a
+  small server's players want to know whether queuing is worth it; a player who queues did not agree to be
+  listed. A "don't find others" request is not counted. Where: `Matching.Board`,
+  `FieldKitHandler` `@max_board_per_window`. Status: designed.
+- **Those counts cover dungeons, adventures and expeditions; small numbers are left out, so the counts describe
+  the queue and not single players.** A row gives its role
+  counts only when every group of players who offer the same roles has at least 3 (a number below three is left
+  out, and with it the other role counts of that map, which would give it away); the number of players stays. From
+  3 players on a row also names the roles nobody offers yet (`missing`), without a number. The
+  longest wait is rounded to the nearest minute, and one computed answer is given to everybody who asks for 5 seconds.
+  Basis: our choice, all three numbers (3 players, one minute, 5 seconds): enough to see whether queuing is worth it,
+  and one count of the queue however many add-ons ask. Where: `Matching.Board` `@least_counted`, `@minute_ms`,
+  `@shared_ms`; the left-out match types are `Matching.Rules.pvp?/1`. Status: designed.
 - **Before a group's role check the client is sent QueueStatus 3 (the asker) or 4
   (the others) with the match type as ReadyMatchType, because
   ClientMatchingRoleCheckResponse echoes it.** Status: designed (check in the client).
@@ -19734,13 +19842,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
   distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
   example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. Among the spells
-  a player casts that have one are a jet pack's bar (75911, 72645), the toy Sky High (84070), the gas vents of Star-Comm
-  Basin (69530, 28 m, on whoever opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410,
-  is not placed). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no
-  harm while it only logs. In `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up
-  and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
-  `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
-  designed (who is listed), not checked in a client.
+  a player casts that have one are a jet pack's bar (75911, 72645), the Jet Boost of Snowblower Stoppage's power suits
+  (80396 in Illium, 83530 in Thayd), the toy Sky High (84070), the gas vents of Star-Comm Basin (69530, 28 m, on whoever
+  opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410, is not placed). The movement
+  check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no harm while it only logs. In
+  `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up and 20 m forward takes about
+  38 m of it, so the second of two boosts in a row would be put back in mid-air. Where: `Spell.SupportEffects`
+  (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code), designed (who is listed),
+  not checked in a client.
 - **Whoever is thrown by such a move lands free once** (GitHub #322, 2026-12-23). The first landing after a listed move
   costs no health, on the height it left or a lower ledge. Before, the fall from a gas vent of Star-Comm Basin (28 m)
   counted, since using a unit gives none of the grace a pressed ability has. Basis: the tooltip of the vents' own knock-up
@@ -19753,7 +19862,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
   (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
   all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
-  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03)
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03,
+  or the jump's own time if longer: "The flight of a throw is mid-air too")
   and the 5 s of grace; a second throw in the air starts anew. A row with a delay (delayTime: 53398 1.5 s, 86763 2.5 s,
   80165 10 s) throws from where the player is when the delay is over; until then its steps are a walk's or a fall's.
   What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/5`.
@@ -20441,8 +20551,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   captured places of PR #408 (Quantica; 15 in Illium, 10 in Thayd) are in the file with their height kept
   (`keep_height`): the client's own Winterfest plug maps have a Snowblower prop within 2 cm of each, and each lies in an
   area the client marks for the step. Our entries at the client's markers (four in Illium, two in Thayd) stay on the ground
-  beside them, because the suit's Jet Boost lifts nobody yet; they go when it works. With ours alone the quest stopped at 2
-  of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
+  beside them, because nobody has seen the suit's Jet Boost lift a player in a client yet; they go once it has been seen.
+  With ours alone the quest stopped at 2 of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
   (measured on the client's floors, props and terrain; `BezgelorWorld.SnowblowerSpots` has the spots). Illium's machine at
   (-2987.8, -526.5) hangs in WorldZone 4429, where the client does not let Static Charge (2194) be pressed, so it can
   be used only from the edge of 2194, 25 m away. The machines follow the event and not the decoration, so 22 of the 25, all
@@ -20458,9 +20568,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Illium, 83522 in Thayd) counts for the nearest Winterfest Snowblower (70903) within 35 m of the player that the player
   has not used, in place of the 25 m of the other quest abilities. The spell has no range of its own and the client casts
   it on the player, so the client checks the zone and no distance. Reason: the machines hang 10 to 34 m above the street
-  and the suit's Jet Boost lifts nobody yet, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
+  and a player on foot stands below them, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
   At 35 m each can be used from a spot on foot. The six the quest asks for are in reach at 25 m as well (seven in Thayd,
-  eighteen in Illium), so the quest does not depend on this value. To be looked at again when the boost works. Where:
+  eighteen in Illium), so the quest does not depend on this value. To be looked at again once the boost has been seen in a client. Where:
   `Quest.ZoneAbilities` (`@reaches`). Status: guess.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
@@ -20498,6 +20608,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
   ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
   (`shown_bar_set/2`). Status: designed.
+- **The boost of Snowblower Stoppage's suits: the boost zone is the whole named zone** (2026-12-22, GitHub #322). The
+  rows of the Jet Boost (Spell4 80396 in Illium, 83530 in Thayd) ask for two things at once: the trigger volume 8222 and
+  the zone 2194 (Legion's Way), or the volume 8457 and the zone 2554 (Fortune's Ground); Prerequisites 37943 and 39804
+  for being inside, 37925 and 39805 with NotEqual for being outside. The volumes are server data the client does not
+  hold. Ours: each of the two volumes is read as the zone named beside it, the zones inside it included (Legion's Way has
+  4403 and 4429), so the boost works in all of that zone and may reach further than retail's did. The suits stand in other
+  districts (2196, 4408), where it does nothing. The volumes of the other power suits (79999 in Grimvault, 83422 in
+  Arcterra) have no zone beside them and stay undecided.
+  The best evidence for the zones is the client's refusal of Thayd's boost outside it: "Must be near Snowblowers"
+  (LocalizedText 741677, on Prerequisite 40281). In Illium the button is silent outside the zone.
+  A player has 83882 "In Flight Zone" ("You're in the boost zone! Jump into the sky!") whenever two things hold, whichever
+  comes first: they are in the zone and the jumpstart step is open. The zone's process looks every 250 ms at the players
+  who have one of the two quests; the dead get it when they stand again. Thayd's boost asks for that spell (40281) and no
+  client row casts it. That Illium shows it too is derived from its name and its condition 40283, which name both quests.
+  Where: `Spell.Prerequisite` (`@volume_zones`), `Scripts.SnowblowerBoostZone`. Test:
+  `winterfest_suit_boost_test.exs`. Status: designed (the volume as the zone), established (the rows), not checked in a
+  client.
 - **The Cheer Coordinator in the two capitals** (2026-12-19). The Protostar
   Cheer Coordinator (Creature2 67507) gives and receives "Commercial Caroling" (10459/10460), which the rotation
   does not offer. Our file places it at the contributor's two places (`designed_live_event_spawns.json`, one entry per capital,

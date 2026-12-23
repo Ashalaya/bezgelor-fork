@@ -11,8 +11,8 @@ defmodule BezgelorWorld.LiveEvents.WinterfestSnowblowerUnitsTest do
   Thayd) lie inside them, each at a Snowblower of the client's own plug scenery, 10 to 34 m above
   the street. A Snowblower of ours stands on the ground at each marker as well.
 
-  Six different ones must be usable from the ground, because the suit's Jet Boost lifts nobody
-  yet: with two places in Thayd the quest stopped at 2 of 6 (GitHub #3171). So what counts here
+  Six different ones must be usable from the ground, because the suit's Jet Boost has not been
+  seen in a client yet: with two places in Thayd the quest stopped at 2 of 6 (GitHub #3171). So what counts here
   is not how many are placed but how many a player on foot can reach
   (`BezgelorWorld.SnowblowerSpots`).
   """
