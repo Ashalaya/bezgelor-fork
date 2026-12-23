@@ -13,9 +13,9 @@ defmodule BezgelorWorld.Warmup do
 
   `run/0` is called from `BezgelorWorld.Application`'s start-up task, after the tables it needs
   are loaded. A step that raises is logged and skipped (its table is then built lazily, as
-  before); it never stops the others. The objective rules and the faction table are built before
-  the zones start (`BezgelorWorld.StartUp`) and are steps here too, so a run without it builds
-  them; after it they are kept and a step costs nothing.
+  before); it never stops the others. The objective rules, the faction table and the live
+  events' quests are built before the zones start (`BezgelorWorld.StartUp`) and are steps here too, so
+  a run without it builds them; after it they are kept and a step costs nothing.
   """
 
   require Logger

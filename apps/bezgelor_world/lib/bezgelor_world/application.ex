@@ -163,10 +163,10 @@ defmodule BezgelorWorld.Application do
     warmup? = Application.get_env(:bezgelor_world, :warmup, true)
 
     # The lookup tables every zone reads as it loads (the quest giver and target group lookups, which
-    # scan Creature2, the pass-through units, the objective and faction tables) are built once, here, and
-    # the zones start when they are done (`BezgelorWorld.StartUp`): built by each zone for itself, at the
-    # same time, they cost several times the memory. A step that fails or runs too long is logged and the
-    # zones start anyway. This is a task: the application's start does not wait for it, and the world
+    # scan Creature2, the pass-through units, the objective and faction tables, the live events' quests)
+    # are built once, here, and the zones start when they are done (`BezgelorWorld.StartUp`): built by each
+    # zone for itself, at the same time, they cost several times the memory. A step that fails or runs
+    # too long is logged and the zones start anyway. This is a task: the application's start does not wait for it, and the world
     # listener above is up before it.
     after_tables = fn ->
       # The rest, behind the zones: they start at the same time, and their first ticks must not wait
