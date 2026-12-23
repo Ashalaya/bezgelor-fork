@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
   use BezgelorWorld.ScriptCase, async: false
 
   alias BezgelorCore.Telegraph
+  alias BezgelorProtocol.PacketReader
   alias BezgelorWorld.Script.Registry
   alias BezgelorWorld.Scripts.HycrestInsurrection, as: Adventure
   alias BezgelorWorld.Scripts.HycrestInsurrection.Stage
@@ -16,6 +17,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
 
   @moduletag timeout: 180_000
 
+  # Where the group gathers before it goes in (780 counts who stands there), and where Arsenax speaks.
+  @rally 45_894
   @church 45_046
   @guards [17_932, 52_719]
   @arsenax 17_928
@@ -43,7 +46,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
 
     medic =
       enter(zone, connection(),
-        position: Stage.anchor(@church),
+        position: Stage.anchor(@rally),
         character: %{level: 15, class: 4}
       )
 
@@ -56,13 +59,16 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
     Instance.scripts(zone, {:signal_maps, "stage", %{event: 433, stage_no: 5}})
     assert eventually(fn -> status_of(zone, 1969) == :active end, 3_000)
 
-    for {objective, n} <- [{1969, 3}, {780, 1}, {195, 1}],
-        do: activity(zone, {:advance, 433, objective, n})
+    # (step by step, as a group plays it: the next advance only once its step is open)
+    for {objective, n, next} <- [{1969, 3, 780}, {780, 1, 195}, {195, 1, 2177}] do
+      activity(zone, {:advance, 433, objective, n})
 
-    assert eventually(
-             fn -> status_of(zone, 2177) == :active and live(zone, @arsenax) != [] end,
-             3_000
-           )
+      assert eventually(fn -> status_of(zone, next) == :active end, 3_000),
+             "#{objective} is done, and #{next} does not open: #{inspect(script_errors(zone), limit: 2)}"
+    end
+
+    assert eventually(fn -> live(zone, @arsenax) != [] end, 3_000), "no Arsenax"
+    :ok = Instance.update_entity(zone, medic, &%{&1 | position: Stage.anchor(@church)})
 
     %{zone: zone, medic: medic}
   end
@@ -100,6 +106,46 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
         reputation: %{}
       })
 
+  # The Medic goes up to it and fires at it once.
+  defp shoot(zone, medic, creature) do
+    {x, y, z} =
+      at = CreatureCombat.current_position(creature, System.monotonic_time(:millisecond))
+
+    from = {x, y, z + 4.0}
+
+    :ok =
+      Instance.update_entity(
+        zone,
+        medic,
+        &%{&1 | position: from, rotation: {Telegraph.angle_to(from, at), 0.0, 0.0}}
+      )
+
+    Instance.cast_spell(zone, medic, %{
+      spell4_base_id: @discharge,
+      target_id: creature.entity.guid,
+      client_cast_id: System.unique_integer([:positive])
+    })
+  end
+
+  # The casts of `player` that started and went off (ServerSpellStart, ServerSpellGo) in the next `ms`.
+  defp shots(player, ms) do
+    packets = collect_packets_for(ms)
+
+    for {:server_spell_start, start} <- packets,
+        {cast, ^player} <- [cast_and_caster(start)],
+        Enum.any?(packets, &match?({:server_spell_go, <<^cast::little-32, _::binary>>}, &1)),
+        do: cast
+  end
+
+  defp cast_and_caster(start) do
+    {:ok, cast, reader} = PacketReader.read_uint32(PacketReader.new(start))
+    {:ok, _spell, reader} = PacketReader.read_bits(reader, 18)
+    {:ok, _root, reader} = PacketReader.read_bits(reader, 18)
+    {:ok, _parent, reader} = PacketReader.read_bits(reader, 18)
+    {:ok, caster, _} = PacketReader.read_uint32(reader)
+    {cast, caster}
+  end
+
   # The Medic goes up to it and fires at it until it is dead. It has one point of health left: how long a fight takes is not the question.
   defp kill(zone, medic, creature_id, tries \\ 6) do
     case live(zone, creature_id) do
@@ -107,9 +153,6 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
         :ok
 
       [c] when tries > 0 ->
-        {x, y, z} = at = CreatureCombat.current_position(c, System.monotonic_time(:millisecond))
-        from = {x, y, z + 4.0}
-
         :ok =
           Instance.update_creature(
             zone,
@@ -117,20 +160,7 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
             &put_in(&1.entity.health, min(&1.entity.health, 1))
           )
 
-        :ok =
-          Instance.update_entity(
-            zone,
-            medic,
-            &%{&1 | position: from, rotation: {Telegraph.angle_to(from, at), 0.0, 0.0}}
-          )
-
-        cast = %{
-          spell4_base_id: @discharge,
-          target_id: c.entity.guid,
-          client_cast_id: System.unique_integer([:positive])
-        }
-
-        Instance.cast_spell(zone, medic, cast)
+        shoot(zone, medic, c)
         eventually(fn -> live(zone, creature_id) == [] end, 2_500)
         kill(zone, medic, creature_id, tries - 1)
 
@@ -141,13 +171,35 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
 
   defp arsenax(zone), do: zone |> live(@arsenax) |> hd()
 
-  defp stands_by?(zone),
-    do: Map.get(arsenax(zone).script_flags, :invulnerable, false) and not may_hurt?(arsenax(zone))
+  defp stands_by?(zone), do: Map.get(arsenax(zone).script_flags, :invulnerable, false)
+
+  # He only watches: a shot that goes off takes no health from him. `may_hurt?` is not asked, for it knows nothing of a script's
+  # `invulnerable`: in the game too such a unit may be shot at, and the damage is dropped.
+  defp assert_stands_by(zone, medic, tries \\ 4) do
+    assert stands_by?(zone), "he can be fought already"
+    %{entity: %{health: health}} = boss = arsenax(zone)
+    # (what is still to come of shots fired before)
+    collect_packets_for(100)
+    shoot(zone, medic, boss)
+
+    # (the last shot, or the pause after it, may still keep the Medic busy: then once more)
+    cond do
+      shots(medic, 1_500) != [] ->
+        assert arsenax(zone).entity.health == health, "a shot hurts him"
+        assert stands_by?(zone), "a shot brings him into the fight"
+
+      tries > 1 ->
+        assert_stands_by(zone, medic, tries - 1)
+
+      true ->
+        flunk("the Medic's shot at him never goes off")
+    end
+  end
 
   test "nobody can be fought while Arsenax speaks, and then a player may hurt both of his guards",
-       %{zone: zone} do
+       %{zone: zone, medic: medic} do
     assert live(zone, @guards) == [], "the guards come with the end of his speech"
-    assert stands_by?(zone)
+    assert_stands_by(zone, medic)
     speech_over(zone)
 
     for c <- live(zone, @guards),
@@ -157,7 +209,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
             "a player cannot hurt #{c.entity.creature_id} (faction #{c.entity.faction}), and Arsenax waits for his death"
           )
 
-    assert stands_by?(zone), "he watches his guards"
+    # (he watches his guards)
+    assert_stands_by(zone, medic)
   end
 
   # Either may fall first, and the other a good while later: the first one's body is gone by then.
@@ -171,7 +224,8 @@ defmodule BezgelorWorld.Script.HycrestInsurrectionPriorityTargetTest do
       # (long enough for a mistaken turn to show)
       Process.sleep(1_500)
       assert objective(zone, 196).count == 0
-      assert stands_by?(zone), "one guard is left"
+      # (one guard is left)
+      assert_stands_by(zone, medic)
 
       kill(zone, medic, unquote(second))
       assert eventually(fn -> objective(zone, 196).count == 2 end, 3_000)
