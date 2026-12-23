@@ -298,6 +298,16 @@ defmodule BezgelorWorld.Why.Objective do
        "reaches the E-Med Station, not when you do. One can follow you at a time.", false}
   end
 
+  defp counts_text(%{id: 14_204}, _ids) do
+    {"Talk to an Injured Soldier at the crash site: they get up and follow you. This step is done when the last of the " <>
+       "ten reaches the Radiant Med Outpost. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_205}, _ids) do
+    {"Talk to an Injured Soldier at the crash site: they get up and follow you. The step counts when the soldier " <>
+       "reaches the Radiant Med Outpost, not when you do. One can follow you at a time.", false}
+  end
+
   # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
   defp counts_text(%{id: 8930}, _ids) do
     {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>

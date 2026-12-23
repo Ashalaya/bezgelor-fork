@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Scripts.NotOnMyWatch do
     * **One at a time.** Spell4 66473 "Lead Injured Trooper - Q8057" ("You have an injured trooper following you. Lead
       the injured trooper back to the E-Med Station."); the injured's own condition (Creature2
       `prerequisiteIdAnimState`: Prerequisite 28135) wants a player without it, and the quest's first step (14576) still
-      open.
+      open. The Dominion's is 28122, with Spell4 66456 and step 14204.
     * **The beds.** Healing Trooper (Creature2 49327, 49330, 49332), and nine WorldLocation2 rows on the station's beds.
     * **The ring** about the station: Creature2 58609 "Med Station - Q7667/8057".
     * **The attacker:** Hunting Cankertail, Creature2 50691 (its description names the Dominion twin, 7667).
@@ -26,10 +26,14 @@ defmodule BezgelorWorld.Scripts.NotOnMyWatch do
   The injured of the crash site are the world's: a led one leaves its player's view and a copy for that player alone
   takes its place, so that nobody waits for a trooper another player leads. The follower is not a companion that keeps
   up with its player (a vanity pet's rule, `BezgelorWorld.Zone.VanityPets`): it is left behind and comes later.
+
+  The Dominion's "Not On My Watch" (Quest2 7667, GitHub #1159) is the same quest at the Radiant Med Outpost: Injured
+  Soldiers, Spell4 66456, Healing Soldiers, WorldLocation2 39005 to 39013. Its recording shows the talk alone (the soldier
+  is up within half a second and says a line); the rest is mirrored from the Exile one, a guess.
   """
   use BezgelorWorld.Script,
     map: 1061,
-    objectives: [14_576, 14_577, 14_578]
+    objectives: [14_576, 14_577, 14_578, 14_204, 14_205, 14_376]
 
   alias BezgelorData.Terrain
   alias BezgelorWorld.Script.Context
@@ -38,6 +42,10 @@ defmodule BezgelorWorld.Scripts.NotOnMyWatch do
 
   # LocalizedText: "I'm hurtin' badly...", "Get me outta here!", "Something is hunting us."
   @trooper_lines [477_966, 477_995, 477_998]
+
+  # "Get me out of here."; and "Get me back for repair.", a Mechari's.
+  @soldier_lines [477_268]
+  @mechari_lines [477_280]
 
   @missions [
     %{
@@ -66,6 +74,32 @@ defmodule BezgelorWorld.Scripts.NotOnMyWatch do
         {{664.97, -943.61, 432.04}, 1.47},
         {{668.34, -943.61, 432.12}, 1.75},
         {{671.48, -943.61, 432.25}, -1.67}
+      ]
+    },
+    # The Dominion twin: "Not On My Watch" 7667, the Radiant Med Outpost.
+    %{
+      quest: 7667,
+      help: 14_204,
+      lead: 14_205,
+      index: 1,
+      count: 10,
+      aura: 66_456,
+      injured: %{38_065 => 48_722, 38_176 => 48_726, 38_178 => 48_727},
+      lines: %{38_065 => @soldier_lines, 38_176 => @mechari_lines, 38_178 => @soldier_lines},
+      # WorldLocation2 30725, the step's marker.
+      station: {3124.97, -968.22, 720.2},
+      ring: {3128.6, -968.1, 709.6},
+      # WorldLocation2 39005 to 39013.
+      beds: [
+        {{3121.33, -967.41, 712.0}, 3.07},
+        {{3123.49, -966.94, 709.02}, 3.42},
+        {{3126.04, -967.35, 706.32}, -0.08},
+        {{3128.48, -967.31, 703.16}, 3.27},
+        {{3131.35, -967.34, 720.58}, 3.68},
+        {{3133.58, -967.36, 718.39}, 0.46},
+        {{3135.81, -967.34, 715.85}, -1.63},
+        {{3132.12, -967.32, 698.5}, -0.12},
+        {{3134.49, -967.35, 700.6}, 2.15}
       ]
     }
   ]

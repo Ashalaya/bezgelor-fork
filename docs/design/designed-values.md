@@ -5585,6 +5585,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   living one goes when the trooper does. Not a companion that keeps up with its
   player: in the recording a mounted player leaves the trooper behind. Status: to confirm. Where:
   `Scripts.NotOnMyWatch`, test/quest/not_on_my_watch_test.exs.
+- **The Dominion's Not On My Watch (7667, QuestObjectives 14204, 14205 and 14376).** GitHub #1159. The same script and
+  values as the Exile one above. Reference (2017-02-14, youtube.com/watch?v=KAH4XsSM9j0, 3:21 to 3:50): a soldier talked to
+  is up within 0.5 s and says "Get me back for repair." (LocalizedText 477280) in a bubble. Derived: the places of the
+  outpost's beds (WorldLocation2 39005 to 39013) and the Healing Soldiers in them (48722, 48726, 48727). Guess: the way, the
+  arrival, the ring and the Cankertail, mirrored from the Exile recording, as the Dominion one is cut there; and who says
+  which line (a Mechari "Get me back for repair.", a Human and a Chua "Get me out of here.", 477268). Status: guess, to confirm.
+  Where: `Scripts.NotOnMyWatch`, test/quest/not_on_my_watch_test.exs.
 - **The unit a quest ability's cast is for (#2260).** A cast that hit a unit its ability is for uses that unit; the
   nearest one in reach is used only when the cast hit none (before, always the nearest). A unit a script took out of
   the player's view, or made untargetable, is not a candidate. Designed. Where: `Zone.Instance.zone_ability_unit/4`.
