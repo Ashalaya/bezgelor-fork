@@ -45,8 +45,9 @@ defmodule BezgelorWorld.Zone.CorpseFall do
   turning to its spawn facing (as a creature does after a fight,
   `CreatureCombat.facing_commands/2`; a corpse would otherwise keep turning to
   its last target, and a vertical path gives no direction to face along). The entity's
-  position is the landing point at once: the loot, a player who comes into
-  view later and the corpse's despawn all use it.
+  position is the landing point at once: a player who comes into view later and
+  the corpse's despawn use it, and so does the loot, unless it would lie out of
+  the party's reach there (`BezgelorWorld.Zone.Loot`).
   """
 
   import Bitwise

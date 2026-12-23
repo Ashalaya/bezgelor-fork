@@ -3372,7 +3372,8 @@ table or NF data has drop rates) and **to tune**.
   `loot_settings`, set from /admin/loot, audit-logged. A chance times its
   multiplier caps at 1. Where: `Loot.Settings`. Status: designed.
 - **Loot is pinatas on the ground** (PinataLoot units, one per drop, scattered
-  within 1.5 units of the corpse), shown only to the looting party; Explosion
+  within 1.5 units of the corpse; a fallen flyer's can lie at the height of the
+  nearest member of the party instead), shown only to the looting party; Explosion
   0 so the corpse throws them at its death animation's loot event. Lifetime
   180 s, then ServerEntityDestroy and ServerLootRemove. Where: `Loot.Config`
   `pinata_scatter`, `pinata_lifetime_ms`; `Zone.Loot`. Status: designed
@@ -6576,8 +6577,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - *Rows of their own:* fourteen steps have amounts of their own (`designed_virtual_kill_drops.json`): twelve after
     their recordings, 13744 and 14277 after the other faction's step on the same units. The `basis` of a row gives the
     readings, or names the step it copies.
-  - *A player who could not take the bag*, dead or more than 100 m from the kill (an instance credits its whole party),
-    gets the pieces at once. Recordings show solo play only.
+  - *A player who could not take the bag* gets the pieces at once: one who is dead, more than 100 m from where it would
+    lie (an instance credits its whole party), or more than the pickup range (30 m) above or below it. Recordings show
+    solo play only.
+  - *Loot out of reach:* a unit that dies in the air comes to rest on the terrain, which under a building can be far below
+    the floor: the probes of "Techno-Phobia" (7897, 8041). Loot of a unit that can fall (`Zone.CorpseFall`) lies at the
+    height of the nearest member of the party when it would lie more than the pickup range above or below every one of
+    them. A quest bag has one owner: it lies at their height when they can take it from where they stand, else they get
+    the pieces at once. Ours (`Zone.Loot`).
   - *Bags still on the ground* are not counted: a kill leaves another although they would do, as the recording of 7205
     shows. A bag lies for the time of any other loot (180 s); recordings do not show how long it lay. One that
     nobody takes goes as any other loot does and gives nothing: ours, as no recording read shows a bag left lying.

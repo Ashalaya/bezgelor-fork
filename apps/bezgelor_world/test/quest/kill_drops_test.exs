@@ -285,5 +285,97 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       assert quest(other_id).objectives == [0, 0]
       assert [%{members: [^other]}] = bags(zone)
     end
+
+    # Two places of the Reach, 90 m apart and 47 m in height.
+    test "a player far below the kill gets the pieces at once, and other loot stays at the corpse",
+         %{
+           id: id,
+           zone: zone
+         } do
+      other_id = id + 1_000_000
+      on_exit(fn -> MemoryStore.reset(other_id) end)
+      for i <- [id, other_id], do: accept(i)
+      up = {1725.6, -916.2, 4316.5}
+      assert [spider | _] = creatures_of(zone, 61_772, up, 3.0)
+
+      guid =
+        enter(zone, connection(), id: id, position: up, character: [level: 44], health: 1_000_000)
+
+      below =
+        enter(zone, connection(),
+          id: other_id,
+          position: {1658.9, -963.1, 4279.0},
+          character: [level: 44],
+          health: 1_000_000
+        )
+
+      collect_packets(200)
+      damage(zone, spider.entity.guid, below, 1)
+      damage(zone, spider.entity.guid, guid, 10_000_000)
+
+      assert eventually(fn -> hd(quest(other_id).objectives) in 4..8 end, 3_000)
+      assert [%{members: [^guid]}] = bags(zone)
+      for drop <- drops(zone), do: assert_in_delta(elem(drop.position, 1), elem(up, 1), 2.0)
+    end
+
+    # A Corrupted Probe of "Techno-Phobia" (7897) hovers on an upper floor; it comes to rest on the terrain 56 m below.
+    @tag :terrain
+    test "a hovering unit killed on an upper floor: its bag and its other loot lie on the floor of the killer",
+         %{id: id} do
+      floor = {2422.7, -950.3, -1295.8}
+      {zone, guid, at} = probe_killed(id, floor, floor)
+
+      assert bags(zone) != []
+      for drop <- drops(zone), do: assert_in_delta(elem(drop.position, 1), elem(floor, 1), 2.0)
+      assert progress_7897(at) == 0
+
+      pieces = zone |> bags() |> Enum.map(& &1.drop.count) |> Enum.sum()
+      Instance.loot(zone, guid, :vacuum)
+      assert eventually(fn -> progress_7897(at) == pieces end, 3_000)
+    end
+
+    @tag :terrain
+    test "killed from beyond the pickup range on that floor, it gives the quest pieces at once",
+         %{id: id} do
+      {x, y, z} = floor = {2422.7, -950.3, -1295.8}
+      {zone, _guid, at} = probe_killed(id, floor, {x + 45.0, y, z})
+
+      assert bags(zone) == []
+      assert progress_7897(at) > 0
+    end
+
+    # Kills the probe at `floor` with the player at `from`, in a new zone each time until it leaves something (a draw can
+    # be empty), a fixed number of times.
+    defp probe_killed(id, floor, from) do
+      Enum.find_value(1..12, fn n ->
+        at = id + n
+        MemoryStore.save_quest(at, %{id: 7897, state: 1, flags: 0, objectives: [0], reset: nil})
+        on_exit(fn -> MemoryStore.reset(at) end)
+
+        zone =
+          start_zone(
+            world_id: @malgrave,
+            instance_id: 900_000 + System.unique_integer([:positive])
+          )
+
+        assert [probe | _] = creatures_of(zone, 38_582, floor, 3.0)
+
+        guid =
+          enter(zone, connection(),
+            id: at,
+            position: from,
+            character: [level: 47],
+            health: 1_000_000
+          )
+
+        collect_packets(200)
+        damage(zone, probe.entity.guid, guid, 10_000_000)
+        collect_packets(300)
+        if bags(zone) != [] or progress_7897(at) > 0, do: {zone, guid, at}
+      end) || flunk("twelve probes left nothing")
+    end
+
+    defp progress_7897(id),
+      do: id |> MemoryStore.dump() |> get_in([:quests, 7897, :objectives]) |> hd()
   end
 end
