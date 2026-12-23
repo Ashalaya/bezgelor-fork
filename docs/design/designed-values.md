@@ -8668,8 +8668,10 @@ messages; everything below is ours.
   2026-12-19). Two single-use button bars stay until used. The build credits the
   builder's hub mission with contributionValue + perTierBonusContributionValue
   x tier and civil service tasks within 15 units of the depot. Improvements
-  are zone memory (lost on restart). BuildResult 0 built, 1 refused. Status:
-  designed.
+  are zone memory (lost on restart). BuildResult 0 built, 1 refused; a group
+  with pathSettlerImprovementGroupIdOutpostRequired is refused until that
+  group stands (Vendbot 9000 after the Invasion Point, 74 groups; client
+  table, retail recording). Status: designed.
 - **Settler structures** (2026-12-05): while an improvement stands, its
   structure stands too, and goes when it ends; building another tier replaces
   it. The structure of a tier is the creature whose activation spell is the
@@ -8698,6 +8700,26 @@ messages; everything below is ours.
   stand within 1 m of theirs, and faces as that point says, turned half round
   (146 of the 282; a choice for the rest). Where: `SETTLER_DEPOT_MISSIONS` in
   `tools/designed_spawns/generate.py`. Status: derived.
+- **Settler vendors, banks, mailboxes, taxis and guards** (2026-12-20, GitHub
+  2580): the display spells of these tiers ("Merchant - Settler Improvemnt -
+  JGP - Tier 1" 40746 and its kin) have no effects and no creature names them,
+  so nothing went up when they were built. They stand where Jabbithole's users
+  saw them, within 40 units of the depot
+  (`settler_structure_sightings.json`, reference, written by
+  `tools/ground_truth/jabbithole_settler_structures.py`: Quartermaster Dorne
+  beside the Pikefall Expedition depot in Algoroc). Designed: which sighting
+  is which improvement (the kind of structure read from the group's name and
+  display spell, and the creature's name and description; else a shared name
+  or telling word), which Creature2 row of a name (the tier it names, then
+  the depot's zone words, then the lowest id), the median of the sightings
+  as the place, the terrain height when within 2 units of the sighting's,
+  each unit facing the depot. A tier with no matching sighting puts up the
+  unit every sighted tier of its display spell was, when at least 3 were seen
+  and all agree (the file's "display_spells": the Settler Digital Bank Box
+  18838 of all 41 sighted banks, the Settler Mailbox 18829 of all 32 sighted
+  mailboxes), on the ring; else nothing, listed under "unmatched". Status:
+  reference (positions, units), designed (matching, the agreement rule).
+  `Path.SettlerStructures.stand/6`.
 - **Settler projects:** project resource creatures (6 per resource, 30-unit
   ring around the builder) give one stack each (up to maxStackCount) and cast
   the carry spell; turning in at the builder credits the mission with the

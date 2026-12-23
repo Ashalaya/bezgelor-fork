@@ -721,6 +721,12 @@ defmodule BezgelorWorld.Spell.Caster do
     )
   end
 
+  # A press of a button of a bar the server shows (`Zone.Instance` `:bar_button`): nothing else shows
+  # why the client's button did nothing.
+  defp log_refused(unit, %{bar_button: true} = request, why) do
+    Logger.info("[Cast] player #{Map.get(unit, :guid)} bar press of spell4 #{inspect(Map.get(request, :spell4_id))} refused: #{why}")
+  end
+
   defp log_refused(_unit, _request, _why), do: :ok
 
   @doc """

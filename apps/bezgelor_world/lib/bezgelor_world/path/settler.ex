@@ -162,6 +162,23 @@ defmodule BezgelorWorld.Path.Settler do
   defp ground(terrain, depot_y) when is_number(terrain) and abs(terrain - depot_y) <= @ground_limit, do: terrain / 1
   defp ground(_terrain, depot_y), do: depot_y
 
+  @doc """
+  May `group` be built while `improvements` (group id => standing, as the zone keeps them) stand at
+  `now`? A group with `pathSettlerImprovementGroupIdOutpostRequired` needs that group standing first:
+  Vendbot 9000 (406) is built once the Invasion Point (393) stands, as a retail recording of the
+  path shows. 74 groups name one.
+  """
+  @spec outpost_ready?(map(), map(), integer()) :: boolean()
+  def outpost_ready?(group, improvements, now) do
+    case Map.get(group, :pathSettlerImprovementGroupIdOutpostRequired, 0) do
+      required when is_integer(required) and required > 0 ->
+        match?(%{expires_at: at} when at > now, Map.get(improvements, required))
+
+      _ ->
+        true
+    end
+  end
+
   @doc "The PathSettlerImprovement row of a group's tier, or nil."
   def tier(group, tier) when tier in 0..3 do
     case Map.get(group, :"pathSettlerImprovementIdTier0#{tier}", 0) do

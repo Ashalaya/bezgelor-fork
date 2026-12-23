@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   "Settler Improvement" ("Settler Template - Improvement - Activate - Max Health - Tier1": 25864,
   the Basic Max Health Station of the Maximum Health Booster). When several are, the one whose
   description names the tier ("Tier2" for the second), then the builder's faction ("Exile",
-  "Dominion"), then the lowest id.
+  "Dominion" or "Dom"), then the lowest id.
 
   Where the client names none (a display spell with no effect, or a structure of several units),
   `priv/data/settler_structures.json` does, each entry with its basis and provenance: by display
@@ -17,10 +17,23 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   Team, the Militia Outpost, the Aurin War Council. A group's entry goes first, then the rule above,
   then the spell's.
 
+  **Reference**: the vendors, banks, mailboxes, taxis and guards of the other tiers the client names
+  nothing for (their display spells, "Merchant - Settler Improvemnt - JGP - Tier 1" 40746 and its kin,
+  have no effects) are where Jabbithole's users saw them beside the depot:
+  `priv/data/settler_structure_sightings.json`, written by
+  `tools/ground_truth/jabbithole_settler_structures.py` (Quartermaster Dorne 35745 beside the Pikefall
+  Expedition depot in Algoroc). Each unit stands at its sighting, on the terrain where that is within
+  2 units of the sighting's height. A tier the file has no units for at this depot puts up the unit
+  every sighted tier of its display spell was, where they all agree (the file's `display_spells`: the
+  Settler Digital Bank Box 18838 of all 41 sighted banks, display spell 40755), on the ring below; else
+  nothing.
+
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
   when that is more than 3 units from the depot; else on a ring of `radius/0` units round the
   depot, each group of the depot at its own angle (groups in id order); on the terrain where
-  there is some. Each unit of a structure stands at its offset from that place, facing the depot.
+  that is at most 6 units above the depot and 0.5 below it, else at the depot's height (a depot in an
+  interior, such as Star-Comm Station's in Levian Bay, stands under the terrain). Each unit of a
+  structure stands at its offset from that place, facing the depot.
   """
 
   alias BezgelorData.{Store, Terrain}
@@ -28,12 +41,21 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @radius 7.0
   @display_point_apart 3.0
   @key {__MODULE__, :index}
+  # A sighted structure belongs to the depot spawn it was seen beside (the file names its position).
+  @same_depot 5.0
+  # The terrain gives a sighting's height only this close to it (a unit on a platform keeps its own).
+  @ground_snap 2.0
+  # A structure on the ring round its depot takes the terrain up to this many units above the
+  # depot's height (a slope 7 units away), else the depot's height (`ring_ground/4`).
+  @ring_snap 6.0
+  # ... and terrain only this far below it (`ring_ground/4`).
+  @ring_drop 0.5
 
   @doc "The ring round the depot the structures stand on (units)."
   def radius, do: @radius
 
   @doc """
-  Build both tables now: the creature index (every Creature2 row) and the data file's groups.
+  Build the tables now: the creature index (every Creature2 row) and the two data files.
   `BezgelorWorld.Warmup` calls it at start-up, so that the first depot a player builds on after a
   start does not read them inside its zone. An empty table (the client tables not yet loaded) is
   not kept, so the next look builds it again.
@@ -42,6 +64,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   def warm do
     index()
     overrides()
+    sightings()
+    display_spells()
     :ok
   end
 
@@ -54,8 +78,14 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         ]
   def units(group, tier, faction_id \\ nil) do
     case Map.get(overrides().groups, group.id) do
-      nil -> derived(group, tier, faction_id)
-      units -> units
+      nil ->
+        case derived(group, tier, faction_id) do
+          [] -> agreed(group, tier)
+          units -> units
+        end
+
+      units ->
+        units
     end
   end
 
@@ -93,8 +123,96 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     for {creature, ox, oz} <- units do
       x = px + ox
       z = pz + oz
-      y = Terrain.height_at(world_id, x, z) || py
+      y = ring_ground(world_id, x, py, z)
       {creature, {x * 1.0, y * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
+    end
+  end
+
+  @doc """
+  Where each unit of a tier's structure stands beside the depot at `depot_pos` in `world_id`:
+  `[{creature_id, {x, y, z}, yaw}]`, facing the depot. The units Jabbithole's users saw beside this
+  depot when the file has them, else `units/3` placed by `placed/5`.
+  """
+  @spec stand(
+          map(),
+          non_neg_integer(),
+          non_neg_integer() | nil,
+          [map()],
+          {number(), number(), number()},
+          non_neg_integer()
+        ) :: [{pos_integer(), {float(), float(), float()}, float()}]
+  def stand(group, tier, faction_id, depot_groups, {dx, _dy, dz} = depot_pos, world_id) do
+    case sighted(group.id, tier, world_id, depot_pos) do
+      [] ->
+        case chosen_place(group.id, world_id, depot_pos) do
+          {px, py, pz} ->
+            for {creature, ox, oz} <- units(group, tier, faction_id) do
+              x = px + ox
+              z = pz + oz
+              {creature, {x * 1.0, py * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
+            end
+
+          nil ->
+            placed(group, depot_groups, depot_pos, world_id, units(group, tier, faction_id))
+        end
+
+      units ->
+        for {creature, {x, y, z}} <- units do
+          {creature, {x * 1.0, ground(world_id, x, y, z) * 1.0, z * 1.0},
+           :math.atan2(dx - x, dz - z)}
+        end
+    end
+  end
+
+  @doc """
+  The units Jabbithole's users saw for a group's `tier` beside the depot at `depot_pos` in
+  `world_id`: `[{creature_id, {x, y, z}}]`, `[]` when the file has none there.
+  """
+  @spec sighted(
+          pos_integer(),
+          non_neg_integer(),
+          non_neg_integer(),
+          {number(), number(), number()}
+        ) ::
+          [{pos_integer(), {number(), number(), number()}}]
+  def sighted(group_id, tier, world_id, depot_pos) do
+    sightings()
+    |> Map.get({group_id, tier}, [])
+    |> Enum.find_value([], fn {world, depot, units} ->
+      if world == world_id and distance(depot, depot_pos) <= @same_depot, do: units
+    end)
+  end
+
+  # A place a tester chose for a group's structure beside one depot (`places` in
+  # `settler_structures.json`), where no one saw it and the ring put it in a prop the server does not
+  # know of (Fort Vigilance's crates): `{x, y, z}` or nil.
+  defp chosen_place(group_id, world_id, depot_pos) do
+    overrides()
+    |> Map.get(:places, [])
+    |> Enum.find_value(fn {g, w, depot, pos} ->
+      if g == group_id and w == world_id and distance(depot, depot_pos) <= @same_depot, do: pos
+    end)
+  end
+
+  # A ring unit's height: terrain up to `@ring_snap` above the depot's height (a slope rising
+  # 7 units away), but only up to `@ring_drop` below it. Terrain further below is under a floor
+  # the depot stands on: at Fort Vigilance (48020, Wilderrun) the terrain 4.4 units below the
+  # depot's platform put the Harvest Guide in the ground, and 2 units below it the Travel Speed
+  # Booster under the platform's edge (playtest).
+  defp ring_ground(world_id, x, y, z) do
+    case Terrain.height_at(world_id, x, z) do
+      h when is_number(h) and h - y <= @ring_snap and y - h <= @ring_drop -> h
+      _ -> y
+    end
+  end
+
+  # The terrain's height where it is near `y`, else `y`: a depot in an interior (Star-Comm Station in
+  # Levian Bay, the Elder Vault, 300 units under the hill) stands under the terrain, whose height there
+  # is the hilltop's.
+  defp ground(world_id, x, y, z, snap \\ @ground_snap) do
+    case Terrain.height_at(world_id, x, z) do
+      h when is_number(h) and abs(h - y) <= snap -> h
+      _ -> y
     end
   end
 
@@ -137,17 +255,37 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   # -- the derived rule ------------------------------------------------------------------------
 
   defp derived(group, tier, faction_id) do
-    with key when is_atom(key) <- tier_key(tier),
-         improvement_id when is_integer(improvement_id) and improvement_id > 0 <-
-           Map.get(group, key),
-         {:ok, improvement} <- Store.get(:path_settler_improvements, improvement_id),
-         spell when is_integer(spell) and spell > 0 <- Map.get(improvement, :spell4IdDisplay) do
+    with spell when is_integer(spell) <- display_spell(group, tier) do
       case Map.get(index(), spell, []) do
         [] -> Map.get(overrides().spells, spell, [])
         candidates -> [{pick(candidates, tier, faction_id), 0, 0}]
       end
     else
       _ -> []
+    end
+  end
+
+  # The unit every sighted tier of the display spell was (the sightings file's "display_spells"), for a
+  # tier no one saw beside its depot: the Settler Digital Bank Box 18838 of "Bank Box - Settler
+  # Improvement - JGP - Tier 1" (40755), seen as that box at all 41 sighted depots.
+  defp agreed(group, tier) do
+    with spell when is_integer(spell) <- display_spell(group, tier),
+         creature when is_integer(creature) <- Map.get(display_spells(), spell) do
+      [{creature, 0, 0}]
+    else
+      _ -> []
+    end
+  end
+
+  defp display_spell(group, tier) do
+    with key when is_atom(key) <- tier_key(tier),
+         improvement_id when is_integer(improvement_id) and improvement_id > 0 <-
+           Map.get(group, key),
+         {:ok, improvement} <- Store.get(:path_settler_improvements, improvement_id),
+         spell when is_integer(spell) and spell > 0 <- Map.get(improvement, :spell4IdDisplay) do
+      spell
+    else
+      _ -> nil
     end
   end
 
@@ -158,20 +296,22 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   defp tier_key(_), do: nil
 
   defp pick(candidates, tier, faction_id) do
-    tier_tag = "Tier#{tier + 1}"
+    tier_tag = ~r/\bTier ?#{tier + 1}\b/i
     side = faction_word(faction_id)
 
     candidates
     |> Enum.sort_by(fn {id, description} ->
-      {if(String.contains?(description, tier_tag), do: 0, else: 1),
-       if(side && String.contains?(description, side), do: 0, else: 1), id}
+      {if(Regex.match?(tier_tag, description), do: 0, else: 1),
+       if(side && Regex.match?(side, description), do: 0, else: 1), id}
     end)
     |> hd()
     |> elem(0)
   end
 
-  defp faction_word(167), do: "Exile"
-  defp faction_word(166), do: "Dominion"
+  # The designers wrote the side three ways: "Exile"/"Exile1", "Dominion", and "Dom"/"DOM"
+  # (the Harvest Guides 23081/25852/25854 say "Tier1 Dom").
+  defp faction_word(167), do: ~r/\bExile/i
+  defp faction_word(166), do: ~r/\bDom(inion)?\b/i
   defp faction_word(_), do: nil
 
   # display spell -> [{creature_id, description}] of the Settler improvement creatures it activates
@@ -205,12 +345,82 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         "Settler Improvement"
       ])
 
+  # {group_id, tier} -> [{world_id, depot {x, y, z}, [{creature_id, {x, y, z}}]}]
+  defp sightings do
+    key = {__MODULE__, :sightings}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        sightings =
+          with {:ok, body} <-
+                 File.read(
+                   Path.join(
+                     Application.app_dir(:bezgelor_data, "priv/data"),
+                     "settler_structure_sightings.json"
+                   )
+                 ),
+               {:ok, %{"groups" => groups}} <- Jason.decode(body) do
+            Enum.reduce(groups, %{}, fn g, acc ->
+              [dx, dy, dz] = g["depot"]
+
+              units =
+                for %{"creature_id" => c, "position" => [x, y, z]} <- g["units"],
+                    do: {c, {x, y, z}}
+
+              Map.update(
+                acc,
+                {g["group_id"], g["tier"]},
+                [{g["world_id"], {dx, dy, dz}, units}],
+                &(&1 ++ [{g["world_id"], {dx, dy, dz}, units}])
+              )
+            end)
+          else
+            _ -> %{}
+          end
+
+        :persistent_term.put(key, sightings)
+        sightings
+
+      sightings ->
+        sightings
+    end
+  end
+
+  # display spell -> creature_id, from the sightings file's "display_spells"
+  defp display_spells do
+    key = {__MODULE__, :display_spells}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        spells =
+          with {:ok, body} <- File.read(sightings_path()),
+               {:ok, %{"display_spells" => rows}} <- Jason.decode(body) do
+            Map.new(rows, &{&1["display_spell"], &1["creature_id"]})
+          else
+            _ -> %{}
+          end
+
+        :persistent_term.put(key, spells)
+        spells
+
+      spells ->
+        spells
+    end
+  end
+
+  defp sightings_path,
+    do:
+      Path.join(
+        Application.app_dir(:bezgelor_data, "priv/data"),
+        "settler_structure_sightings.json"
+      )
+
   defp overrides do
     key = {__MODULE__, :overrides}
 
     case :persistent_term.get(key, nil) do
       nil ->
-        overrides =
+        file =
           with {:ok, body} <-
                  File.read(
                    Path.join(
@@ -218,8 +428,17 @@ defmodule BezgelorWorld.Path.SettlerStructures do
                      "settler_structures.json"
                    )
                  ),
-               {:ok, %{"groups" => groups, "display_spells" => spells}} <- Jason.decode(body) do
-            %{groups: units_by(groups, "group_id"), spells: units_by(spells, "spell4_id")}
+               {:ok, %{"groups" => groups, "display_spells" => spells} = json} <- Jason.decode(body) do
+            %{
+              groups: units_by(groups, "group_id"),
+              spells: units_by(spells, "spell4_id"),
+              places:
+                for p <- Map.get(json, "places", []) do
+                  [dx, dy, dz] = p["depot"]
+                  [x, y, z] = p["position"]
+                  {p["group_id"], p["world_id"], {dx, dy, dz}, {x, y, z}}
+                end
+            }
           else
             _ -> %{groups: %{}, spells: %{}}
           end
@@ -227,8 +446,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         if overrides != %{}, do: :persistent_term.put(key, overrides)
         overrides
 
-      overrides ->
-        overrides
+      file ->
+        file
     end
   end
 
