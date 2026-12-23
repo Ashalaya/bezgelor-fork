@@ -756,7 +756,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   (`Info.checklist?/1`) that moves records it (`quest.checklist`), so the client sees
   that unit done (`wire_progress/3`). Two units that share an index (spawn data
   without indices, a script's spawn) still count apart: the count is the server's,
-  and the mask carries it with a high bit.
+  and the mask carries it with one more bit.
   """
   @spec objective_update_by_unit(
           t(),
@@ -790,10 +790,10 @@ defmodule BezgelorWorld.Quest.QuestLog do
   needs, so the client counts the same number and the units' own low bits stay clear.
 
   A step that is done (a required one: an optional or undriven one can be completed with the quest, its units never
-  used) takes them from bit 0 up instead: its units are numbered from 0, and none of them is left to do. A red
-  standard of "Striking Morale" (4805), whose gate reads its bit alone, stood beside the blue one, whose gate reads
-  the bit or the step, for a character whose step was done without the bits (`/c quest step`, a save from before
-  2026-10-17).
+  used) takes them from bit 0 up instead: none of its units is left to do, and most checklists number them from 0. The
+  red standards of "Striking Morale" (4805), whose gates read the bit and the quest's state, stood beside the blue
+  ones, whose gates read the bit or the step, for a character whose step was done without the bits (`/c quest step`, a
+  save from before 2026-10-17).
   """
   @spec wire_progress(map(), Info.objective(), non_neg_integer()) :: non_neg_integer()
   def wire_progress(quest, objective, index) do

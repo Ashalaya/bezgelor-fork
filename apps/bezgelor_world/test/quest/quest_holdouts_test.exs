@@ -950,6 +950,21 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert_shown(zone, guid, blue: pairs)
     end
 
+    # (`/c quest step 4805 5` does the flag's own step too, and the client offers the flag only while that is open)
+    test "a quest put at its last step starts it for who stands at the flag", %{id: id, zone: zone} do
+      scale_time(0.2)
+      at_the_flag(zone, id, flag_place(), 1)
+      check(zone)
+      assert script(zone, "PathHoldout")
+      stop_clock(zone, 3_000)
+      assert next_wave() == {107, 0}
+    end
+
+    test "the day-one bot uses the flag itself: no step counts that" do
+      h = QuestHoldouts.get(@morale_step)
+      assert BezgelorWorld.DayOne.Knowledge.holdout_start(h) == {:unit, @morale_flag}
+    end
+
     test "a lost one starts again when the flag is used again", %{id: id, zone: zone} do
       scale_time(0.2)
       guid = at_the_flag(zone, id, flag_place())
@@ -960,9 +975,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
       assert ending() == {107, @fail_death}
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
-      # (standing there is not enough: nothing says that the flag was used)
-      trigger(zone, "QuestHoldouts", :on_timer, [:check, nil])
-      Process.sleep(500)
+      # (standing there is not enough, once the rest after the last one, 2 s here, is over)
+      Process.sleep(2_300)
+      check(zone)
       refute script(zone, "PathHoldout")
       refute flag.entity.guid in Instance.hidden_units(zone, guid)
       Instance.activate_unit(zone, guid, flag.entity.guid)
@@ -2036,12 +2051,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # A player of "Striking Morale" whose four banners are swapped.
-  defp at_the_flag(zone, id, position) do
+  # (`flag_step`: the progress of the flag's own step)
+  defp at_the_flag(zone, id, position, flag_step \\ 0) do
     {:ok, info} = Info.get(@morale)
-
-    progress =
-      for {o, i} <- Enum.with_index(info.objectives),
-          do: if(i < 4, do: Info.max_progress(o), else: 0)
+    swapped = for o <- Enum.take(info.objectives, 4), do: Info.max_progress(o)
+    progress = swapped ++ [flag_step, 0]
 
     save(id, @morale, 1, progress)
 

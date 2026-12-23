@@ -38,9 +38,10 @@ defmodule BezgelorWorld.Script do
 
   A script that does quest objectives itself names them: `objectives: [6583, 7525]` beside its
   binding. The general rules (`BezgelorWorld.Quest.ObjectiveRules`: a use, a talk or a kill of the
-  step's unit, a walk into its marker) do not do those objectives; only the script's
-  `{:advance_objective, ...}` does (`Registry.owned_objective?/1`). For a step retail's server script
-  ran in its own order (Show and Tell's illusions, return and epilogue).
+  step's unit, a walk into its marker) do not do those objectives
+  (`Registry.owned_objective?/1`): the script's `{:advance_objective, ...}` does, and an optional one is
+  also completed once the quest's required ones are done. For a step retail's server script ran in its
+  own order (Show and Tell's illusions, return and epilogue).
 
   Scripts are found at boot among the world app's modules
   (`BezgelorWorld.Script.Registry`); data-driven encounters come from the
