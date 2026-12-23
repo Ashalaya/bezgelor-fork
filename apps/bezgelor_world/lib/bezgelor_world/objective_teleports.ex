@@ -25,6 +25,12 @@ defmodule BezgelorWorld.ObjectiveTeleports do
   completed), or for a player who never took it, the unit's entry for anyone moves them: nothing
   else would (retest A7 step 3, the Navigation Controls 46980 with A Daring Escape achieved).
 
+  An exit unit's entry can name a challenge (`"challenge"`) whose race passes the door. It is read when the unit's
+  activation succeeds: the door carries nobody while that challenge runs for them, and arriving by it is not walking into
+  the challenge's start place (`BezgelorWorld.Zone.PlayerChallenges.by_door/3`). Walking into a door
+  (`BezgelorWorld.Zone.PortalPads`) does not read it. The Secret Doors of Mount Tempest: the race up the mountain has
+  its start marker 28 m from the lower one and its finish 4 m from the upper one.
+
   Its destination (`to`) is a WorldLocation2 (`world_location`) or an explicit world, zone,
   position and yaw. The destination's zone is information (`world_zone`), not part of the
   teleport, as for the Eldan Teleporters: the client reports the zone it enters
@@ -51,7 +57,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           optional(:creature) => non_neg_integer(),
           quest: non_neg_integer() | nil,
           to: map(),
-          label: String.t() | nil
+          label: String.t() | nil,
+          challenge: non_neg_integer() | nil
         }
 
   @doc """
@@ -194,7 +201,8 @@ defmodule BezgelorWorld.ObjectiveTeleports do
           creature: e["creature"],
           quest: e["quest"],
           to: to,
-          label: e["label"]
+          label: e["label"],
+          challenge: e["challenge"]
         }
       end
 
