@@ -563,6 +563,26 @@
    "derived": "WorldLocation2 16478, the map marker of 5373's 'Enter the Black Hoods enclave through the Abandoned Lodge' (7981) in the lodge, 4.4 m from the vending machine (Creature2 22832). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
   },
   {
+   "creature": 20386,
+   "quest": null,
+   "label": "Calling the Arkship (4926): the 'Secret Door' on the peak of Mount Tempest (Upper Secret Door) down to Tempest Refuge",
+   "to": {
+    "world_location": 15114
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 15114, 2.9 m from the 'Secret Door' at the foot of the mountain (Creature2 20385, 'Lower Secret Door - Galeras - Tract 1 - Tempest Refuge'), named by no table. A recording of the live game (youtube p02b2-jlGXQ, 2016, at 2:26) shows the player beside that door after using this one. The activate spell (Spell4 1817) is Activate only. No quest gate. Report 3379."
+  },
+  {
+   "creature": 20385,
+   "quest": null,
+   "label": "The 'Secret Door' in Tempest Refuge (Lower Secret Door), the way back up to the peak of Mount Tempest",
+   "to": {
+    "world_location": 15115
+   },
+   "provenance": "derived",
+   "derived": "WorldLocation2 15115, the row after 15114, 1.7 m from the upper door (Creature2 20386). The door has the upper one's activate spell (Spell4 1817, Activate only), activate text ('Traveling') and activation prerequisite (7360). The way up is read from these tables: the recording shows the way down only. No quest gate."
+  },
+  {
    "creature": 47912,
    "quest": null,
    "label": "Undermining Operation (8785): the 'Abandoned Protostar Tunnel' (Explorer Door (Alternate)) in Ellevar into Prosperity Caverns",

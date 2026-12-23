@@ -198,6 +198,44 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     refute_receive {:connection_message, {:hide_creature, ^door}}, 500
   end
 
+  # Player report 3379 (issue 2881), "Calling the Arkship" (4926): the Secret Door on the peak of Mount Tempest
+  # (Creature2 20386, "Upper Secret Door", Spell4 1817 Activate only) did nothing. A recording of the live game shows
+  # it used with the call made (the quest achieved): the player stands beside the "Lower Secret Door" (20385). The
+  # landings are WorldLocation2 15114 and 15115, one beside each door.
+  for {name, quests, creature, at, to} <- [
+        {"the Secret Door on Mount Tempest down to Tempest Refuge, the arkship called",
+         [{4926, 2, [1, 1]}], 20_386, {5249.4, -771.1, -2406.2}, {5294.15, -861.32, -2417.19}},
+        {"the Secret Door on Mount Tempest, for a player without the quest", [], 20_386,
+         {5249.4, -771.1, -2406.2}, {5294.15, -861.32, -2417.19}},
+        {"the Secret Door in Tempest Refuge back up to the peak", [], 20_385,
+         {5294.1, -861.3, -2417.2}, {5249.93, -771.06, -2406.69}}
+      ] do
+    test "#{name} moves the player", %{id: id} do
+      for {quest, state, objectives} <- unquote(Macro.escape(quests)) do
+        MemoryStore.save_quest(id, %{
+          id: quest,
+          state: state,
+          flags: 2,
+          objectives: objectives,
+          reset: nil
+        })
+      end
+
+      zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
+      at = unquote(Macro.escape(at))
+
+      guid =
+        enter(zone, connection(), id: id, position: at, character: [level: 17], health: 10_000)
+
+      collect_packets(200)
+      press(zone, guid, unit(zone, unquote(creature), at))
+
+      assert_receive {:teleport_to, location}, 8_000
+      assert location.world_id == 51
+      assert distance(location.position, unquote(Macro.escape(to))) < 0.5
+    end
+  end
+
   # Player report 2138 (level 11 Exile): the Sylvan Glade Spider Burrow (Creature2 48214, "Surface
   # Entrace - DJU", Spell4 1817 Activate only) did nothing. It leads into Shadow Queen's Den by its micro
   # exit (48215), and the way back lands beside it (WorldLocation2 38759 and 38760).

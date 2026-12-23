@@ -9610,6 +9610,14 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   2540's (38400) is tagged zone 2539 and stands 200 m from the micro exit. The units' prerequisite (4992, level 1 or
   more) lets anyone use them, so no quest gate. Provenance derived. Where: `objective_teleports.json` (hand-written
   entries), `Zone.QuestDoorsTest`. Status: designed.
+- **Objective teleports: the Secret Doors of Mount Tempest** (2026-12-23, player report 3379). The same shape as the
+  doors above, for "Calling the Arkship" 4926 in Galeras. The door on the peak (Creature2 20386, "Upper Secret Door")
+  and the one in Tempest Refuge (20385, "Lower Secret Door") both cast Spell4 1817, which is Activate only. The upper
+  door lands on WorldLocation2 15114, 2.9 m from the lower one; the lower door lands on 15115, 1.7 m from the upper one.
+  The two markers are consecutive, unused by any table and carry a facing, as arrivals do. The way down is on a recording
+  of the live game (youtube p02b2-jlGXQ, 2016, at 2:23); the way up is read from the tables alone, and so is the use
+  without the quest. No quest gate. Provenance derived. Where: `objective_teleports.json` (hand-written entries),
+  `Zone.QuestDoorsTest`. Status: designed.
 - **The capital ships to Whitevale** (2026-12-04, replaces the exit units of 2026-12-03). Illium's ship (Creature2
   67494) and Thayd's (67490) are entries of `transport_ships.json` (see "Transport ships"): WorldLocation2 32543 and
   37803, the arrivals of the client's older spells for the same trips. The 1.1.2 `objective_teleports.json` entries,
