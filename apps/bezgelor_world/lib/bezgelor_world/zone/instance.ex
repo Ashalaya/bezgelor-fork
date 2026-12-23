@@ -7440,14 +7440,17 @@ defmodule BezgelorWorld.Zone.Instance do
 
   # `by`: the other unit whose interrupt or crowd control it was, or nil (the player's own flight). When a
   # cast stopped, the player's procs on its cast being interrupted (proc trigger 236) and the
-  # interrupter's on interrupting a foe (206) go off.
+  # interrupter's on interrupting a foe (206) go off. Only a cast with a duration counts, as for a creature
+  # (`interrupt_creature_cast/3`): an instant one that waits for its execution was no cast anybody saw.
   defp interrupt_player_cast(state, guid, by \\ nil) do
+    seen? = Caster.under_way?(state.player_info[guid][:caster])
+
     {state, stopped} =
       update_caster_actions(state, guid, fn caster, unit ->
         Caster.interrupt(caster, @cast_result_cc_interrupt, unit, now())
       end)
 
-    if is_integer(by) and by != guid and stopped not in [nil, []] do
+    if seen? and is_integer(by) and by != guid and stopped not in [nil, []] do
       state
       |> foe_proc(guid, by, :cast_interrupted, nil)
       |> foe_proc(by, guid, :interrupted_foe, nil)

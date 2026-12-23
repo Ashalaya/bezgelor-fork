@@ -3558,6 +3558,10 @@ table or NF data has drop rates) and **to tune**.
   It is fired after the finisher has paid its Psi Points (tooltip text 364214). Where:
   `BezgelorWorld.Spell.EsperProcs`. Status: designed
   (trigger reading and moment), client (stacks, points).
+- **"Interrupted" for the interrupt AMPs (proc triggers 236 and 206: Concerted Effort, Payback, Shock & Awe) means a cast with
+  a duration was stopped, on a player as on a creature.** An instant cast that only waits for its execution does not count.
+  Basis: ours, the rule a creature's interrupt already had. Where: `Spell.Caster.under_way?/1`, `zone/instance.ex`
+  `interrupt_player_cast/3`. Status: designed.
 - **The class AMPs on using an ability act once a cast** (2026-12-22, #2874). Their procs name trigger 10 too, and
   it is fired for them once for each Spell4 the holder casts, not with each of its phases or pulses: one Runic
   Healing (four phases, 500 ms apart) gives Holy Roller one stack and rolls Clarity's 10% once. Mental Overflow and

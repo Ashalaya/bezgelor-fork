@@ -171,6 +171,27 @@ defmodule BezgelorWorld.Combat.AmpInterruptProcsTest do
     )
   end
 
+  test "Concerted Effort: a stun that stops only an instant cast waiting for its execution does not fire it", ctx do
+    medic = holder(ctx, 945, @concerted_effort, @medic)
+    foe = creature(ctx)
+
+    # (its own instant 60758, not executed yet: it is pending, and nobody saw a cast bar)
+    :sys.replace_state(via(ctx.zone), fn state ->
+      unit = Instance.spell_world(state).unit.(medic)
+      request = %{spell4_id: 60_758, target_id: medic, user_initiated: false}
+      {caster, _actions} = Caster.cast(state.player_info[medic].caster, request, unit, System.monotonic_time(:millisecond))
+      put_in(state.player_info[medic].caster, caster)
+    end)
+
+    caster = zone_state(ctx.zone).player_info[medic].caster
+    assert Caster.casting?(caster) and Caster.casting_spell4_id(caster) == 0
+
+    send(via(ctx.zone), {:creature_spell_impact, foe, medic, [{:apply_aura, medic, stun_aura(foe, 3_941)}], nil})
+    Process.sleep(400)
+    refute Caster.casting?(zone_state(ctx.zone).player_info[medic].caster), "the stun did not stop the instant cast"
+    assert proc_fired(ctx, medic, @concerted_row) == 0
+  end
+
   test "Shock & Awe: the Spellslinger's stun on a foe brings the Empower", ctx do
     slinger = holder(ctx, 942, @shock_and_awe, @spellslinger)
     foe = creature(ctx)

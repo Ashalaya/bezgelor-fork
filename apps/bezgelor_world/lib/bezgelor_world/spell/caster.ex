@@ -3173,6 +3173,16 @@ defmodule BezgelorWorld.Spell.Caster do
     {%{caster | pending: Map.merge(caster.pending, down)}, actions, stopped}
   end
 
+  @doc """
+  Is a cast under way that an interrupt would be seen to stop: one with a cast bar or a channel, as
+  `interrupt_under_way/3` counts them? Not an instant cast that only waits for its execution.
+  """
+  @spec under_way?(t()) :: boolean()
+  def under_way?(%__MODULE__{pending: pending}),
+    do: Enum.any?(pending, fn {_id, cast} -> CastMethod.duration(cast.spell4) > 0 and not field_down?(cast) end)
+
+  def under_way?(_caster), do: false
+
   defp field_down?(cast), do: Map.get(cast, :field) == true and Map.get(cast, :went) == true
 
   @doc """
