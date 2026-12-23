@@ -211,7 +211,8 @@ defmodule BezgelorWorld.Spell.Caster do
   # group's cooldowns reset as the cast begins). Ruins of Kel Voreth: Trogun's Surge of Primal Fire 58767 (proxied
   # by his Clobber / Smash / Volcanic Strike while he carries Essence of Primal Fire: AoE constraints 566, 360
   # degrees, 0-200 m, 40 targets; a community tester saw it hit for about 2k next to his swing).
-  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767]
+  # ... and the Bruiser Bot's Blitz ("Blitz damage", tiers 1-9: 5 targets within 5 m of it).
+  @round_caster_spells [40_599, 76_742, 82_381, 77_139, 76_329, 58_767, 51_322] ++ Enum.to_list(56_367..56_374)
 
   # CastResult (NexusForever Game.Static/Spell/CastResult.cs)
   @cast_result_spell_unknown 0x04
@@ -2155,7 +2156,7 @@ defmodule BezgelorWorld.Spell.Caster do
         designed =
           if last?,
             do:
-              Enum.map(DesignedLinks.on_finish(spell4), &%{spell4_id: &1}) ++
+              Enum.map(DesignedLinks.on_finish(spell4), &Map.put(aimed_command(spell4, targets, unit, world), :spell4_id, &1)) ++
                 Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}),
             else: []
 
@@ -4108,6 +4109,17 @@ defmodule BezgelorWorld.Spell.Caster do
     end
   end
 
+  @doc "The spell the button of summon `spell4_id` casts while its pet is out (Spell4.spell4IdPetSwitch), or nil."
+  @spec pet_button(non_neg_integer()) :: map() | nil
+  def pet_button(spell4_id) do
+    with id when is_integer(id) <- pet_switch_id(%{id: spell4_id}),
+         {:ok, button} <- Store.get(:spells, id) do
+      button
+    else
+      _ -> nil
+    end
+  end
+
   # A press of a summon whose pet is out casts its pet switch spell, as the client does: its
   # button and its cast (0x1405a4b80, 0x140564600) take the row's spell4IdPetSwitch when one
   # of the player's pets was summoned by that very Spell4 (0x1403a8000, the pets its
@@ -4608,6 +4620,13 @@ defmodule BezgelorWorld.Spell.Caster do
       if circle != nil,
         do: Enum.map(primary, &%{&1 | flags: Bitwise.bor(&1.flags, @target_telegraph)}),
         else: primary
+
+    # A bot's command (Blitz's, Barrage's) takes one foe of its lane, the closest: cast at the unit its button took,
+    # that is the one, however near another stands. Blitz interrupts the target the bot leaps to (tooltip 281281).
+    {primary, telegraphed} =
+      if primary != [] and aimed_by_server?(cast, unit) and DesignedLinks.bot_command?(cast.spell4),
+        do: {Enum.map(primary, &%{&1 | flags: Bitwise.bor(&1.flags, @target_telegraph)}), []},
+        else: {primary, telegraphed}
 
     # Spells for "yourself or an ally" (Spell4TargetMechanic 4: Mind Over Body,
     # Phantasmal Armor) land on the caster unless an ally is targeted. That is a
@@ -5281,13 +5300,16 @@ defmodule BezgelorWorld.Spell.Caster do
       # dataBits00 cast dataBits01 (the Engineer's "Artillery Bot - Player Cast - Barrage": the
       # Artillerybot of 42814 casts its target finder 49502). The zone finds the pets.
       type == @effect_pet_cast_spell ->
+        # The foe the player's cast took, for a press with no unit targeted.
+        taken = Enum.find_value(targets, 0, &if(&1.unit.guid != caster_unit.guid, do: &1.unit.guid))
+
         pet_casts =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,
               Map.get(effect, :dataBits00, 0) > 0 and Map.get(effect, :dataBits01, 0) > 0,
               do:
                 {:pet_cast, t.unit.guid, Map.get(effect, :dataBits00),
-                 Map.get(effect, :dataBits01)}
+                 Map.get(effect, :dataBits01), taken}
 
         {targets, actions ++ pet_casts, proxies}
 
@@ -6397,6 +6419,33 @@ defmodule BezgelorWorld.Spell.Caster do
   defp delays_proxy?(%{delay_proxies: [_ | _] = ids}, proxied), do: Map.get(proxied, :spell4_id) in ids
   defp delays_proxy?(unit, _proxied), do: delays_proxies?(unit)
 
+  # What a bot's button commands its bot with is cast at the one unit the button took (`DesignedLinks.aimed_command?/1`):
+  # its target, which comes first when the bot may be sent at it (`bot_target?/4`: not at a friend or a corpse), else
+  # the foe it found. A foe nearer than the target is in the button's shape too, and made the bot act twice. With no
+  # unit taken it is cast on the caster, as any designed link.
+  defp aimed_command(spell4, targets, unit, world) do
+    with true <- DesignedLinks.aimed_command?(spell4),
+         %{unit: %{guid: guid}} <-
+           Enum.find(targets, &(aimed_at?(&1) and bot_target?(&1.unit, unit, spell4, Map.get(world, :world_id)))) ||
+             Enum.find(targets, &(in_telegraph?(&1) and strikable?(&1.unit, unit))) do
+      %{target_id: guid}
+    else
+      _ -> %{}
+    end
+  end
+
+  defp aimed_at?(%{flags: flags}), do: Bitwise.band(flags, @target_primary) != 0
+  defp in_telegraph?(%{flags: flags}), do: Bitwise.band(flags, @target_telegraph) != 0
+
+  @doc """
+  May `owner` send its bot at `target` (`Spell.Unit` maps) with the button spell `button`: a unit the owner may hurt
+  (`damageable?/2`: alive and a foe) that the button reaches (`BezgelorWorld.Sight.reaches/4`; the view range for a
+  `button` with no range or nil)? A press with any other unit selected sends the bot at the foe the press took.
+  """
+  @spec bot_target?(map(), map(), map() | nil, non_neg_integer() | nil) :: boolean()
+  def bot_target?(target, owner, button, world_id),
+    do: strikable?(target, owner) and BezgelorWorld.Sight.reaches(owner, target, button, world_id) == :ok
+
   # A point of a ProxyLinearAE line that the zone casts from a helper unit at the point: the client
   # draws such a spell's caster rows on its caster, wherever the server says it lands (Spew
   # Titanium Ore 40577's 15 circles all under the wurm; a community tester, 2026-12-15).
@@ -6694,8 +6743,10 @@ defmodule BezgelorWorld.Spell.Caster do
   # tables). Administering Medicine (29487, Infestation's tracker ability) heals a contaminated shiphand, a friendly
   # unit, and its second row (Damage, physical, 1.5 s after the cast, 10000 + 9 x the target's maximum health) kills
   # them: the client shows that killing blow as the body bursting into flesh (FinishingMoveDeathVisual, giblets), as
-  # retail footage shows (a community tester).
-  @friendly_damage_spells [29_487]
+  # retail footage shows (a community tester). Bone Clamp (40784, Grond's Bone Cages in Kel Voreth): a cage and a
+  # Bloodsucker Flea are both of faction 691, and the spell's first row (1000% of the target's maximum health, target
+  # prerequisite 26328: the fleas 33837, 37200, 56485 and 56575 only) is how a cage kills the flea a player leads into it.
+  @friendly_damage_spells [29_487, 40_784]
 
   defp friendly_hit?(victim, spell4),
     do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0
@@ -6845,7 +6896,8 @@ defmodule BezgelorWorld.Spell.Caster do
 
   # A rolled hit on a creature needs launch state for Lifesteal, Transference,
   # threat and source attribution. The zone supplies live control auras and marks.
-  defp damage_impact_snapshot(%{type: :creature}, caster, effect, spell4) do
+  # (A pet in a match has its owner's team, `Zone.Pets.with_owner_side/2`: a hit on it is scaled as one on a player.)
+  defp damage_impact_snapshot(%{type: :creature} = victim, caster, effect, spell4) when not is_map_key(victim, :pvp_team) do
     # After the roll only RatingLifesteal, BaseLifesteal and ThreatMultiplier are read.
     properties = Map.take(Map.get(caster, :properties, %{}), [25, 137, @property_threat_multiplier])
 
@@ -7935,6 +7987,13 @@ defmodule BezgelorWorld.Spell.Caster do
   @telegraph_ground_reticle 0x100
   @target_type_ground_spell 4
 
+  # targetTypeFlags 0x4 alone (the client's group 2): the client draws the shape on every unit the Go
+  # lists as a telegraph target (flags 0x4; 0x140541a83 tests the bit, the call at 0x140541ab5 draws it), so
+  # it shows what the spell took and takes nothing itself. Read so for an Engineer's bot only: the
+  # Artillerybot's target finder (49502, one target within 1000 m) took a foe within 7 m of the bot, or none.
+  # About 40 creature spells have such a row and still hit round their caster.
+  @telegraph_on_targets 0x4
+
   @doc """
   The spell's telegraphs placed for `unit` (position and yaw), as
   `BezgelorCore.Telegraph`s; those whose TelegraphDamage targets the spell's
@@ -7957,6 +8016,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     spell4.id
     |> Store.get_spell4_telegraphs()
+    |> Enum.reject(&(Map.get(unit, :bot?, false) and Map.get(&1, :targetTypeFlags) == @telegraph_on_targets))
     |> Enum.map(fn td ->
       flags = Map.get(td, :targetTypeFlags) || 0
 

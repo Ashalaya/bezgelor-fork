@@ -754,10 +754,13 @@ defmodule BezgelorWorld.Spell.SupportEffects do
           target_move(mode, t.unit, caster_unit, distance)
 
         # (not one immune to crowd control: a script's `cc_immune`, Wrathbone; nor a gathering
-        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577)
+        # node, entity type 5, a fixed object: Grapple pulled a tree, issue 2577). A player's pet between
+        # two players counts as its owner (`Zone.Pets.with_owner_side/2`).
         Map.get(t.unit, :type) == :creature and Map.get(t.unit, :alive?, true) and
             not Map.get(t.unit, :cc_immune?, false) and Map.get(t.unit, :entity_type) != 5 and
-            Faction.units_hostile?(caster_unit, t.unit) ->
+            (BezgelorWorld.Zone.Duels.hostile?(t.unit, caster_unit) or
+               BezgelorWorld.Pvp.Combat.hostile?(t.unit, caster_unit) or
+               Faction.units_hostile?(caster_unit, t.unit)) ->
           target_move(mode, t.unit, caster_unit, distance)
 
         true ->
