@@ -10297,7 +10297,7 @@ stated.
     `tools/designed_spawns/generate.py`: a vehicle to board is not topped up when the objective's `data` is a spell
     of an action bar. It changes this objective only.
   - The extracted Spell4Base has no `targetGroupIdAoeGroup`, so the cannon's group is written out in
-    `Spell.AoeTargets` (`@aoe_faction_groups`); its ally mechanic would leave out the Ascendancy.
+    `Spell.AoeTargets` (`@aoe_groups`); its ally mechanic would leave out the Ascendancy.
   Where: `BezgelorWorld.Scripts.CreativeMarketing`, `zone/mounts.ex` `@vehicle_bars`, `zone/instance.ex`
   `board_taxi_vehicle/4`, `taxi_off/3`, `bar_button`, `vehicle_routes.json`. Status: designed.
 - **Storm the Gates (4670): the rocket bike's vehicle bar and the Murgh huts.** Client test
