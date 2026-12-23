@@ -35,8 +35,8 @@ The add-on calls `ICCommLib.JoinChannel("BezgelorFieldKit", Global)`; the server
 player's own. Requests arrive as ClientICCommMessage; answers and pushes go back as
 ServerICCommDirectedMessage on that id, to that player only. The client hands those to the add-on's
 registered function and nothing else: no chat tab, no event. A player without the add-on never joins, so
-is never sent anything. Other channel names are refused (`BadName`): the server relays nothing between
-players.
+is never sent anything. Other channel names are refused (`BadName`), except Group channels, which are
+relayed within the player's group, and the group finder's channel ([below](#the-group-finders-channel)).
 
 The add-on keeps the channel object the client gave it, and every call on it is guarded (1.1.1). In 1.1.0 the
 owner's client raised `attempt to index field 'channel' (a userdata value)` at Link.lua:158, one tick after the join, and
@@ -48,6 +48,14 @@ session: a CharacterCreated while it is connecting or online changes nothing, an
 
 The connection is registered in `BezgelorWorld.FieldKit` (a `Registry` in the world's supervision tree,
 by character id) for pushes; the entry goes with the connection.
+
+### The group finder's channel
+
+`BezgelorLFG` (Global) is open to any add-on, not only the Field Kit. It speaks the protocol below with one op,
+`queue.status` (no arguments, no permission), answered to the player who asked: how many players wait in the
+group finder for each map, by role, and the longest wait. Counts only, never who they are. The fields are in
+`BezgelorWorld.Matching.Board`. An add-on asks again to refresh; the server pushes nothing on this channel, and
+answers more than 10 questions in 10 seconds with `throttled`.
 
 ## The protocol (version 1)
 
