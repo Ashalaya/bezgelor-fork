@@ -10,6 +10,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   "Trial of Strength" when the sword is grasped, "Yatish's Ultimatum" when the banner is planted, "Artemis Pinned"
   and "Walking into a Trap" when the lost datachron is used, "Recognition of Faith" when the Provisions are collected,
   the three of "Sanctuary Enshrined" when their stone is used, "Dark Moodie Magic" when the Altar Focus is used,
+  "In Too Deep" when the Locked Cryo Pod is unlocked,
   "Darkspur Karaoke" when the step before it is done (the song: `BezgelorWorld.Scripts.DarkspurKaraoke`). The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time,
   loaded under `{:quest_holdout, objective_id}`: it takes in the players on the step who are near, and does the step for
   them when the last wave has come and every attacker is beaten (dead, or gone after it gave up), or, for a timed one ("Striking Morale", "Terminated!"),
@@ -332,8 +333,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     visuals ++ [{:timer, tag, Holdout.scale(vanish.ms), {%{leaver | vanish: nil}, from, []}}]
   end
 
-  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
-    do: [{:despawn, {:spawned, tag}}]
+  def on_timer({:leaver, _objective_id, _creature_id, player} = tag, {leaver, _from, []}, _ctx) do
+    step = if leaver.step, do: [{:advance_objective, player, leaver.step, 1}], else: []
+    [{:despawn, {:spawned, tag}} | step]
+  end
 
   # The first follower is brought to 3 m from the player once 5 m away, each next one to 3 m from the one before it: all
   # behind the player, they would walk one line and stand in one spot. When the player is gone, so are they.

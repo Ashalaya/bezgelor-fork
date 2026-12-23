@@ -2632,14 +2632,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #   * an event of an adventure, dungeon or arena (an instanced definition) in a world that is none of the quest's
   #     own, at any level (GitHub #2020; before, only when the quest's level was below the instance's entry level,
   #     #343). The run that starts it is in another world, and the objectives that name one describe an open-world
-  #     task at a marker of the quest's world: Recognition of Faith (level 6) names a step of the Crimelords of
-  #     Whitevale adventure; In Too Deep (7670, level 46,
-  #     Grimvault) "Defend the Locked Cryo Pod" names Leveling the Field (422), a step of the Hycrest Insurrection
-  #     (world 1149), while its Exile twin 8127 names an event the server does not run (451), so its marker did the
-  #     step. The 2015-05-05 patch notes call 7670 an open-world holdout ("the number of holdout waves for the quest
-  #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
-  #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
-  #     8095, 9493, 9494);
+  #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
+  #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure. 13 quests had waited for such
+  #     a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494); one of them, In Too Deep
+  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`). It names Leveling
+  #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
+  #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
+  #     reduced from five to three");
   #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
   #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
   #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not

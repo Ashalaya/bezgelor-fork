@@ -73,7 +73,8 @@ defmodule BezgelorData.QuestHoldouts do
       cast at each attacker as it comes in (the beam that raises the skeletons of "Dark Moodie Magic"); at the `start` (`[spell, creature]`, at that unit) one that is stopped at the end, then on itself one when it
       is `won` and one when it is `lost`, after which it goes off at most `leave_ms` later too. The lines of its creature
       are said by it alone, not by another holdout's. `vanish` (`effects`, `ms`) plays those VisualEffect rows on it at the end of its
-      way, `ms` before it is gone;
+      way, `ms` before it is gone. `step` is a QuestObjective of the quest that the copy's arrival at the end of the path
+      does for its player ("In Too Deep": Samantha Dustland runs to where she takes the quest in);
     * `arrival` lists the attackers who appear with a spell, `[creature, spell]`: each casts it on itself as it comes (the
       green flash of the probes of "Heresy Cubed", "Exo-Lab - Teleport In - Fluff Spell" 29569);
     * `hidden` lists the creatures that are out of its players' view while it runs (the microphone of "Darkspur Karaoke");
@@ -236,7 +237,8 @@ defmodule BezgelorData.QuestHoldouts do
                 lost: pos_integer() | nil,
                 attackers: pos_integer() | nil
               },
-              dies: boolean()
+              dies: boolean(),
+              step: pos_integer() | nil
             }
           ],
           look: %{idle: non_neg_integer(), running: non_neg_integer(), ms: pos_integer() | nil} | nil,
@@ -461,7 +463,8 @@ defmodule BezgelorData.QuestHoldouts do
       look: l["look"] && place(l["look"]),
       vanish: l["vanish"] && %{effects: l["vanish"]["effects"], ms: l["vanish"]["ms"]},
       casts: casts(l["casts"] || %{}),
-      dies: l["dies"] == true
+      dies: l["dies"] == true,
+      step: l["step"]
     }
   end
 

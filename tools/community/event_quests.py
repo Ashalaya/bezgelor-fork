@@ -14,7 +14,8 @@ Shared by `tools/community/fidelity_map.py` and `tools/research/open_world_event
             and the objective has a marker: only a run of that instance completes it;
             the quest's players never run that instance for it (`unserved`, issues #343 and #2020): an instance's
             event in a world that is none of the quest's is stood in for by the marker like an event the server
-            does not run, at any level (In Too Deep names a step of the Hycrest Insurrection), and without a marker it is paired; so with a definition this status is not
+            does not run, at any level (Recognition of Faith names a step of the Crimelords of Whitevale; Dark
+            Moodie Magic the Skullcano dungeon), and without a marker it is paired; so with a definition this status is not
             reached. An open-world event of another world (Breaking and Entering, Whitevale, names the Bloodfire
             Arena of Deradune) or above the quest's level is unserved too.
 

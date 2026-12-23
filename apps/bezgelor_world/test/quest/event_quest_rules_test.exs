@@ -76,10 +76,8 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
 
   describe "an instance's event in a world that is none of the quest's (#2020)" do
     test "is stood in for by the marker at any level: the run is in another world" do
-      # In Too Deep (46) names Leveling the Field (422, the Hycrest Insurrection, world 1149); Field Study (39) the
-      # Hycrest Insurrection (15); Overlord quests (50) the Ultimate Protogames (50).
+      # Field Study (39) names an event of the Hycrest Insurrection (15); Overlord quests (50) the Ultimate Protogames (50); Heresy Cubed (45) a battleground.
       for {quest, event} <- [
-            {7670, 422},
             {7753, 419},
             {8075, 419},
             {9493, 594},
@@ -102,12 +100,13 @@ defmodule BezgelorWorld.Quest.EventQuestRulesTest do
       end
     end
 
-    test "In Too Deep's defend step is done at the Locked Cryo Pod's marker, like its Exile twin's" do
-      dominion = event_objective(7670, 422)
-      assert %{id: 14_409, locations: [31_446]} = dominion
-      {:ok, exile} = Info.get(8127)
-      twin = Enum.find(exile.objectives, &(&1.type == 25))
-      assert ObjectiveRules.event_stand_in?(twin)
+    # (422 is also Leveling the Field, a step of the Hycrest Insurrection, world 1149)
+    test "In Too Deep's defend step is a holdout's, not the marker's nor the event's of the same number" do
+      for {quest, event} <- [{7670, 422}, {8127, 451}] do
+        o = event_objective(quest, event)
+        refute ObjectiveRules.event_stand_in?(o), "quest #{quest}"
+        refute ObjectiveRules.location_objective?(o), "quest #{quest}"
+      end
     end
   end
 
