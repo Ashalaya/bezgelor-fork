@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.{Commands, Plugs, Wishes}
-  alias BezgelorWorld.Scripts.Housing.{ContainmentUnit, FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
+  alias BezgelorWorld.Scripts.Housing.{ContainmentUnit, CorruptedLaboratory, FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
@@ -1218,6 +1218,96 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     Process.sleep(1_500)
     refute first.achievement in BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements
     refute spirit_form in auras(pid, oguid)
+  end
+
+  # The three steps before are done away from home (`/c quest step`).
+  test "the Corrupted Laboratory: Batteries Not Included from its Control Panel to the last control and back, then its Grav Lift",
+       %{owner: owner, state: state} do
+    owner = BezgelorDb.Repo.update!(Ecto.Changeset.change(owner, level: 50))
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "516", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 30 end, 3_000)
+    oguid = state.session_data.entity_guid
+    all = fn creature_id -> Enum.filter(nodes(key, @large_plot), &(&1.creature_id == creature_id)) end
+    quest = fn -> :sys.get_state(pid).player_info[oguid].quests.quests[9585] end
+    sees = fn unit ->
+      info = :sys.get_state(pid).player_info[oguid]
+      unit.guid not in (info[:script_hidden] || []) and unit.guid not in (info[:gated_units] || [])
+    end
+
+    # The creatures of the plug whose units only some steps of the quest show, and which of them the player sees.
+    stepped = [63_077, 63_079, 63_081, 63_384, 63_385, 63_387, 63_784 | CorruptedLaboratory.controls()]
+    shown = fn -> for id <- stepped, Enum.any?(all.(id), sees), do: id end
+    last_step = Enum.sort([63_387 | CorruptedLaboratory.controls()])
+    wait_until(fn -> shown.() == [63_077] end, 3_000)
+
+    use = fn unit ->
+      Instance.player_moved(key, oguid, unit.position, nil)
+      Instance.activate_unit(key, oguid, unit.guid)
+    end
+
+    # The panel gives the quest.
+    [panel] = all.(63_077)
+    Instance.player_moved(key, oguid, panel.position, nil)
+    Instance.quest_accept(key, oguid, 9585)
+    wait_until(fn -> match?(%{state: 1}, quest.()) end, 3_000)
+    wait_until(fn -> shown.() == [] end, 3_000)
+    assert {:ok, _} = Instance.quest_command(key, oguid, {:step, 9585, 3})
+    wait_until(fn -> shown.() == [63_385] end, 3_000)
+    gels = CorruptedLaboratory.gels()
+    wait_until(fn -> Enum.all?(Map.keys(gels), fn id -> not sees.(hd(all.(id))) end) end, 4_000)
+
+    # Each tube is filled once and shows its own gel.
+    earned = fn -> gels |> Map.values() |> Enum.filter(&(&1 in BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements)) |> Enum.sort() end
+    [tube | _] = tubes = all.(63_385)
+    use.(tube)
+    wait_until(fn -> earned.() == [5452] end, 5_000)
+    wait_until(fn -> Enum.at(quest.().objectives, 3) != 0 end, 3_000)
+    # Each has a bit of its own: only the one that is filled is done with.
+    wait_until(fn -> Enum.map(tubes, sees) == [false, true, true] end, 3_000)
+    for tube <- tl(tubes), do: (use.(tube); Process.sleep(2_600))
+    wait_until(fn -> earned.() == [5452, 5453, 5454] end, 5_000)
+    wait_until(fn -> Enum.sort(shown.()) == [63_081, 63_384] end, 3_000)
+    for tube <- all.(63_384), do: (use.(tube); Process.sleep(2_600))
+    wait_until(fn -> earned.() == Enum.sort(Map.values(gels)) end, 5_000)
+    assert %{state: 1} = quest.()
+    wait_until(fn -> Enum.sort(shown.()) == Enum.sort([63_079, 63_081 | last_step]) end, 3_000)
+
+    # Being on the plot does not do the last step, nor does a wrong order.
+    controls = for id <- CorruptedLaboratory.controls(), do: hd(all.(id))
+    [first, second, third, fourth] = controls
+    said = fn -> for {:whisper, _, ^oguid, {:text_id, text}} <- script_log(key), do: text end
+    press = fn control, n ->
+      use.(control)
+      wait_until(fn -> length(said.()) == n end, 6_000)
+    end
+
+    press.(first, 1)
+    press.(third, 2)
+    assert said.() |> Enum.sort() == [590_776, 590_777]
+    assert %{state: 1} = quest.()
+
+    for {control, n} <- Enum.zip([first, second, third], 3..5), do: press.(control, n)
+    assert %{state: 1} = quest.()
+    press.(fourth, 6)
+    wait_until(fn -> match?(%{state: 2}, quest.()) end, 3_000)
+    wait_until(fn -> 63_077 in shown.() and not Enum.any?(last_step, &(&1 in shown.())) end, 3_000)
+
+    # The lift takes nobody up before the quest is handed in.
+    [lift] = all.(63_783)
+    Instance.player_moved(key, oguid, lift.position, nil)
+    Process.sleep(1_200)
+    assert CorruptedLaboratory.phageform() not in auras(pid, oguid)
+    Instance.player_moved(key, oguid, panel.position, nil)
+    Instance.quest_complete(key, oguid, 9585, 0, false)
+    wait_until(fn -> match?(%{state: 3}, quest.()) end, 5_000)
+    wait_until(fn -> 63_784 in shown.() end, 3_000)
+
+    Instance.player_moved(key, oguid, lift.position, nil)
+    wait_until(fn -> CorruptedLaboratory.phageform() in auras(pid, oguid) end, 8_000)
+    {_, y, _} = :sys.get_state(pid).entities[oguid].position
+    {_, lift_y, _} = lift.position
+    assert y - lift_y > 30
   end
 
   test "the Rocket Platform's elevator takes a player who stands on it to the deck, comes when called, and goes with its plug",

@@ -13335,6 +13335,31 @@ are not listed.
   records. Ghastly Distraction lands on the player who collects (`@housing_plug_cc`). Where:
   `Scripts.Housing.ContainmentUnit`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the spells, the times
   and the reach); guess (the rest).
+- **The Corrupted Laboratory (plug 516)** (#1020): the units and the steps of "Batteries Not Included" (9585) are the
+  client's, their places are recorded to the metre and the order of the four controls (upper right, lower left, lower
+  right, upper left) is a player's comment on the archived quest page. **Chosen:** each unit stands a step before the prop it
+  was recorded in, where a player can use it; a control answers "Status: rebooting." in the right order and
+  "Status: offline." out of it, which starts the order again; a filled tube earns the achievement its gel shows by, in
+  the order of their ids; the Visage of the Entity stands 4.2 m up over the panel; the platforms go by the Arboretum lift's rules
+  ("Lifts" above) with a reach of 2.6 m on them and 6 m where they are not; and the Grav Lift, between the towers,
+  throws who has completed the quest onto the left tower in 2.2 s and gives the laboratory's own spell there (Spell4
+  73300, Assault and Support Rating +50 for 1 h). The step's units come and go with the client's visibility
+  prerequisites, which the zone reads again when a plug's units come (`Zone.HousingPlugs`). Where:
+  `Scripts.Housing.CorruptedLaboratory`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the steps, the
+  platforms' paths, the order, the spell); guess (the rest).
+- **The Teleport Console of "Batteries Not Included"** (9585, Grimvault, #1020): the Tech-Cache Mu stands in a room that
+  only this console (Creature2 63668) leads to, and the capture has the one in the room (63679) and not this one. **Chosen:** it
+  stands by the place its pair sets a player down as the captured one stands by the place a player arrives (2.7 m, the same
+  side, turned and tilted alike), which is on the Eldan teleporter pad of the client's map, 1.70 m over it. Where:
+  `tools/designed_spawns/generate.py` (`TELEPORT_CONSOLES`). Status: derived.
+- **The clues of "Batteries Not Included"** (9585, Grimvault, #1020): the client has the clues to the three codes of the
+  quest's second step and no source says where they were. **Chosen:** each stands beside what it opens, which its own text
+  settles: a Code Fragment with "NQEN" (6736 on a telephone's keys) by Tech-Cache Alpha, one with "SPECTRAL SUM" (1206 in all)
+  and the Explorer Corpse with the Adventurer's Notes by the Teleport Console, and one with "SEQUENCE PROGRESSIVE CRYSTAL
+  CODED" under Tech-Cache Omega, whose four crystals in the client's map carry the names 2, 12, 72 and 432 (the next is
+  2592), in turn. Analyzing a fragment whispers its line, and the notes are a paper panel for 20 s. Where:
+  `tools/designed_spawns/generate.py` (`CACHE_CLUES`), `Scripts.TechCacheClues`. Status: reference (the units, the texts,
+  the codes); guess (the places, how a text is shown, which fragment has which line).
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214

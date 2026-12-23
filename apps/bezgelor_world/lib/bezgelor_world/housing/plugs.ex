@@ -68,6 +68,9 @@ defmodule BezgelorWorld.Housing.Plugs do
     * **The Containment Unit** (525): the unit 66057, its Trapped Spirits 66058
       and the four captured spirits
       (`BezgelorWorld.Scripts.Housing.ContainmentUnit`).
+    * **The Corrupted Laboratory** (516): the Control Panel 63077 and the rest of its
+      quest's units (`BezgelorWorld.Scripts.Housing.CorruptedLaboratory`), and
+      its four platforms (`Zone.Lifts`).
     * **The Hobo Train** (304): its nine hobos, the Opened Containers 48777 and
       the Dusty Belongings 48854
       (`BezgelorWorld.Scripts.Housing.HoboTrain`).
@@ -501,6 +504,116 @@ defmodule BezgelorWorld.Housing.Plugs do
             entity_type: 0,
             display_info: display,
             spawn: %{keep_height: true}
+          }
+        end,
+    # Corrupted Laboratory: the units of "Batteries Not Included" (9585), each a step in front of the prop it was
+    # recorded in (the client offers no use of a unit inside a prop): the Control Panel before
+    # prp_controlpanel_eldan_towermonitor_technophage_000 (recorded at -4, 0), the three Tech Tubes (-6, 10 to 15) and the
+    # three Bio Tubes (-6, -14 to -9) before their test tubes, each with its own bit of the step's checklist, and the
+    # four Emergency Reset Controls before the four prp_datascape_button_technophage_000, in the order a player
+    # recorded: upper right, lower left, lower right, upper left. The Visage of the Entity over the panel. Not recorded:
+    # what shows in a filled tube, inside it, and the Grav Lift. The four platforms start where the client's paths for
+    # them do (Spline2 20585 to 20588, in the plug's world, whose cell has its centre at -20752 -24320 and its ground at
+    # -1024): round the right tower, up to its top.
+    3039 =>
+      [
+        %{
+          kind: :laboratory_panel,
+          creature_id: 63_077,
+          offset: {-2.2, -0.1, 0.9},
+          yaw: -:math.pi() / 2,
+          entity_type: 10,
+          display_info: @wide_invisible_display,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :laboratory_visage,
+          creature_id: 63_387,
+          offset: {-3.6, 4.2, 0.9},
+          yaw: -:math.pi() / 2,
+          entity_type: 10,
+          display_info: 29_742,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :laboratory_grav_lift,
+          creature_id: 63_783,
+          offset: {-1.0, 0.0, -6.5},
+          yaw: 0.0,
+          entity_type: 20,
+          display_info: 32_903,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :laboratory_grav_lift,
+          creature_id: 63_784,
+          offset: {-1.0, 0.0, -6.5},
+          yaw: 0.0,
+          entity_type: 20,
+          display_info: @invisible_display,
+          spawn: %{keep_height: true}
+        }
+      ] ++
+        for {tube, material, zs, gels} <- [
+              {63_385, 63_081, [10.4, 12.7, 15.1], [{63_696, 29_583, 0.3}, {63_775, 29_583, 0.3}, {63_776, 29_583, 0.3}]},
+              {63_384, 63_079, [-13.3, -11.0, -8.5], [{63_777, 28_663, 0.9}, {63_778, 28_002, 0.9}, {63_779, 27_977, 0.9}]}
+            ],
+            {{z, {gel, display, gel_y}}, bit} <- zs |> Enum.zip(gels) |> Enum.with_index(),
+            {kind, creature_id, offset, display_info, extra} <- [
+              {:laboratory_tube, tube, {-3.9, -0.1, z}, @invisible_display, %{quest_checklist_idx: bit}},
+              {:laboratory_gel, material, {-5.0, 1.3, z}, @invisible_display, %{}},
+              {:laboratory_gel, gel, {-5.0, gel_y, z}, display, %{}}
+            ] do
+          %{
+            kind: kind,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: display_info,
+            spawn: Map.put(extra, :keep_height, true)
+          }
+        end ++
+        for {creature_id, offset} <- [
+              {63_434, {-8.5, 28.7, -21.9}},
+              {63_436, {-4.0, -0.1, -1.5}},
+              {63_437, {-2.6, -0.1, -21.2}},
+              {63_443, {-7.8, 30.9, 1.8}}
+            ] do
+          %{
+            kind: :laboratory_control,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: @invisible_display,
+            spawn: %{keep_height: true}
+          }
+        end ++
+        for {creature_id, spline_id, offset} <- [
+              {63_426, 20_585, {-3.0, 0.84, -15.0}},
+              {63_426, 20_586, {-3.0, 0.84, -30.0}},
+              {63_537, 20_587, {-13.0, 0.84, -30.0}},
+              {63_537, 20_588, {-13.0, 7.14, -15.0}}
+            ] do
+          %{
+            kind: :lift,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 11,
+            display_info: 25_552,
+            spawn: %{
+              keep_height: true,
+              lift: %{
+                "creature_id" => creature_id,
+                "spline" => spline_id,
+                "path_from_unit" => true,
+                # A platform is 4 m wide.
+                "reach" => 2.6,
+                "call_reach" => 6.0
+              }
+            }
           }
         end,
     # Large Training Grounds: the Super Duper Computer before prp_geothermalmonitoringstation_grey_000 (recorded

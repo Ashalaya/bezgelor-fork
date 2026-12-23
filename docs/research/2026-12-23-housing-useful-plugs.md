@@ -276,3 +276,39 @@ it is "Store the shades found in haunted decor".
 
 * Where its units stood, which spirit came when, and how soon a decor was haunted again. No fan page of the unit, the
   trap or the spirits is archived.
+
+# The Corrupted Laboratory
+
+The Corrupted Laboratory (516, a 1x2 plot, world 3039) drew two towers, a panel, tubes and buttons that did nothing. Its
+quest is "Batteries Not Included" (9585, level 50), which its Control Panel gives and takes.
+
+## Where its units stood
+
+Recorded to the metre, from the plot's centre: the Control Panel (63077) at -4 0; the three Tech Tubes (63385) at x -6, z 10 to
+15; the three Bio Tubes (63384) at x -6, z -14 to -9; the four Emergency Reset Controls (63434, 63436, 63437, 63443) at the four
+buttons the cell draws, two on the ground and two on the towers. The page of the quest (2015) has the order in a
+comment: "Upper Right Column, Lower Left Column, Lower Right, Upper Left".
+
+## What the client's tables say
+
+* **Who sees what.** The panel shows before the quest and once it is ready to hand in, a tube while its step is active and its
+  own bit of the checklist is not set, the controls and the Visage of the Entity (63387) in the last step, the light of the Grav Lift
+  (63784) once the quest is completed, and what is in a filled tube (63696, 63775 to 63779) by an achievement
+  without a name each (5452 to 5457).
+* **The platforms** 63426 and 63537 have two paths each (Spline2 20585 to 20588), round the right tower and up to its top.
+* **The codes** of the second step are in the keypads (ClientSideInteraction), and the client's texts give all three: 6736
+  for Tech-Cache Alpha is "TRANSMIT: NQEN" on a telephone's keys; 1206 for the Teleport Console is "TRANSMIT: SPECTRAL SUM",
+  four greens whose twelve colour values add up to it; 2592 for Tech-Cache Omega is "TRANSMIT: SEQUENCE PROGRESSIVE CRYSTAL
+  CODED", with four crystals named 2, 12, 72 and 432, each six times the one before. The Adventurer's Notes tell of a
+  console and the first of its four digits.
+* **The clues' units** are three Code Fragments (63737, 63740, 63741), the notes (63739), an Explorer Corpse (63747) and the
+  crystals (63663, 63664, 63665, 63736), all shown only on that step. The client's map has four crystals alike round
+  Tech-Cache Omega.
+* **The Teleport Console** (63668) to Tech-Cache Mu is in no capture; the one that leads back (63679) is. The client's map has
+  an Eldan teleporter pad where that one sets a player down.
+
+## Not known about it
+
+* What the Grav Lift did and where it stood, and how high the Visage floated.
+* Where the clues stood, which fragment had which line and how it was shown: no capture and no archived page has them. They
+  stand beside what they open.

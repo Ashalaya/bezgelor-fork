@@ -49,7 +49,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   alias BezgelorData.Housing, as: Data
   alias BezgelorWorld.Housing.{PlugChallenges, Plugs, Residence, Rules}
-  alias BezgelorWorld.Zone.{Creatures, Lifts, Platforms, ScriptHooks}
+  alias BezgelorWorld.Zone.{Creatures, Lifts, Platforms, ScriptHooks, VisibilityGates}
 
   require Logger
 
@@ -125,12 +125,26 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
     state =
       if removed == [] and added == [],
         do: state,
-        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond))
+        else: state |> Lifts.refresh() |> Platforms.refresh(System.monotonic_time(:millisecond)) |> refresh_gates()
 
     sync_challenge_plots(state)
   end
 
   def sync(state), do: state
+
+  # The units only some steps of a quest show (the Corrupted Laboratory's): the zone indexed its creatures
+  # before the plug's came. Its own message then takes them from the view of the players here, or gives them back.
+  # A placed decor's unit has no such rule here (the Shade's Eve candy bowls'): it is seen with its decor.
+  defp refresh_gates(%{zone_creatures: %{creatures: creatures}} = state) do
+    ruled = Map.reject(creatures, fn {_, c} -> match?(%{spawn_def: %{housing: %{decor: _}}}, c) end)
+    gates = VisibilityGates.index(%{creatures: ruled})
+    checklist = VisibilityGates.checklist_index(%{creatures: ruled})
+
+    if gates != Map.get(state, :visibility_gates, %{}) or checklist != Map.get(state, :checklist_gates, %{}),
+      do: send(self(), :housing_plug_gates)
+
+    Map.merge(state, %{visibility_gates: gates, checklist_gates: checklist})
+  end
 
   # plot index => plug id of the plots that should have nodes (or a prop unit) now.
   defp wanted(r, now) do

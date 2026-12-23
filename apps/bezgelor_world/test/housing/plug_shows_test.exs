@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Housing.PlugShowsTest do
   @moduledoc """
   The Firework Launcher (HousingPlugItem 159), the Large Training Grounds (272), the Dominion and Exile Holograms
-  (314, 392), the Tiki Lounge (377), the Hobo Train (304), the Rocket Platform (548), the Ferris Wheel (312) and the
-  Containment Unit (525), pure (#1020): the units their plugs stand and the client data their scripts name. The same plugs in a residence are in `PlugFlowTest`.
+  (314, 392), the Tiki Lounge (377), the Hobo Train (304), the Rocket Platform (548), the Ferris Wheel (312), the
+  Containment Unit (525) and the Corrupted Laboratory (516), pure (#1020): the units their plugs stand and the client data their scripts name. The same plugs in a residence are in `PlugFlowTest`.
   """
   use ExUnit.Case, async: true
 
@@ -15,6 +15,7 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
 
   alias BezgelorWorld.Scripts.Housing.{
     ContainmentUnit,
+    CorruptedLaboratory,
     FerrisWheel,
     FireworkLauncher,
     HoboTrain,
@@ -236,12 +237,14 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
           assert [{x, y, z}] = at.(id)
           assert y < 0 and abs(x - cx) < 0.5 and z - cz > 1.0 and z - cz < 1.5
 
-          for event <- [:trivia, :dating], {_, {{gx, _, gz}, _}} <- TikiLounge.guests(event),
+          for event <- [:trivia, :dating],
+              {_, {{gx, _, gz}, _}} <- TikiLounge.guests(event),
               do: assert(:math.sqrt((gx - x) ** 2 + (gz - z) ** 2) > 1.4)
         end
 
         # As wide as their own display, so that the board, whose use has no range, is in reach.
-        for %{creature_id: id, display_info: display} <- units, id in [bell, board],
+        for %{creature_id: id, display_info: display} <- units,
+            id in [bell, board],
             do: assert(display == 21_526)
 
         for drink <- Map.keys(TikiLounge.drinks()), do: assert(length(at.(drink)) == 2)
@@ -445,15 +448,24 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
     test "stands its unit, the spirits' swirl and a captured spirit in each of its four containers, at every facing" do
       assert Data.name(Data.plug(525)) == "Containment Unit"
       captured = for %{captured: id} <- ContainmentUnit.spirits(), do: id
+
       # The middles of the four containers (prp_container_specimen_001), at the height of their inner floors.
-      containers = %{66_145 => {-5.6, 3.3}, 66_146 => {6.4, -5.8}, 66_147 => {6.0, 6.8}, 66_148 => {-3.8, -4.0}}
+      containers = %{
+        66_145 => {-5.6, 3.3},
+        66_146 => {6.4, -5.8},
+        66_147 => {6.0, 6.8},
+        66_148 => {-3.8, -4.0}
+      }
 
       for facing <- 0..3 do
         units = Plugs.prop_unit_spawns(7, 2, 525, facing, {0.0, 0.0, 0.0})
         assert Enum.map(units, & &1.creature_id) == [66_057, 66_058 | captured]
-        for unit <- units, do: assert(description(unit.creature_id) =~ "Housing - 1x1 Containment")
 
-        for %{creature_id: id, position: [x, y, z], rotation: {yaw, _, _}} <- units, {cx, cz} <- [containers[id]] do
+        for unit <- units,
+            do: assert(description(unit.creature_id) =~ "Housing - 1x1 Containment")
+
+        for %{creature_id: id, position: [x, y, z], rotation: {yaw, _, _}} <- units,
+            {cx, cz} <- [containers[id]] do
           assert {x, z} == {cx, cz}
           assert y > 1.4 and y < 2.3
           # It looks at the middle of the plot: a yaw of 0 looks along -z.
@@ -467,7 +479,8 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
       names = ["Shadeling", "Will o' Whim", "Spooker", "Ghastly Skeleton"]
 
       for {spirit, name} <- Enum.zip(ContainmentUnit.spirits(), names) do
-        for id <- [spirit.loose, spirit.captured], do: assert(String.downcase(description(id)) =~ String.downcase(name))
+        for id <- [spirit.loose, spirit.captured],
+            do: assert(String.downcase(description(id)) =~ String.downcase(name))
 
         # The captured one shows by its achievement (a prerequisite of type 7), which its touch completes.
         {:ok, creature} = Store.get_creature_full(spirit.captured)
@@ -475,6 +488,113 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
         assert {shown.prerequisiteTypeId0, shown.objectId0} == {7, spirit.achievement}
         assert ScriptedAwards.for_touch(spirit.captured) == [spirit.achievement]
       end
+    end
+  end
+
+  describe "the Corrupted Laboratory" do
+    setup do
+      units = Plugs.prop_unit_spawns(7, 1, 516, 2, {0.0, 0.0, 0.0})
+
+      %{
+        units: units,
+        at: fn id -> for(%{creature_id: ^id, position: [x, y, z]} <- units, do: {x, y, z}) end
+      }
+    end
+
+    test "stands its quest's units before the props they were recorded in, at every facing", %{
+      units: units,
+      at: at
+    } do
+      assert Data.name(Data.plug(516)) == "Corrupted Laboratory"
+
+      assert for(
+               facing <- 0..3,
+               do: length(Plugs.prop_unit_spawns(7, 1, 516, facing, {0.0, 0.0, 0.0}))
+             ) == [30, 30, 30, 30]
+
+      for unit <- units, do: assert(description(unit.creature_id) =~ "1x2 Corrupted Laboratory")
+
+      # Recorded at (-4, 0), (-6, 10) (-6, 12) (-6, 15) and (-6, -14) (-6, -11) (-6, -9), to the metre: each stands
+      # within 3 m of it, on the open side (east) of its prop.
+      recorded = %{
+        63_077 => [{-4, 0}],
+        63_385 => [{-6, 10}, {-6, 12}, {-6, 15}],
+        63_384 => [{-6, -14}, {-6, -11}, {-6, -9}]
+      }
+
+      for {id, places} <- recorded, {{x, y, z}, {rx, rz}} <- Enum.zip(at.(id), places) do
+        assert x - rx > 1 and x - rx < 3 and abs(z - rz - 0.5) < 1.0 and y < 0
+      end
+
+      # The tubes are a checklist: a bit each.
+      for id <- [63_384, 63_385],
+          do:
+            assert(for(%{creature_id: ^id} = u <- units, do: u.quest_checklist_idx) == [0, 1, 2])
+    end
+
+    test "the controls are upper right, lower left, lower right, upper left in the order they are pressed",
+         %{at: at} do
+      # (-9, -23), (-5, -3), (-3, -23) and (-8, 0) were recorded.
+      places =
+        for id <- CorruptedLaboratory.controls(),
+            [{x, y, z}] = at.(id),
+            do: {if(y > 20, do: :upper, else: :lower), if(z < -10, do: :right, else: :left), x}
+
+      assert [{:upper, :right, _}, {:lower, :left, _}, {:lower, :right, _}, {:upper, :left, _}] =
+               places
+
+      for {id, n} <- Enum.with_index(CorruptedLaboratory.controls(), 1),
+          do: assert(description(id) =~ "Reset Button #{n}")
+
+      [first, second, third, fourth] = CorruptedLaboratory.controls()
+
+      press =
+        &Enum.reduce(&1, 0, fn control, done -> CorruptedLaboratory.press(done, control) end)
+
+      assert press.([first, second, third, fourth]) == :complete
+      assert press.([second]) == 0
+      assert press.([first, second, fourth]) == 0
+      assert press.([first, second, first]) == 1
+      assert press.([first, second, first, second, third, fourth]) == :complete
+    end
+
+    test "a filled tube shows its own gel, by an achievement of its own", %{at: at} do
+      for {id, achievement} <- CorruptedLaboratory.gels() do
+        {:ok, creature} = Store.get_creature_full(id)
+        {:ok, shown} = Store.get(:prerequisites, creature.prerequisiteIdVisibility)
+        assert {shown.prerequisiteTypeId0, shown.objectId0} == {7, achievement}
+        assert ScriptedAwards.for_touch(id) == [achievement]
+
+        # Technoform in the Tech Tubes, Bioform in the Bio Tubes.
+        [{_, _, z}] = at.(id)
+        tube = if description(id) =~ ~r/- [123]$/, do: 63_385, else: 63_384
+        assert Enum.any?(at.(tube), fn {_, _, tube_z} -> tube_z == z end)
+      end
+    end
+
+    test "its platforms start on the ground or the heap and end beside the right tower's top", %{
+      units: units
+    } do
+      platforms = Enum.filter(units, &(&1.housing.kind == :lift))
+      assert length(platforms) == 4
+
+      for %{lift: record, position: [x, y, z]} <- platforms do
+        assert {:ok, lift} = Lifts.build(1, record, {x, y, z})
+        assert lift.bottom == {x, y, z}
+        {tx, ty, tz} = lift.top
+        assert {tx, tz} == {x, z}
+        # The tower's rim is 28.4 to 29.6 m up; the platform is 0.2 m thick above its place.
+        assert_in_delta ty, 29.0, 0.05
+      end
+    end
+
+    test "the Grav Lift sets down on the left tower, beside its control", %{at: at} do
+      [{x, y, z}] = at.(63_783)
+      assert at.(63_784) == [{x, y, z}]
+      {{dx, dy, dz}, _flight} = CorruptedLaboratory.landing()
+      [{cx, cy, cz}] = at.(63_443)
+      # Its floor is 30.8 m up there.
+      assert abs(x + dx - cx) < 3 and abs(z + dz - cz) < 5 and abs(y + dy - cy) < 0.5
     end
   end
 
