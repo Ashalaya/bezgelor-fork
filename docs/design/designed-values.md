@@ -6117,7 +6117,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     5 frames a second): using the corpse of the Plagued Hycrest Guard (24398, the step "(Optional) Investigate the
     corpse") starts it; two Masked and a Mysterious Assassin, one and two, two and two, then one of each with Master
     Rodaeus; the next wave 5 s after a wave is dead (4.85, 5.0 and 5.0 s seen); the attackers 0.4 to 1.1 s after
-    "Incoming!"; Agent Marcus's five lines, the last one in the chat too, the others in bubbles only: reference.
+    "Incoming!", Master Rodaeus 1.2 s after the first of his wave; Agent Marcus's five lines, the last one in the chat too, the others in bubbles only: reference.
   - The four points the attackers come from are WorldLocation2 17939 to 17942, 15 to 21 m round the marker. Nothing else in
     the tables uses them, and the recording's minimap shows attackers at three of them (none can be made
     out at 17942): reference.
@@ -6128,8 +6128,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the chat; they walk off about 18 s after it: reference. Their places are read off the picture, to about 3 m: derived.
     Each player of the victory gets their own two (`only_for`).
   - Designed: that Marcus speaks to a player on the step who comes within 20 m of him, as Chronicler Holt does; that
-    Master Rodaeus comes with the others of his wave (about a second after them in the recording: a wave has one delay);
-    that the lines for entering combat are said as the attackers come; that the living attackers are removed at once when
+    the lines for entering combat are said as the attackers come; that the living attackers are removed at once when
     the last living player of a run is killed, so that a killer's line goes out together with its removal; that no run
     starts unless the corpse has been investigated, though the client marks that step optional; that, 10 s after the last
     run ended at the earliest, one also starts for a player on the step who has investigated it and is alive within 20 m

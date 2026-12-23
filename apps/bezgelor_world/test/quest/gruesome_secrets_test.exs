@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
 
@@ -107,6 +108,41 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     assert [%{entity: %{health: health}}] = creatures_of(zone, @marcus, place(), 5.0)
     assert health > 0
     assert script_errors(zone) == []
+  end
+
+  # (9:37.0 "Incoming!", 9:37.4 the first of them, 9:38.6 Master Rodaeus)
+  test "their leader comes 1.2 s after the two others of his wave, who can be dead by then", %{id: id, zone: zone} do
+    h = QuestHoldouts.get(@step)
+    assert for(n <- 0..3, do: Holdout.late_ms(h, n)) == [[0, 0, 0], [0, 0, 0], [0, 0, 0, 0], [0, 0, 1_200]]
+    assert for(n <- 0..3, do: Holdout.wave_delay_ms(h, n)) == [1_000, 750, 500, 500]
+
+    scale_time(0.2)
+    guid = arrive(zone, id)
+    investigate(zone, guid)
+
+    for {expected, index} <- Enum.with_index(Enum.take(@waves, 3)) do
+      assert next_wave() == {@event, index}
+      for u <- attackers(zone, length(expected)), do: damage(zone, u.entity.guid, guid, 10_000_000)
+    end
+
+    # (the clock is held, so that he comes only when he is sent: the two are dead by then)
+    hold_timers(zone, run(zone).id, 200)
+    trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+    assert next_wave() == {@event, 3}
+    assert_action(zone, {:timer, {:attackers, 3, 100}, 100, [_, _]}, @patience)
+    assert_action(zone, {:timer, {:attackers, 3, 340}, 340, [_]}, @patience)
+    [leader] = for {_, {:timer, {:attackers, 3, 340}, _, [leader]}} <- actions(zone), do: leader
+    two = attackers(zone, 2)
+    assert Enum.sort(for u <- two, do: u.entity.creature_id) == [@masked, @mysterious]
+    for u <- two, do: damage(zone, u.entity.guid, guid, 10_000_000)
+    refute_receive {:sent, :server_path_soldier_holdout_end, _, _}, 1_000
+    assert Enum.at(objectives(id), 2) == 0
+
+    trigger(zone, "PathHoldout", :on_timer, [{:attackers, 3, 340}, [leader]])
+    [rodaeus] = attackers(zone, 1)
+    assert rodaeus.entity.creature_id == @rodaeus
+    damage(zone, rodaeus.entity.guid, guid, 10_000_000)
+    assert ending() == {@event, @success}
   end
 
   test "Marcus speaks as the recording has him: in bubbles, and of their leader in the chat too",
