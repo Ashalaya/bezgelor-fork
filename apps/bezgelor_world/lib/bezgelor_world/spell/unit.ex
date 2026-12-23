@@ -325,6 +325,8 @@ defmodule BezgelorWorld.Spell.Unit do
       in_combat?:
         get_in(creature_state, [Access.key(:script_flags, %{}), :combat_prerequisites]) == true and
           BezgelorCore.AI.in_combat?(ai),
+      # Whether it fights, whatever its script says: not for Prerequisite 28 (Spell.AuraEffects `used_unit_cc?/4`).
+      fighting?: BezgelorCore.AI.in_combat?(ai),
       # A script's `invulnerable` flag: spells still take it (an interrupt lands), but their damage is dropped
       # before it is shown (Spell.Caster `damage_target/6`).
       invulnerable?: get_in(creature_state, [Access.key(:script_flags, %{}), :invulnerable]) == true,
