@@ -38,6 +38,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     FinishedQuestSteps,
     Foes,
     Info,
+    LiveEventGivers,
     ObjectiveRules,
     PrimalLifeEnergy,
     QuestLog,
@@ -75,11 +76,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   @doc """
   The quest log for a character entering a zone, from the store. The character's `:daily_seed` is the number its
-  client got at login (`QuestLog.seed/2`).
+  client got at login (`QuestLog.seed/2`). A call of a live event that is over is left out
+  (`QuestLog.withdraw_closed_calls/1`).
   """
   @spec load(map()) :: QuestLog.t()
   def load(%{id: id} = character) when is_integer(id) do
-    log = id |> Store.impl().load() |> QuestLog.new()
+    {:ok, log, _events} =
+      id |> Store.impl().load() |> QuestLog.new() |> QuestLog.withdraw_closed_calls()
+
     %{log | seed: Map.get(character, :daily_seed)}
   end
 
@@ -1563,6 +1567,20 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   end
 
   @doc """
+  A live event started or ended (`BezgelorWorld.LiveEvents`): the calls of one that ended are taken back
+  (`QuestLog.withdraw_closed_calls/1`), and a call of one that started rings where the player stands
+  (`zone_calls/2`), without waiting for the next zone entry.
+  """
+  @spec live_events_changed(map(), map()) :: {map(), outbound()}
+  def live_events_changed(info, ctx \\ %{}) do
+    {info, withdrawn} =
+      run(info, :withdraw_calls, 0, QuestLog.withdraw_closed_calls(log(info)))
+
+    {info, calls} = zone_calls(info, ctx)
+    {info, withdrawn ++ calls}
+  end
+
+  @doc """
   ClientCommunicatorAction: the client showed a call offering `quest_id`
   (`engaged`: the quest is Mentioned) or withdrew the offer.
   """
@@ -2298,6 +2316,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
     deliverable? = fn quest_id ->
       with nil <- QuestLog.quest_state(log, quest_id),
+           true <- LiveEventGivers.offerable?(quest_id),
            {:ok, info_q} <- Info.get(quest_id) do
         QuestLog.meets_prerequisites?(log, info_q, player)
       else
@@ -2853,9 +2872,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # of the uniform's bar, and one use counts both of its steps (21177 and 18733 / 21178 and 18730), so a
   # player who took it off or left the zone had no uniform to put on for five minutes (#2937).
   @delivery_uniforms [67_652, 67_866]
+  # The Snowblower Power Suits of Snowblower Stoppage (10034, 10035) too: the jumpstarts are a button of the suit's bar,
+  # and the quest has a step of its own for it, "Re-equip the Snowblower Power Suit ... if it's removed" (the optional
+  # 19133 and 21155). The suit belongs to the city's quest and stays there (`Scripts.SnowblowerSuitCity`, #3059).
+  @power_suits [70_902, 72_523]
 
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
-    (creature_id in @delivery_uniforms or vehicle_unit?(creature_id)) and
+    (creature_id in @delivery_uniforms or creature_id in @power_suits or
+       vehicle_unit?(creature_id)) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()

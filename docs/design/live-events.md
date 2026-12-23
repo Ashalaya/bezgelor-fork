@@ -3,10 +3,10 @@
 ## The switch
 
 A live event (a holiday) is a row of `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's LiveEvent
-and PublicEvent rows, the worlds only it opens, and vendor and store tags (none read yet). Its open-world units are
-in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in `designed_live_event_plugs.json` (The city
-plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on, and everything of an event
-asks it.
+and PublicEvent rows, the worlds only it opens, its quest categories, and vendor and store tags (none read yet). Its
+open-world units are in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in
+`designed_live_event_plugs.json` (The city plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on,
+and everything of an event asks it.
 
 | Layer | Set by | Lasts |
 |---|---|---|
@@ -14,9 +14,34 @@ asks it.
 | Configuration | `config :bezgelor_world, :live_events`, `LIVE_EVENTS=winterfest` in a release; none by default | the configuration |
 | GM override | `/c holiday <id> on`, `off` or `auto` (permission `events.manage`) | until the server restarts |
 
-A change applies at once. The open worlds put up or take down the event's units and plugs; players are sent
+A change applies at once. The open worlds put up or take down the event's units (all but the characters that take in a
+quest, see "After the end") and plugs; players are sent
 ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
+
+## An event's quests
+
+A quest of an event is offered only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`). A quest belongs to an
+event when the event names it (`quest_ids`), when a unit the event puts up gives it, when Quest2 `questCategoryId` is one of
+the event's (`quest_category_ids`), or when a step needs a decoration that only the event unlocks.
+
+| Event | Quests | Offered here without the event before this rule |
+|---|---|---|
+| `shades_eve` | 26: category 68, and "Trick or Treat" (9732, 9772) | 9586, 9588, 9590, 9592, 9645, 9686, 9688, 9705, 9744, 9772 in Thayd; 9587 and 9687 in Illium |
+| `winterfest` | 20: category 69 without the SuperMall's two, and "Commercial Caroling" (10459, 10460) | none by a giver; 9752 to 9757 could be taken by a client that asked for them |
+| `supermall` | 9829, 9830 | none |
+| `starfall`, `hoverboard_zprix`, `residence_renovation` | 12, 3 and 14 | none: no giver stands, or the client's own prerequisite holds them back |
+
+While the event is off its quests are refused by a giver, a share, a communicator call, the client's task list and a push by
+the server. A giver that stands all year is out of view then, because the client draws the offer mark by itself. A player
+who holds a quest keeps it. Where the giver stands all year (Shade's Eve), the holder still sees it and can hand the quest
+in. Where the event puts the giver up, it leaves with the event, except for a player who has a finished quest to hand in
+to it ("After the end"): the 14 Winterfest quests that have a giver here (9758, 9759, 10034, 10035, 10414 to 10418, 10432,
+10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830). `/c quest add` is a tester command and still
+gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
+
+Starfall, the zPrix and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
+Thayd and Illium: they have no dates, and no units, vendors or stages of their own.
 
 ## The calendar
 
@@ -47,10 +72,35 @@ What an operator needs to know:
   that cannot be read leaves no rules, and no event comes on by date (it is logged as `calendar ... not read`).
 * The clock is the host's UTC clock. A check that fails is logged and the next one runs a minute later.
 * When an event closes, everyone inside its world is sent back where they came from, the units go from the cities and
-  the way in is refused.
+  the way in is refused. The characters that take in a quest stay for the players who have it finished ("After the end").
 * `/c holiday <id> on|off|auto` is kept in memory: a restart forgets it, and the calendar decides again. To keep an event
   closed over a restart inside its dates, start the server with `LIVE_EVENT_CALENDAR=off` (and without `LIVE_EVENTS`).
   To keep it open whatever the date, `LIVE_EVENTS=winterfest` (it then also stays open after 1 January until removed).
+
+## After the end
+
+A quest finished while the event was on can be handed in after it, with no time limit. When an event is off, those of its
+open-world units whose creature takes in a quest (Creature2 `questIdReceive`) stay at their places, and only a player who
+has such a quest finished and not handed in (Achieved) sees them. For everyone else they are not there: the zone does not
+send them, and a request that names one (target, talk, shop, use, emote, hand-in) is not answered. A quest still in
+progress does not show them; they appear when it is finished, and they leave again with the hand-in. All other units of the
+event go.
+
+A character that takes in a quest comes back 30 seconds after it is killed, during the event and after it: four of them
+(68648, 68652, 72416, 72518) can be attacked by the other faction.
+
+They stand on the city's floor, at their own places: the decoration goes with the event, and none of them stands on a place
+that only a plug makes ("The city plugs").
+
+They give nothing new: a quest of an event that is off is refused (`BezgelorWorld.Quest.LiveEventGivers`), also when the
+same character gives another quest than the finished one. When the event returns the same units stand on, seen by all.
+
+The rule is read from the data and holds for every event whose units are in `designed_live_event_spawns.json`: today the
+14 quests of Winterfest with a giver here and the SuperMall's two, which Papa Phineas takes in in the cities, outside the
+mall (the client's receiver markers are WorldLocation2 49200 in Illium and 49202 in Thayd). Where:
+`BezgelorWorld.Zone.LiveEventHooks.hand_in_defs/1` (which units stay) and
+`BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2` (who sees them). The rule is ours: how retail treated a finished
+holiday quest after the holiday is not known (docs/design/designed-values.md).
 
 ## Winterfest
 
@@ -85,7 +135,7 @@ Daily rotation: the client's periodic sets 71 and 72 rotate the holiday dailies 
 The 12 city dailies (quest category 69) are given, done and handed in in Illium's Parade Grounds and Thayd's
 Shindig Hollow and the districts around them, and their givers, receivers and the units their steps use are in
 `designed_live_event_spawns.json` under `events.winterfest.spawns` (`BezgelorWorld.LiveEvents`), so they stand only
-while the event is on. A step that counts more than the client's TargetGroup holds is topped up to its count on its
+while the event is on, but for a finished quest's hand-in ("After the end"). A step that counts more than the client's TargetGroup holds is topped up to its count on its
 own markers (`tools/designed_spawns/live_event_top_ups.py`; docs/design/designed-values.md, "A live event's
 activation step is topped up to its `count`"). Dicey Deliveries is done that way: its two eight-delivery steps have
 eight package recipients standing, two on each of their markers. The other dailies' steps are topped up by the same
@@ -104,7 +154,7 @@ command once their own work lands: the event's document names the quests it has 
 ### The vendor
 
 The Holiday Merchandise Salesbot (Creature2 72585) is Winterfest's shop for ColdCash. It stands 3 metres to the side
-of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height and facing the same way, and it is in
+of Papa Phineas in Illium (world 22) and Thayd (world 51), at the same height (in Illium 0.12 m higher, on the disc of the plaza's plug) and facing the same way, and it is in
 `designed_live_event_spawns.json` under `events.winterfest.spawns`, so it comes and goes with the event like the
 quest givers and the mall teleporters. The place is designed: no source records where the retail vendor stood.
 
@@ -150,14 +200,15 @@ Coordinator (67507), who stands in both capitals while the event is on (see City
 HousingDecorInfo 2464) at six different players' houses; the reading and what is not verified are in
 [designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash.
 
-A quest given or received by a unit of an event is offered only while the event is on
-(`BezgelorWorld.Quest.LiveEventGivers`).
 Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
-places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
+places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 has both: the captured
+machines hang over the street, and one of ours stands on the ground at each marker until the suit's Jet Boost lifts players.
+The machines follow the event and not the decoration, so 22 of the 25, all 15 of Illium among them, hang in a district whose
+decoration is not shown.
 Effects and emote loops the client draws without a unit are still unknown to us, except where a
 unit's own idle emote is in the client rows. The props are in the client: see The city plugs below. Performance: Winterfest
-adds 290 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 206 to Thayd; the zone's creature
+adds 305 units to Illium, 13 of which stand aside while the plug of the arrival plaza is up, and 216 to Thayd; the zone's creature
 tick walks every creature unless `CREATURE_TICK_CULL` is set (off by default). For the 58 units of the crowd the tick was timed on a
 machine with four cores, with none, 10 and 30 simulated players in each capital, one run each with the crowd and without it: no
 rise that stands out from the scatter between runs. The crowd sends 24 to 26 messages a second to 10 players, 69 to 78 to 30. The other
@@ -228,24 +279,52 @@ Two things belong to a plug's row and hold only while the plug is there:
   taxi cannot be moved: a dead player is once it lives again there. The in-place move of a teleport within a world is not used: right
   after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
-When a plug with its own ground goes, a client can leave its player hanging in the air where the snow had been (seen on a test
-server, 2026-12-22; whether a step ends it is not known). So whoever is in the plug's rectangle then and not on the city's ground is taken to a free place by the
-same full world change: one of the nearest five of the socket's safe spots, all of which are floor of the plain city with a way out. On the
-city's ground is who has its feet within 0.3 m of the terrain (`BezgelorData.Terrain`). The server does not know the plug's ground or the
-city's buildings, so who stands on a stair, a roof or a paved floor of the city there is moved too; without a terrain file everybody in the
-rectangle is. The dead are moved once they live again there; somebody who is on the city's ground or out of the rectangle by then,
-and somebody whose ground is back because the event began again, are not. A taxi's rider is not moved in flight, but once after a landing on
-raised floor in the rectangle (the pad in 2298 is one). Who stands on a prop that goes with a plug of flags 62, or on one outside the rectangle, is not moved. A fall meanwhile costs no health: for five seconds none counts
-for whoever is in the rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`).
+**When a plug goes**, its ground and its props go from under whoever stands on them, and a client can leave its player hanging in the
+air there (seen on the snow of 2293 on a test server, 2026-12-22; not looked at on a prop, and taken to be the same). So the server takes everybody who is on such a place to the city's
+floor by the same full world change. `designed_live_event_after_spots.json` lists the places, by socket and in cells of 0.5 m, each with
+the nearest place on the city's floor: half of them lead 2.9 m to the side or less, a fifth 1.4 m or less, nine in ten 7.8 m or less, the farthest 28 m.
 
-Somebody who logged out up there, or left for an instance from there, and comes back after the event is not moved. It comes in where it stood, and a fall from there is as from any height:
-the first 15 m cost nothing, each metre more 2.5 % of the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets
-higher than 13.9 m over the city's ground; with a double jump at most 19.7 m (2296), which costs 12 %. Whether its client lets it fall before it takes a step has
-not been seen.
+- **Listed** is where a player can stand with the decoration, on foot or by a jump, and the plain city has no floor within 0.3 m of that height: the plug's
+  ground, its props with flags 62 as with 63, and those over the edge of a rectangle. So are the few places inside a prop of the city that the plug hides:
+  58 m2 of rubble in 1968 and 43 m2 in 2293, under 2 m2 in 2296 and none in 2298. That a player can jump up 2 m is an assumption; a prop that takes a higher jump is not
+  listed, and `/c stuck` is the way off it.
+- **The list alone decides**, as the plug goes and later. In the plain city there is hardly anywhere to stand on a listed place, so it may count all year: 5 m2 of the
+  346,400 m2 of the main walk are listed, at edges. From most of them the way is short; the edge near (-3547, -860, -1086) in 2293 leads 28 m across and 21 m down. Who is on no
+  listed place is not touched, on a stair, a roof or a paved floor of the city as little as on its ground: no move, no lost cast, mount or buff.
+- **Coming in later** (a login, a teleport, the way back from an instance) onto a listed place whose plug is not there leads to the same spot
+  (`SafeSpots.arrival/1`). Only the place and what is up now decide; nothing is remembered, so a restart in between changes nothing. A GM's teleport goes where it says.
+- **Left out** is 3 % (520 of 18,360 m2) of the decoration's walkable floor that has none of the city under it: places that share a cell with a floor of the city at their own height, all
+  within a metre of it. Straight down from half of them the next surface is less than 0.4 m away; it is more than 3 m away under 8 m2 (the farthest 26 m, in
+  2293), and under 20 m2, in 2293 and 2296, there is none. Who is there is one step from the city's floor, and `/c stuck` is the way out.
+- **It belongs to exact rows.** Each socket names the plug and the flags it was made for. A socket whose row in `designed_live_event_plugs.json` has another
+  plug or other flags, a row without its places and places without a row move nobody, and the log says so once, a line for each; a test fails on such a file. So a row that is
+  taken out after its event takes its places with it, and who logged out on them then comes in up there again. The rows and this list therefore stay in later releases
+  too: somebody may log in again weeks after the event.
+- **A gap is left** when the event ends while somebody is coming in, after `SafeSpots.arrival/1` has looked at the place and before the map entry has sent the plugs: that
+  player is not moved, and may hang in the air until the next login.
+
+The dead are moved once they live again there; somebody who is elsewhere by then,
+and somebody whose ground is back because the event began again, are not. A taxi's rider over the district is not moved, in flight or
+after its landing: it is set down on a floor of the city. A fall meanwhile costs no health: for five seconds none counts
+for whoever was on a listed place or in the rectangle of a plug with its own ground (`BezgelorWorld.Zone.FallDamage.exempt/3`).
+
+**How the list was measured.** No script in this repository makes it; these are the steps, for whoever changes a row.
+
+1. Read the collision shapes of the whole capital from the client archive as `tools/placement_check/geometry.py` does (terrain, props, building layouts),
+   once plain and once with the plugs as the rows have them: with flag 16 the plug's props are added, moved by the socket's place and average height (WorldSocket) less the plug's (World), and
+   the city's own props that are marked to give way there are left out; with flag 1 the plug's ground takes the place of the city's by the plug's blend mask.
+2. In both, put a grid of 0.5 m over the floor: a node is a surface of at most 50 degrees with 1.8 m of room over it. Nodes side by side are joined when they differ by at
+   most 1 m in height and nothing solid is between them 0.95 m up. The main walk is what is joined to the capital's arrival point.
+3. Take the decorated nodes of the main walk, and those reached from it by jumps of up to 2 m and drops of up to 4 m, within 16 m of the row's rectangle. List those
+   without a plain node within 0.3 m of their height in the same column, and those inside a prop of the plain city.
+4. Join them to cells of 0.5 m, from 0.4 m under the lowest node of a cell to 0.8 m over the highest, never nearer than 0.3 m to a plain floor at any of the
+   cell's corners. A cell with a plain floor at a corner at that height stays out, but for the 406 from whose edge it is more than 3 m down, where none of 64 points has a plain floor and no spot of step 5 is within 0.8 m.
+5. Give each cell the nearest spot of the plain main walk (the difference in height counts three tenths): flat within 0.35 m to 1 m on every side, nothing solid within 0.45 m, itself not listed.
+6. Check: no spot and no unit of the plain city is on a listed place. Of 346,400 m2 of the plain cities' main walk, sampled beside each node, 5 m2 are; they are edges.
 
 Fourteen districts wait for one of two things. A prop of the plug hangs in sight over the city's ground (its own ground buries units
 there, or has not been worked through); or the city's rubble, which the plug hides, comes back when the event ends and shuts players
-in, who are not moved then:
+in, who need a list of places after the plug then, as the four have:
 
 | Socket | Props in sight that would hang at 62 | Shut in after the event, of the walkable floor |
 |---|---|---|

@@ -3,10 +3,10 @@ defmodule BezgelorWorld.LiveEvents do
   Live events (holidays): which exist, and which are on (docs/design/live-events.md).
 
   An event is defined by `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's
-  LiveEvent and PublicEvent rows, the worlds only it opens, and its vendor and store tags (none
-  read yet). Its open-world units are in `designed_live_event_spawns.json`, by event id, and the
-  decoration the client itself holds in `designed_live_event_plugs.json`
-  (`BezgelorWorld.LiveEvents.Plugs`).
+  LiveEvent and PublicEvent rows, the worlds only it opens, its quest categories
+  (`BezgelorWorld.Quest.LiveEventGivers`), and its vendor and store tags (none read yet). Its
+  open-world units are in `designed_live_event_spawns.json`, by event id, and the decoration the
+  client itself holds in `designed_live_event_plugs.json` (`BezgelorWorld.LiveEvents.Plugs`).
 
   "Is event X on now?" is `active?/1`; everything of an event asks it. The answer has two layers:
 
@@ -17,7 +17,9 @@ defmodule BezgelorWorld.LiveEvents do
       scheduled, until the server restarts.
 
   A change takes effect at once: the open worlds put up or take down the event's units
-  (`BezgelorWorld.Zone.LiveEventHooks`) and plugs (`BezgelorWorld.Zone.LiveEventPlugs`), players are told (ServerPublicEventTriggerUiUpdates, which
+  (`BezgelorWorld.Zone.LiveEventHooks`) and plugs (`BezgelorWorld.Zone.LiveEventPlugs`) and show or
+  hide the standing givers of its quests (`BezgelorWorld.Zone.VisibilityGates`), players are told
+  (ServerPublicEventTriggerUiUpdates, which
   is also sent at login), and the instances of a closed event's worlds send their players back to
   where they came from.
   """
@@ -36,6 +38,7 @@ defmodule BezgelorWorld.LiveEvents do
   @spawns_file "designed_live_event_spawns.json"
   @plugs_file "designed_live_event_plugs.json"
   @safe_spots_file "designed_live_event_safe_spots.json"
+  @after_spots_file "designed_live_event_after_spots.json"
 
   @type id :: String.t()
   @type definition :: %{
@@ -46,7 +49,8 @@ defmodule BezgelorWorld.LiveEvents do
           world_ids: [non_neg_integer()],
           vendor_tags: [String.t()],
           store_tags: [String.t()],
-          quest_ids: [non_neg_integer()]
+          quest_ids: [non_neg_integer()],
+          quest_category_ids: [non_neg_integer()]
         }
   @type override :: :on | :off | :auto
 
@@ -227,9 +231,26 @@ defmodule BezgelorWorld.LiveEvents do
     Enum.uniq_by(rows, & &1.socket_id)
   end
 
+  @doc "The plugs any event has for `world_id` that are not there now: those of the sockets that `plugs/1` leaves bare."
+  @spec plugs_down(non_neg_integer()) :: [Plugs.row()]
+  def plugs_down(world_id) do
+    case for {_id, worlds} <- data().plugs, row <- worlds[world_id] || [], do: row do
+      [] ->
+        []
+
+      rows ->
+        up = MapSet.new(plugs(world_id), & &1.socket_id)
+        Enum.reject(rows, &(&1.socket_id in up))
+    end
+  end
+
   @doc "The places the plugs take up, and where who stands there goes (`BezgelorWorld.LiveEvents.SafeSpots`)."
   @spec safe_spots() :: SafeSpots.spots()
   def safe_spots, do: data().safe_spots
+
+  @doc "The places that only the plugs make, and where who comes in or stands there without them goes."
+  @spec after_spots() :: SafeSpots.spots()
+  def after_spots, do: data().after_spots
 
   @doc "Say at boot what is on, and which scheduled ids no event has."
   @spec announce() :: :ok
@@ -250,11 +271,14 @@ defmodule BezgelorWorld.LiveEvents do
   defp data do
     case :persistent_term.get({__MODULE__, :data}, nil) do
       nil ->
+        plugs = load_plugs()
+
         data = %{
           events: load_events(),
           spawns: load_spawns(),
-          plugs: load_plugs(),
-          safe_spots: SafeSpots.parse(read(@safe_spots_file))
+          plugs: plugs,
+          safe_spots: SafeSpots.parse(read(@safe_spots_file)),
+          after_spots: load_after_spots(plugs)
         }
 
         :persistent_term.put({__MODULE__, :data}, data)
@@ -275,7 +299,8 @@ defmodule BezgelorWorld.LiveEvents do
         world_ids: e["world_ids"] || [],
         vendor_tags: e["vendor_tags"] || [],
         store_tags: e["store_tags"] || [],
-        quest_ids: e["quest_ids"] || []
+        quest_ids: e["quest_ids"] || [],
+        quest_category_ids: e["quest_category_ids"] || []
       }
     end
   end
@@ -299,6 +324,17 @@ defmodule BezgelorWorld.LiveEvents do
     {plugs, errors} = Plugs.parse(read(@plugs_file))
     for error <- errors, do: Logger.error("[LiveEvent] #{@plugs_file}: #{error}")
     plugs
+  end
+
+  # What does not fit the plugs moves nobody, and is said once.
+  defp load_after_spots(plugs) do
+    spots = SafeSpots.parse(read(@after_spots_file))
+    rows = for {_id, worlds} <- plugs, {_world, rows} <- worlds, row <- rows, do: row
+
+    for line <- SafeSpots.misfits(spots, rows),
+        do: Logger.error("[LiveEvent] #{@after_spots_file}: #{line}")
+
+    spots
   end
 
   defp read(file) do

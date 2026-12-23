@@ -1285,7 +1285,10 @@ Within each area the most gameplay-relevant entries come first.
   out or the cast ends without running (retail's lifetime is not in the data), and at the latest
   **60 s** after it appeared (a caster who left); no telegraph or AoE takes it, it is not among
   the units a spell is said to have hit (quest SpellSuccess), and the casts its cast proxies at it
-  carry it and the point on. Basis: docs/research/2026-10-21-ground-targeted-casts.md, "The
+  carry it and the point on. 255 bases name an ordinary creature instead (`CreationTypeEnum` 0),
+  some with a model of its own (Tower Defender's Flame Tower 46778 is its fire): it is created as
+  its Creature2's type (derived: captured units have the type their Creature2 names), kept at the
+  point's height, and neither fights nor is attacked (ours). Basis: docs/research/2026-10-21-ground-targeted-casts.md, "The
   field unit". Where: `spell/field_unit.ex` (`@max_lifetime_ms`), `spell/caster.ex`
   `field_unit/4`, `field_unit_gone/1`, `zone/instance.ex` `spawn_field_unit/2`. Status: designed.
 - **An area spell takes at most its AoE target count, the units it is for, by its selection rule**
@@ -4721,7 +4724,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     recording, read at a quarter second). The bar is a separate one above the action bar, as recorded: an
     ActionBarSet row whose slot word (dataBits02) is 0 goes to the FloatingSpellBar slot (7), not the VehicleBar
     (0), in which the stock ActionBarFrame hides the action bar (its Lua, from the client's archive); 308 of the
-    405 rows have 0, mostly quest-item bars ("Turret Action Bar", "Scarebot Action Bar"). Checked in the client:
+    405 rows have 0, mostly quest-item bars ("Turret Action Bar", "Scarebot Action Bar"). A row whose slot word is
+    1 (96 rows: forms, suits, vehicles, carried things) goes to the VehicleBar, in the action bar's place, as the
+    recordings of Tower Defender and Making It Snow show. Checked in the client:
     the bar shows the four threats on C-F1 to C-F4 beside the normal action bar. Where:
     `Spell.AuraEffects` (ActionBarSet). Status: derived (the recording, the stock UI).
   - A threat near the airman (20 m, designed) brings five phantoms of its creature (17645, 17646, 17648, 17647) about
@@ -6975,7 +6980,8 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   (production: 46 characters held it, none ever finished it). The Facilitator now stands at the quest's receiver
   location, WorldLocation2 47258 (Fortune's Ground, Thayd), which is also the marker of the quest's one objective
   (18500, "Win Two Games", done on arrival there, `ObjectiveRules.location_objective?/1`). Derived from the client's
-  own location; facing it (0) and its standing all year round, not only during Shade's Eve, are ours. The game itself
+  own location; facing it (0) is ours. It stands all year, in view during Shade's Eve and for a player who holds the quest
+  ("A live event's quests are offered only while the event is on", below). The game itself
   (the Poltergeist Party units 65035-65127) has no spawn and is not built: arriving stands in for the two wins. Status:
   designed (spawn), derived (position).
 - **"Mixing Mayhem" (9586) has its Festive Mystery Drink** (2026-12-10, player reports 1307 and 1970, issue #1058). The
@@ -7029,6 +7035,30 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   it (`TERRAIN_MARKERS` 47586, 47186, 47187, 44019, 44021). The quest text ties Assemble Your Crew to the "Siege of
   the Lightspire" public event (528), which the server does not run: its units stand all the time, as the whims do
   outside Shade's Eve. Status: designed (positions on the ring, standing all the time), derived (markers).
+- **A live event's quests are offered only while the event is on** (2026-12-22). Which quests: those an event names
+  (`quest_ids`), those a unit it puts up gives, those of its QuestCategory rows (`quest_category_ids`), and those with a
+  step on a decoration only the event unlocks. The last two are the client's own statements. Quest2 `questCategoryId`
+  files the holiday quests under categories named for the event: 68 "Live Events - Holiday - Shade's Eve" (24 quests), 69
+  Protostar Winterfest (20), 71 Starfall (12), 78 Hoverboard Appreciation 2015 (3), 80 Residence Renovation (14); 70 Party
+  Gras has none. "Trick or Treat" (9772, 9732) is filed under Housing (52), and its Candy Bowl 66088 (TargetGroup 11100) is
+  the prop of HousingDecorInfo 1830 to 1837, unlocked by Prerequisite 35911, PublicEvent 648 "Shade's Eve!"; over all
+  quests that rule finds only these two and "Commercial Caroling" (10459, 10460), which its giver already ties to
+  Winterfest. Status: derived. Ours: that being filed under an event means being offered only during it. The client offers
+  the category's quests at any date, so retail kept them back by not having the givers in the world.
+  - The Shade's Eve givers of Thayd and Illium stand all year here (the capture and our own spawns hold them), and the client
+    draws the mark over a giver by itself. So such a giver is in view only while the event is on, and for a player who holds
+    a quest it gives or takes in (`Quest.LiveEventGivers.giver_gate/1`). A giver whose quests ask for a public event in their
+    own Quest2 prerequisite is left in view: the client shows no offer (9717, 9737, 10115 to 10117). Status: designed.
+  - What is held stays held: only offers stop. Shade's Eve's units stand all year as before, so its quests can be handed in
+    at any date. The units an event puts up leave when it ends, but for those that take in a quest, which stay for a
+    player who has it finished (`Zone.LiveEventHooks`): so the 14 Winterfest quests with a giver here and the SuperMall's
+    two (9829, 9830) can be handed in after Winterfest. A quest given up out of season cannot be taken again until the
+    event. A communicator call for one (7277 for 9645, 7616 for 9744) is taken back when the event ends and rings again
+    when it starts. Status: designed.
+  - Shade's Eve, Starfall, the zPrix and Residence Renovation have no dates in `designed_event_calendar.json`: they are off
+    until `LIVE_EVENTS` or `/c holiday` turns them on.
+  Where: `designed_live_events.json`, `BezgelorWorld.Quest.LiveEventGivers`, `BezgelorWorld.Zone.VisibilityGates`. Test:
+  `test/live_events/event_quests_in_season_test.exs`.
 - **The Deathwood Ranch chain is not placed** (2026-11-04, bez-krfn): quests 4626, 4629, 4638-4640, 4645,
   4647-4649, 4651 and 4652 (Mammy and Pappy Yockum 17035/17044, Omah Verris 17036, the Wounded Farmhand 17031 and the
   test creature 17422) have every receiver location and objective marker in World 825,
@@ -10202,6 +10232,19 @@ stated.
 
 ## Mounts
 
+- **A mount's vehicle is its creature's; the summoning spell's is the fallback** (2026-12-22). A UnitVehicle
+  carries its rider's posture (pilotPosture00: 3 on a bike, 4 on a board, 6 on a spider-rider, 0 on an animal). Both the SummonMount effect (dataBits01) and the summoned Creature2 (unitVehicleId) name one, and in the
+  client's tables they disagree on the posture for 56 spells, each time with the creature's the one that fits the
+  model: 53 bikes, hoverbikes and spider-riders whose spell names vehicle 1, which has no posture (the Grinder, Spell4
+  18990: creature 11085 names 167), and three animals whose spell names 167, a bike's (the Pumera 84083, the Girroks
+  84093 and 84100). NF takes the effect's first, as we did; a player reported a Grinder's rider not holding the
+  handlebars. The same rule serves SummonVehicle, where no row changes posture. Seen in the client 2026-12-22 (Grinder,
+  Pumera, Protostar Spider-Rider). Where: `zone/mounts.ex` `vehicle_id/2`. Status: derived (the rows), NF deviation (the order).
+- **Mount flair is shown as NF shows it** (2026-12-22, GitHub #2638): the four flair slots are ItemSlots 66 to 69,
+  on the mount, or on the pilot of a hoverboard. The client's tables agree: the Item2Type of each PetFlair display has
+  that slot, and only the right side uses itemDisplayId01. A change made while riding shows at once
+  (ServerEntityVisualUpdate). The client names the mount by its Spell4 id. Where:
+  `zone/mounts.ex` `mount_visuals/1`, `pilot_visuals/1`. Status: derived.
 - **Dismount when hit by a creature** (stands in for retail's Daze CC; creature
   abilities aren't in any table), with a CombatLogMount "dismounted" entry.
   Where: `zone/instance.ex` `damage_player/5` (`dismount_player(..., dismounted_by_damage: true)`),
@@ -10540,6 +10583,19 @@ stated.
   Pryzraka and Lyratha Pricklethorn were, #1058). Where: `designed_live_event_spawns.json`,
   `designed_spawn_moves.json`. Status: derived (the terrain's height), guess that the markers' height
   is wrong for a unit's feet.
+- **A finished quest of a live event is handed in after the event's end** (2026-12-22). When an event is off, its
+  open-world units whose creature takes in a quest (Creature2 `questIdReceive`) stay at their places, for a player who has
+  such a quest Achieved and for nobody else; they go for that player with the hand-in. A quest in progress does not show
+  them. There is no time limit, and nothing new is offered or accepted while the event is off. Before, every unit left with
+  the event, so a quest finished on the last day waited for the next year. Reaches 9758, 9759, 10034, 10035, 10414 to
+  10418, 10432, 10447, 10448, 10459 and 10460 (Winterfest) and 9829 and 9830 (the SuperMall, whose receiver markers,
+  WorldLocation2 49200 in Illium and 49202 in Thayd, both radius 1, are Papa Phineas' places in the cities). A unit that
+  takes in a quest and has no respawn time of its own comes back 30 s after it is killed, during the event too: most of the
+  units placed for the live events have that time, and the other faction can attack 68648, 68652, 72416 and 72518. Basis: ours; no
+  source says how retail treated a finished holiday quest after the holiday. Which characters take in which quest is
+  the client's. Where: `BezgelorWorld.Zone.LiveEventHooks.hand_in_defs/1`,
+  `BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2`; `test/live_events/event_hand_ins_test.exs`. Status: designed;
+  not seen in a real client.
 - **Winterfest trial decorations: our own placement of the trees, garlands, snowmen, presents and a snow emitter in both capitals**
   (2026-12-20). Retail decorated the capitals (Parade Grounds in Illium, Shindig Hollow in Thayd); the positions are not known to
   us, so the set is our own. Per capital: 3 Winterfest Trees (Creature2 68477, decorated), 2 Winterfest Garlands (68538, 68643),
@@ -10580,10 +10636,15 @@ stated.
   and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
   1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
-  ground: sight lines and chases over it follow the plain city. (4) As a plug with its own ground goes, whoever is
-  in its rectangle with its feet more than 0.3 m from the city's terrain (`@on_the_ground`, the list's own measure) is taken to one of the nearest
-  five safe spots of the socket, none more than 10 m farther than the nearest (`SafeSpots.down/3`, `@spread`, `@spread_m`), and for five seconds no
-  fall counts for anybody in the rectangle (`FallDamage.exempt/3`): a client left its player hanging in the air. Status: designed.
+  ground: sight lines and chases over it follow the plain city. (4) As a plug goes, for five seconds no
+  fall counts for whoever is on a listed place of the next entry, outside the rectangle too, nor, if the plug has its own ground, for anybody in the rectangle (`FallDamage.exempt/3`). Status: designed.
+- **What a plug leaves behind as it goes** (2026-12-22; live-events.md, "The city plugs"). A player on a place that only the decoration
+  makes goes to the nearest place on the city's floor: as the plug goes, and at a login or an arrival while it is not there; nobody else is moved. A place is listed when a
+  player can stand on it with the plugs on (on the capital's main walk, or off it by jumps up to 2 m, an assumption, and drops up to 4 m) and no floor of the plain city is within
+  0.3 m of its height there; or when it is inside a prop of the city that the plug hides. No cell of 0.5 m is listed at a height where one of its corners has a floor of the plain
+  city within 0.3 m, but for 406 at an edge more than 3 m high where none of 64 points has one. The spot is on the plain city's main walk: flat within 0.35 m to 1 m on every side, nothing solid within
+  0.45 m, itself not listed; the nearest one counts, height at three tenths. The shapes are those of the client's props and grounds; live-events.md has the steps. Each socket's places
+  are for one plug with one set of flags. Status: derived, the rule is ours; what retail did is not known. Where: `designed_live_event_after_spots.json`, `BezgelorWorld.LiveEvents.SafeSpots`.
 - **Who a plug would shut in, and the units in its way** (2026-12-22; live-events.md, "The city plugs"). Two choices. (1) A player on
   a place the plug's props fill or wall in goes to the nearest free place, at a login, on arrival in the city and when the event begins. The places
   and the free spots come from the shapes of the city's and the plug's props and grounds, in cells of 2 m. A
@@ -11440,6 +11501,17 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   each, under 1 MiB in all), then drops them all and starts again. Where: `BezgelorData.Terrain`
   (`@max_cells`, `heights/2`); test `bezgelor_data/test/terrain_cells_test.exs`. Basis: guess (not
   measured against production's fights). Status: guess, to tune.
+
+- **A zone's process has room for 1,000,000 words of binaries outside its heap** before the VM cleans its
+  whole heap because of them. The VM's least is 46,422 words (363 kB), and it goes back to that however much the
+  process keeps. The terrain cells above come to 592 kB, so once a zone's fights had looked over some 640 cells, every
+  second garbage collection cleaned the whole heap, and the one between copied it again. Basis: measured, simulated crowd of 120 players for 6 minutes in
+  Auroria, one start each: 2,231 whole-heap collections (15 % of the time, all but 3 for the binaries) without it, 7
+  (0.1 %, none for the binaries) with it; ticks started late by 1,175 ms and 31 ms (p95). The number leaves room for
+  ten times what the zone kept there. Memory: the zone held no more binaries with it (0.55 MB old, 0.58 MB new at most;
+  0.51 and 0.57 without), as its heap fills up and is cleaned long before. The VM rounds the number up to 9.6 MB and
+  uses it for old and new ones apart, so some 19 MB of garbage a zone is the worst case (calculated). Where: `BezgelorWorld.Zone.Instance` (`@min_bin_vheap_words`); test
+  `bezgelor_world/test/bezgelor_world/zone/instance_memory_test.exs`. Status: designed, measured.
 
 ## Movement: position save
 
@@ -13205,6 +13277,37 @@ are not listed.
   `Zone.HousingPlugs.sync/1`. Status: designed (the kiosk's creature, the model, the
   height); derived (the grill, the places); crafting at the kiosk and cooking at the
   grill checked in a client.
+- **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
+  three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
+  (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214
+  and Fame 41215, each a "Coin Toss" at the well with a 10 s cooldown and a RavelSignal to
+  retail's server script, and Cancel 71488) and that script's units and texts, all described
+  "Housing - 1x1 Wishing Well". What a wish brought was the server's: a player's comment on the
+  archived Jabbithole page says Love summoned the Friendly Skug, which followed them around the
+  house, Riches gave 75 copper and Fame brought a mail from a "Fan"; a recording shows a Secret
+  Admirer's letter. **Chosen:** each wish has three outcomes, the first two 40% each and the last
+  20% (Love: the Skug, the Secret Admirer's letter, the Old Flame's letter; Fame: the Fan's letter,
+  a Groupie, the Psychotic Stalker; Riches: the Protostar Credit Bureau's letter with the 75
+  copper, a gold pile, the chest); a gold pile pays 1 silver (the small one, below a roll of 0.6)
+  or 2 silver 50 copper and the chest 5 silver, at once, and stands 1.5 m from the player toward
+  the well for a minute; the Skug follows 2.5 m behind the player while they stay in the
+  residence; a Groupie follows 4 m behind for three minutes and says one of her ten lines every
+  20 s; the Stalker comes from 8 m away at the player's level and attacks them for two minutes,
+  with his threat, a dying line and his line for when he kills the player; the letters use the
+  later copies of the client's texts (414915 to 414932). One wish a day for each character at any
+  well (the quest day, from the 10:00 UTC reset, kept in memory: a restart allows another); the bar goes once a wish is made;
+  a character who has wished is told "The Wishing Well has granted your wish for today. Come back
+  tomorrow." by the well and gets no bar; a wish costs nothing. The well unit, a NonPlayer unit
+  drawn as the invisible man (21780), stands at eight places around the fountain's centre (its
+  prop's place, -0.26 m and 0.05 m from the cell's centre along x and z), 5.5 m out and 1 m up,
+  inside the rim: wherever the player stands at the rim, one is within the use's 5 m (Spell4 116)
+  with nothing between them. A single unit in the middle was used from part of the rim only in
+  the client with a hit radius of 4 m (Creature2DisplayInfo 23478), and not at all with 8 m
+  (29604). Its Creature2 display is a smaller well that would stand in the fountain's column.
+  Where:
+  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_unit/2`. Status: guess
+  (the chances, the amounts but the 75 copper, the daily limit, the timings, the display);
+  client check.
 - **The house door is a pair of Activate units the zone spawns from the client's report.**
   The client sends ClientHousingPlaceDecor for the door decor it attached (outside and
   inside, 100 m apart). The zone spawns, at each reported place, Creature2 47115
@@ -13687,6 +13790,82 @@ are not listed.
   last wave's 12); derived (the kick's landing time, the maw's and the rim's places); guess (the box's side, the other
   waves' sizes, the pause, the jabbits' places, paces and number, the reach of the maw, the failure at the last Slippery
   Jabbit, the bar).
+- **Tower Defender (971, Osun Foundry).** The Book of Elements (47716) lies on the round pedestal by the southern forge;
+  its use starts the challenge, puts the four powers (45410, bar 427) on the player and shows the banner. Three portals
+  (46760) open, 13 m west and 17 m north of the cell's centre and 14 m east of it, 5 m north and 7 m south
+  (`TowerDefender.portals/0`), only while someone runs the challenge. The count rises **51, 96, 141 and 186 s** into a
+  run and once more **0.5 s** before its **4:15** are up, which completes it. The Osun of `TowerDefender.waves/0` come
+  **1.5 s** apart in a group: Acolytes (46782) at **2.0 m/s**, Warhounds (46784) at **3.3 m/s** and, from 87 s on,
+  Hammerlords (46783) at **2.2 m/s** (the last Osun, a Warhound, comes **229 s** into the run), along the foundry's three ramps to its top. One at the top is gone, with the
+  warning banner; the **4th** fails every run on the plot. A Snare slows an Osun, and nothing else a player does holds
+  it: it does not fight and is not put in combat. The Osun are spawned at level 50 and hostile (Faction2 218; their
+  rows' 1185 is at peace with players, and the powers hit only what their caster can fight), and give no experience and
+  no loot. The powers' damage is the client's share of an Osun's health for its kind, though a recording of 2014 shows
+  less from some towers. If a second player starts later, the waves come round again for them. Basis: two retail
+  recordings (the clock of the count, the completion at 0:00, three warnings in a completed run, the first Acolytes
+  about 7 s and the east's about 31 s into the run, the first Hammerlords with about 2:48 left, about 42 s from a
+  portal to the top; a Warhound 1.6 times and a Hammerlord 1.1 times as fast as an Acolyte over the same ground; the
+  last wave's groups with 0:50, 0:41, 0:35 and 0:26 left); the client's units, spells, prerequisites and texts; the cell's collision meshes (the pedestal,
+  the ramps). Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.TowerDefender` (`Osun`, `BookOfElements`),
+  `Spell.Prerequisite:@checked_is_creature`, `Zone.CreatureCombat.combatant?/1`, `Zone.Creatures` (`walks_on?/2`).
+  Status: reference (the 4:15 limit, the 5 waves and their clock, the start, the powers, the texts); derived (the way
+  up, the book's place, the Osun's paces, the last wave's late groups); guess (the portals' places, the other waves' make-up,
+  the 4th escape, no experience or loot, the second player's waves).
+- **Making It Snow (Protostar Style) (1119, Protostar Snowfield).** The Ice Crystal Translocator (68906) and the
+  Detonator (68837) stand by the fir south of the cell's centre. The Translocator's use starts the challenge and gives
+  the player the device (77840, bar 1592); it is out of a running player's sight. **12** Snow Piles (68681) lie in
+  **4** heaps of three (`MakingItSnow.piles/0`), hostile (Faction2 218) as Vacuum Snow hits only what its caster can
+  fight; one vacuumed up gives a Snow Storage (77849), is gone at once and is back after **8 s**. The ball (68827) lies 3 m east of the
+  centre. Blow Snow uses one Snow Storage a second and stops when none is left. The Detonator explodes a ball of **10**
+  Inflate stacks (77847) and counts one for its user. Until the ball is full the Detonator is shown in use
+  (ServerUnitInUse) to who runs the challenge, so that the client does not offer it; a smaller ball is small again **60 s**
+  after it was last blown at, as the client's effect lasts (another ball is laid in its place). Inflate and Vacuumed
+  (77914) are stacking sizes (Spell4Effects 18: 1.334 and 0.667), which the client draws once however many stacks there
+  are; the script sends the rest (ServerEntityCommand SetScale), up to **10 times** the first size for the ball, looked at
+  every **500 ms**. The next ball lies there **4 s** after the explosion. Each
+  explosion adds a snowfall (68968), three at most, which stay until **30 s** after the last run. Three Snowblowers
+  (68624) walk rounds at **1.5 m/s**. The challenge runs **2:45**. Basis: a retail recording (the start, the limit, the
+  3 explosions, more snow after each, the Detonator by a fir and offered only for a full ball, a vacuumed pile gone at once, the piles in groups, the walking Snowblowers); the
+  client's units, spells and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.MakingItSnow`
+  (`IceCrystalTranslocator`, `SnowPile`), `Spell.AuraPackets`, `Spell.Caster` (`stacks_spent?/2`), `Spell.AuraEffects`
+  (`force_remove_opts/2`). Status: reference (the 2:45 limit, the 3 explosions, the start, the 10 stacks, the added
+  snow); derived (Blow Snow's end with the last stack); guess (every place, the piles' number and return, the
+  message that withholds the Detonator's use, the largest size, the next ball's delay, the snowfall's end, the Snowblowers' rounds).
+- **Blasted Landscape Onslaught! (985 and 987, Blasted Landscape).** The Exile Beacon (40309, 985) and the Dominion
+  Beacon (40307, 987) stand at one spot by the ruin's north wall, each seen by its own faction. The first of **6** waves
+  comes **8 s** after the start and each next one **8 s** after the last invader falls; a wave counts one when all of it
+  is dead. An Exile Sergeant or a Dominion Commander comes with one or two soldiers, and in the sixth wave a Warbot of the
+  player's own faction, at **level 14**. They arrive in a beam of light (29569) at three spots on the open floor
+  south of the beacon. The challenge runs **4:00**. The invaders' spells (`creature_abilities.json`) are the Dominion
+  Warbot's and the Sergeant's as recorded, the others by race and class. Basis: two retail recordings, one of each side
+  (the start, the limit, the waves and their make-up, 7 to 9 s between them, the level, the beams, the Warbot of the
+  player's own side in both); the client's units, prerequisites and texts; the cell's collision meshes. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.BlastedLandscape`, `designed_challenge_durations.json`. Status:
+  reference (the start, the 4:00, the 6 waves, their kinds, the 8 s, the level); derived (the beacon's place); guess
+  (where the invaders arrive, the beam's spell, which Sergeant or Commander row comes when, the other invaders' spells, a
+  second player counted from the next wave on).
+- **Trench Battlefield (746 and 978, the two plugs of that name).** No recording was found; the client gives the
+  units, the goal of **15** invaders killed (target group 5597), the lines and the start locations, and the rest is
+  ours. A Trench Yeti or an Explosive Mammodin comes every **12 s**, the first after **4 s**, two yetis to a mammodin,
+  **4** at once at most, at the player's level held within 41 to 61, walking at **1.8 m/s** from the north past a
+  turret into the trench. The **5th** through fails the run and the **3rd** brings the warning. The three turrets
+  start down; a player brings one up (3 s). A yeti that reaches an active one strikes it (Maul, 47143, its visuals
+  alone) **3** times, **2 s** apart, and it is out **2 s** after the last blow unless the yeti is killed or drawn off;
+  a mammodin that blows up beside it knocks it out at once. An active turret takes **6%** of the health of the nearest
+  invader within 30 m and **1.3 rad** to either side of where it looks every **4 s**, and its kills count for the
+  player. An Explosive is placed every **45 s** on one of the two places where the cell draws one; disarming it is the
+  client's rapid-tap window (ClientSideInteraction 856), and one left for **20 s** counts as an invader through. The
+  run lasts **5:00**, the server's default. A player below level 41 gets no experience for the invaders. The guns are
+  the cell's own props, which cannot turn: an invisible unit (48285) at the muzzle of each shoots Blast (42807, its
+  target named in the Go so that the client draws the beam) with the muzzle flash of another turret's shot (39564),
+  and while a turret is up its use is withdrawn (ServerUnitInUse). The Exile Start Control stands at its challenge's
+  start location; the Dominion one stands **2.4 m** north of its own, which is inside the cannon's base. Basis: the
+  client's units, spells, texts and WorldLocation2 rows; the cells' props and collision meshes. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.TrenchBattlefield` (`TrenchInvader`, `TrenchTurret`,
+  `TrenchExplosive`), `Challenge.counts?/2`. Status: reference (the goal, the units, the shot, the lines, the Exile
+  Control's place); derived (the turrets', muzzles' and explosives' places); guess (the clock, the pace, the ways, the
+  failure and its warning, what knocks a turret out, the turrets' damage and arc, the muzzle flash, the explosives'
+  timing, the Dominion Control's place).
 
 ## Tradeskills, gathering and crafting
 
@@ -19300,6 +19479,12 @@ don't give, the geometry of places the tables don't anchor and how a mechanic is
   `config :bezgelor_world, :zone_slow_tick_log_every_ms` (nil or 0 logs every slow tick;
   `ZONE_SLOW_TICK_LOG_EVERY_MS`, a number or off, at start; read again by each zone once a second). Status:
   designed, to tune.
+- **Clean-ups on the slow tick line** (2026-12-23). The line counts the zone process's garbage collections longer than
+  **10 ms** since the tick before (`long clean-ups: 2 full 39 ms, 1 small 12 ms`). Basis: in simulated crowds of 100
+  and 120 players a zone of 30,000 creatures cleaned its whole heap 11 to 14 times a second for some 20 ms each, which no
+  line named: a collection gets a line of its own from 100 ms. An ordinary small one takes 1 to 3 ms and is not
+  counted. Where: `BezgelorWorld.Telemetry.SysMonitor`, `config :bezgelor_world, :sys_monitor, count_gc_ms: 10` (at
+  start). Status: designed, to tune.
 
 ## Arenas (the Slaughterdome)
 
@@ -20237,9 +20422,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   packet captures; accepted on the contributor's account, values not checked by us"). That is 30 ids: 231 places in Illium
   and 176 in Thayd replace 21 and 19 of ours, so the capitals hold 249 and 193 units in all while Winterfest is on (39 and 36 before). Their units gain the captured position, rotation and level; the area is the area of
   our nearest entry in the world (the captured rows carry none). Ids the contributor does not cover keep ours; the Cheer
-  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 keeps
-  our entries and its designed respawn_time_ms 30000: its objective counts six jumpstarts at the four and two places the
-  client marks, and the captured places (15 in Illium, 10 in Thayd) would move them off those markers. Who the 30 ids are,
+  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 has
+  the captured places (15 in Illium, 10 in Thayd) since 2026-12-22 and keeps ours beside them; see "Snowblower Stoppage's
+  Snowblowers hang over the street" below. Who the 30 ids are,
   and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
   Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
   and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
@@ -20269,8 +20454,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   ActionBarShortcutSet 1574 and 1575 with the slot word 1. In the client's slots 1 is the engineer's pet bar, and the
   stock add-ons draw it for no other class (ActionBarShortcut.lua:11 skips slots 1 to 3, ClassResources.lua:79 makes the
   pet bar for an engineer). These two sets go to the FloatingSpellBar (7), as the rows with word 0 do. The other 94 rows
-  with word 1 are unchanged. Which slot retail used is not known: 7 is chosen because every class sees it and the
-  action bar stays. Where: `Spell.AuraEffects`. Status: designed.
+  with word 1 go to the VehicleBar (0), in the action bar's place, as retail recordings of two of them show (Tower
+  Defender, Making It Snow). No recording of these two was read: 7 is chosen because every class sees it and the action
+  bar stays. Where: `Spell.AuraEffects`. Status: designed.
   A gift given to its recipient counts one delivery; the same recipient counts again after its spawn's respawn time
   (30 s), though it never leaves; a wrong gift counts nothing. Which gift is whose is derived (the prerequisite of the
   gift's SetBusy row names one creature). "Remove the Outfit" (76759)
@@ -20280,18 +20466,68 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   does, so that a player who took the uniform off or left the zone (which ends it) can put it on again at once. Basis:
   the quest's step "Outfit yourself" (18733, 18730) for a uniform that came off. Where: `zone/player_quests.ex`
   `ride_kept?/4`. Status: designed.
+- **Snowblower Stoppage's Snowblowers hang over the street, and one stands on the ground at each marker** (2026-12-22,
+  GitHub #3171). The second step of 10034 and 10035 asks for six jumpstarts of the Winterfest Snowblower 70903. The 25
+  captured places of PR #408 (Quantica; 15 in Illium, 10 in Thayd) are in the file with their height kept
+  (`keep_height`): the client's own Winterfest plug maps have a Snowblower prop within 2 cm of each, and each lies in an
+  area the client marks for the step. Our entries at the client's markers (four in Illium, two in Thayd) stay on the ground
+  beside them, because nobody has seen the suit's Jet Boost lift a player in a client yet; they go once it has been seen.
+  With ours alone the quest stopped at 2 of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
+  (measured on the client's floors, props and terrain; `BezgelorWorld.SnowblowerSpots` has the spots). Illium's machine at
+  (-2987.8, -526.5) hangs in WorldZone 4429, where the client does not let Static Charge (2194) be pressed, so it can
+  be used only from the edge of 2194, 25 m away. The machines follow the event and not the decoration, so 22 of the 25, all
+  15 of Illium among them, hang in a district whose decoration is not shown. Known limits in Thayd, in the district whose
+  decoration is shown (socket 1968): at x 3865.9, 3890.9 and 3958.8 the decoration's own Snowblower prop stays when the
+  machine there is used, and two more of its Snowblower props, at (3919.0, -2070.2) and (3983.3, -2064.2), have no unit
+  and do nothing, as there is no source for units at them. Each unit has a checklist bit of its own in the file
+  (`quest_checklist_idx`, the numbering is ours): the client draws a Snowblower as running by its bit, and units that go up
+  when the event is switched on in a running zone are not numbered there. Where: `designed_live_event_spawns.json`,
+  `events.winterfest.spawns`. Status: reference (the captured places, confirmed by the client's plug maps), derived (ours
+  on the ground), designed (the bits).
+- **Static Charge reaches 35 m** (2026-12-22, GitHub #3171). The Static Charge of Snowblower Stoppage (Spell4 80406 in
+  Illium, 83522 in Thayd) counts for the nearest Winterfest Snowblower (70903) within 35 m of the player that the player
+  has not used, in place of the 25 m of the other quest abilities. The spell has no range of its own and the client casts
+  it on the player, so the client checks the zone and no distance. Reason: the machines hang 10 to 34 m above the street
+  and a player on foot stands below them, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
+  At 35 m each can be used from a spot on foot. The six the quest asks for are in reach at 25 m as well (seven in Thayd,
+  eighteen in Illium), so the quest does not depend on this value. To be looked at again once the boost has been seen in a client. Where:
+  `Quest.ZoneAbilities` (`@reaches`). Status: guess.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
-  creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
-  in Illium (WorldLocation2 50224-50227, areas 100 to 110 m across) and two in Thayd (51193, 51194). Six jumpstarts
-  where the world places four and two units needs the same unit twice, so each Snowblower's spawn carries
-  `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
+  creature, the Winterfest Snowblower 70903. Six different ones can be used from the ground (above); a player
+  who does not find six can use the same one again, so each Snowblower's spawn carries `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
   (`QuestLog.used_units`, `Zone.Instance.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
   30 s is our choice: the client says nothing about how long a stalled Snowblower stays jumpstarted, and retail's
-  own timer is unknown. The reach of the Static Charge press (the server's 25 m default; the spell has no range of
-  its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
+  own timer is unknown. The reach of the Static Charge press (35 m; the spell has no range of
+  its own) is a value of ours too, see above. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
   `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
   (the places).
+- **Snowblower Stoppage's suits: either "Remove Power Suit" takes off either suit** (2026-12-22). Thayd has two suits,
+  70902 (Spell4 80397) and 72523 (83529), and both show an Exile ActionBarShortcutSet 1646, whose button 83760 names
+  the base of the second only (58803); Illium's set 1639 has 80398, which names the first's (55929). The bar stands in
+  the action bar's place, so an Exile in 70902 could not get their own abilities back before leaving the zone. Basis:
+  the client's Spell4Effects rows (SpellForceRemove). Where: `Scripts.SnowblowerSuit`, `Scripts.SnowblowerSuitOff`.
+  Status: designed.
+  The suit also comes off by itself at the sixth jumpstart (#3059): seen in a recording of the retail quest (an Exile in
+  Thayd, https://www.youtube.com/watch?v=nmeGwN544fg&t=300, 5:01, the own bar back 0.4 s after the sixth charge, no
+  press of the third button). That Illium's does the same is derived: its steps are built alike. That it also
+  goes when the quest is dropped or fails before that is ours: the recording does not show it.
+  The suit belongs to the city's quest and stays there (2026-12-23): it comes off when its wearer leaves the city, that is
+  WorldZone 2191 (Illium) or 122 (Thayd) with every zone inside, and once they stand: the script looks each 500 ms, and
+  three looks must find them within 2 m of the terrain, or in another place within 0.5 m of the height of the look
+  before, with none between that finds neither. The same place off the ground does not count (a client sends nothing
+  while its player does not move), nor does a taxi; a long level glide looks like a floor. Back in the city by then, they
+  keep it. To another world, and through a login, a suit does not go along: a player's auras are
+  not carried. The stand stays in the wearer's view until the quest's steps are done, so the suit can be put on
+  again and the jumpstarts go on from where they were. Basis: the quest's optional step for it, "Re-equip the
+  Snowblower Power Suit ... if it's removed" (QuestObjective 19133 and 21155), and the suit's tooltip, "Suit is
+  fully-functional only within the containment field!" (text 685679). No recording shows a wearer leaving the city.
+  The city as the border, the looks and the distances are ours. Where: `Scripts.SnowblowerSuitCity`,
+  `zone/player_quests.ex` `ride_kept?/4`. Status: designed.
+- **A ride's bar goes before a suit's in the VehicleBar** (2026-12-22). The rocket bike's set 320 and the blimp's 249
+  stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
+  ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
+  (`shown_bar_set/2`). Status: designed.
 - **The boost of Snowblower Stoppage's suits: the boost zone is the whole named zone** (2026-12-22, GitHub #322). The
   rows of the Jet Boost (Spell4 80396 in Illium, 83530 in Thayd) ask for two things at once: the trigger volume 8222 and
   the zone 2194 (Legion's Way), or the volume 8457 and the zone 2554 (Fortune's Ground); Prerequisites 37943 and 39804
@@ -21415,7 +21651,7 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   entrance on a fourth. While it is up, 72687 stands nowhere, 72667 and 72688 stand 0.15 m higher, on the teleporter's
   disc, and 72699 stands 4 m to the west, beside the entrance (`units` of the plug's row). The heights come from the
   client's collision shapes: derived. Leaving 72687 out and the new place of 72699 are our choice. The holiday vendor
-  72585 keeps its place, 0.14 m deep in the rim of a disc: it stands level with Papa Phineas.
+  72585 stands 0.5 m to the west of its place, on the top of a disc (-884.845): in its place the rim of that disc is 0.14 m over its feet.
 - **The switch.** The units are live-event units of `winterfest`: they stand only while Winterfest is on, in both
   capitals, and none stands while it is off (`LiveEvents.spawn_defs/1`). Level 50, as the capitals' other units.
 - **Killed.** A shopper or frolicker that a player kills stands again in its place after 30 s (`respawn_time_ms` 30000 on
@@ -21498,7 +21734,7 @@ Spell4 83708 (Thayd) and 83709 (Illium) are the auras that give the two cities t
 | Who puts it on | the server, on every player who meets the row and has not got the aura | `guess` | Our choice: the client does not say who casts it (below) |
 | When it is put on | when the player joins the map (login, relog, world change), when the client reports another zone, and when a live event starts | `guess` | Our choice: the moments the row's answer can change. Nothing runs on a tick for it |
 | When it goes | within 250 ms of leaving the zone or of the event's end | `derived` | The row's persistence prerequisite, on the zone's existing aura check |
-| Which spells | every spell whose effect rows are all gated, on applying and on persisting, by one prerequisite that asks for one of our live events and a zone and nothing else | `derived` | In the client's rows that is these two, and Shade's Eve's skies 75744 and 75799 (live event 8, which no event of ours carries) |
+| Which spells | every spell whose effect rows are all gated, on applying and on persisting, by one prerequisite that asks for one of our live events and a zone and nothing else | `derived` | In the client's rows that is these two, and Shade's Eve's skies 75744 and 75799 (live event 8, Prerequisites 34134 and 34166), which come while that event is on |
 
 - **What the client does not say.** Of the 384 client tables no column that names a spell holds 83708 or 83709, and
   none that names a spell base holds 58963 or 58964, apart from the two spells' own rows: no creature, item, zone,
