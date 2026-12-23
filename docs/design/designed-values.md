@@ -12645,6 +12645,37 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   `BezgelorWorld.Zone.Instance.airborne?/2`; test `periodic_position_save_test.exs` (cliff drop).
   Basis: guess (a walk's step is well under 1 m, a jump's rise and any fall are over it). Status: guess, to tune.
 
+- **The flight of a throw is mid-air too** (GitHub #322, 2026-12-23): of a move the player's client flies, such as the
+  one of a gas vent (`FallDamage.thrown/5`). At the top of an arc the steps are as small as a walk's, so
+  the place there was stored, and a character whose connection was lost at that moment came back in the air. At ten
+  positions a second and gravity 32 that is about 0.6 s of any arc, and longer with less gravity. The flight is while
+  the player is more than 2 m above or below the place it left (`@left_m`), until it lands or 1 s after the arc's time
+  (`@flight_lag_ms`: the way of the answer to the client and of its steps back). The top of an ordinary jump is stored
+  as before. Tests: `fall_damage_grounded_test.exs`. The arc's time is the row's
+  (dataBits03) or, for the kinds 11, 14 and 15 with an arc, the time their jump takes if that is longer: the client
+  starts them as fast as gravity 32 needs for the row's height (dataBits06) and leaves the rest to the player's movement
+  (WildStar64.exe 1.7.8, 0x1403a0670). So Sky High (84070), whose row has a height of 50 m and no time and whose spell
+  halves the gravity for 4 s, flies 6.3 s. Another spell's gravity on the player is not counted. Where:
+  `Spell.SupportEffects` `flight_ms/1`; test: `client_flown_moves_test.exs`. Status: derived (the arc's time, not
+  checked in a client), guess, to tune (the 2 m and the 1 s).
+
+- **A character is stored where it is, unless its last steps show it in mid-air** (`FallDamage.place/3`, asked when it
+  leaves). Then it is stored at the last place it stood on a floor, if no periodic save came after that, else what is
+  stored stays, as before. On a floor means a step that kept the height exactly (`note_ground/4`); a slope's or a ramp's
+  steps are not told from a fall's first ones, so those places are not kept. A place on a lift, in a taxi or in a vehicle
+  is not kept either, and a teleport forgets the last one. It matters to riders most: no periodic save is made while
+  riding, so whoever lost the connection in a jump came back where it had mounted. A lift that moves more than a metre
+  in a step, and a slow fall, whose steps are all less than that, are read as before: the first as mid-air, the second
+  not. So are the first steps off an edge (at gravity 32 and a place every 100 ms three of them, down to 1.4 m under
+  it). Where: `Zone.FallDamage`, `BezgelorProtocol.Connection`. Tests: `fall_damage_grounded_test.exs`,
+  `logout_midair_test.exs`. Status: designed.
+
+- **On the terrain is not mid-air, however large the step: at most 2 m above it and 0.5 m under it** (`FallDamage`,
+  `@ground_m`, `@under_ground_m`; asked once, when a character leaves). A mount takes more than a metre in one step on
+  many slopes, and so does a walk down a steep one. Under the terrain are caves and cellars, which it says nothing about;
+  the half metre is for the heights' own error (steps of 1/8 m, 2 m apart, straight between). Test:
+  `fall_damage_grounded_test.exs`. Basis: guess. Status: guess, to tune.
+
 - **The save waits 100 ms at most for the zone's word on mid-air** (`Zone.Instance`, `@airborne_timeout_ms`). The
   player's connection asks, so a longer wait would hold that player's own traffic behind a busy zone; no answer
   counts as mid-air and the save is retried. Test: `airborne_timeout_test.exs`. Basis: guess. Status: guess, to tune.
@@ -21119,13 +21150,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
   distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
   example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. Among the spells
-  a player casts that have one are a jet pack's bar (75911, 72645), the toy Sky High (84070), the gas vents of Star-Comm
-  Basin (69530, 28 m, on whoever opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410,
-  is not placed). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no
-  harm while it only logs. In `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up
-  and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
-  `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
-  designed (who is listed), not checked in a client.
+  a player casts that have one are a jet pack's bar (75911, 72645), the Jet Boost of Snowblower Stoppage's power suits
+  (80396 in Illium, 83530 in Thayd), the toy Sky High (84070), the gas vents of Star-Comm Basin (69530, 28 m, on whoever
+  opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410, is not placed). The movement
+  check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no harm while it only logs. In
+  `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up and 20 m forward takes about
+  38 m of it, so the second of two boosts in a row would be put back in mid-air. Where: `Spell.SupportEffects`
+  (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code), designed (who is listed),
+  not checked in a client.
 - **Whoever is thrown by such a move lands free once** (GitHub #322, 2026-12-23). The first landing after a listed move
   costs no health, on the height it left or a lower ledge. Before, the fall from a gas vent of Star-Comm Basin (28 m)
   counted, since using a unit gives none of the grace a pressed ability has. Basis: the tooltip of the vents' own knock-up
@@ -21138,7 +21170,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
   (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
   all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
-  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03)
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03,
+  or the jump's own time if longer: "The flight of a throw is mid-air too")
   and the 5 s of grace; a second throw in the air starts anew. A row with a delay (delayTime: 53398 1.5 s, 86763 2.5 s,
   80165 10 s) throws from where the player is when the delay is over; until then its steps are a walk's or a fall's.
   What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/5`.
@@ -21826,8 +21859,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   captured places of PR #408 (Quantica; 15 in Illium, 10 in Thayd) are in the file with their height kept
   (`keep_height`): the client's own Winterfest plug maps have a Snowblower prop within 2 cm of each, and each lies in an
   area the client marks for the step. Our entries at the client's markers (four in Illium, two in Thayd) stay on the ground
-  beside them, because the suit's Jet Boost lifts nobody yet; they go when it works. With ours alone the quest stopped at 2
-  of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
+  beside them, because nobody has seen the suit's Jet Boost lift a player in a client yet; they go once it has been seen.
+  With ours alone the quest stopped at 2 of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
   (measured on the client's floors, props and terrain; `BezgelorWorld.SnowblowerSpots` has the spots). Illium's machine at
   (-2987.8, -526.5) hangs in WorldZone 4429, where the client does not let Static Charge (2194) be pressed, so it can
   be used only from the edge of 2194, 25 m away. The machines follow the event and not the decoration, so 22 of the 25, all
@@ -21843,9 +21876,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   Illium, 83522 in Thayd) counts for the nearest Winterfest Snowblower (70903) within 35 m of the player that the player
   has not used, in place of the 25 m of the other quest abilities. The spell has no range of its own and the client casts
   it on the player, so the client checks the zone and no distance. Reason: the machines hang 10 to 34 m above the street
-  and the suit's Jet Boost lifts nobody yet, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
+  and a player on foot stands below them, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
   At 35 m each can be used from a spot on foot. The six the quest asks for are in reach at 25 m as well (seven in Thayd,
-  eighteen in Illium), so the quest does not depend on this value. To be looked at again when the boost works. Where:
+  eighteen in Illium), so the quest does not depend on this value. To be looked at again once the boost has been seen in a client. Where:
   `Quest.ZoneAbilities` (`@reaches`). Status: guess.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
@@ -21883,6 +21916,23 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
   ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
   (`shown_bar_set/2`). Status: designed.
+- **The boost of Snowblower Stoppage's suits: the boost zone is the whole named zone** (2026-12-22, GitHub #322). The
+  rows of the Jet Boost (Spell4 80396 in Illium, 83530 in Thayd) ask for two things at once: the trigger volume 8222 and
+  the zone 2194 (Legion's Way), or the volume 8457 and the zone 2554 (Fortune's Ground); Prerequisites 37943 and 39804
+  for being inside, 37925 and 39805 with NotEqual for being outside. The volumes are server data the client does not
+  hold. Ours: each of the two volumes is read as the zone named beside it, the zones inside it included (Legion's Way has
+  4403 and 4429), so the boost works in all of that zone and may reach further than retail's did. The suits stand in other
+  districts (2196, 4408), where it does nothing. The volumes of the other power suits (79999 in Grimvault, 83422 in
+  Arcterra) have no zone beside them and stay undecided.
+  The best evidence for the zones is the client's refusal of Thayd's boost outside it: "Must be near Snowblowers"
+  (LocalizedText 741677, on Prerequisite 40281). In Illium the button is silent outside the zone.
+  A player has 83882 "In Flight Zone" ("You're in the boost zone! Jump into the sky!") whenever two things hold, whichever
+  comes first: they are in the zone and the jumpstart step is open. The zone's process looks every 250 ms at the players
+  who have one of the two quests; the dead get it when they stand again. Thayd's boost asks for that spell (40281) and no
+  client row casts it. That Illium shows it too is derived from its name and its condition 40283, which name both quests.
+  Where: `Spell.Prerequisite` (`@volume_zones`), `Scripts.SnowblowerBoostZone`. Test:
+  `winterfest_suit_boost_test.exs`. Status: designed (the volume as the zone), established (the rows), not checked in a
+  client.
 - **The Cheer Coordinator in the two capitals** (2026-12-19). The Protostar
   Cheer Coordinator (Creature2 67507) gives and receives "Commercial Caroling" (10459/10460), which the rotation
   does not offer. Our file places it at the contributor's two places (`designed_live_event_spawns.json`, one entry per capital,

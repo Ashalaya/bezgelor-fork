@@ -219,6 +219,19 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "The players (guids) who have one of `quest_ids` in their log, whatever its state."
+  def players_on_quests(%__MODULE__{z: z}, quest_ids) do
+    for {guid, %{quests: %{quests: quests}}} <- z.player_info,
+        Enum.any?(quest_ids, &is_map_key(quests, &1)),
+        do: guid
+  end
+
+  @doc "The WorldZone a player's client last reported (the character's before the first report), or nil."
+  def world_zone(%__MODULE__{z: z}, guid) do
+    info = z.player_info[guid] || %{}
+    info[:world_zone_id] || Map.get(info[:character] || %{}, :world_zone_id)
+  end
+
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
 

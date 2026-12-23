@@ -360,12 +360,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
-  Remove a player like `leave/2`, and say whether it was in mid-air (`airborne?/2`) at the
-  moment it left. Asked in the same call, so a busy zone cannot make the answer "mid-air" by
-  not replying in time: a logout's place is always written, unless the player really was falling.
+  Remove a player like `leave/2`, and say which place to store for it (`Zone.FallDamage.place/3`): `:here`, the
+  entity's own; the last place it stood, when it leaves in mid-air; or nil, when the zone knows of none and what is stored
+  stays. Asked in the same call, so a busy zone cannot cost a logout its place by not replying in time.
   """
   @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer()) ::
-          {:ok, Entity.t(), boolean()} | :error
+          {:ok, Entity.t(), :here | BezgelorWorld.Zone.FallDamage.place() | nil} | :error
   def leave_status({zone_id, instance_id}, guid) do
     GenServer.call(via_tuple(zone_id, instance_id), {:leave_status, guid}, @call_timeout)
   end
@@ -376,7 +376,7 @@ defmodule BezgelorWorld.Zone.Instance do
   the game before the server saw the closed game's connection drop), which stays.
   """
   @spec leave_status({non_neg_integer(), instance_id()}, non_neg_integer(), pid()) ::
-          {:ok, Entity.t(), boolean()} | :error
+          {:ok, Entity.t(), :here | BezgelorWorld.Zone.FallDamage.place() | nil} | :error
   def leave_status({zone_id, instance_id}, guid, connection) do
     GenServer.call(via_tuple(zone_id, instance_id), {:leave_status, guid, connection}, @call_timeout)
   end
@@ -2334,6 +2334,7 @@ defmodule BezgelorWorld.Zone.Instance do
       handle_cast(
         {:player_moved, guid, position, rotation},
         state
+        |> BezgelorWorld.Zone.FallDamage.forget_ground(guid)
         |> TeleporterHooks.arrived(guid)
         |> PortalPads.arrived(guid)
         |> SpeedPads.arrived(guid)
@@ -2402,6 +2403,8 @@ defmodule BezgelorWorld.Zone.Instance do
             nil,
             &fall_hit/3
           )
+
+        state = BezgelorWorld.Zone.FallDamage.note_ground(state, guid, entity.position)
 
         # Only an actual change of position interrupts casts (rotation alone doesn't).
         state =
@@ -3351,7 +3354,7 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_call({:leave, guid}, from, state) do
     case handle_call({:leave_for_move, guid}, from, state) do
-      {:reply, {:ok, entity, _airborne}, state} -> {:reply, {:ok, entity}, state}
+      {:reply, {:ok, entity, _place}, state} -> {:reply, {:ok, entity}, state}
       other -> other
     end
   end
@@ -3375,10 +3378,10 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_call({:leave_for_move, guid}, _from, state) do
     case Map.get(state.entities, guid) do
       %Entity{type: :player} = entity ->
-        airborne = BezgelorWorld.Zone.FallDamage.airborne?(state, guid)
+        place = BezgelorWorld.Zone.FallDamage.place(state, guid)
         GroupHooks.left(get_in(state.player_info, [guid, :character]))
         state = ScriptHooks.player_logout(state, guid, &script_effect/2)
-        {:reply, {:ok, entity, airborne}, drop_player(state, guid, :disconnect, :logout)}
+        {:reply, {:ok, entity, place}, drop_player(state, guid, :disconnect, :logout)}
 
       _ ->
         {:reply, :error, state}
@@ -9816,6 +9819,7 @@ defmodule BezgelorWorld.Zone.Instance do
       end
 
     state
+    |> BezgelorWorld.Zone.FallDamage.zone_entered(guid, world_zone_id)
     |> DuelHooks.zone_entered(guid, world_zone_id)
     |> ScriptHooks.zone_entered(guid, world_zone_id, &script_effect/2)
     |> ActivityHooks.zone_entered(guid, world_zone_id, &script_effect/2)

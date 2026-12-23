@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   # The thrust of the Anti-Gravity Device's bar (ActionBarShortcutSet 1546), the Halon Ring jetpack's (1571), the
   # toy Sky High, and the leaps on the bars 1526 and 1528.
   @thrust 72_645
-  @own %{@thrust => 11, 75_911 => 11, 84_070 => 11, 69_911 => 14, 69_995 => 14}
+  @sky_high 84_070
+  @own %{@thrust => 11, 75_911 => 11, @sky_high => 11, 69_911 => 14, 69_995 => 14}
   # The client's plainest rows of kinds 6 and 7, both on the caster.
   @own_plain %{23_497 => 6, 1_125 => 7}
 
@@ -155,7 +156,8 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   test "a cast throws the player whose move it lists, for the flight's time; a foe's throw is a plain fall" do
     # (300 ms before the move begins, 4 s of flight)
     assert thrown(@vent, player(), player(), @hit + @primary) == [{:thrown, 7, 300, 4_000}]
-    assert thrown(@thrust, player(), player(), @hit + @primary) == [{:thrown, 7, 0, 500}]
+    # (A jump of 15 m takes longer than the half second of its row.)
+    assert thrown(@thrust, player(), player(), @hit + @primary) == [{:thrown, 7, 0, 1_936}]
     # (Three rows whose move begins later still.)
     for {spell, {kind, delay}} <- @delayed do
       row = Enum.find(moves(spell), &(&1.dataBits00 == kind))
@@ -183,6 +185,50 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
       assert {%{7 => [14]}, []} = land(@float, foe, [{player(), @primary}])
       assert thrown(@float, foe, player(), @primary) == [], "faction #{faction}"
     end
+  end
+
+  # Sky High: 50 m in the row and no time, and half the gravity for 4 s. So up 100 m, and back down after 6.3 s.
+  test "a throw without a time in its row is in flight until its arc is over" do
+    row = move(@sky_high)
+    assert Map.get(row, :dataBits03, 0) == 0
+    assert [{:thrown, 7, 0, ms}] = thrown(@sky_high, player(), player(), @hit + @primary)
+    assert ms in 6_200..6_300
+
+    up = 8 * :math.sqrt(50.0)
+
+    height = fn
+      t when t <= 4.0 -> up * t - 8 * t * t
+      t -> up * 4 - 128 + (up - 64) * (t - 4) - 16 * (t - 4) * (t - 4)
+    end
+
+    step = fn state, position, now ->
+      from = state.entities[7].position
+      state = put_in(state.entities[7].position, position)
+
+      state
+      |> FallDamage.note_step(7, position)
+      |> FallDamage.moved(7, position, now, fn _, _ -> nil end)
+      |> FallDamage.note_ground(7, from, now)
+    end
+
+    place = &FallDamage.place(&1, 7, fn _, _ -> nil end)
+
+    stood =
+      %{zone_id: 625, player_info: %{7 => %{}}, entities: %{7 => player()}}
+      |> step.({1.0, 0.0, 0.0}, 0)
+      |> step.({2.0, 0.0, 0.0}, 100)
+
+    assert place.(stood) == :here
+
+    flown =
+      Enum.reduce(1..62, FallDamage.thrown(stood, 7, 0, ms, 200), fn i, state ->
+        state = step.(state, {2.0 + i * 0.02, height.(i / 10), 0.0}, 200 + i * 100)
+        assert %{position: {2.0, +0.0, +0.0}} = place.(state), "#{i / 10} s after the throw"
+        state
+      end)
+
+    landed = flown |> step.({4.0, 0.0, 0.0}, 6_500) |> step.({5.0, 0.0, 0.0}, 6_600)
+    assert place.(landed) == :here
   end
 
   test "a duel opponent's cast lists no move, so nobody is thrown and no landing is free" do
