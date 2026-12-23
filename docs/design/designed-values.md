@@ -9889,6 +9889,13 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   15606 on the exit marker of the first hall (24925, WorldZone 1649). Designed: the pad carries anyone who steps on it, with no
   use of the console beside it (39889). Where: `eldan_teleporters.json` (`exo-lab-k58:in`, `:out`, rule designed),
   `test/teleporters_test.exs`. Not checked in a client.
+- **The pad of the Strange Glade into the Luminai Hybridization Complex** (2026-12-22, issue 3149, report 3580). With the four
+  nodes of "The Gatekeeper" (7760, Wilderrun) repaired, the pad (Creature2 40754) moved nobody, so its last step and the quests
+  inside could not be reached. It now leads to the pad inside and back. Basis (derived): the unit has no activate spell and
+  no prompt and is lit under prerequisite 28898 (the last step open, or 7760 achieved or completed); its marker WorldLocation2 32354
+  is the last entry of the complex's quest directions; the complex exits (WorldZone 2184) over WorldLocation2 30514, on the same
+  pad model. Designed: the 4 m trigger, as for the other pads, and that the way out carries anyone. Where: `objective_teleports.json`
+  (40754), `eldan_teleporters.json` (`luminai-hybridization-complex:out`), `Zone.GatekeeperPadTest`. Not checked in a client.
 - **Doors the client offers no press for are walked into, 4.0 m round the unit** (2026-12-15, issue 922, reports 2491
   and 2640 on 1.2.2, which had the pair above: the Necrohive Entrance of "Top Tier Taste" 5973 still did nothing). For a
   unit with no activate spell the client offers "Interact" only when its `prerequisiteIdAnimState` holds, or a quest
