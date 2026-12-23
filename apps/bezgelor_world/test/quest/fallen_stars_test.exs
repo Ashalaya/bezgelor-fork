@@ -62,6 +62,8 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
   # The leads whose music a recording has: Morgano, Nicette, Ravar.
   @recorded %{65_070 => 77_578, 65_072 => 77_337, 63_620 => 77_578}
   @cinematic_ended 3
+  # WorldLocation2 46989
+  @sticky_marker {4615.161, -943.983, -4430.596}
   # How long a test waits for what has to come (ms). Only one that fails waits that long.
   @patience 30_000
 
@@ -115,7 +117,7 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         assert script_errors(c.zone) == []
       end
 
-      test "the Desynced Singer goes round, thanks the player and stays, as the dead lead does",
+      test "the Desynced Singer goes round, stops to thank the player and stays, as the dead lead does",
            c do
         {desynced, line} = c.side.desynced
         c = at_step(c, 3, desynced)
@@ -126,6 +128,12 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         use_unit(c, desynced)
         assert eventually(fn -> objectives(c) |> Enum.at(3) == 1 end, @patience)
         assert_action(c.zone, {:say, ^guid, {:line, ^line}}, @patience)
+
+        # She stands where she was spoken with, and walks on after it.
+        there = unit(c, desynced).entity.position
+        Process.sleep(1_500)
+        assert unit(c, desynced).entity.position == there
+        assert eventually(fn -> unit(c, desynced).entity.position != there end, @patience)
         assert_stays(c, guid)
 
         Instance.leave(c.zone, c.guid)
@@ -267,6 +275,15 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
       c = at_step(%{id: id, zone: zone, side: side}, step, hd(own))
       hidden = hidden(c)
       for creature <- own, do: refute(unit(c, creature).entity.guid in hidden)
+
+      # The honey round the Sticky Singer lies there for either quest, at every step.
+      honey =
+        for u <- Instance.creatures_in_range(zone, @sticky_marker, 25.0, false),
+            u.entity.creature_id == 64_947,
+            do: u.entity.guid
+
+      assert length(honey) == 7
+      assert Enum.all?(honey, &(&1 not in hidden))
       for creature <- shared.(other, step), do: assert(unit(c, creature).entity.guid in hidden)
       Instance.leave(zone, c.guid)
     end

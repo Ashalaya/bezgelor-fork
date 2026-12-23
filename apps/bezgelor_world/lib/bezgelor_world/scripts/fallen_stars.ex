@@ -6,7 +6,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
 
     * a freed singer appears where they were caught (the Devoured one 6 m from there), for that player alone, says their
       line, and runs off 5 s later;
-    * the Desynced Singer stays before the player who synced her, and so does the dead lead;
+    * the Desynced Singer stops to answer the player who synced her and then goes on round; she stays, as the dead lead
+      does;
     * the new lead answers the player who chose them. Who it was is read from the quest's own record of the unit spoken
       with (`used_units`), which is saved with the quest, so it holds over a relog;
     * the hand-in plays the closing scene with that lead (`BezgelorWorld.Cinematic.FallenStars`). Who gave the quest and
@@ -29,6 +30,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   @choice_step 5
 
   @thanks_ms 5_000
+  # The Desynced Singer stops on her round to answer: 3.5 s and more in the recording, which then looks away.
+  @answer_ms 5_000
   @run_speed 6.0
 
   # The giver goes once the screen is black, and is back when the scene is over, or if the client never says so.
@@ -175,7 +178,10 @@ defmodule BezgelorWorld.Scripts.FallenStars do
     {quest, line} = @stays[creature]
 
     if Context.quest_state(ctx, player, quest) == @accepted,
-      do: [{:keep_used, player, unit} | if(line, do: [{:say, unit, {:line, line}}], else: [])],
+      do: [
+        {:keep_used, player, unit}
+        | if(line, do: [{:pause_patrol, unit, @answer_ms}, {:say, unit, {:line, line}}], else: [])
+      ],
       else: :ok
   end
 

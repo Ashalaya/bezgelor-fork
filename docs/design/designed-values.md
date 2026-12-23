@@ -4784,7 +4784,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   could not be done past its second step, and 9618 not at all.
   - From [a recording of the quest](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126) (2015, to a quarter of a second,
     the spotlights and bursts to half a second): a freed singer says their line as the trap bursts; the Sticky Singer stands
-    for 5 s and runs off, the other two are not seen; the Desynced Singer and the dead lead stay; the lead chosen answers at once and stays; at the hand-in the screen goes black within 0.8 s and a scene of
+    for 5 s and runs off, the other two are not seen; the Desynced Singer stops on her round when she is used and stands there for 3.5 s at least, till the camera turns away; she and the dead lead stay; the lead chosen answers at once and stays; at the hand-in the screen goes black within 0.8 s and a scene of
     55 s plays, with the player among the dancers and without Clay; then the band is on the stage: its cameras, texts,
     spotlights, bursts and who stands where in the crowd. From
     [another one](https://www.youtube.com/watch?v=b_yEzfOB2Mo) (2017): a passer-by sees the band too, and
@@ -4803,7 +4803,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     WorldLocation2 rows; that their dances, and the fireworks of the unit 65307, are their Creature2ActionSets, which
     the client plays; that a concert is for everybody in the camp: its creatures have no visibility prerequisite, as the
     three to choose from do.
-  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols; that the Webbed and the
+  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols, and that she stands for **5 s**; the **seven** units of honey on
+    the ground round the Sticky Singer (64947, "Honey Stain - Q9618/Q9621 Objective 2 Flavor", `designed_scenery.json`), laid by eye against the
+    recording, which shows the honey but not how many units make it; that the Webbed and the
     Devoured Singer run off as the Sticky one does, and the ways they run; that all three run 6 m/s; which way the three leads look; Nicette's and Guyen's answers, by
     their characters (613007, 613011; Morgano's, 613008, is on the recording); which woman of the crowd is Belle Walker;
     a concert of **10 minutes** (the recording of one ends after 5, with the band still on); that the lead of

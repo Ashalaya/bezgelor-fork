@@ -2169,6 +2169,16 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec script_stop(map(), integer()) :: map()
   def script_stop(c, now), do: held(c, now)
 
+  @doc "Stand still for `ms` on its patrol, then walk on (a script's `{:pause_patrol, who, ms}`)."
+  @spec script_pause_patrol(map(), integer(), non_neg_integer()) :: map()
+  def script_pause_patrol(%{ai: %{state: state, patrol_enabled: true}} = c, now, ms) when state in [:idle, :patrol] do
+    position = current_position(c, now)
+    send_commands(c, CreatureMovement.stop_commands(position))
+    %{c | ai: AI.pause_patrol(c.ai, now, ms), entity: %{c.entity | position: position}}
+  end
+
+  def script_pause_patrol(c, _now, _ms), do: c
+
   # A tethered creature (CCState 20, Spell.Tether) goes no farther than its tether's length from
   # the anchor: the leg ends at the circle, and a leg that would not move it is no leg.
   defp move(c, from, to, speed, now, over \\ nil) do
