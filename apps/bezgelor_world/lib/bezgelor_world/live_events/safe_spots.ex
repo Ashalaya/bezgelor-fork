@@ -23,7 +23,8 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
   inside a prop of the city that the plug hides, each with the nearest place on the city's floor. It counts while its
   plug is **not** there, so it needs nothing remembered: who logged out up there comes in on the city's floor
   after the event, also after a restart (`arrival/1`), and who stands there as the plug goes is taken there
-  (`BezgelorWorld.Zone.LiveEventPlugs`). Nobody can stand on one of its places in the plain city. Each socket of it names
+  (`BezgelorWorld.Zone.LiveEventPlugs`). In the plain city there is hardly anywhere to stand on one of its places: 5 m2
+  of the main walk, at edges; the one near (-3547, -860, -1086) leads 28 m across and 21 m down. Each socket of it names
   the plug it was made for (`plug_id`), and counts for that plug with those flags alone (`misfits/2`).
   """
 

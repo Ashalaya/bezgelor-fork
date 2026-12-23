@@ -279,13 +279,14 @@ Two things belong to a plug's row and hold only while the plug is there:
 **When a plug goes**, its ground and its props go from under whoever stands on them, and a client can leave its player hanging in the
 air there (seen on the snow of 2293 on a test server, 2026-12-22; not looked at on a prop, and taken to be the same). So the server takes everybody who is on such a place to the city's
 floor by the same full world change. `designed_live_event_after_spots.json` lists the places, by socket and in cells of 0.5 m, each with
-the nearest place on the city's floor: half of them lead 1.4 m to the side or less, the farthest 28 m.
+the nearest place on the city's floor: half of them lead 2.9 m to the side or less, a fifth 1.4 m or less, nine in ten 7.8 m or less, the farthest 28 m.
 
 - **Listed** is where a player can stand with the decoration, on foot or by a jump, and the plain city has no floor within 0.3 m of that height: the plug's
   ground, its props with flags 62 as with 63, and those over the edge of a rectangle. So are the few places inside a prop of the city that the plug hides:
   58 m2 of rubble in 1968 and 43 m2 in 2293, under 2 m2 in 2296 and none in 2298. That a player can jump up 2 m is an assumption; a prop that takes a higher jump is not
   listed, and `/c stuck` is the way off it.
-- **The list alone decides**, as the plug goes and later. In the plain city nobody can stand on a listed place, so it may count all year; and who is on no
+- **The list alone decides**, as the plug goes and later. In the plain city there is hardly anywhere to stand on a listed place, so it may count all year: 5 m2 of the
+  346,400 m2 of the main walk are listed, at edges. From most of them the way is short; the edge near (-3547, -860, -1086) in 2293 leads 28 m across and 21 m down. Who is on no
   listed place is not touched, on a stair, a roof or a paved floor of the city as little as on its ground: no move, no lost cast, mount or buff.
 - **Coming in later** (a login, a teleport, the way back from an instance) onto a listed place whose plug is not there leads to the same spot
   (`SafeSpots.arrival/1`). Only the place and what is up now decide; nothing is remembered, so a restart in between changes nothing. A GM's teleport goes where it says.
@@ -294,7 +295,10 @@ the nearest place on the city's floor: half of them lead 1.4 m to the side or le
   2293), and under 20 m2, in 2293 and 2296, there is none. Who is there is one step from the city's floor, and `/c stuck` is the way out.
 - **It belongs to exact rows.** Each socket names the plug and the flags it was made for. A socket whose row in `designed_live_event_plugs.json` has another
   plug or other flags, a row without its places and places without a row move nobody, and the log says so once, a line for each; a test fails on such a file. So a row that is
-  taken out after its event takes its places with it, and who logged out on them then comes in up there again.
+  taken out after its event takes its places with it, and who logged out on them then comes in up there again. The rows and this list therefore stay in later releases
+  too: somebody may log in again weeks after the event.
+- **A gap is left** when the event ends while somebody is coming in, after `SafeSpots.arrival/1` has looked at the place and before the map entry has sent the plugs: that
+  player is not moved, and may hang in the air until the next login.
 
 The dead are moved once they live again there; somebody who is elsewhere by then,
 and somebody whose ground is back because the event began again, are not. A taxi's rider over the district is not moved, in flight or

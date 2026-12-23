@@ -10635,8 +10635,8 @@ stated.
   and kept until the event ends or the player leaves the world. The client draws at most 1,024 m (`lod.viewDistance`, 256 to
   1,024, 640 at first), and the rest is time to load. Status: designed. Where: `designed_live_event_plugs.json`,
   `BezgelorWorld.LiveEvents.Plugs` (`@near`), `BezgelorWorld.Zone.LiveEventPlugs`. The server's own terrain does not know a plug's
-  ground: sight lines and chases over it follow the plain city. (4) As a plug with its own ground goes, for five seconds no
-  fall counts for anybody in the rectangle (`FallDamage.exempt/3`). Status: designed.
+  ground: sight lines and chases over it follow the plain city. (4) As a plug goes, for five seconds no
+  fall counts for whoever is on a listed place of the next entry, outside the rectangle too, nor, if the plug has its own ground, for anybody in the rectangle (`FallDamage.exempt/3`). Status: designed.
 - **What a plug leaves behind as it goes** (2026-12-22; live-events.md, "The city plugs"). A player on a place that only the decoration
   makes goes to the nearest place on the city's floor: as the plug goes, and at a login or an arrival while it is not there; nobody else is moved. A place is listed when a
   player can stand on it with the plugs on (on the capital's main walk, or off it by jumps up to 2 m, an assumption, and drops up to 4 m) and no floor of the plain city is within
