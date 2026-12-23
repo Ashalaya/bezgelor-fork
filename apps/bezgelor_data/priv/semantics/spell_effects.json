@@ -4205,7 +4205,7 @@
       "special_cases": [
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@only_triggers",
          "ids": [58450, 52081, 69704, 57745], "issue": "#463",
-         "reason": "Outside Glance, the Engineer On Start passive fires only its Multi-Hit row, the Medic's Atomize and Dual Shock readiness and Tier 8 Gamma Rays refund are scoped, and the Spellslinger fires only the Flame Burst critical-hit row."},
+         "reason": "Outside Glance, the Engineer On Start passive fires only its Multi-Hit row, the Medic's Atomize and Dual Shock readiness and Tier 8 Gamma Rays refund are scoped, the Spellslinger fires only the Flame Burst critical-hit row, and Tactician (57745) only its movement rows, not its dash row."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "effect_id: 212_574",
          "ids": [52081, 212574], "issue": "#708",
          "reason": "Build 16042 tooltip 514632 refunds one Actuator after a Tier 8 Gamma Rays hit. Row 212574 matches only group 622 (the Tier 8 parent and both lines), including hits spent entirely on a player's shield or absorb."},
@@ -4238,7 +4238,7 @@
          "reason": "Augmented Blade and Power Link use prerequisite 37374 and their own toggle-removal children when Kinetic Energy falls below 250 outside Overdrive. The range buffs of Radiate, Kinetic Fury, Kinetic Buffer, Full Defense and In Flux follow their resource (#2590)."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@cast_amps",
          "ids": [56580, 57253, 57339, 57657, 61214, 61170, 61351, 57297, 59053, 58997], "issue": "#2590",
-         "reason": "Proc trigger 10 (a cast executed) is read for the class AMPs whose tooltip names using an ability; the rune and item sets, artifact specials and path action bars on it stay off."},
+         "reason": "Proc trigger 10 is read once a cast for the class AMPs whose tooltip names using an ability; the rune and item sets, artifact specials and path action bars on it stay off."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@kill_amps",
          "ids": [59126, 56876, 43219, 58888], "issue": "#2590",
          "reason": "Proc trigger 1 (killed a foe) is read for the four class AMPs whose tooltip starts \"Killing a foe\"; the item specials, path bonuses and old talents on it stay off."},
