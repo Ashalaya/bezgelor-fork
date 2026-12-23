@@ -9454,7 +9454,8 @@
          }
         }
        ],
-       "basis": "derived (Spell4 63339 / 74586: summon c33556) / reference (the mines that spawn after phase 2, https://wildstar.fandom.com/wiki/Bury_the_Bosun) / guess (three, cadence); The mines are spawned by the script",
+       "difficulty": "veteran",
+       "basis": "derived (Spell4 63339 / 74586: summon c33556) / reference (veteran only: \"Energy Mines (Veteran)\", https://wildstaronline-archive.fandom.com/wiki/Skullcano; \"Defeat Bosun Octog on Veteran difficulty ... by kiting him trough the mines spawned after phase 2\", https://wildstar.fandom.com/wiki/Bury_the_Bosun) / guess (three, cadence); The mines are spawned by the script",
        "provenance": "guess"
       },
       {
