@@ -209,22 +209,57 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     assert_at(zone, player, start_of("bev_o_rage"), "after a wipe")
   end
 
-  test "a player who comes back during the second room stands in the second room, not in the lobby" do
+  # What an entry finds: a login the place where the player left, the portal the lobby (`Instances.login_spawn/2`).
+  test "whoever enters during the second room stands in the second room" do
     zone = run_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
     first = enter(zone, connection(), position: @lobby, health: 100_000_000)
     for i <- 0..1, do: go(zone, first, i)
+    second_room = start_of("bev_o_rage")
 
-    # The instance puts whoever enters it in the lobby, after a login as after a portal.
-    for {id, login} <- [{7_702, true}, {7_703, false}] do
-      back = enter(zone, connection(), id: id, login: login, position: @lobby)
-      assert_at(zone, back, start_of("bev_o_rage"), "back (login #{login})")
-    end
+    # They left in the first room, and the group has moved on since.
+    back = enter(zone, connection(), id: 7_702, login: true, position: start_of("petting_zoo"))
+    assert_at(zone, back, second_room, "back by a login")
 
-    # Whoever is in the room already is left where they are.
-    assert away(position(zone, first), start_of("bev_o_rage")) > 10.0
+    late = enter(zone, connection(), id: 7_703, login: false, position: @lobby)
+    assert_at(zone, late, second_room, "in by the portal")
+
+    # Whoever is in the room already is left where they are, after a login too.
+    {x, y, z} = second_room
+    lane = {x, y, z - 100.0}
+    same = enter(zone, connection(), id: 7_704, login: true, position: lane)
+    Process.sleep(300)
+    assert away(position(zone, same), lane) < 0.5
+    assert away(position(zone, first), second_room) > 10.0
   end
 
-  test "before the run and after it, whoever enters stays in the lobby" do
+  test "a move that the client lost on its loading screen is made again, one that it kept is not" do
+    zone = run_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
+    first = enter(zone, connection(), position: @lobby, health: 100_000_000)
+    for i <- 0..1, do: go(zone, first, i)
+    second_room = start_of("bev_o_rage")
+
+    late = enter(zone, connection(), id: 7_703, login: false, position: @lobby)
+    assert_at(zone, late, second_room, "in by the portal")
+
+    for look <- [2_000, 6_000] do
+      # Its client walks on in the lobby.
+      Instance.player_moved(zone, late, @lobby, {0.0, 0.0, 0.0})
+      assert_at(zone, late, @lobby, "the client in the lobby")
+      timer(zone, {:catch_up, late, look})
+      assert_at(zone, late, second_room, "after the look at #{look} ms")
+    end
+
+    # Its client walks on in the room.
+    {x, y, z} = second_room
+    Instance.player_moved(zone, late, {x, y, z - 20.0}, {0.0, 0.0, 0.0})
+    assert_at(zone, late, {x, y, z - 20.0}, "the client in the room")
+    timer(zone, {:catch_up, late, 6_000})
+    Process.sleep(300)
+    assert away(position(zone, late), {x, y, z - 20.0}) < 0.5
+    assert script_errors(zone) == []
+  end
+
+  test "before the run whoever enters stays in the lobby, after it they stand in the last room" do
     zone = run_zone(["petting_zoo", "squirgnasium", "hms_phineas"])
     early = enter(zone, connection(), position: @lobby, health: 100_000_000)
     Process.sleep(300)
@@ -234,9 +269,9 @@ defmodule BezgelorWorld.Script.UltimateProtogamesRoomsTest do
     signal(zone, "boss_down", %{"boss" => "hut_hut"})
     assert eventually(fn -> run(zone).complete end, 3_000)
 
-    late = enter(zone, connection(), id: 7_702, position: @lobby)
-    Process.sleep(300)
-    assert away(position(zone, late), @lobby) < 0.5
+    # Who fell with the last boss comes back to its drops and the exit portal.
+    late = enter(zone, connection(), id: 7_702, login: false, position: @lobby)
+    assert_at(zone, late, start_of("hut_hut"), "after the end")
   end
 
   test "a tester reaches every room by its name, whatever the draw was" do

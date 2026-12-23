@@ -17958,14 +17958,23 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   Hut-Hut's place and 48490 the Prototentiary's arrival is a guess. Where: `routes.rooms[].start`, spawn `up-hut-hut`.
   Status: derived / guess.
 - **The wall across Bev-O-Rage's lane and the Prototentiary's eight laser gates stand open from the start.** Basis: derived for
-  the props and their door units (Creature2 65751 and 62328; that these units belong to these props is a guess); the film shows
+  the props and their door units (Creature2 65751 and 62328); that these units belong to these props is a guess (Creature2 67715,
+  a door of the same display group, is placed by nothing either); the film shows
   the lane open before and during the fight (reference); the gates are designed: in the film the first opens at a console and a
   later one when its guards are down, and neither is built. The Prototentiary's other seventeen force fields stay shut: they are
-  the sides of the way in the film too. Where: spawns `up-bev-lane-wall`, `up-prison-gate-1` to `-8`. Status: reference (lane) /
-  designed (gates).
-- **A player who enters during a run and stands within 100 m of the lobby is put at the start of the room under way.** Basis:
-  designed (the rooms are islands that only the transfers reach). Where: `@lobby_m`, `Scripts.UltimateProtogames.on_add_to_map/2`.
-  Status: designed.
+  the sides of the way in the film too. A door unit stands in the prop that it drives, so the placement check calls all nine
+  "inside a prop"; they are in its baseline for that reason. Where: spawns `up-bev-lane-wall`, `up-prison-gate-1` to `-8`.
+  Status: guess (which unit) / reference (lane open) / designed (gates open).
+- **A player who enters once the run has begun and stands more than 300 m from the start of the room under way is put there; the
+  server looks again after 2 s and after 6 s and repeats the move, with a loading screen, if the player is still that far away.**
+  Basis: designed. The rooms are islands that only the transfers reach; the portal puts a player in the lobby and a login where
+  they left, which can be a room that the group has moved on from. 300 m as in Protogames Academy: no boss stands more than 186 m
+  from its room's start. A client can lose a move on its loading screen; for up to 5 s the server then still sees the player where
+  it put them, so the second look comes after that. After the end it is still the last room, where its drops and the exit portal
+  are. Where: `@catch_up_m`, `@catch_up_looks_ms`, `Scripts.UltimateProtogames.on_add_to_map/2`. Status: designed.
+- **The Warden's 90 s ("Undetectable", objective 2855) start with the pull.** Basis: the 90 s are the table's (derived); no retail
+  source that says when the clock starts was found, so it starts as the clocks of Bev-O-Rage, Slimy Feast, Hut-Hut and the
+  Elemental Master do. Where: rule 2855 of `routes.rooms.prototentiary`, `from`. Status: guess.
 - **Objectives with a failure time are activated only when the script decides them.** Basis: designed (the event's own
   clock wins a TimedWin objective when it runs out, which is the opposite of "defeat him in under five minutes").
   Where: `rule.timed`, `activate_main`. Status: designed.

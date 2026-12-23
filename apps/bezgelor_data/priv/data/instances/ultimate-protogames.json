@@ -5525,7 +5525,7 @@
     -6876.03
    ],
    "yaw": -97.7,
-   "basis": "WorldLocation2 45855 in the middle of the field, facing the end zone where the group arrives (derived point). That he stands there: the film of a retail run shows him in the centre circle (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 35:38), the point is matched to it by eye (guess). Phase 3: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
+   "basis": "WorldLocation2 45855 in the middle of the field, facing the end zone where the group arrives (derived point). That he stands there: the film of a retail run shows him in the center circle (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 35:38), the point is matched to it by eye (guess). Phase 3: the map script spawns it when its room begins (the rooms are islands and are drawn per run) (guess)",
    "role": "boss",
    "encounter": "hut_hut",
    "phase": 3,
@@ -5690,7 +5690,7 @@
     1352.04
    ],
    "yaw": -180.0,
-   "basis": "The invisible wall across the lane between the start and the boss: map prop 6134539 (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 65751, a door by its creation type, named for this wall in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: the film of a retail run shows the group walk the lane before the pull and again during the fight (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 22:45 to 23:15, 27:40 and 29:00); when retail shut it is not known",
+   "basis": "The invisible wall across the lane between the start and the boss: map prop 6134539 (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 65751, a door by its creation type, named for this wall in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: the film of a retail run shows the group walk the lane before the pull and again during the fight (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 22:45 to 23:15, 27:40 and 29:00); when retail shut it is not known",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5698,7 +5698,7 @@
    "entity_type": 4,
    "active_prop_id": 6134539,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-1",
@@ -5712,7 +5712,7 @@
     -7014.0
    ],
    "yaw": 105.6,
-   "basis": "Gate 1 of 8 on the way from the start to the Warden: map prop 6054494, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 1 of 8 on the way from the start to the Warden: map prop 6054494, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5720,7 +5720,7 @@
    "entity_type": 4,
    "active_prop_id": 6054494,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-2",
@@ -5734,7 +5734,7 @@
     -6984.42
    ],
    "yaw": 139.9,
-   "basis": "Gate 2 of 8 on the way from the start to the Warden: map prop 6054527, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 2 of 8 on the way from the start to the Warden: map prop 6054527, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5742,7 +5742,7 @@
    "entity_type": 4,
    "active_prop_id": 6054527,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-3",
@@ -5756,7 +5756,7 @@
     -6949.65
    ],
    "yaw": 175.7,
-   "basis": "Gate 3 of 8 on the way from the start to the Warden: map prop 6054531, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 3 of 8 on the way from the start to the Warden: map prop 6054531, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5764,7 +5764,7 @@
    "entity_type": 4,
    "active_prop_id": 6054531,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-4",
@@ -5778,7 +5778,7 @@
     -6879.51
    ],
    "yaw": -122.3,
-   "basis": "Gate 4 of 8 on the way from the start to the Warden: map prop 6054538, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 4 of 8 on the way from the start to the Warden: map prop 6054538, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5786,7 +5786,7 @@
    "entity_type": 4,
    "active_prop_id": 6054538,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-5",
@@ -5800,7 +5800,7 @@
     -6854.47
    ],
    "yaw": -143.6,
-   "basis": "Gate 5 of 8 on the way from the start to the Warden: map prop 6054576, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 5 of 8 on the way from the start to the Warden: map prop 6054576, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5808,7 +5808,7 @@
    "entity_type": 4,
    "active_prop_id": 6054576,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-6",
@@ -5822,7 +5822,7 @@
     -6844.6
    ],
    "yaw": -74.9,
-   "basis": "Gate 6 of 8 on the way from the start to the Warden: map prop 6054579, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 6 of 8 on the way from the start to the Warden: map prop 6054579, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5830,7 +5830,7 @@
    "entity_type": 4,
    "active_prop_id": 6054579,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-7",
@@ -5844,7 +5844,7 @@
     -6867.76
    ],
    "yaw": -44.9,
-   "basis": "Gate 7 of 8 on the way from the start to the Warden: map prop 6876346, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 7 of 8 on the way from the start to the Warden: map prop 6876346, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5852,7 +5852,7 @@
    "entity_type": 4,
    "active_prop_id": 6876346,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   },
   {
    "id": "up-prison-gate-8",
@@ -5866,7 +5866,7 @@
     -6904.65
    ],
    "yaw": 170.8,
-   "basis": "Gate 8 of 8 on the way from the start to the Warden: map prop 6054585, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "basis": "Gate 8 of 8 on the way from the start to the Warden: map prop 6054585, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived). That it belongs to this prop is a guess: Creature2 67715, a door of the same display group, is placed by nothing either. Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
    "role": "object",
    "phase": 0,
    "faction1": 219,
@@ -5874,7 +5874,7 @@
    "entity_type": 4,
    "active_prop_id": 6054585,
    "open": true,
-   "provenance": "derived"
+   "provenance": "guess"
   }
  ],
  "encounters": [
@@ -25794,9 +25794,9 @@
       "kind": "within",
       "text": "Undetectable: defeat the Warden within the time limit",
       "points": 500,
-      "basis": "derived (objective, its time) / guess (what starts the clock); client objective 2855: Undetectable: defeat the Warden within the time limit, 90 s (derived, failureTimeMs); from the Warden appearing",
+      "basis": "derived (objective, its time) / guess (what starts the clock); client objective 2855: Undetectable: defeat the Warden within the time limit, 90 s (derived, failureTimeMs); from the pull, as with the other bosses of the dungeon: no retail source that says when the clock starts was found (guess)",
       "ms": 90000,
-      "from": "spawn:warden",
+      "from": "engage:warden",
       "to": "boss:warden",
       "timed": true,
       "provenance": "guess"

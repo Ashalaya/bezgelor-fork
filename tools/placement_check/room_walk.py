@@ -40,7 +40,7 @@ from world_geometry import _BAD_DATA, _nearby_mesh  # noqa: E402
 
 DATA = os.path.join(os.path.dirname(os.path.dirname(HERE)), 'apps/bezgelor_data/priv/data/instances')
 DOOR = re.compile('door|gate|fence|forcefield|wall')   # a prop with several shapes and such a name is a door
-GRIDS = (1.5, 1.0, 0.5)   # metres between the spots tried; a finer grid only when the coarser one finds no way
+GRIDS = (1.5, 1.0, 0.5)   # meters between the spots tried; a finer grid only when the coarser one finds no way
 NEAR, LEVEL = 2.5, 3.0    # a goal is reached this close to it (seen from above), and this close in height
 FLOAT = 0.6               # a start may stand this far over its floor (a step down) ...
 SUNK = 0.5                # ... or this far under it (the client lifts a body out of the ground)
@@ -142,9 +142,9 @@ def stride(s, a, b, y):
 
 
 def walk(s, patch, start, goal, grid, near=NEAR):
-    """A best-first walk on a grid. {reached, metres, nearest, spots, end: the last or nearest spot, stops: what stood in the way}"""
+    """A best-first walk on a grid. {reached, meters, nearest, spots, end: the last or nearest spot, stops: what stood in the way}"""
     floor = look(patch, (start[0], start[1] + 0.5, start[2]))['floor']
-    out = {'reached': False, 'grid': grid, 'spots': 0, 'nearest': None, 'metres': None, 'stops': {}, 'end': start}
+    out = {'reached': False, 'grid': grid, 'spots': 0, 'nearest': None, 'meters': None, 'stops': {}, 'end': start}
     if floor is None:
         return out
 
@@ -164,10 +164,10 @@ def walk(s, patch, start, goal, grid, near=NEAR):
                 nearest, best = d, c
             if d < near:
                 out['end'] = (at(c)[0], seen[c], at(c)[1])
-                metres = 0
+                meters = 0
                 while c in back:
-                    metres, c = metres + grid, back[c]
-                out.update(reached=True, metres=round(metres), nearest=round(d, 1))
+                    meters, c = meters + grid, back[c]
+                out.update(reached=True, meters=round(meters), nearest=round(d, 1))
                 return out
         for step in ((1, 0), (-1, 0), (0, 1), (0, -1)):
             n = (c[0] + step[0], c[1] + step[1])
@@ -186,7 +186,7 @@ def walk(s, patch, start, goal, grid, near=NEAR):
 
 
 def leaves(s, patch, start):
-    """Whether a player can walk RING metres away from the start."""
+    """Whether a player can walk RING meters away from the start."""
     return any(walk(s, patch, start, (start[0] + 3 * RING * math.cos(a * math.pi / 4), start[1], start[2] + 3 * RING * math.sin(a * math.pi / 4)),
                     1.5, 2 * RING)['reached'] for a in range(8))
 
@@ -209,7 +209,7 @@ def legs(doc):
     for key, cfg in rooms.items():
         goals = [(b['enc'], places[b['enc']], True) for b in cfg['bosses']]
         goals += [(f'wave {i + 1}.{j + 1}', p, False) for i, w in enumerate(cfg.get('waves') or []) for j, p in enumerate(w.get('at') or [])]
-        out.append((key, cfg['start'], goals or [('centre', cfg['center'], True)]))
+        out.append((key, cfg['start'], goals or [('center', cfg['center'], True)]))
     return out
 
 
@@ -260,7 +260,7 @@ def main():
                   f"{'ok' if r['stands'] else 'NOT ON THE FLOOR'}, {r['free_spots_of_8']} of 8 spots free, "
                   f"{'can walk' if r['leaves_ring'] else 'CANNOT WALK'} {RING:.0f} m away, doors bound here {len(r['bound'])}")
             for w in r['goals']:
-                print(f"   to {w['goal']}: " + (f"walks {w['metres']} m (grid {w['grid']})" if w['reached'] else
+                print(f"   to {w['goal']}: " + (f"walks {w['meters']} m (grid {w['grid']})" if w['reached'] else
                       f"walks to within {w['nearest']} m, the edge of what it stands in (grid {w['grid']})" if w['edge'] else
                       f"NO WAY: nearest {w['nearest']} m, {w['spots']} spots{', all there are' if w.get('whole') else ''}; stopped by {w['stops']}"))
             sys.stdout.flush()

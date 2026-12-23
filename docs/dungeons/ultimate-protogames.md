@@ -744,8 +744,11 @@ its map shut until a unit bound to it (`active_prop_id`) says that it is open. I
 at a console (11:48) and a later one when its guards are down (13:50); ours stand open from the start until the stealth is
 built (#248). Its seventeen magenta force fields are the sides of the way and stay shut in the film too.
 
-A player who comes back into the dungeon during a run is put at the start of the room under way, since the lobby no longer leads
-anywhere then. A tester reaches any room by its name, whatever the draw was: `/c script signal room hms_phineas`.
+A player who enters once the run has begun is put at the start of the room under way if they are far from it (300 m): neither the
+lobby, where the portal leads, nor an earlier room, where a login can put them, leads anywhere then. After the end it is the last
+room, with its drops and the exit portal. The Warden's challenge starts with the fight.
+
+A tester reaches any room by its name, whatever the draw was: `/c script signal room hms_phineas`.
 
 ## Open questions
 

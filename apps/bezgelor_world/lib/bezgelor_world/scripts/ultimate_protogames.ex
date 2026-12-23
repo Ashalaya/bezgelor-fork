@@ -36,7 +36,8 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   @start_button 65_900
   @level 50
   @hostile 1322
-  @lobby_m 100.0
+  @catch_up_m 300.0
+  @catch_up_looks_ms [2_000, 6_000]
   @regroup_ms 15_000
   @boss_gap_ms 4_000
   @fast_wave_ms 30_000
@@ -112,29 +113,34 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
   # -- coming back -----------------------------------------------------------------------------------
 
-  # An instance puts whoever enters it at its start, the lobby. The rooms are islands that only the script's transfers
-  # reach and the Start Button is gone once the run has begun, so a player who comes back during a run is put where the
-  # group is: at the start of the room under way.
+  # Whoever enters once the run has begun is put where the group is: at the start of the room under way. The portal puts
+  # them in the lobby and a login where they left, which can be a room that the group has moved on from. The rooms are
+  # islands kilometers apart that only the script's transfers reach, and the Start Button is gone, so neither leads on.
+  # After the end it is still the last room: its drops and the exit portal are there.
   @impl true
   def on_add_to_map(%{type: :player, guid: guid, name: name, position: position}, ctx) do
-    with %{complete: false, room: %{key: key, cfg: %{"start" => [x, y, z]}}} <- state(ctx),
-         true <- in_lobby?(position) do
-      Logger.info("[Dungeon] Ultimate Protogames: #{name} is back in #{key}", zone_id: @world)
-      [{:push, guid, {x / 1, y / 1, z / 1}}]
-    else
-      _ -> :ok
+    s = state(ctx)
+
+    case catch_up(s, position) do
+      nil ->
+        :ok
+
+      start ->
+        Logger.info("[Dungeon] Ultimate Protogames: #{name} is put in the group's room, #{s.room.key}", zone_id: @world)
+        [{:push, guid, start} | for(ms <- @catch_up_looks_ms, do: {:timer, {:catch_up, guid, ms}, ms})]
     end
   end
 
   def on_add_to_map(_entity, _ctx), do: :ok
 
-  # (the rooms lie kilometres from the lobby and from each other)
-  defp in_lobby?(position) do
-    case routes()["lobby"]["position"] do
-      [x, y, z] -> Context.distance(position, {x / 1, y / 1, z / 1}) < @lobby_m
-      _ -> false
-    end
+  # The start of the room under way for a player who is far from it, nil for one who is in that room (its bosses
+  # stand up to 186 m from the start).
+  defp catch_up(%{room: %{cfg: %{"start" => [x, y, z]}}}, position) do
+    start = {x / 1, y / 1, z / 1}
+    if Context.distance(position, start) > @catch_up_m, do: start
   end
+
+  defp catch_up(_state, _position), do: nil
 
   # What a room that is left half-way takes with it.
   defp leave_room(%{done: false, cfg: cfg, waves_spawned: waves}) do
@@ -217,6 +223,19 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   def on_timer({:room_time, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, true))
   def on_timer({:room_fail, index}, _data, ctx), do: guard(state(ctx), index, &finish_room(&1, ctx, false))
   def on_timer({:regroup, index}, _data, ctx), do: guard(state(ctx), index, &regroup(&1, ctx))
+
+  # The move of `on_add_to_map/2` goes out as the client's loading screen ends, and a client can lose it there. So two
+  # looks: at 2 s for a client that has acknowledged the move and walks elsewhere, at 6 s for one that has not (until
+  # then the server holds its movement, `Teleport.relocate_hold_ms/0`, and sees the player where it was put).
+  def on_timer({:catch_up, guid, _ms}, _data, ctx) do
+    with %{position: position} <- Context.player(ctx, guid),
+         start when start != nil <- catch_up(state(ctx), position) do
+      [{:push, guid, start, loading_screen: true}]
+    else
+      _ -> :ok
+    end
+  end
+
   def on_timer(_name, _data, _ctx), do: :ok
 
   # A timer of a room that is over does nothing.
