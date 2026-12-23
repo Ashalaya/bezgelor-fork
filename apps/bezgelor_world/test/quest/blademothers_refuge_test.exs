@@ -18,6 +18,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   @step 14_704
   @event 452
   @stone 40_981
+  @sybil 58_572
   # WorldLocation2 32819, the step's marker: the stone, in the centre of the arena.
   @site {1254.028564, -753.62738, -3156.219727}
   @beside {1258.0, -753.63, -3152.0}
@@ -167,6 +168,26 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     for {who, text} <- said, do: assert(who in warriors and text in (@coming ++ @dying))
   end
 
+  test "Deathbringer Sybil answers who speaks with her, once", %{id: id, zone: zone} do
+    # (she stands 130 m from the arena)
+    [sybil] = creatures_of(zone, @sybil, @site, 200.0)
+    guid = player(zone, id, [0, 0], sybil.entity.position)
+    Instance.entity_interact(zone, guid, sybil.entity.guid)
+
+    assert eventually(fn -> objectives(id) == [1, 0] end, @patience)
+
+    answers = fn ->
+      for {_, {:say, {:creature_id, @sybil}, {:text_id, 551_325}} = a} <- actions(zone), do: a
+    end
+
+    assert eventually(fn -> answers.() != [] end, @patience)
+
+    Instance.entity_interact(zone, guid, sybil.entity.guid)
+    Process.sleep(500)
+    assert length(answers.()) == 1
+    assert script_errors(zone) == []
+  end
+
   test "the stone does nothing before Deathbringer Sybil is spoken with", %{id: id, zone: zone} do
     guid = player(zone, id, [0, 0])
     use_stone(zone, guid)
@@ -200,10 +221,10 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
 
   # -- helpers -------------------------------------------------------------------------------------
 
-  defp player(zone, id, progress) do
+  defp player(zone, id, progress, position \\ @beside, state \\ 1) do
     MemoryStore.save_quest(id, %{
       id: @quest,
-      state: 1,
+      state: state,
       flags: 2,
       objectives: progress,
       checklist: %{},
@@ -213,7 +234,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     guid =
       enter(zone, connection(),
         id: id,
-        position: @beside,
+        position: position,
         character: [level: 37],
         health: 5_000_000
       )

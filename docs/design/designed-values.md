@@ -6116,6 +6116,11 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     holdouts above and the 43.8 m from the stone to the farthest point).
   Where: as above. Test: `test/quest/blademothers_refuge_test.exs`. Status: designed (the last list), the rest from the
   client and the recordings.
+- **"Blademother's Refuge", before the trial (2026-12-23, #3053):** Deathbringer Sybil's answer.
+  - Sybil (58572) says "Those who would seek the Blademother's blessing: prove you are worthy in the eyes of Vitara!"
+    (551325), in the chat and over her head, to who speaks with her for the quest (step 14703), as the recording of 2018
+    above has it at 46:04: reference. No table of the client names the text.
+  Where: `scripts/blademothers_refuge.ex`. Test: `test/quest/blademothers_refuge_test.exs`. Status: reference.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also
