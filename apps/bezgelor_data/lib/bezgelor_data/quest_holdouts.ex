@@ -21,7 +21,8 @@ defmodule BezgelorData.QuestHoldouts do
       (4853) are fought round the consoles they start with, the marker is the building's entrance;
     * a wave is a list of `[creature, count]` or `[creature, count, point]`: from one of the record's `points` (`[x, z]`,
       on the ground, or `[x, y, z]` where the terrain is not the floor), else close together at the place; or
-      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced;
+      `{"delay_ms", "spawns"}` when its attackers come that long after the wave is announced. A number after the point,
+      `[creature, count, point, ms]`, brings those that long after the others of their wave;
     * `start` is what starts it: the quest accepted (`accept`), a unit used (`use`) or talked to (`talk`);
     * a line is said `at_ms` after what its `on` names: the `start` (the default), a player's `approach` before it, a
       `wave` (the first is 1), or the victory (`won`); a line on a wave `cleared` (its `wave`, the first is 1) is said
@@ -61,7 +62,8 @@ defmodule BezgelorData.QuestHoldouts do
   A holdout's plan, in the shape of a Soldier holdout's (`BezgelorData.Paths.holdout/1`) with what a quest adds. `start`
   is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used) or `{:talk, creature2_id}` (talked to). A
   wave's `from` has, for each of its attackers in the order of `spawns`, the point it comes from, `{x, z}` (on the
-  ground) or `{x, y, z}`, or nil (at the place). `at_marker?`: is the place the one the step marks on the map?
+  ground) or `{x, y, z}`, or nil (at the place), and its `late_ms` how long after the others of the wave it comes.
+  `at_marker?`: is the place the one the step marks on the map?
   """
   @type t :: %{
           objective_id: pos_integer(),
@@ -84,6 +86,7 @@ defmodule BezgelorData.QuestHoldouts do
               boss: boolean(),
               spawns: [{pos_integer(), pos_integer()}],
               from: [{float(), float()} | {float(), float(), float()} | nil],
+              late_ms: [non_neg_integer()],
               delay_ms: non_neg_integer()
             }
           ],
@@ -257,7 +260,8 @@ defmodule BezgelorData.QuestHoldouts do
       wave: i,
       boss: false,
       spawns: for([creature, count | _] <- spawns, do: {creature, count}),
-      from: for([_creature, count | point] <- spawns, _ <- 1..count//1, do: point(point, points)),
+      from: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: point(Enum.take(rest, 1), points)),
+      late_ms: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: Enum.at(rest, 1, 0)),
       delay_ms: wave["delay_ms"] || 0
     }
   end

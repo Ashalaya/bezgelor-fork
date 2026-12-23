@@ -20,7 +20,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
     * the plan's ring lies on the ground and its lines are said while it runs;
-    * its attackers can come from points of their own, and a while after their wave is announced;
+    * its attackers can come from points of their own, and a while after their wave is announced, one of them later than
+      the others;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * its attackers can shout as they come, as they die and when they kill one of its players, in bubbles (when that was
@@ -71,8 +72,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       started_at: now,
       wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
-      # (a wave was announced whose attackers are still to come)
-      coming: false,
+      # (how many groups of attackers of the waves announced are still to come)
+      coming: 0,
       starter: starter(plan, position, ctx),
       mode: :initial_delay,
       done: false
@@ -224,9 +225,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   def on_timer(:wave, _data, ctx), do: release_wave(state(ctx), ctx)
 
-  def on_timer(:attackers, spawns, ctx) do
+  def on_timer({:attackers, _wave, _ms}, spawns, ctx) do
     s = state(ctx)
-    {arrive(s, spawns), %{s | coming: false}}
+    {arrive(s, spawns), %{s | coming: s.coming - 1}}
   end
 
   # The wave's attackers are there: each that has something to say when it comes says it. (A wave can come while an
@@ -426,23 +427,34 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       :ok
     else
       now = now(ctx)
-      attackers = for {c, _} = a <- Holdout.attackers(s.plan, s.wave), attackable?(c, s, ctx), do: a
+      late = Holdout.late_ms(s.plan, s.wave)
+
+      attackers =
+        for {{c, _}, _} = a <- Enum.zip(Holdout.attackers(s.plan, s.wave), late), attackable?(c, s, ctx), do: a
+
       ring = Holdout.positions(s.position, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
-      spawns =
-        for {{creature, point}, place} <- Enum.zip(attackers, ring),
-            do: spawn_attacker(s, creature, point, place)
+      delay = Holdout.wave_delay_ms(s.plan, s.wave)
 
-      delay = if attackers == [], do: 0, else: Holdout.wave_delay_ms(s.plan, s.wave)
+      # Those who come together, by how long after the announcement.
+      groups =
+        Enum.zip(attackers, ring)
+        |> Enum.group_by(
+          fn {{_, late}, _} -> delay + late end,
+          fn {{{creature, point}, _}, place} -> spawn_attacker(s, creature, point, place) end
+        )
 
       come =
-        if delay > 0,
-          do: [{:timer, :attackers, delay, spawns}],
-          else: arrive(s, spawns)
+        Enum.flat_map(groups, fn
+          {0, spawns} -> arrive(s, spawns)
+          {ms, spawns} -> [{:timer, {:attackers, s.wave, ms}, ms, spawns}]
+        end)
+
+      coming = s.coming + Enum.count(groups, fn {ms, _} -> ms > 0 end)
 
       boss = Holdout.boss_wave?(s.plan, s.wave)
       scene = poses(s) ++ lines(s.plan, {:wave, s.wave})
-      s = %{s | wave: s.wave + 1, mode: :active, wave_at: now, coming: delay > 0}
+      s = %{s | wave: s.wave + 1, mode: :active, wave_at: now, coming: coming}
       more? = s.wave < count
       between = Holdout.between_waves_ms(s.plan)
       s = %{s | next_wave_at: if(more?, do: now + between, else: 0)}
@@ -522,7 +534,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # Is every creature spawned so far for the waves dead (none spawned counts), with none still to come?
   defp wave_cleared?(s, ctx),
-    do: not Map.get(s, :coming, false) and Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
+    do: s.coming == 0 and Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
 
   defp finish(s, reason, ctx, opts \\ [])
 

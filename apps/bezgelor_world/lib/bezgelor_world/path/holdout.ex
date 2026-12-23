@@ -143,6 +143,19 @@ defmodule BezgelorWorld.Path.Holdout do
     for {creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index(), do: {creature, Enum.at(from, i)}
   end
 
+  @doc "How long after the others of its wave each attacker comes (a quest's record), in the order of `attackers/2`."
+  @spec late_ms(map(), non_neg_integer()) :: [non_neg_integer()]
+  def late_ms(plan, wave_index) do
+    late = Map.get(Enum.at(plan.waves, wave_index) || %{}, :late_ms, [])
+
+    for {_creature, i} <- plan |> wave_creatures(wave_index) |> Enum.with_index() do
+      case Enum.at(late, i, 0) do
+        0 -> 0
+        ms -> scale(ms)
+      end
+    end
+  end
+
   @doc "How long after a wave is announced its attackers come (a quest's record), or 0."
   def wave_delay_ms(plan, wave_index) do
     case Enum.at(plan.waves, wave_index) do
