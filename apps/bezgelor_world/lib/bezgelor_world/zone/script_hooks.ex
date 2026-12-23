@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.{Cinematic, CreatureViewers}
   alias BezgelorWorld.Script.{Actions, Context}
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Scripts}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Platforms, Scripts}
 
   @max_depth 8
   # NF WorldEntity.NpcSay / NpcYell ranges; ChatChannelType NPCSay, NPCYell, NPCWhisper
@@ -1481,6 +1481,16 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:despawn, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &despawn(&2, &1, effect))
 
+  # A platform sent off with the spawn's `rail:` stops where it is.
+  defp apply_action(state, key, {:halt_platform, who}, _e) do
+    Enum.reduce(units(state, key, who), state, fn guid, state ->
+      {commands, state} = Platforms.halt(state, guid, now())
+      data = BezgelorProtocol.CreatureMovement.encode(guid, commands)
+      if commands != [], do: Enum.each(CreatureViewers.viewers(guid), &Connection.send_packet(&1, :server_entity_command, data))
+      state
+    end)
+  end
+
   defp apply_action(state, key, {:cast, who, spell4_id, target}, effect),
     do: apply_action(state, key, {:cast, who, spell4_id, target, []}, effect)
 
@@ -1997,6 +2007,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     )
   end
 
+  defp apply_action(state, key, {:mount, player, creature_id}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:mount, &1, creature_id}))
+
+  defp apply_action(state, key, {:dismount, player}, effect),
+    do: Enum.reduce(units(state, key, player), state, &effect.(&2, {:dismount, &1}))
+
   defp apply_action(state, key, {:quest_push, player, quest_id}, effect),
     do:
       Enum.reduce(
@@ -2086,6 +2102,24 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # A parked platform of the zone (Zone.Platforms) sent off along its spline; the players get its path.
+  defp apply_action(state, key, {:launch_platform, who}, _e) do
+    now = now()
+
+    Enum.reduce(platform_units(state, key, who), state, fn guid, state ->
+      case BezgelorWorld.Zone.Platforms.launch(state, guid, now) do
+        {state, nil} ->
+          state
+
+        {state, commands} ->
+          Logger.info("[Script] Platform #{guid} sets off", zone_id: state.zone_id)
+          data = BezgelorProtocol.CreatureMovement.encode(guid, commands)
+          for {_, %{connection: c}} <- state.player_info, do: Connection.send_packet(c, :server_entity_command, data)
+          state
+      end
+    end)
+  end
+
   defp apply_action(state, key, {:teleport, player, location}, _e) do
     location =
       case location do
@@ -2094,6 +2128,11 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
             {:ok, loc} -> loc
             :error -> raise ArgumentError, "unknown WorldLocation2 #{id}"
           end
+
+        # A WorldLocation2 on a platform's deck, as it was while the platform was parked: the same place on the
+        # platform wherever it now is (Zone.Platforms.carried/3).
+        {:on_platform, _platform, _id} = on ->
+          on_platform(state, key, on)
 
         %{} = loc ->
           loc
@@ -2515,6 +2554,9 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:push, who, position}, effect),
     do: apply_action(state, key, {:push, who, position, []}, effect)
 
+  defp apply_action(state, key, {:push, who, on, opts}, effect) when elem(on, 0) == :on_platform,
+    do: apply_action(state, key, {:push, who, on_platform(state, key, on).position, opts}, effect)
+
   defp apply_action(state, key, {:push, who, position, opts}, effect) do
     Enum.reduce(units(state, key, who), state, fn guid, state ->
       if Map.has_key?(state.player_info, guid),
@@ -2641,8 +2683,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp spawn(state, key, creature_id, where, opts, effect) do
     count = Map.get(opts, :count, 1)
     positions = spawn_positions(state, key, where, count)
+    # (`aboard:` a platform the script sent off with `rail:`; the positions are then relative to it)
+    carrier = opts[:aboard] && state |> units(key, opts[:aboard]) |> List.first()
 
     Enum.reduce(positions, state, fn position, state ->
+      # `ride`: a unit standing on a platform (its Creature2 id; Zone.Platforms), at its place on the parked platform's
+      # deck: it stands where that place now is and the platform carries it (`spawn_def.riding`).
+      riding =
+        with cid when is_integer(cid) <- opts[:ride],
+             [platform | _] <- platform_units(state, key, {:creature_id, cid}) do
+          BezgelorWorld.Zone.Platforms.rider(state, platform, position, Map.get(opts, :yaw, 0.0) / 1, now())
+        else
+          _ -> nil
+        end
+
+      {position, riding} =
+        case riding do
+          {now_at, riding} -> {now_at, riding}
+          nil -> {position, nil}
+        end
+
+      relative = position
+      position = if carrier, do: on_carrier(state, carrier, position), else: position
       {x, y, z} = if opts[:ground], do: stand_on_ground(state, position), else: position
 
       level =
@@ -2663,6 +2725,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         # A unit placed tipped over is created in the Free movement mode (3): in the Walk mode the client
         # keeps it upright and applies the yaw alone (a tester saw the pitch of a hull breach ignored).
         |> then(&if(tipped?(opts), do: Map.put(&1, :mode, @mode_free), else: &1))
+        |> then(&if(riding, do: Map.merge(&1, %{riding: riding, keep_height: true}), else: &1))
         |> then(
           &if(f = opts[:faction] || table_faction(creature_id, opts),
             do: Map.merge(&1, %{faction1: f, faction2: f}),
@@ -2704,6 +2767,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       case Creatures.spawn_dynamic(state.zone_creatures, spawn_def) do
         {{:ok, guid}, cs} ->
           state = %{state | zone_creatures: cs}
+          state = if carrier, do: Platforms.board(state, guid, carrier, relative, Map.get(opts, :yaw, 0.0) / 1), else: state
+          state = send_off(state, guid, opts[:rail])
 
           state =
             put(state, Scripts.update(scripts(state), key, &tag_spawn(&1, opts[:tag], guid)))
@@ -2731,6 +2796,27 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
           state
       end
     end)
+  end
+
+  # `rail:` the spawned unit runs that spline of the client's once (`Zone.Platforms.start/4`).
+  defp send_off(state, _guid, nil), do: state
+
+  defp send_off(state, guid, spline_id) do
+    case Platforms.start(state, guid, spline_id, now()) do
+      {:ok, state} ->
+        state
+
+      :error ->
+        Logger.warning("[Script] No spline #{spline_id} for the platform #{guid}", zone_id: state.zone_id)
+        state
+    end
+  end
+
+  defp on_carrier(state, carrier, relative) do
+    case Platforms.get(state, carrier) do
+      nil -> relative
+      platform -> Platforms.to_world(platform, now(), relative)
+    end
   end
 
   # A unit a boss spawns without a rank of its own (Creature2 difficulty 0, or a hazard caster)
@@ -3327,6 +3413,38 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
       _ -> nil
     end
   end
+
+  # WorldLocation2 `id` on the deck of the platform `platform` names, as it was while the platform was parked: the
+  # location (world, position, rotation) of that place on the platform now (`Zone.Platforms.carried/3`).
+  # (`ahead_ms`: where that place will be so much later, for a unit that only gets there then)
+  defp on_platform(state, key, {:on_platform, platform, id}), do: on_platform(state, key, {:on_platform, platform, id, 0})
+
+  defp on_platform(state, key, {:on_platform, platform, id, ahead_ms}) do
+    loc =
+      case BezgelorProtocol.Teleport.world_location(id) do
+        {:ok, loc} -> loc
+        :error -> raise ArgumentError, "unknown WorldLocation2 #{id}"
+      end
+
+    with [guid | _] <- platform_units(state, key, platform),
+         %{} = p <- BezgelorWorld.Zone.Platforms.get(state, guid) do
+      %{position: position, turned: turned} = BezgelorWorld.Zone.Platforms.carried(p, now() + ahead_ms, loc.position)
+      {yaw, pitch, roll} = loc.rotation
+      %{loc | position: position, rotation: {yaw + turned, pitch, roll}}
+    else
+      _ -> loc
+    end
+  end
+
+  # The platform units `who` names: a creature id names the zone's platforms of that creature (they have no AI).
+  defp platform_units(state, _key, {:creature_id, id}) do
+    for c <- Creatures.list(state.zone_creatures),
+        c.entity.creature_id == id,
+        Map.has_key?(Map.get(state, :platforms) || %{}, c.entity.guid),
+        do: c.entity.guid
+  end
+
+  defp platform_units(state, key, who), do: units(state, key, who)
 
   # Every unit id a reference names.
   defp units(state, key, who) do

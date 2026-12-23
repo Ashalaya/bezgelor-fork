@@ -57,6 +57,8 @@ defmodule BezgelorProtocol.CreatureView do
       |> creatures_in_range(position, @view_range)
       |> Enum.reject(&MapSet.member?(hidden, &1.entity.guid))
       |> Enum.filter(&shown_to?(&1, session_data[:entity_guid]))
+      # (what is aboard a platform after it: `BezgelorWorld.Zone.Platforms.seen_from/2`)
+      |> Enum.sort_by(&Map.has_key?(&1, :aboard))
 
     packets = Enum.flat_map(creatures, &packets_for/1)
     guids = MapSet.new(creatures, & &1.entity.guid)
@@ -147,6 +149,8 @@ defmodule BezgelorProtocol.CreatureView do
 
     movement =
       cond do
+        aboard = aboard_movement(creature_state) -> [aboard]
+        riding = riding_movement(creature_state) -> [riding]
         platform = platform_movement(creature_state) -> [platform]
         spline = spline_movement(creature_state) -> [spline]
         ai.state in [:patrol, :wandering] and length(ai.movement_path || []) > 1 ->
@@ -280,22 +284,44 @@ defmodule BezgelorProtocol.CreatureView do
     end
   end
 
-  # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now.
-  defp platform_movement(%{platform: %{spline: spline, started: started}, entity: entity}) do
+  # A unit aboard a platform a script sent off (BezgelorWorld.Zone.Platforms): it stands on that unit, at a place relative
+  # to it. The platform comes into view with it, and first (BezgelorWorld.Zone.Creatures.view_diff/7).
+  defp aboard_movement(%{aboard: %{platform: platform, at: at, yaw: yaw}, entity: entity}) do
+    commands = [%{type: :set_platform, unit_id: platform} | CreatureMovement.held_commands(at, {yaw, 0.0, 0.0})]
+    {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
+  end
+
+  defp aboard_movement(_creature_state), do: nil
+
+  # A platform that was stopped on its way stands where it is.
+  defp platform_movement(%{platform: %{halted: elapsed}, entity: entity}) when is_integer(elapsed), do: held(entity)
+
+  # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now. (A parked one has none.)
+  defp platform_movement(%{platform: %{spline: %BezgelorCore.Spline{} = spline, started: started}, entity: entity}) do
     commands = CreatureMovement.platform_commands(spline, now() - started)
     {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
   end
 
   defp platform_movement(_creature_state), do: nil
 
-  defp held(entity) do
+  # A unit that rides a platform (a script's spawn with `ride`, BezgelorWorld.Zone.Platforms): it stands on the
+  # platform (SetPlatform) at its place relative to it, as a player's client does, so the client carries it along.
+  defp riding_movement(%{spawn_def: %{riding: %{platform: platform, relative: relative, yaw: yaw}}, entity: entity}) do
     {:server_entity_command,
      CreatureMovement.encode(entity.guid, [
        %{type: :set_state, state: 0},
        %{type: :set_move_defaults, blend: false},
-       %{type: :set_position, position: entity.position, blend: false},
-       %{type: :set_rotation, rotation: entity.rotation || {0.0, 0.0, 0.0}, blend: false}
+       %{type: :set_platform, unit_id: platform},
+       %{type: :set_position, position: relative, blend: false},
+       %{type: :set_rotation, rotation: {yaw, 0.0, 0.0}, blend: false}
      ])}
+  end
+
+  defp riding_movement(_creature_state), do: nil
+
+  defp held(entity) do
+    commands = CreatureMovement.held_commands(entity.position, entity.rotation || {0.0, 0.0, 0.0})
+    {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
   end
 
   # A creature following a client table spline: send the spline from where it is

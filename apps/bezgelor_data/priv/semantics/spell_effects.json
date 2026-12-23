@@ -2205,6 +2205,13 @@
           "ids": [45479, 46021],
           "issue": "#1020",
           "reason": "Of the nine spells for yourself or an ally with a timed Snare on their primary target, only the Webbed Wood's two entrails spells slow their caster: a recording shows it for the entrails. No source we have shows it for the others (Raid Key 69898, Short-Term Fortune 55245, Holding a Spirit Bomb 80449, the Cupcake Disguises 88661 to 88664). Evidence for those would replace the list with the rule."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@scene_spells",
+          "ids": [57750, 62968],
+          "issue": "#268",
+          "reason": "Designed: the two flavor spells the script of Hycrest's intro puts on its players while the Caretaker speaks. Their crowd control row lands on the player that casts it, and no persistence prerequisite takes either off: the script does (docs/design/designed-values.md). No column of the client's tables marks a spell as held by a scene."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
@@ -8034,6 +8041,15 @@
             ],
             "issue": "#238",
             "reason": "Designed link read from the names: the pilot of the Mark IX Rocket Bike (Creature2 22404) is shown ActionBarShortcutSet 320 (one button, Spell4 36177 \"Q4670 - Rocket Barrage\") in the vehicle slot while riding; no ActionBarSet effect and no Creature2ActionSet names the set (Storm the Gates 4670, docs/design/designed-values.md)."
+          },
+          {
+            "where": "apps/bezgelor_world/lib/bezgelor_world/zone/mounts.ex",
+            "match": "@aggro_immune_vehicles",
+            "ids": [
+              48438
+            ],
+            "issue": "#268",
+            "reason": "Designed link read from the names: the pilot of Hycrest's Securitybot (Creature2 48438) is under Spell4 49814 \"Piloting Security Bot\", an AggroImmune (77) row until removed; no table links the spell to the vehicle (Clearance, public event 429, docs/design/designed-values.md)."
           }
       ],
       "next_experiment": "No tooltip names its columns: find the client code that reads the type, or a retail capture of one of its 244 spells.",

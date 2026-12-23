@@ -2646,6 +2646,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # from the player they were firing at.
   @entity_type_turret 13
 
+  # Aboard a platform a unit is moved and turned by it alone (`Zone.Platforms.board/5`): its places are relative to it, a
+  # command here would be the world's.
+  defp unturned(%{aboard: _}, _commands), do: []
+
   # A creature whose script fixed its facing (`fixed_facing`) is not turned either, by any path.
   defp unturned(c, commands) do
     if get_in(c, [Access.key(:spawn_def, %{}), :entity_type]) == @entity_type_turret or fixed_facing?(c),

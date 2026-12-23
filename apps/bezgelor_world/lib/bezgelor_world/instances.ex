@@ -234,6 +234,19 @@ defmodule BezgelorWorld.Instances do
 
         case start do
           %{position: position, yaw: yaw} = start ->
+            # (a start on a platform that has since flown: the same place on it, so a late player arrives aboard)
+            {position, yaw} =
+              case start[:on_platform] do
+                cid when is_integer(cid) ->
+                  case BezgelorWorld.Zone.Instance.carried_point({instance.world_id, instance.instance_id}, cid, position) do
+                    {:ok, carried, turned} -> {carried, yaw + turned}
+                    :error -> {position, yaw}
+                  end
+
+                _ ->
+                  {position, yaw}
+              end
+
             %{location | position: position}
             |> Map.put(:rotation, {yaw, 0.0, 0.0})
             |> put_start_zone(start)

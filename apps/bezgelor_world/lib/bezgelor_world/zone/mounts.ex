@@ -99,7 +99,13 @@ defmodule BezgelorWorld.Zone.Mounts do
   # B.L.I.M.P. ... to airdrop promotional plushies" (QuestObjective 8930): the blimp 26359's, whose rider
   # is a passenger on its tour (`info.taxi`; "Creative Marketing: the blimp's plushie cannon").
   @vehicle_slot 0
-  @vehicle_bars %{22_404 => 320, 26_359 => 249}
+  # Hycrest's Securitybot ("Clearance", public event 429) 48438: sets 440 and 1572 are alike, and the only ones with
+  # Spell4 46792 "Security Clearance - PE429 Merciful 4", the scan (which of the two: guess).
+  @vehicle_bars %{22_404 => 320, 26_359 => 249, 48_438 => 440}
+
+  # Vehicles whose own spell keeps creatures off the pilot until the ride ends: the Securitybot's "Piloting Security
+  # Bot" 49814, an AggroImmune (77) row until removed.
+  @aggro_immune_vehicles [48_438]
 
   @type mount :: %{
           guid: non_neg_integer(),
@@ -210,6 +216,11 @@ defmodule BezgelorWorld.Zone.Mounts do
   @doc "The set the ride of a player (its `info`: a mount or a taxi) shows in ShortcutSet slot `slot`, or nil."
   @spec ride_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
   def ride_bar(info, slot), do: shown_bar(info[:mount], slot) || shown_bar(info[:taxi], slot)
+
+  @doc "Do idle creatures leave the pilot of `mount` alone (`@aggro_immune_vehicles`)?"
+  @spec aggro_immune?(map() | nil) :: boolean()
+  def aggro_immune?(%{creature_id: creature_id}), do: creature_id in @aggro_immune_vehicles
+  def aggro_immune?(_mount), do: false
 
   @doc "The set `mount` shows in ShortcutSet slot `slot` (`vehicle_bar/1` in the vehicle slot, 0), or nil."
   @spec shown_bar(map() | nil, non_neg_integer()) :: non_neg_integer() | nil
