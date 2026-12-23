@@ -20,7 +20,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
       dropped the quest, and a win does the step for each;
     * the plan's ring lies on the ground and its lines are said while it runs;
-    * its attackers can come from points of their own, and a while after their wave is announced, one of them later than
+    * its attackers can come from points of their own, and a while after their wave is announced, some of them later than
       the others;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
@@ -534,7 +534,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # Is every creature spawned so far for the waves dead (none spawned counts), with none still to come?
   defp wave_cleared?(s, ctx),
-    do: s.coming == 0 and Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
+    do: Map.get(s, :coming, 0) == 0 and Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
 
   defp finish(s, reason, ctx, opts \\ [])
 

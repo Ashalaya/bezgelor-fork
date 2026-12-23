@@ -200,6 +200,7 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
+      untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       owner_guid: get_in(spawn_def, [:pet, :owner])
     }
   end

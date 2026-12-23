@@ -936,7 +936,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
 
       came = Enum.find(log, &match?({:spawn, @breaker, _, _}, &1.action))
       # (1 s here: the zone was told to wait that long, and a busy one can be later with it)
-      assert_action(zone, {:timer, :attackers, 1_000, _})
+      assert_action(zone, {:timer, {:attackers, 2, 1_000}, 1_000, _})
       assert came.at - announced.at >= 950
       kill(zone, units, guid)
       assert ending() == {92, @success}
@@ -1627,6 +1627,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       # (read from its spawn: it is off again 1.4 s later)
       at = polovic.at
       assert_action(zone, {:spawn, @polovic_copy, ^at, _}, @patience)
+
+      # (nobody can fight her, nor does she fight)
+      assert_action(
+        zone,
+        {:set_flags, {:spawned, {:leaver, _, @polovic_copy, _}}, %{untargetable: true, passive: true}},
+        @patience
+      )
 
       # (turned to the root, as she knelt)
       assert [yaw] = for({_, {:spawn, @polovic_copy, ^at, opts}} <- actions(zone), do: opts.yaw)

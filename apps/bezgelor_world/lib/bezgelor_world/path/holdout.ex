@@ -156,7 +156,7 @@ defmodule BezgelorWorld.Path.Holdout do
     end
   end
 
-  @doc "How long after a wave is announced its attackers come (a quest's record), or 0."
+  @doc "How long after a wave is announced its attackers come (a quest's record), or 0; a late one comes `late_ms/2` after that."
   def wave_delay_ms(plan, wave_index) do
     case Enum.at(plan.waves, wave_index) do
       %{delay_ms: ms} when ms > 0 -> scale(ms)

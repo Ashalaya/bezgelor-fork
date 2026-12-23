@@ -6127,22 +6127,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     funny business." (120400, 12.75 s after the victory) and "Ease up, you Dominion slime! ..." (219352, 13.6 s), both in
     the chat; they walk off about 18 s after it: reference. Their places are read off the picture, to about 3 m: derived.
     Each player of the victory gets their own two (`only_for`).
-  - Designed: that Marcus speaks to a player on the step who comes within 20 m of him, as Chronicler Holt does; that
-    the lines for entering combat are said as the attackers come; that the living attackers are removed at once when
-    the last living player of a run is killed, so that a killer's line goes out together with its removal; that no run
-    starts unless the corpse has been investigated, though the client marks that step optional; that, 10 s after the last
-    run ended at the earliest, one also starts for a player on the step who has investigated it and is alive within 20 m
-    of the place; that the attackers turn back 101 m from where their fight began (80 m and the 21.2 m from the marker to
-    its farthest point); that the guard is 13028, of the client's ten rows of that name the one from Hycrest with the
-    armour, helmet and rifle of the recording; that the prisoner is the attacker's own row, 24369 (his "Escort Creature"
-    row, 25713, lies on its back wherever it stops), waits in the bent stance of emote 101, which also puts his claws
-    away, and walks bent by VisualEffect 7019, the same model sequence played over the walk (the recording shows the
-    stance, the walk and the claws put away within half a second; how retail did it is not known); that both have the faction of Prisoner Rodaeus (25337), 219, for the
-    prisoner's own (218) attacks players and the guard's (170) Exiles; that the prisoner gets up turned to Marcus, and 3 m
-    from him instead of where he fell when the body lies more than 22 m from where he waits (he would come late for his
-    line); that the prisoner walks at 3 m/s, and the guard runs in at 5 m/s and walks off at 3 m/s; that each
-    waits at his place for a fixed time (8.9 s and 5.9 s), so that the prisoner sets off later the farther from it he gets
-    up; that both are gone 19 m from the marker.
+  - Designed: that Marcus speaks to a player on the step who comes within 20 m of him, as Chronicler Holt does; that the
+    lines for entering combat are said as the attackers come; that the living attackers are removed at once when the
+    last living player of a run is killed, so that a killer's line goes out together with its removal; that no run
+    starts unless the corpse has been investigated, though the client marks that step optional; that, 10 s after the
+    last run ended at the earliest, one also starts for a player on the step who has investigated it and is alive within
+    20 m of the place; that the attackers turn back 101 m from where their fight began (80 m and the 21.2 m from the
+    marker to its farthest point); that the guard is 13028, of the client's ten rows of that name the one from Hycrest
+    with the armour, helmet and rifle of the recording; that the prisoner is the attacker's own row, 24369 (his "Escort
+    Creature" row, 25713, lies on its back wherever it stops: its idle animation is ModelSequence 5439, and it was seen
+    so in the client), waits in the bent stance of emote 101, which also puts his claws away, and walks bent by
+    VisualEffect 7019, the same model sequence played over the walk (the recording shows the stance, the walk and the
+    claws put away within half a second; how retail did it is not known); that both have the faction of Prisoner Rodaeus
+    (25337), 219, for the prisoner's own (218) attacks players and the guard's (170) Exiles; that no spell can hurt
+    either (`untargetable`, as for everybody who appears after a holdout's victory), for a holdout's attacker, whose row
+    the prisoner has, can be fought under 219 too; that the prisoner gets up turned to Marcus, and 3 m from him instead
+    of where he fell when the body lies more than 22 m from where he waits (he would come late for his line); that the
+    prisoner walks at 3 m/s, and the guard runs in at 5 m/s and walks off at 3 m/s; that each waits at his place for a
+    fixed time (8.9 s and 5.9 s), so that the prisoner sets off later the farther from it he gets up; that both are gone
+    19 m from the marker.
   Where: as above, `cries` and `leavers` of the record. Status: designed (the designed points), the rest from the client
   and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave

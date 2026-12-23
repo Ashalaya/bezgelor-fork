@@ -400,7 +400,7 @@
    ],
    "field_provenance": {
     "start": "reference",
-    "waves": "guess",
+    "waves": "reference",
     "points": "reference",
     "clear_pause_ms": "reference",
     "ring": "derived",
