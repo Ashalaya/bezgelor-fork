@@ -4401,6 +4401,12 @@ defmodule BezgelorWorld.Zone.Instance do
     {:noreply, %{state | zone_creatures: Creatures.despawn_corpse(state.zone_creatures, guid)}}
   end
 
+  # A unit is back in its own look: its lasting effects again (Zone.Creatures.show_lasting_effects/2).
+  def handle_info({:lasting_effects, guid}, state) do
+    Creatures.show_lasting_effects(state.zone_creatures, guid)
+    {:noreply, state}
+  end
+
   # A player's connection died without calling leave/2.
   def handle_info({:DOWN, ref, :process, _pid, _reason}, state) do
     case Enum.find(state.player_info, fn {_guid, info} -> info.monitor == ref end) do

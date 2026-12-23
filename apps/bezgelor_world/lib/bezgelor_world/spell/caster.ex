@@ -726,15 +726,15 @@ defmodule BezgelorWorld.Spell.Caster do
     )
   end
 
-  # (a player's use of a unit, `log_ended/4`)
-  defp log_refused(%{type: :player} = unit, %{activate_unit: unit_id, spell4_id: spell4_id}, why) when is_integer(unit_id),
-    do: Logger.info("[Cast] #{Map.get(unit, :guid)} use of unit #{unit_id} (spell4 #{spell4_id}) refused: #{why}")
-
   # A press of a button of a bar the server shows (`Zone.Instance` `:bar_button`): nothing else shows
   # why the client's button did nothing.
   defp log_refused(unit, %{bar_button: true} = request, why) do
     Logger.info("[Cast] player #{Map.get(unit, :guid)} bar press of spell4 #{inspect(Map.get(request, :spell4_id))} refused: #{why}")
   end
+
+  # (a player's use of a unit, `log_ended/4`)
+  defp log_refused(%{type: :player} = unit, %{activate_unit: unit_id, spell4_id: spell4_id}, why) when is_integer(unit_id),
+    do: Logger.info("[Cast] #{Map.get(unit, :guid)} use of unit #{unit_id} (spell4 #{spell4_id}) refused: #{why}")
 
   defp log_refused(_unit, _request, _why), do: :ok
 
