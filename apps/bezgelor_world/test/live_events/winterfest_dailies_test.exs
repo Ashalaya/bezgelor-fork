@@ -251,10 +251,6 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
       end
     end
 
-    # A look at a capital copies the whole zone's state, so it is one look for all the units.
-    defp none?(there, needed), do: Enum.all?(needed, &(Map.get(there, &1, 0) == 0))
-    defp all?(there, needed), do: Enum.all?(needed, &(Map.get(there, &1, 0) > 0))
-
     test "the zone spawns every unit the dailies rely on, and none of them is reached while it is off" do
       LiveEvents.override("winterfest", :on)
 
@@ -268,25 +264,22 @@ defmodule BezgelorWorld.LiveEvents.WinterfestDailiesTest do
         assert needed != [], "world #{world} places none of the dailies' units"
 
         key = start_zone(world_id: world, instance_id: 1)
-        LiveEvents.override("winterfest", :off)
-        eventually(fn -> none?(standing(key), needed) end, 30_000)
-        there = standing(key)
 
-        for id <- needed,
-            do:
-              assert(
-                Map.get(there, id, 0) == 0,
-                "creature #{id} stands with the event off"
-              )
+        # One look at the zone per check: each copies the whole capital.
+        shown = fn ->
+          units = standing(key)
+          Enum.filter(needed, &is_map_key(units, &1))
+        end
+
+        LiveEvents.override("winterfest", :off)
+        eventually(fn -> shown.() == [] end, 30_000)
+        assert shown.() == [], "these stand in world #{world} with the event off"
 
         LiveEvents.override("winterfest", :on)
-        eventually(fn -> all?(standing(key), needed) end, 30_000)
-        there = standing(key)
+        eventually(fn -> shown.() == needed end, 30_000)
 
-        for id <- needed do
-          assert Map.get(there, id, 0) > 0,
-                 "creature #{id} is in world #{world}'s spawn data and the zone spawned none of it"
-        end
+        assert needed -- shown.() == [],
+               "these are in world #{world}'s spawn data and the zone spawned none of them"
 
         LiveEvents.override("winterfest", :off)
       end

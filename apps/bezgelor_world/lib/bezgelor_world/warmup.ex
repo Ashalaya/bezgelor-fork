@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Warmup do
     {:tag_auras, &BezgelorWorld.Quest.TagAuras.givers/0},
     {:starter_items, &BezgelorWorld.Quest.StarterItems.by_quest/0},
     {:communicator, &BezgelorWorld.Quest.Communicator.warm/0},
+    {:live_event_quests, &BezgelorWorld.Quest.LiveEventGivers.warm/0},
     {:faction_group_creatures, &BezgelorWorld.Quest.Relations.warm_faction_groups/0},
     {:designed_calls, &BezgelorWorld.Quest.DesignedCalls.all/0},
     {:challenge, &BezgelorWorld.Challenge.warm/0},

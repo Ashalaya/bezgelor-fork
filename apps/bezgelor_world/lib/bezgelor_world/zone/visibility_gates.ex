@@ -167,6 +167,14 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       index 2, and QuestObjective 7024 index 3 complete): from the stone's use until his kill. No client
       table names 13084; that it is his gate is our reading. `step_gates_off: [33560]` turns it off.
 
+  The giver of a live event's quests that stands whether the event is on or not (Thayd's Shade's Eve
+  hub: Lyratha Pricklethorn 63140, Maestro Mundus 66131, ...) is shown while the event is on, and to a
+  player who holds a quest it gives or takes in (`{:event_giver, events, quests}`,
+  `BezgelorWorld.Quest.LiveEventGivers.giver_gate/1`). The client draws the offer mark over it from its
+  own tables, so an offer that must not be made means a giver out of view. The gate answers with the
+  events as they are when it is asked: the zone asks again for everyone when one starts or ends
+  (`Zone.Instance`, `:live_events_changed`).
+
   A step gate is about the step itself, so the unit does not stand in for an open objective that names it
   (`stand_ins/3`): Bohumir's kill is open from the meeting on.
 
@@ -176,9 +184,19 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   """
 
   alias BezgelorData.Store
+  alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.Lore.Datacubes
   alias BezgelorWorld.Progress.PlayerCache
-  alias BezgelorWorld.Quest.{Decontamination, Info, ObjectiveRules, QuestLog, Relations}
+
+  alias BezgelorWorld.Quest.{
+    Decontamination,
+    Info,
+    LiveEventGivers,
+    ObjectiveRules,
+    QuestLog,
+    Relations
+  }
+
   alias BezgelorWorld.Spell.Prerequisite
   alias BezgelorWorld.Zone.Creatures
 
@@ -294,6 +312,7 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
           | {:quest_held, non_neg_integer()}
           | {:from_step, non_neg_integer(), non_neg_integer()}
           | {:all_completed, [non_neg_integer()]}
+          | LiveEventGivers.giver_gate()
           | {:not, gate()}
           | {:any, [gate()]}
           | {:all, [gate()]}
@@ -358,7 +377,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     end
   end
 
-  def gate(creature_id) when is_integer(creature_id) do
+  def gate(creature_id) when is_integer(creature_id),
+    do: client_gate(creature_id) || LiveEventGivers.giver_gate(creature_id)
+
+  def gate(_creature_id), do: nil
+
+  defp client_gate(creature_id) do
     with {:ok, row} <- Store.get_creature_full(creature_id),
          id when is_integer(id) and id > 0 <- Map.get(row, :prerequisiteIdVisibility) do
       cond do
@@ -375,8 +399,6 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   rescue
     ArgumentError -> nil
   end
-
-  def gate(_creature_id), do: nil
 
   @doc """
   The visibility prerequisite of Creature2 `creature_id` when it reads the unit's own checklist bit
@@ -664,6 +686,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     do:
       match?(%QuestLog{}, log) and
         QuestLog.quest_state(log, quest_id) in [@accepted, @achieved]
+
+  # A live event's giver: while one of its events is on, and for the holder of one of its quests.
+  def shown?({:event_giver, events, quest_ids}, log),
+    do:
+      Enum.any?(events, &LiveEvents.active?/1) or
+        Enum.any?(quest_ids, &shown?({:quest_held, &1}, log))
 
   # Without a spawn index only the quest-wide part of this gate can be evaluated.
   def shown?({:checklist_clear, quest_id, _index}, %QuestLog{} = log),

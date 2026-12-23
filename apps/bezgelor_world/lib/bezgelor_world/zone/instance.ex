@@ -1830,8 +1830,20 @@ defmodule BezgelorWorld.Zone.Instance do
     state = state.player_info |> Map.keys() |> Enum.reduce(state, &refresh_gates(&2, &1))
     Enum.each(added, &introduce_creature(state, &1))
     state = LiveEventPlugs.sync(state)
-    # The event's world auras (Winterfest's skies) for the players who are here already.
-    {:noreply, state.player_info |> Map.keys() |> Enum.reduce(state, &live_event_auras(&2, &1))}
+
+    # Everyone here: the calls that come and go with an event, the givers of its quests that stand all
+    # year (`VisibilityGates`; a giver that goes takes its offer mark with it), and the event's world
+    # auras (Winterfest's skies).
+    state =
+      for guid <- Map.keys(state.player_info), reduce: state do
+        state ->
+          state
+          |> update_quests(guid, &PlayerQuests.live_events_changed/1)
+          |> refresh_gates(guid)
+          |> live_event_auras(guid)
+      end
+
+    {:noreply, state}
   end
 
   @impl true

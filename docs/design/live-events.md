@@ -3,10 +3,10 @@
 ## The switch
 
 A live event (a holiday) is a row of `apps/bezgelor_data/priv/data/designed_live_events.json`: an id, the client's LiveEvent
-and PublicEvent rows, the worlds only it opens, and vendor and store tags (none read yet). Its open-world units are
-in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in `designed_live_event_plugs.json` (The city
-plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on, and everything of an event
-asks it.
+and PublicEvent rows, the worlds only it opens, its quest categories, and vendor and store tags (none read yet). Its
+open-world units are in `designed_live_event_spawns.json`, and the decoration it shows in the capitals in
+`designed_live_event_plugs.json` (The city plugs, below). `BezgelorWorld.LiveEvents.active?/1` answers whether it is on,
+and everything of an event asks it.
 
 | Layer | Set by | Lasts |
 |---|---|---|
@@ -18,6 +18,30 @@ A change applies at once. The open worlds put up or take down the event's units 
 quest, see "After the end") and plugs; players are sent
 ServerPublicEventTriggerUiUpdates (also at login); the instances of a closed event's worlds send their players back to
 where they came from, and a character that logged out inside one logs in at that place.
+
+## An event's quests
+
+A quest of an event is offered only while the event is on (`BezgelorWorld.Quest.LiveEventGivers`). A quest belongs to an
+event when the event names it (`quest_ids`), when a unit the event puts up gives it, when Quest2 `questCategoryId` is one of
+the event's (`quest_category_ids`), or when a step needs a decoration that only the event unlocks.
+
+| Event | Quests | Offered here without the event before this rule |
+|---|---|---|
+| `shades_eve` | 26: category 68, and "Trick or Treat" (9732, 9772) | 9586, 9588, 9590, 9592, 9645, 9686, 9688, 9705, 9744, 9772 in Thayd; 9587 and 9687 in Illium |
+| `winterfest` | 20: category 69 without the SuperMall's two, and "Commercial Caroling" (10459, 10460) | none by a giver; 9752 to 9757 could be taken by a client that asked for them |
+| `supermall` | 9829, 9830 | none |
+| `starfall`, `hoverboard_zprix`, `residence_renovation` | 12, 3 and 14 | none: no giver stands, or the client's own prerequisite holds them back |
+
+While the event is off its quests are refused by a giver, a share, a communicator call, the client's task list and a push by
+the server. A giver that stands all year is out of view then, because the client draws the offer mark by itself. A player
+who holds a quest keeps it. Where the giver stands all year (Shade's Eve), the holder still sees it and can hand the quest
+in. Where the event puts the giver up, it leaves with the event, except for a player who has a finished quest to hand in
+to it ("After the end"): the 14 Winterfest quests that have a giver here (9758, 9759, 10034, 10035, 10414 to 10418, 10432,
+10447, 10448, 10459, 10460) and the SuperMall's two (9829, 9830). `/c quest add` is a tester command and still
+gives any quest. When an event starts or ends, the players in the world see the givers come or go at once.
+
+Starfall, the zPrix and Residence Renovation are switches for their quests only, Shade's Eve for its quests and its skies in
+Thayd and Illium: they have no dates, and no units, vendors or stages of their own.
 
 ## The calendar
 
@@ -173,8 +197,6 @@ Coordinator (67507), who stands in both capitals while the event is on (see City
 HousingDecorInfo 2464) at six different players' houses; the reading and what is not verified are in
 [designed-values](designed-values.md), "Winterfest's Commercial Caroling". It pays 25 ColdCash.
 
-A quest given or received by a unit of an event is offered only while the event is on
-(`BezgelorWorld.Quest.LiveEventGivers`).
 Not built: the stations' own events beyond the run's steps. The city decoration: 30 of the contributor's ids (PR #408, Quantica)
 have their captured places in Illium and Thayd while Winterfest is on (`designed_live_event_spawns.json`, reference data; the
 places and their areas are in designed-values, "City decoration from PR #408"). Snowblower 70903 keeps the client's places.
