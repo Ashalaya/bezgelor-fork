@@ -566,7 +566,9 @@ defmodule BezgelorWorld.Quest.Info do
   @doc """
   Money (credits) rewarded on completion (NexusForever `GetRewardMoney`):
   RewardCashOverride, else ConLevel ^ GameFormula[530].Datafloat0 x
-  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF).
+  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF), to the
+  nearest credit: the retail servers' chat says 7,484 for 7,483.68 and 4,989
+  for 4,989.12, and the client's reward window shows 7,484 for the first.
   """
   @spec reward_money(t()) :: non_neg_integer()
   def reward_money(info) do
@@ -575,7 +577,7 @@ defmodule BezgelorWorld.Quest.Info do
         with {:ok, difficulty} <- Store.get_quest2_difficulty(field(info, :quest2DifficultyId)),
              {:ok, formula} <- Store.get_game_formula(530) do
           base = f32(:math.pow(field(info, :conLevel), f32(formula.datafloat0)))
-          trunc(f32(base * f32(difficulty.cashRewardMultiplier)))
+          round(f32(base * f32(difficulty.cashRewardMultiplier)))
         else
           _ -> 0
         end
