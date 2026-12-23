@@ -4705,6 +4705,56 @@
    "role": "scenery",
    "basis": "Holoring 53 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube rLtFAZT1oQc (2018-11-13).",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54938,
+   "entity_type": 0,
+   "position": [
+    5040.5,
+    -830.45,
+    -3924.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 22961,
+   "faction1": 1275,
+   "faction2": 1275,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Direweb Weaver, the third of the group of two Chittering Direwebs (54937, captured) in the mouth of the Queen's Den, as a recording of the retail quest An Eight-Legged Heel-Turn shows it; the capture lacks it. Stands where Jabbithole's users saw a Weaver (5040, -3924); floor height from the client's geometry; facing and respawn as the captured Weavers'",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54938,
+   "entity_type": 0,
+   "position": [
+    5097.0,
+    -830.608,
+    -3867.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 22961,
+   "faction1": 1275,
+   "faction2": 1275,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Direweb Weaver, the third of the group of two Chittering Direwebs (54937, captured) in the eastern passage of the Queen's Den, as a recording of the retail quest An Eight-Legged Heel-Turn shows it; the capture lacks it. Stands where Jabbithole's users saw a Weaver (52 sightings within 15 m); floor height from the client's geometry; facing and respawn as the captured Weavers'",
+   "provenance": "derived"
   }
  ]
 }

@@ -4817,10 +4817,15 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     are gone (the recording loses sight of Doon half a second after he passes the player; Jabbithole's users saw Doon
     at one place in that passage and Kit at two further on); that each player who frees one has a copy of their own,
     which no other player sees; that they start no fight and no spell damages them.
+  - Derived: the two Direweb Weavers (54938) on the way from the den's mouth to Syra (`designed_scenery.json`): the
+    recording shows one with each pair of Chittering Direwebs there, the capture has the pairs only, and Jabbithole's
+    users saw Weavers at both places. In the passage the recording has the Weaver where the capture has the farther
+    Chittering, and a Chittering where the Weaver stands now; the captured ones keep their places. They count for
+    "Eight Legged Pests" as any other Weaver does.
   Where: `Scripts.EightLeggedHeelTurn`, `Spell.Caster` (`unit_activated/3`, `finish_hold/1`), `Zone.Instance`
   (`used_look/4`, `used_unit_done?/4`), `Zone.VisibilityGates` (`@designed`), `CORRECTED_PLACES` and `SCRIPT_SPAWNED`
   of `tools/designed_spawns/generate.py`. Status: reference (what the recording shows), derived (the way
-  up, how long a used unit's visual keeps it in view, the places, Kit's line, who runs, until when they
+  up, how long a used unit's visual keeps it in view, the places, the two Weavers, Kit's line, who runs, until when they
   are there, the cocoon's gate), guess (the rest).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)

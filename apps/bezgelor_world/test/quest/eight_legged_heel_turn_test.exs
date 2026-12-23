@@ -58,6 +58,16 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
        )}
   end
 
+  test "a Direweb Weaver stands with each pair of Chittering Direwebs on the way to Syra", %{
+    zone: zone
+  } do
+    for at <- [{5043.0, -830.0, -3920.0}, {5100.0, -830.7, -3864.0}] do
+      group = for u <- Instance.creatures_in_range(zone, at, 15.0), do: u.spawn_def.creature_id
+      assert Enum.count(group, &(&1 == 54_937)) == 2
+      assert Enum.count(group, &(&1 == 54_938)) == 1
+    end
+  end
+
   test "Syra stands in the inner hall, and speaks as the fight starts and as she dies", %{
     zone: zone
   } do
