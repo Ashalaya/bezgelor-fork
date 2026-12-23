@@ -13183,8 +13183,8 @@ are not listed.
   the house's plot (plot index 0: around the house and everything inside it) is read
   from the house's building instead, as the client does (`0x1404c27a0`): each house's
   own place, turn and scale, from its plug world's area props (`Rules.decor_axes/2`;
-  derived, not yet looked at in a client; the Construction Yard, which has no such
-  building, keeps the residence's axes). It is sent
+  derived, not yet looked at in a client; the Construction Yard keeps the
+  residence's axes, and which ones the client uses there is open). It is sent
   with its Creature2's own faction, Friendly To All (219) for all but the five
   Holo-Targets (65803 to 65807, #2557), whose faction 1277 the players may
   attack: those are training dummies (Combat: creatures, "A training dummy").

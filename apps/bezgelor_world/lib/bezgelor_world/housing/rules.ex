@@ -314,7 +314,7 @@ defmodule BezgelorWorld.Housing.Rules do
     1923 => {{-0.035, 0.864, 0.242}, :quarter, 1.0},
     1928 => {{-0.676, 0.796, 0.941}, :quarter, 1.0},
     1937 => {{-0.498, -0.173, 2.586}, :quarter, 1.0},
-    1995 => {{8.25, -0.399, -0.156}, :quarter, 0.942},
+    1995 => {{8.25, -0.399, -0.156}, :quarter, 0.9415132},
     2121 => {{0.301, -0.084, 2.957}, :quarter, 1.0},
     2131 => {{-2.719, -0.094, -8.518}, :quarter, 1.0},
     2138 => {{-2.023, 0.793, 2.105}, :quarter, 1.0},
@@ -322,7 +322,7 @@ defmodule BezgelorWorld.Housing.Rules do
     3343 => {{-0.055, 9.669, -1.625}, :none, 1.0},
     3408 => {{-0.006, -0.644, 0.01}, :quarter, 1.0},
     3461 => {{-0.121, 0.281, 0.141}, :quarter, 1.0},
-    3509 => {{8.25, -0.399, -0.156}, :quarter, 0.942}
+    3509 => {{8.25, -0.399, -0.156}, :quarter, 0.9415132}
   }
 
   @type axes :: %{origin: {float(), float(), float()}, turn: :quarter | :none, scale: float()}
@@ -333,7 +333,8 @@ defmodule BezgelorWorld.Housing.Rules do
   The client (`0x1404c27a0`) reads decor on the house's plot (index 0: around the house, and everything inside it)
   from the house's building, and any other from the middle of the house's plot. Derived from the client; the two
   doors clients reported of plugs 80 and 293 are where these places have them. A house plug without an entry (the
-  Construction Yard) has the residence's own axes.
+  Construction Yard) has the residence's own axes. Which axes the client uses there is open: without a building it
+  takes the decor's numbers as the place in the world, and whether the yard has a building is not known.
   """
   @spec decor_axes(map(), non_neg_integer() | nil) :: axes()
   def decor_axes(r, @house_plot) do

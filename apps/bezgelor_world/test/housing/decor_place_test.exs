@@ -43,6 +43,22 @@ defmodule BezgelorWorld.Housing.DecorPlaceTest do
     assert_in_delta z, 1444.5, 0.05
   end
 
+  # {plug, the height of its floor in the interior model, the client's place inside it (a WorldLocation2 in the plug's
+  # world), how much higher the plug's world is put down in the sky (`Rules`, `@buildings`)}. The ship of 557 is drawn
+  # smaller than its model.
+  @inside [{557, -199.868, 53_062, 308.25}, {534, -196.77, 49_876, 312.25}, {530, -196.4, 49_346, 309.0}]
+
+  test "a decor on the floor of a house is as high as the client's own place inside it" do
+    heights =
+      for {plug, floor, location, up} <- @inside do
+        {:ok, %{position1: y}} = BezgelorData.Store.get_world_location(location)
+        %{position: {_, decor_y, _}} = place(plug, position: {0.0, floor, 0.0})
+        {plug, decor_y - (y + up)}
+      end
+
+    assert for({plug, off} <- heights, abs(off) > 0.05, do: {plug, off}) == []
+  end
+
   test "every house has its building's place, within its plot" do
     for plug <- @houses do
       axes = Rules.decor_axes(home(plug), 0)
