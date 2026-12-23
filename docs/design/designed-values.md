@@ -6966,29 +6966,37 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - From the recording ([Mirta, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515), 8:35 to 10:49, read at 2 to 4
     frames a second): using the generator starts it; the three scientists beam in round it and are the window's health
     rings; 8.75 to 9.0 s from the last death of a wave to the next one, four times; the constructs of the fourth pillar
-    beaming in among the scientists 1.25, 0.75 and 0.5 s after their wave is announced; the attackers of the fifth pillar
-    (two Black Hoods Agents, an Agent and an Assassin, two Assassins) running in; the lines in the chat and the bubbles and
-    their times (to 0.5 s at the fourth pillar, to 1 s from the chat at the fifth, each in the wave it falls in); the Datachron call 2 s after the victory; the orange ring on the ground; the scientists going off after
-    their last line: reference.
-  - Where the scientists stand (WorldLocation2 44168 to 44173) and where the fifth pillar's attackers come in (44174 to
+    coming in white, east of the scientists, 0.8, 0.75 and 0.5 s after their wave is announced, two a wave: two
+    Executioners, an Executioner and a Repair Construct, a large one and a Repair Construct, which stays out and shoots;
+    the attackers of the fifth pillar (two Black Hoods Agents, an Agent and the Assassin with the rifle, both Assassins)
+    running in; the lines in the chat and the bubbles and
+    their times (to 0.5 s at the fourth pillar, to 1 s from the chat at the fifth, each in the wave it falls in); the Datachron call 2 s after the victory; the orange ring on the ground; the scientists kneeling at
+    work with empty hands, one that is hit standing up with its weapon and at work again within 1 to 2 s; the Mechari and
+    the human at the two ends of the fourth generator, the human in front of the fifth, the Mechari beside it and the Chua
+    at the cable; the three going off one after another as each has spoken, 1.5, 2.5 and 3 s (Mechari, Chua, human) and 3,
+    3.5 and 4.5 s (the Mechari last) after the victory, all one way: reference. Where to: at the fourth pillar the pale
+    crystal blocks 57 m south-west of it, read from the player who runs with them, by the shift of the minimap (to about
+    5 m); at the fifth WorldLocation2 46345, a row no table names, that way: derived.
+  - Where the scientists stand (WorldLocation2 44168 to 44173), where the constructs come in (44165 to 44167, 13 to 19 m
+    east of the marker, where Jabbithole's users saw Repair Constructs) and where the fifth pillar's attackers come in (44174 to
     44176, 17 to 22 m west and north of its marker, at once as their wave is announced: the recording shows them half way
     1 s after it) are rows no other table names, where Jabbithole's users saw the scientists and the Black Hoods: derived.
-  - Designed: which scientist says which line (the chat names the squad only) and which large construct (Ballistic 56382
-    or Executioner 62742) comes in each wave at the fourth pillar, where the recording shows two large ones, then one
-    with two Repair Constructs (62741), twice; that the scientists run off 3.5 s (fourth) and 4.5 s (fifth) after the
-    victory, after their last line, 25 m straight out at 7 m/s, and go; which Agent and Assassin rows of the group come.
-  - The attackers hit the scientists in the recording too (their plates at 16k of 18.7k in the third wave at the fourth
-    pillar, and the "Assistance! I require assistance!" lines): not done, as for every quest holdout's defenders (the
-    entry "Who a quest holdout's players protect" above).
+  - Designed: which scientist says which line (the chat names the squad only) and that the large
+    construct of the fourth pillar's third wave is the Ballistic one (56382), whose plate the recording never shows; which
+    of the three rows each construct comes from; the scientists' pace of 7 m/s as they run off; their work (Emotes row 42, Emote_UseKneeling_Loop) from 0.5 s after they are there, and again 1 s after the
+    last hit and from the victory until each runs off (recorded: they kneel until then); which of the Chua and the human goes first at the fifth pillar; who of the fifth pillar comes from which row.
+  - What a hit costs a scientist, 5% of its health every 2 s an attacker: from the recording's rings (4 to 7% a hit, once
+    11%; the worst at 86% at the end of the fourth pillar and at 73% at the fifth; nothing back between the waves), the
+    pace designed; at the Exile pillars the same (guess).
   - The Exile version, 9177 (the Alpha Team at the second pillar, 16615, event 574; the Beta Team at the third, 16616,
     event 575), has no recording. From the client: its generators (56099, 56100), squads (TargetGroup 8715 and 8716),
-    attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586772, 595712 to 595746) and
+    attackers (12380, the same constructs, and 12386, the ICI), lines (586734 to 586771, 595712 to 595746) and
     Specialist Trinette's Datachron calls (CommunicatorMessages 7177 and 7175), and its first wave 4.5 s after the
     start: reference. Where its squads stand (WorldLocation2 43350 to 43352, 43378 to 43380) and where the Beta Team's
     attackers come in (43359 to 43361, 15 to 21 m off the marker on its west side, rows no other table names, as at the
     fifth pillar): derived. Guess: that the 9 s pause and the times of the lines are the Dominion pillars', and the
-    waves' make-up, the constructs beaming in among the Alpha Team and the run-off are mirrored from them; which
-    member says which line.
+    waves' make-up, the work and the times of the run-off are mirrored from them; that the constructs beam in round
+    the generator, among the Alpha Team; that the squads run 25 m straight out; which member says which line.
   Where: `designed_quest_holdouts.json`, the generators in `designed_spawns.json` (the holdout starter rule of
   `tools/designed_spawns/generate.py`). Status: designed (the choices for 9183), guess (the choices for 9177), the
   rest from the client and the recording.

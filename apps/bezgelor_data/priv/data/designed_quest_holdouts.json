@@ -2356,16 +2356,20 @@
     "creature_id": 56101
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
+   "points": {"near": [4085.3, -4849.6], "middle": [4088.6, -4855.8], "far": [4087.8, -4862.5]},
    "defenders": {
-    "creatures": [57218, 57220, 57213],
+    "creatures": [57220, 57218, 57213],
     "at": [[4070.46, -995.48, -4849.97], [4075.17, -995.59, -4852.11], [4072.26, -995.32, -4848.05]],
-    "leave": {"after_ms": 3500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [1500, 3000, 2500], "speed": 7, "to": [4044.0, -992.9, -4803.0]},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
-    {"delay_ms": 1250, "spawns": [[56382, 1], [62742, 1]]},
-    {"delay_ms": 750, "spawns": [[62742, 1], [62741, 2]]},
-    {"delay_ms": 500, "spawns": [[56382, 1], [62741, 2]]}
+    {"delay_ms": 750, "spawns": [[62742, 1, "near"], [62742, 1, "middle"]]},
+    {"delay_ms": 250, "spawns": [[62742, 1, "near"], [62741, 1, "far"]]},
+    {"delay_ms": 500, "spawns": [[56382, 1, "middle"], [62741, 1, "far"]]}
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57218, "text_id": 596925, "at_ms": 4250},
@@ -2374,23 +2378,26 @@
     {"on": "wave", "wave": 2, "creature_id": 57218, "text_id": 596923, "at_ms": 3500},
     {"on": "wave", "wave": 2, "creature_id": 57220, "text_id": 596925, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57213, "text_id": 596925, "at_ms": 4500},
-    {"on": "wave", "wave": 3, "creature_id": 57218, "text_id": 596927, "at_ms": 2500},
-    {"on": "wave", "wave": 3, "creature_id": 57220, "text_id": 596923, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57213, "text_id": 596927, "at_ms": 800},
+    {"on": "wave", "wave": 3, "creature_id": 57218, "text_id": 596927, "at_ms": 2800},
+    {"on": "wave", "wave": 3, "creature_id": 57220, "text_id": 596923, "at_ms": 3200},
     {"on": "won", "message": 7189, "at_ms": 0},
-    {"on": "won", "creature_id": 57213, "text_id": 596936, "at_ms": 1500},
-    {"on": "won", "creature_id": 57218, "text_id": 596934, "at_ms": 2500},
-    {"on": "won", "creature_id": 57220, "text_id": 596935, "at_ms": 3000}
+    {"on": "won", "creature_id": 57220, "text_id": 596936, "at_ms": 1500},
+    {"on": "won", "creature_id": 57213, "text_id": 596934, "at_ms": 2500},
+    {"on": "won", "creature_id": 57218, "text_id": 596935, "at_ms": 3000}
    ],
    "field_provenance": {
+    "vigor": "reference",
+    "points": "derived",
     "start": "reference",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "guess",
     "clear_pause_ms": "reference",
     "ring": "derived",
     "lines": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31), read at 2 to 4 frames a second: using the Portable Generator at the pillar's foot (1.5 s cast) starts it; the three Epsilon Squad scientists beam in round it and are the window's health rings; three waves, each announced 5 s after the start or 8.75 to 9.0 s after the last of the wave before died; the orange ring on the ground; the scientists' lines and their times, from the chat read at 1 frame a second and the bubbles at 2 to 4 (waves 1 and 2 by the chat, 8:46 to 8:48 and 9:01 to 9:02; wave 3 by the bubbles, 9:24.0 and 9:25.0, 2.5 and 3.5 s after it is announced at 9:21.5; to 0.5 s; which of the three says which is not shown, our choice); the victory with the last death of the third wave; Professor Stephanus' Datachron call 2 s after it (CommunicatorMessages 7189, whose own delay is 2000 ms). The scientists are the members of TargetGroup 8717 (the step's reward pane), at WorldLocation2 44168, 44169 and 44170, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26975). The attackers are the members of TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742). They beam in among the scientists round the generator: the recording shows their white figures there 1.25, 0.75 and 0.5 s after the first, second and third wave are announced, and a large one standing at the scientists half a second later. The rows 13 to 19 m east of the marker that no table names (WorldLocation2 44165 to 44167), where Jabbithole's users saw Repair Constructs, are not where they appear: the constructs are targets of other quests of The Defile too. Of the attackers the recording settles only two large Eldan constructs in the first wave and two Repair Constructs (plates, 18.7k health) with one large one in the second and the third; which large construct (Ballistic or Executioner) is our choice. The scientists run off 3.5 s after the victory, 25 m, our choice (the recording shows them going after their last line). The ring is Creature2 16585, as in the other holdouts."
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31), read at 2 to 4 frames a second: using the Portable Generator at the pillar's foot (1.5 s cast) starts it; the three Epsilon Squad scientists beam in round it and are the window's health rings; three waves, each announced 5 s after the start or 8.75 to 9.0 s after the last of the wave before died; the orange ring on the ground; the scientists' lines and their times, from the chat read at 1 frame a second and the bubbles at 2 to 4 (waves 1 and 2 by the chat, 8:46 to 8:48 and 9:01 to 9:02; wave 3 by the chat read at 3, 9:22.3, 9:24.3 and 9:24.7, 0.8, 2.8 and 3.2 s after it is announced at 9:21.5; to 0.5 s; which of the three says which is not shown, our choice); the victory with the last death of the third wave; Professor Stephanus' Datachron call 2 s after it (CommunicatorMessages 7189, whose own delay is 2000 ms). The scientists are the members of TargetGroup 8717 (the step's reward pane), at WorldLocation2 44168, 44169 and 44170, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26975). The attackers are the members of TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742). They come in at WorldLocation2 44165, 44166 and 44167, 13 to 19 m east of the marker, rows that no table names, where Jabbithole's users saw Repair Constructs: the recording shows their white figures come up on that side and walk in to the scientists, 0.8, 0.75 and 0.5 s after the first, second and third wave are announced (in our client the second wave's showed 0.7 s later than that with a delay of 0.75 s, so it has 0.25 s); which wave comes from which row is our choice. The recording shows two attackers a wave (each wave ends with a double kill, and never more than two are in the picture): two Executioner Constructs in the first (both plates, and both cry out as they come), an Executioner (its plate as it dies) and a Repair Construct in the second, which stays out there and shoots, and a large one and a Repair Construct in the third, where the large one's plate is never in the picture: the Ballistic Construct there is our choice. They go for the scientists: on the health rings, read at 4 frames a second, a hit costs one 4 to 7% of its health, the worst is at 86% at the end, and nothing comes back between the waves; that an attacker hits every 2 s is our choice. The scientists run off at 7 m/s, our choice. The ring is Creature2 16585, as in the other holdouts. Seen again on 2026-12-23 against a run of ours: the scientists kneel and work with empty hands from the beam-in on, and one that is hit stands up with its weapon and kneels again within 1 to 2 s; the Mechari is at the end away from the thick cable and the human at the cable's; they kneel at work again from the victory until they run off, one after another as they speak (the Mechari, the Chua, the human, 1.5, 2.5 and 3 s after the victory), all past the pillar's edge to the pale crystal blocks 45 to 60 m south-west of the generator, up them, and are gone there: the place is read from the player who runs with them, by the shift of the minimap (to about 5 m). Guesses: that their work is Emotes row 42 (Emote_UseKneeling_Loop), and its times. The player's buffs show the holdout's Vigor (Spell4 33794, its icon) from the start to the victory."
   },
   {
    "objective_id": 17860,
@@ -2401,6 +2408,7 @@
     "creature_id": 56102
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
    "points": {
     "west": [4176.05, -4771.56],
@@ -2408,35 +2416,36 @@
     "northwest": [4179.26, -4780.35]
    },
    "defenders": {
-    "creatures": [57216, 57219, 57221],
+    "creatures": [57221, 57216, 57219],
     "at": [[4196.02, -995.48, -4761.01], [4190.12, -996.0, -4764.51], [4194.61, -995.48, -4764.53]],
-    "leave": {"after_ms": 4500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [4500, 3000, 3500], "speed": 7, "to": [4170.7, -1005.2, -4827.7]},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
     [[63755, 1, "west"], [63756, 1, "north"]],
-    [[63755, 1, "northwest"], [63759, 1, "west"]],
+    [[63755, 1, "northwest"], [63754, 1, "west"]],
     [[63754, 1, "north"], [63759, 1, "northwest"]]
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57216, "text_id": 596932, "at_ms": 3500},
     {"on": "wave", "wave": 1, "creature_id": 57219, "text_id": 596930, "at_ms": 4500},
     {"on": "wave", "wave": 1, "creature_id": 57221, "text_id": 596930, "at_ms": 6500},
-    {"on": "wave", "wave": 2, "creature_id": 57216, "text_id": 596930, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57219, "text_id": 596931, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57221, "text_id": 596930, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57216, "text_id": 596932, "at_ms": 5000},
-    {"on": "wave", "wave": 3, "creature_id": 57219, "text_id": 596930, "at_ms": 1000},
-    {"on": "wave", "wave": 3, "creature_id": 57221, "text_id": 596932, "at_ms": 1500},
-    {"on": "wave", "wave": 3, "creature_id": 57216, "text_id": 596931, "at_ms": 3000},
-    {"on": "wave", "wave": 3, "creature_id": 57219, "text_id": 596930, "at_ms": 5000},
+    {"on": "wave", "wave": 3, "creature_id": 57216, "text_id": 596931, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57221, "text_id": 596930, "at_ms": 4000},
+    {"on": "wave", "wave": 3, "creature_id": 57219, "text_id": 596930, "at_ms": 4700},
     {"on": "won", "message": 7188, "at_ms": 0},
     {"on": "won", "creature_id": 57216, "text_id": 596942, "at_ms": 3000},
     {"on": "won", "creature_id": 57219, "text_id": 596941, "at_ms": 3500},
     {"on": "won", "creature_id": 57221, "text_id": 596940, "at_ms": 4000}
    ],
    "field_provenance": {
+    "vigor": "derived",
     "start": "reference",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "reference",
     "points": "derived",
     "clear_pause_ms": "reference",
@@ -2444,7 +2453,7 @@
     "lines": "reference"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49), read at 2 to 4 frames a second: the same as at the fourth pillar, with the Gamma Squad scientists; the first wave 4 s after the start, the next 8.75 to 9.0 s after the last of the wave before died; two Black Hoods Agents (10:00.5), an Agent and an Assassin (10:23 to 10:25), two Assassins (10:35.5 to 10:39), their plates Agent 18.7k and Assassin 23.3k health, running in from off the pillar's square; the scientists' lines read from the chat at 1 frame a second (to 1 s), each in the wave it falls in (wave 1 at 10:03 to 10:06, wave 2 at 10:16 to 10:20, wave 3 at 10:36 to 10:40, the victory's at 10:45 and 10:46; one text 596930 near 10:11, in the pause after wave 1, is left out), and Stephanus' Datachron call 2 to 2.5 s after the victory (CommunicatorMessages 7188, delay 2000 ms) (who says which is our choice). The scientists are the members of TargetGroup 8718, at WorldLocation2 44171, 44172 and 44173, where Jabbithole's users saw them (Datacube creature 26987); the attackers, of TargetGroup 12383 (Black Hoods Agent 63755 and 63756, Black Hoods Assassin 63754 and 63759), come from WorldLocation2 44174, 44175 and 44176, 17 to 22 m west and north of the marker, where Jabbithole's users saw Black Hoods (Datacube creatures 26532, 26533), as their wave is announced: the recording shows the first of wave 1 running in, half way, 1 s after it is announced (10:00.5), and one of wave 3 coming in 0.5 s after (10:35.5). Which Agent and Assassin row (two of each in the group) is our choice. The scientists run off 4.5 s after the victory, after their last line (the recording shows one going 5 to 7 s after it), 25 m, our choice."
+   "basis": "Recording of the retail quest, Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49), read at 2 to 4 frames a second: the same as at the fourth pillar, with the Gamma Squad scientists; the first wave 4 s after the start, the next 8.75 to 9.0 s after the last of the wave before died; two Black Hoods Agents (10:00.5), an Agent and an Assassin with a rifle, who stands off and shoots (10:20 to 10:25), two Assassins (10:35.5 to 10:39), their plates Agent 18.7k and Assassin 23.3k health, running in from off the pillar's square; the scientists' lines read from the chat at 1 frame a second (to 1 s), each in the wave it falls in (wave 1 at 10:03 to 10:06, wave 2 at 10:16 to 10:20, wave 3 at 10:38 to 10:40, the victory's at 10:45 and 10:46; one text 596930 near 10:11, in the pause after wave 1, is left out), and Stephanus' Datachron call 2 to 2.5 s after the victory (CommunicatorMessages 7188, delay 2000 ms) (who says which is our choice). The scientists are the members of TargetGroup 8718, at WorldLocation2 44171, 44172 and 44173, where Jabbithole's users saw them (Datacube creature 26987); the attackers, of TargetGroup 12383 (Black Hoods Agent 63755 and 63756, Black Hoods Assassin 63754 and 63759), come from WorldLocation2 44174, 44175 and 44176, 17 to 22 m west and north of the marker, where Jabbithole's users saw Black Hoods (Datacube creatures 26532, 26533), as their wave is announced: the recording shows the first of wave 1 running in, half way, 1 s after it is announced (10:00.5), and one of wave 3 coming in 0.5 s after (10:35.5). Of the group's two Assassins the one with the rifle (63754) is the second wave's, and both come in the third. The scientists run off at 7 m/s, our choice. Seen again on 2026-12-23: the Chua is at the cable's end, the human in front, the Mechari at the other end (the Chua the least sure); they kneel and work as the Epsilon Squad does, and run off one after another, 3, 3.5 and 4.5 s after the victory, all one way, over the grass, where WorldLocation2 46345 lies, which no table names; the Mechari is the last. Which of the other two goes first is a guess. Vigor as at the fourth pillar, whose recording shows its icon."
   },
   {
    "objective_id": 16615,
@@ -2455,16 +2464,19 @@
     "creature_id": 56099
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
    "defenders": {
     "creatures": [57191, 57192, 57194],
     "at": [[4133.64, -995.48, -4938.3], [4139.07, -995.48, -4935.24], [4136.12, -995.71, -4935.25]],
-    "leave": {"after_ms": 3500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [2500, 3000, 1500], "speed": 7, "distance": 25},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
-    {"delay_ms": 1250, "spawns": [[56382, 1], [62742, 1]]},
-    {"delay_ms": 750, "spawns": [[62742, 1], [62741, 2]]},
-    {"delay_ms": 500, "spawns": [[56382, 1], [62741, 2]]}
+    {"delay_ms": 750, "spawns": [[62742, 2]]},
+    {"delay_ms": 250, "spawns": [[62742, 1], [62741, 1]]},
+    {"delay_ms": 500, "spawns": [[56382, 1], [62741, 1]]}
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57191, "text_id": 586734, "at_ms": 4250},
@@ -2473,23 +2485,25 @@
     {"on": "wave", "wave": 2, "creature_id": 57191, "text_id": 586739, "at_ms": 3500},
     {"on": "wave", "wave": 2, "creature_id": 57192, "text_id": 586737, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57194, "text_id": 586734, "at_ms": 4500},
-    {"on": "wave", "wave": 3, "creature_id": 57191, "text_id": 586744, "at_ms": 2500},
-    {"on": "wave", "wave": 3, "creature_id": 57192, "text_id": 586739, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57194, "text_id": 586744, "at_ms": 800},
+    {"on": "wave", "wave": 3, "creature_id": 57191, "text_id": 586744, "at_ms": 2800},
+    {"on": "wave", "wave": 3, "creature_id": 57192, "text_id": 586739, "at_ms": 3200},
     {"on": "won", "message": 7177, "at_ms": 0},
     {"on": "won", "creature_id": 57194, "text_id": 595716, "at_ms": 1500},
     {"on": "won", "creature_id": 57191, "text_id": 595712, "at_ms": 2500},
     {"on": "won", "creature_id": 57192, "text_id": 595713, "at_ms": 3000}
    ],
    "field_provenance": {
+    "vigor": "guess",
     "start": "derived",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "guess",
     "clear_pause_ms": "guess",
     "ring": "derived",
     "lines": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 9183's fourth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fourth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31): the same kind of generator (56099, the same activate spell 73089), the same Defend event kind (574) and the same attackers. The Alpha Team members are TargetGroup 8715 (the step's reward pane, 12381, less the generator), at WorldLocation2 43350, 43351 and 43352, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26693). The attackers are TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742), in the waves of the fourth pillar, beaming in among the squad round the generator as there (our guess for this one). The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the run-off and which member says which, partly our choice there, are mirrored: guess. The lines are the client's Alpha Team texts (586734 to 586744, 595712 to 595716) and Specialist Trinette's Datachron call (CommunicatorMessages 7177, its own delay 2000 ms), which says what 7189 says to the Dominion. The ring is Creature2 16585, as in the other holdouts."
+   "basis": "The Exile version of 9183's fourth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fourth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=515 (8:35 to 9:31): the same kind of generator (56099, the same activate spell 73089), the same Defend event kind (574) and the same attackers. The Alpha Team members are TargetGroup 8715 (the step's reward pane, 12381, less the generator), at WorldLocation2 43350, 43351 and 43352, rows no other table names, 3 to 4 m from the marker, where Jabbithole's users saw them (Datacube creature 26693). The attackers are TargetGroup 12380, the Repair Construct (62741), the Ballistic Construct (56382) and the Executioner Construct (62742), in the waves of the fourth pillar (our guess for this one); they beam in round the generator, among the squad, which is our choice: the fourth pillar's come in 13 to 19 m east of its marker, and nothing ties a row here to them. The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the squad's work, the times of the run-off and which member says which, partly our choice there, are mirrored, and the squad runs 25 m straight out: guess. The lines are the client's Alpha Team texts (586734 to 586744, 595712 to 595716) and Specialist Trinette's Datachron call (CommunicatorMessages 7177, its own delay 2000 ms), which says what 7189 says to the Dominion. The ring is Creature2 16585, as in the other holdouts. Vigor is mirrored from 9183."
   },
   {
    "objective_id": 16616,
@@ -2500,6 +2514,7 @@
     "creature_id": 56100
    },
    "ring": 16585,
+   "vigor": true,
    "clear_pause_ms": 9000,
    "points": {
     "west": [4234.65, -4852.55],
@@ -2509,33 +2524,34 @@
    "defenders": {
     "creatures": [57190, 57193, 57196],
     "at": [[4254.55, -995.48, -4851.14], [4252.41, -995.36, -4849.57], [4252.66, -995.87, -4846.78]],
-    "leave": {"after_ms": 4500, "speed": 7, "distance": 25}
+    "leave": {"after_ms": [3000, 3500, 4500], "speed": 7, "distance": 25},
+    "works": {"emote": 42, "after_ms": 500, "back_ms": 1000},
+    "attacked": {"share": 0.05, "every_ms": 2000}
    },
    "waves": [
     [[62744, 1, "west"], [62743, 1, "northwest"]],
-    [[62743, 1, "southwest"], [65130, 1, "west"]],
+    [[62743, 1, "southwest"], [63724, 1, "west"]],
     [[63724, 1, "northwest"], [65130, 1, "southwest"]]
    ],
    "lines": [
     {"on": "wave", "wave": 1, "creature_id": 57190, "text_id": 586768, "at_ms": 3500},
     {"on": "wave", "wave": 1, "creature_id": 57193, "text_id": 586748, "at_ms": 4500},
     {"on": "wave", "wave": 1, "creature_id": 57196, "text_id": 586749, "at_ms": 6500},
-    {"on": "wave", "wave": 2, "creature_id": 57190, "text_id": 586769, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57193, "text_id": 586747, "at_ms": 1500},
     {"on": "wave", "wave": 2, "creature_id": 57196, "text_id": 586750, "at_ms": 4500},
     {"on": "wave", "wave": 2, "creature_id": 57190, "text_id": 586770, "at_ms": 5000},
-    {"on": "wave", "wave": 3, "creature_id": 57193, "text_id": 586751, "at_ms": 1000},
-    {"on": "wave", "wave": 3, "creature_id": 57196, "text_id": 586748, "at_ms": 1500},
-    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586771, "at_ms": 3000},
-    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586772, "at_ms": 5000},
+    {"on": "wave", "wave": 3, "creature_id": 57190, "text_id": 586771, "at_ms": 3500},
+    {"on": "wave", "wave": 3, "creature_id": 57196, "text_id": 586748, "at_ms": 4000},
+    {"on": "wave", "wave": 3, "creature_id": 57193, "text_id": 586751, "at_ms": 4700},
     {"on": "won", "message": 7175, "at_ms": 0},
     {"on": "won", "creature_id": 57190, "text_id": 595743, "at_ms": 3000},
     {"on": "won", "creature_id": 57193, "text_id": 595745, "at_ms": 3500},
     {"on": "won", "creature_id": 57196, "text_id": 595746, "at_ms": 4000}
    ],
    "field_provenance": {
+    "vigor": "guess",
     "start": "derived",
-    "defenders": "derived",
+    "defenders": "guess",
     "waves": "guess",
     "points": "derived",
     "clear_pause_ms": "guess",
@@ -2543,7 +2559,7 @@
     "lines": "guess"
    },
    "provenance": "guess",
-   "basis": "The Exile version of 9183's fifth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fifth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49): the same kind of generator (56100), the same Defend event kind (575). The Beta Team members are TargetGroup 8716 (the step's reward pane, 12382, less the generator), at WorldLocation2 43378, 43379 and 43380, rows no other table names, 3 m from the marker. The attackers are TargetGroup 12386, the ICI Field Agents (62744, 62743) and ICI Assassins (65130, 63724), in the waves of the fifth pillar mirrored (two Field Agents, a Field Agent and an Assassin, two Assassins: our guess for this one); they come from WorldLocation2 43359, 43360 and 43361, 15 to 21 m off the marker on its west side, three rows that no table names, as their wave is announced. The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the run-off and which member says which, partly our choice there, are mirrored: guess. The lines are the client's Beta Team texts: a leader's (586768 to 586772), the others' cries (586747 to 586751) and their thanks (595743 to 595746), and Specialist Trinette's Datachron call (CommunicatorMessages 7175, its own delay 2000 ms), which says what 7188 says to the Dominion. The ring is Creature2 16585, as in the other holdouts."
+   "basis": "The Exile version of 9183's fifth pillar, whose steps are the same; not on a recording. Started, defended, paced and voiced as the fifth pillar of 9183 is on Mirta, Let's Play Wildstar - 1 to 50 - Dominion - Part 36 (2018), https://www.youtube.com/watch?v=s-BcN7FxYtI&t=593 (9:53 to 10:49): the same kind of generator (56100), the same Defend event kind (575). The Beta Team members are TargetGroup 8716 (the step's reward pane, 12382, less the generator), at WorldLocation2 43378, 43379 and 43380, rows no other table names, 3 m from the marker. The attackers are TargetGroup 12386, the ICI Field Agents (62744, 62743) and ICI Assassins (65130, 63724), in the waves of the fifth pillar mirrored (two Field Agents, a Field Agent and an Assassin, two Assassins: our guess for this one); they come from WorldLocation2 43359, 43360 and 43361, 15 to 21 m off the marker on its west side, three rows that no table names, as their wave is announced. The 9 s pause and the times of the lines are the Dominion pillar's, which the recording shows; the waves' make-up, the squad's work, the times of the run-off and which member says which, partly our choice there, are mirrored, and the squad runs 25 m straight out: guess. The lines are the client's Beta Team texts: a leader's (586768 to 586771), the others' cries (586747 to 586751) and their thanks (595743 to 595746), and Specialist Trinette's Datachron call (CommunicatorMessages 7175, its own delay 2000 ms), which says what 7188 says to the Dominion. The ring is Creature2 16585, as in the other holdouts. Vigor is mirrored from 9183."
   },
   {
    "objective_id": 14700,
