@@ -166,7 +166,7 @@ defmodule BezgelorWorld.Script.UltimateProtogamesTest do
       assert doc()["level"]["normal_creature_level"] == 50
 
       phase0 = for s <- Instances.spawns(doc(), :normal), s.phase == 0, do: s.creature_id
-      assert Enum.sort(phase0) == [65_751, 65_900, 67_513]
+      assert Enum.sort(phase0) == List.duplicate(62_328, 8) ++ [65_751, 65_900, 67_513]
       assert %{entity_type: 14} = Enum.find(Instances.spawns(doc(), :normal), &(&1.id == "up-exit-lobby"))
 
       for id <- [@bev, @slimy, @hut, @gatekeeper, @warden, @mondo], do: assert(%{tier: :group_boss} = BezgelorWorld.Loot.Profile.for_creature(id, 50), "creature #{id}")

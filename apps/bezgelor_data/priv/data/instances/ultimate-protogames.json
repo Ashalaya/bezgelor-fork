@@ -5699,6 +5699,182 @@
    "active_prop_id": 6134539,
    "open": true,
    "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-1",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 1",
+   "position": [
+    -20826.54,
+    -944.86,
+    -7014.0
+   ],
+   "yaw": 105.6,
+   "basis": "Gate 1 of 8 on the way from the start to the Warden: map prop 6054494, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054494,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-2",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 2",
+   "position": [
+    -20859.98,
+    -945.43,
+    -6984.42
+   ],
+   "yaw": 139.9,
+   "basis": "Gate 2 of 8 on the way from the start to the Warden: map prop 6054527, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054527,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-3",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 3",
+   "position": [
+    -20888.42,
+    -945.26,
+    -6949.65
+   ],
+   "yaw": 175.7,
+   "basis": "Gate 3 of 8 on the way from the start to the Warden: map prop 6054531, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054531,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-4",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 4",
+   "position": [
+    -20883.12,
+    -945.32,
+    -6879.51
+   ],
+   "yaw": -122.3,
+   "basis": "Gate 4 of 8 on the way from the start to the Warden: map prop 6054538, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054538,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-5",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 5",
+   "position": [
+    -20858.95,
+    -945.11,
+    -6854.47
+   ],
+   "yaw": -143.6,
+   "basis": "Gate 5 of 8 on the way from the start to the Warden: map prop 6054576, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054576,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-6",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 6",
+   "position": [
+    -20782.44,
+    -945.57,
+    -6844.6
+   ],
+   "yaw": -74.9,
+   "basis": "Gate 6 of 8 on the way from the start to the Warden: map prop 6054579, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054579,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-7",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 7",
+   "position": [
+    -20746.29,
+    -945.43,
+    -6867.76
+   ],
+   "yaw": -44.9,
+   "basis": "Gate 7 of 8 on the way from the start to the Warden: map prop 6876346, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6876346,
+   "open": true,
+   "provenance": "derived"
+  },
+  {
+   "id": "up-prison-gate-8",
+   "creature_id": {
+    "normal": 62328
+   },
+   "name": "Prototentiary Gate 8",
+   "position": [
+    -20718.09,
+    -944.94,
+    -6904.65
+   ],
+   "yaw": 170.8,
+   "basis": "Gate 8 of 8 on the way from the start to the Warden: map prop 6054585, a laser fence (position and rotation: derived), which stays shut in the client as long as no unit is bound to it (ActivePropId). The unit: Creature2 62328, a door by its creation type, named for this room in the tables and placed by nothing (derived; that it belongs to this prop is a guess). Open from the start: designed. In the film of a retail run the first gate opens at the console of objective 2847 and a later one when its guards are down (reference: https://www.youtube.com/watch?v=eZsj02Rm_NA, 11:48 and 13:50); neither the console nor the guards are built, and the tables name no opener",
+   "role": "object",
+   "phase": 0,
+   "faction1": 219,
+   "faction2": 219,
+   "entity_type": 4,
+   "active_prop_id": 6054585,
+   "open": true,
+   "provenance": "derived"
   }
  ],
  "encounters": [
@@ -25580,9 +25756,9 @@
     ],
     "zone": 4333,
     "start": [
-     -20841.11,
-     -940.86,
-     -7005.36
+     -20812.42,
+     -946.02,
+     -7027.07
     ],
     "bosses": [
      {
@@ -25712,7 +25888,7 @@
     "main_points": 1000,
     "key": "prototentiary",
     "activate_main": true,
-    "basis": "Event room \"Sneak through the Prototentiary\" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess).",
+    "basis": "Event room \"Sneak through the Prototentiary\" (WorldZone 4333, objectives 2847, 2864 and 2678, anchors WL49824 and WL49683, derived). The stealth is not built: the room is the Gatekeeper at the gate, then the Warden by the cage (guess). Start: WorldLocation2 48490 (derived point), in the court before the first gate; that the group arrives there is a guess (the other rooms have such a point beside their arrival).",
     "provenance": "guess"
    },
    "lost_and_found": {
