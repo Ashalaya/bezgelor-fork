@@ -481,7 +481,7 @@ defmodule BezgelorWorld.Scripts.RuinsOfKelVoreth do
          {:timer, :drokk_poll, @forge_poll_ms},
          {:timer, :links, @link_poll_ms},
          {:timer, :casters_roll, 1_000},
-         {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170}},
+         {:spawn, @flames_receiver, @flames_receiver_at, %{tag: :flames_receiver, faction: 170, yaw: :math.pi()}},
          {:log, :info, "Ruins of Kel Voreth started (difficulty #{difficulty}, #{inspect(instance && instance.owner)})"}
        ] ++ doors ++ [door(34_155, :open)] ++ drokk_walls() ++ platforms() ++ grond ++ cage_actions(), state}
   end

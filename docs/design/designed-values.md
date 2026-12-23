@@ -16570,7 +16570,8 @@ its own label and basis.
 - **The receiver of [Dungeon] Into the Flames** (2026-12-13, GitHub #1948, report 2524; the outside copy removed
   2026-12-22). Quest 9446 (Dominion) is handed in to the Toric Antevian hologram (Creature2 47082, `questIdReceive00`
   9446) at its receiver location, WorldLocation2 45073 in this world (`112.0 -873.8 58.2`). `Scripts.RuinsOfKelVoreth`
-  spawns it at 45073 on load (faction 170, no facing). Its activate and anim-state prerequisite 19203 is event 161's
+  spawns it at 45073 on load (faction 170). It faces the arrival, a yaw of 180 degrees (owner's look in the client,
+  2026-12-22; 45073 carries no rotation). Its activate and anim-state prerequisite 19203 is event 161's
   objective 1695 (the briefing) Active (value 1, PublicEventStatus Active; see the briefing entry below), so it can be
   used only in here. The quest's alternate receiver location (WorldLocation2 45075, Auroria, 26 m from portal 33528) is
   the client's marker for a player still outside. A designed copy stood there until 2026-12-22, looked like the receiver
