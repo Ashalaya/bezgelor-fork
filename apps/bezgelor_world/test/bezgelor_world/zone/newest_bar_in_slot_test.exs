@@ -205,8 +205,10 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
     end
   end
 
-  test "an engineer's bot bar and the power suit's have a slot each, and each answers" do
-    zone = start_zone()
+  test "an engineer's bot bar and the power suit's have a slot each, each answers, and the bots' stays after the suit" do
+    # (the zone runs only the scripts it is given: here the suit's "Remove Power Suit")
+    button = {:spell, [80_398, 83_760], BezgelorWorld.Scripts.SnowblowerSuit, nil}
+    zone = start_zone(scripts: [button])
     guid = enter(zone, connection(), character: [class: 2, level: 20])
     cast(zone, guid, @artillerybot)
     assert eventually(fn -> Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar end, 5_000)
@@ -219,6 +221,15 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
     assert press(zone, guid, slot, @fourth) == :none
     # (its first button is a jet boost)
     assert press(zone, guid, slot, 0) == :cast
+
+    assert press(zone, guid, slot, 2) == :cast
+    assert eventually(fn -> not wears?(zone, guid, @suit) end, 3_000), "the suit is still on"
+    shown = shown(collect_packets(500))
+    assert List.last(for {^slot, set} <- shown, do: set) == 0
+    # Nothing takes the bots' bar away or puts it up again, and its buttons go on answering.
+    assert for({@pet_slot, set} <- shown, do: set) -- [@bot_bar] == []
+    assert Pets.shown_bar(info(zone, guid), @pet_slot) == @bot_bar
+    assert press(zone, guid, @pet_slot, @fourth) == :cast
   end
 
   test "an Exile takes off either power suit with the bar's last button" do
