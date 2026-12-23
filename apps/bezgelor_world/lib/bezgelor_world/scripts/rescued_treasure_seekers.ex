@@ -28,8 +28,6 @@ defmodule BezgelorWorld.Scripts.RescuedTreasureSeekers do
   @mission 2303
   @lopp 39_630
 
-  # "Was just looking for buried shiny!", "Oops, should've turned left at Algoroc!", "Lopp want to collect rocks, not
-  # get beaten by rocks!", "Lopp dug too deep."
   @lines [368_846, 368_848, 368_850, 368_854]
 
   # Timed on the recording at four frames a second, from the end of the dig.

@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.KillDrops do
   @moduledoc """
-  What a kill leaves for a VirtualCollect (32) step, "Collect Sandwisp Spider Legs from Sandwisp spiders": the
+  What a kill leaves for a VirtualCollect (32) step such as the spider legs of quest 7205: the
   virtual item as loot on the ground, which is the step's progress when the player picks it up.
 
   Retail recordings show it in every such step looked at: each spider of "Deep-Fry Everything" (7205) leaves a bag,

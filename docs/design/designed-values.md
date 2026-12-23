@@ -5378,10 +5378,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   only in its text when the client ties no unit to it (12 such rows have none):
   activating or killing a creature the full or short text names
   (`$(creature=N)`, `$m(creature=N)`, `$creature=N`) serves the step, unless
-  using the objective's unit drops the item as loot ("Jump through $m(creature=58900) to
-  charge the $(creature=58867)", Tresayne's Late Arrival 7759; "Collect
-  $vitem=1173 by killing $(creature=27743)"). `data` is the virtual item, not a
-  unit. Where: `ObjectiveRules.virtual_collect_text_units/1`. Status: derived
+  using the unit drops the item as loot. Examples include creature 58900 in quest 7759
+  and creature 27743 in objective 18496. The `data` field identifies the virtual
+  item. Where: `ObjectiveRules.virtual_collect_text_units/1`. Status: derived
   (2026-12-05).
 - **SpellSuccess, QuestAdvanceObjective (spell effect 0x2A, advances by
   `dataBits02`), CompleteQuest** objectives are handled although NF has no
@@ -5564,8 +5563,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Jabbithole pages of both quests (snapshots 2016-04-11) list five units with the target frame's
   active-quest icon: Ridgepaw Sniffer 56489, Spineridge Agent 38079, Spineridge Operative 38083,
   Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all spawned in the Corrupted Installation; a
-  kill of one can leave samples. Group 2362 of "Purging the Truth(bound)" (5397 objective 7941, "Kill
-  Truthbound cultists in the Truthbound Encampment", GitHub 1034) lists a Settler Depot, a Gallow Miner, a
+  kill of one can leave samples. Group 2362 of "Purging the Truth(bound)" (5397 objective 7941,
+  GitHub 1034) lists a Settler Depot, a Gallow Miner, a
   Deradune holdout, a Moodie and three deleted creatures; its Jabbithole page (snapshot 2016-04-09) marks
   the Truthbound Sentinel, Evocator, Vindicator and Convert in Whitevale, whose Whitevale Tract 2 rows
   (22456, 23656, 23657, 22458, 23658, 22460, 23660, 23519) are spawned inside the objective's marker; a

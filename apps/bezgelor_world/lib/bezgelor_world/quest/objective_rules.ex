@@ -20,10 +20,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
     * **VirtualCollect (32)**, data a VirtualItem: progresses when the player
       activates a creature of the objective's TargetGroup, or picks up what the kill of one
-      left (`BezgelorWorld.Quest.KillDrops`; a hidden objective counts the kill itself) ("Gather
-      supplies from the Exile Supply Crates", TargetGroup 4372 = crate 12919;
-      "collect ... by jumping into them or by destroying them", TargetGroup
-      4985 = Frostbite / Crystal Guardian). The virtual item itself is only a
+      left (`BezgelorWorld.Quest.KillDrops`). Hidden objectives count the kill itself.
+      Examples include TargetGroup 4372 (crate 12919) and TargetGroup 4985
+      (Frostbite and Crystal Guardian). The virtual item itself is only a
       name and an icon (VirtualItem.tbl); nothing is put in the inventory. For the objectives
       of `looted?/1` the unit drops the virtual item instead, as a pinata the player loots, and
       the loot is the progress (`BezgelorWorld.Zone.Loot.virtual_dropped/4`).
@@ -432,9 +431,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   defp text_names?(_objective, _creature_id), do: false
 
   # A VirtualCollect (32) with no TargetGroup and no unit the client ties to it names where its
-  # virtual item comes from only in its text: "Jump through $m(creature=58900) to charge the
-  # $(creature=58867)" (Tresayne's Late Arrival 7759), "Collect $vitem=1173 by killing
-  # $(creature=27743)" (18496). `data` is the virtual item, not a unit. Using or killing the
+  # virtual item comes from only in its text (creature 58900 for quest 7759 and creature
+  # 27743 for objective 18496). `data` identifies the virtual item. Using or killing the
   # creature the text names serves the step, as a TargetGroup's creature does, except where using
   # that unit drops the item as loot (`looted?/1`: the loot is the progress).
   defp virtual_text_names?(objective, creature_id),
