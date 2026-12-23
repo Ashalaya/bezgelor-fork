@@ -246,6 +246,34 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
   end
 
   test "Defense Protocol: a damage-over-time tick that destroys the absorb brings the Defense too", ctx do
+    engineer = absorb_tick(ctx, 0.0)
+    assert absorb_left(ctx, engineer) == 0, "the tick did not destroy the absorb"
+
+    eventually(
+      fn -> has?(ctx, engineer, @defense) end,
+      2_000,
+      "no Defense (#{@defense}) after a tick destroyed the absorb; the engineer's auras: #{inspect(ids(ctx, engineer))}"
+    )
+  end
+
+  test "Defense Protocol: a deflected tick leaves the absorb intact and grants no Defense", ctx do
+    engineer = absorb_tick(ctx, 1.0)
+    assert absorb_left(ctx, engineer) == 1
+
+    # Give a delayed proc the same window as the landed tick.
+    deadline = System.monotonic_time(:millisecond) + 2_000
+
+    eventually(
+      fn ->
+        refute has?(ctx, engineer, @defense)
+        System.monotonic_time(:millisecond) >= deadline
+      end,
+      2_000
+    )
+  end
+
+  # The Engineer in this fight normally deflects one tick in twenty. Exercise both outcomes through the zone.
+  defp absorb_tick(ctx, deflect) do
     slinger = holder(ctx, 997, nil, @spellslinger)
     engineer = holder(ctx, 998, @defense_protocol, @engineer)
     give_absorb(ctx, slinger, engineer)
@@ -261,25 +289,23 @@ defmodule BezgelorWorld.Combat.AmpAbsorbProcsTest do
       })
 
     # One point of absorb left and a tick already due, put through the zone's own tick.
-    :sys.replace_state(via(ctx.zone), fn state ->
-      now = System.monotonic_time(:millisecond)
+    at = System.monotonic_time(:millisecond)
 
-      state =
-        update_in(state.player_info[engineer][:absorbs], fn pools ->
-          Map.new(pools, fn {id, pool} -> {id, %{pool | amount: 1}} end)
-        end)
+    after_tick =
+      :sys.replace_state(via(ctx.zone), fn state ->
+        info =
+          state.player_info[engineer]
+          |> update_in([:absorbs], fn pools ->
+            Map.new(pools, fn {id, pool} -> {id, %{pool | amount: 1}} end)
+          end)
+          |> update_in([:properties], &Map.merge(&1, %{33 => 0.0, 101 => deflect}))
 
-      {info, _, _} = PlayerAuras.apply(state.player_info[engineer], engineer, aura, now - effect.tickTime)
-      {:noreply, state} = Instance.handle_info({:creature_tick, 1}, put_in(state.player_info[engineer], info))
-      state
-    end)
+        {info, _, _} = PlayerAuras.apply(info, engineer, aura, at - effect.tickTime)
+        {:noreply, state} = Instance.handle_info({:creature_tick, 1}, put_in(state.player_info[engineer], info))
+        state
+      end)
 
-    assert absorb_left(ctx, engineer) == 0, "the tick did not destroy the absorb"
-
-    eventually(
-      fn -> has?(ctx, engineer, @defense) end,
-      2_000,
-      "no Defense (#{@defense}) after a tick destroyed the absorb; the engineer's auras: #{inspect(ids(ctx, engineer))}"
-    )
+    assert after_tick.player_info[engineer].auras[aura.effect_unique_id].next_tick_at == at + effect.tickTime
+    engineer
   end
 end
