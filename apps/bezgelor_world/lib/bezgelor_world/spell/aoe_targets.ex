@@ -95,6 +95,8 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   @harm_effects [0x08, 0x0C, 0x05]
   @heal_effects [0x0A, 0x1D, 0x76]
   @effect_proxy 0x1A
+  # ThreatTransfer (`Spell.AuraEffects`).
+  @effect_threat_transfer 0x2F
   @proxy_depth 3
 
   # Spell4TargetMechanics flags: 0x10 on 11,187 of the 11,359 area spells whose effects only
@@ -119,9 +121,12 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   #     Festive, Mall and Nest Slanks, who are neutral to a player and so were neither foes nor allies), 77323
   #     and 80254 (12373), 77692 (12434), 77822, 77992, 78059 and 80273 (1116, the players' factions), 83443
   #     (14231: a group of 14230, one creature, and of 2081, the players' factions) and 83380 (1116).
+  #   * Security Clearance 46792 (base 30764): group 6786, Hycrest's two Fleeing Farmers, whom its ally
+  #     mechanic would leave out.
   # Only the spells listed are read this way; the rest keep their mechanic's disposition.
   @aoe_groups %{
     31_757 => 2329,
+    46_792 => 6786,
     77_191 => 12_344,
     77_323 => 12_373,
     80_254 => 12_373,
@@ -199,7 +204,14 @@ defmodule BezgelorWorld.Spell.AoeTargets do
     selection = Map.get(constraints, :targetSelection) || @closest
     origin = origin(cast, caster)
     preferred = Store.spell4_aoe_preferred_target(spell4.id)
-    disposition = if spell4.id == 34_573, do: :horn, else: disposition(spell4)
+
+    disposition =
+      cond do
+        spell4.id == 34_573 -> :horn
+        telegraph_effect?(spell4, [@effect_threat_transfer]) -> :threat_givers
+        true -> disposition(spell4)
+      end
+
     named = named_targets(spell4.id)
 
     required = required_prerequisite(spell4, caster)
@@ -238,6 +250,11 @@ defmodule BezgelorWorld.Spell.AoeTargets do
   # hostile Dazeroots. Use that row's own InTargetGroup prerequisite.
   defp for?(:horn, unit, caster, _can_hurt),
     do: SupportEffects.healable?(unit, caster) or Prerequisite.met?(11_463, unit)
+
+  # The allies whose threat an aura hands over (Code Red): only players have threat on a creature's list to
+  # give. The Engineer's own bots stand nearest and would take both places.
+  defp for?(:threat_givers, unit, caster, _can_hurt),
+    do: Map.get(unit, :type) == :player and SupportEffects.healable?(unit, caster)
 
   defp for?(:allies, unit, caster, _can_hurt), do: SupportEffects.healable?(unit, caster)
 
@@ -381,6 +398,15 @@ defmodule BezgelorWorld.Spell.AoeTargets do
       :error ->
         []
     end
+  end
+
+  defp telegraph_effect?(%{id: id}, types) do
+    id
+    |> Store.get_spell4_effects()
+    |> Enum.any?(
+      &(Map.get(&1, :effectType) in types and
+          band(Map.get(&1, :targetFlags, 0) || 0, @target_telegraph) != 0)
+    )
   end
 
   defp effect_kinds(_spell4_id, _flags, depth) when depth > @proxy_depth, do: []

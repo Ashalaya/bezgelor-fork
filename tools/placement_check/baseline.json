@@ -414,7 +414,7 @@
   {"creature": 62236, "position": [692.48, -1009.31, -4122.66], "source": "designed_spawns", "verdict": "floating", "world": 1061},
   {"creature": 53083, "position": [1885.22, -988.68, 1258.92], "source": "instances/malgrave-trail.json", "verdict": "inside a prop", "world": 1061},
   {"creature": 68506, "position": [1468.36, -834.65, 2533.65], "source": "instances/ultimate-protogames.json", "verdict": "inside a prop", "world": 1061},
-  {"creature": 18445, "position": [-2400.72, -868.02, -1991.02], "source": "instances/hycrest-insurrection.json", "verdict": "inside a prop", "world": 1149},
+  {"creature": 17722, "position": [-2522.0, -824.0, -1147.0], "source": "instances/hycrest-insurrection.json", "verdict": "unknown", "world": 1149},
   {"creature": 19295, "position": [-30.0, 0.0, 0.0], "source": "instances/malgrave-trail.json", "verdict": "unknown", "world": 1181},
   {"creature": 19295, "position": [-15.0, 0.0, -25.98], "source": "instances/malgrave-trail.json", "verdict": "unknown", "world": 1181},
   {"creature": 19295, "position": [-15.0, 0.0, 25.98], "source": "instances/malgrave-trail.json", "verdict": "unknown", "world": 1181},
