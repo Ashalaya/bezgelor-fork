@@ -5227,15 +5227,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Where: `Info.undriven?/1`. Status: designed (2026-12-13).
 - **Kill credit goes to everyone on the threat list** (NF), plus group members
   (see Groups). Status: NF-default.
-- **VirtualCollect** advances on activating or killing a creature of its
-  TargetGroup; TargetGroup type 11 (a group of groups) is expanded recursively;
+- **VirtualCollect** advances on activating a creature of its TargetGroup, or on
+  picking up what the kill of one left, or for a hidden step at the kill ("A kill
+  leaves a collecting step's item as loot" below); TargetGroup type 11 (a group of groups) is expanded recursively;
   EnterZone also credits a zone's parents. Where: `quest/relations.ex`,
   `quest/objective_rules.ex`. Status: designed (NF caches only type 1).
   A VirtualCollect with no TargetGroup names where its virtual item comes from
   only in its text when the client ties no unit to it (12 such rows have none):
   activating or killing a creature the full or short text names
-  (`$(creature=N)`, `$m(creature=N)`, `$creature=N`) counts, unless the
-  objective's unit drops the item as loot ("Jump through $m(creature=58900) to
+  (`$(creature=N)`, `$m(creature=N)`, `$creature=N`) serves the step, unless
+  using the objective's unit drops the item as loot ("Jump through $m(creature=58900) to
   charge the $(creature=58867)", Tresayne's Late Arrival 7759; "Collect
   $vitem=1173 by killing $(creature=27743)"). `data` is the virtual item, not a
   unit. Where: `ObjectiveRules.virtual_collect_text_units/1`. Status: derived
@@ -5421,7 +5422,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   Jabbithole pages of both quests (snapshots 2016-04-11) list five units with the target frame's
   active-quest icon: Ridgepaw Sniffer 56489, Spineridge Agent 38079, Spineridge Operative 38083,
   Ridgepaw Hunter 56490 and Spineridge Watcher 38082, all spawned in the Corrupted Installation; a
-  kill of one gives a sample. Group 2362 of "Purging the Truth(bound)" (5397 objective 7941, "Kill
+  kill of one can leave samples. Group 2362 of "Purging the Truth(bound)" (5397 objective 7941, "Kill
   Truthbound cultists in the Truthbound Encampment", GitHub 1034) lists a Settler Depot, a Gallow Miner, a
   Deradune holdout, a Moodie and three deleted creatures; its Jabbithole page (snapshot 2016-04-09) marks
   the Truthbound Sentinel, Evocator, Vindicator and Convert in Whitevale, whose Whitevale Tract 2 rows
@@ -6553,6 +6554,39 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `tools/ground_truth/jabbithole_virtual_collect.py` from Jabbithole's database; matched to Creature2
   by name and world). Jabbithole does not tie a creature to one objective, so a quest with several such
   steps gives them the same units. Status: reference (the units), designed (counting them for the step).
+- **A kill leaves a collecting step's item as loot, and the pickup is the progress** (2026-12-23, GitHub #2763,
+  reports 3315 and 3557). A kill that serves a VirtualCollect (32) step leaves the virtual item in a bag for each
+  player who has the kill's credit; taking it adds what it holds. We counted one at the kill. Basis (reference):
+  retail recordings of seventeen such steps, in each of which the tracker moves at the pickup and not at the death; in
+  "Deep-Fry Everything" (7205) a kill step of the same fight moves at each death while the collecting step waits
+  (https://www.youtube.com/watch?v=8taEZG7Pl20&t=272). How many pieces is **our choice**, since no client table gives it:
+  - *General draw:* `mean = max(1, 0.065 * count, 1.2 * XpMultiplier ^ 0.6)` (UnitProperty2 131, at most a Prime's 3.2),
+    then a number from half the mean to one and a half times it, rounded by chance so that the mean stays: at a mean of 1
+    a kill leaves nothing once in eight. A step of five or fewer leaves one at every kill. No kill leaves more than the
+    step's count. Fitted to the seventeen steps' trackers (counts 5 to 60, about 170 kills). Each step predicted by a fit
+    without it, the kills it takes are off by a factor of 1.26 on average and 1.74 at worst; one a kill was off by 1.68 and
+    6.3. The shape was picked from five tried, so the error is somewhat flattering. No recording covers the steps of 50
+    pieces, a count below 5, or a group's or raid's ranks.
+    The readings are in `tools/research/virtual_kill_draw.py`, which fits the rule again. Of the seventeen steps, twelve
+    have a row; the rule gives the other five as they were read: Artifacts of the Sisterhood 9826 (11 pieces of 14 from 9
+    kills, https://www.youtube.com/watch?v=KmENzJVhUa0&t=726), Prowler Pelts 9763 (6 of 8 from 6, the same at 60 s),
+    Raucous Razortail 9766 (5 of 8 from 5, at 173 s), Seismic Disruption 13725 (2 of 12 from 2,
+    https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1444) and Fragments are Better than Nothing 10386 (one at each of 7
+    kills, https://www.youtube.com/watch?v=jcd16h1UZfw&t=130 and https://www.youtube.com/watch?v=dLfSKeKixrU&t=81).
+  - *Rows of their own:* fourteen steps have amounts of their own (`designed_virtual_kill_drops.json`): twelve after
+    their recordings, 13744 and 14277 after the other faction's step on the same units. The `basis` of a row gives the
+    readings, or names the step it copies.
+  - *A player who could not take the bag*, dead or more than 100 m from the kill (an instance credits its whole party),
+    gets the pieces at once. Recordings show solo play only.
+  - *Bags still on the ground* are not counted: a kill leaves another although they would do, as the recording of 7205
+    shows. A bag lies for the time of any other loot (180 s); recordings do not show how long it lay. One that
+    nobody takes goes as any other loot does and gives nothing: ours, as no recording read shows a bag left lying.
+  - *Look:* the generic item model (Creature2 17512) with a quest item's yellow outline: two of them lie by two dead
+    Sandshifters in a recording with the stock interface, and the step moves by two as they go
+    (https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1446). The labelled bags of the 7205 recordings are an add-on's icons.
+  - *Hidden steps* (flag 0x8) count at the kill: the tracker does not show them.
+  Where: `BezgelorWorld.Quest.KillDrops`, `Zone.PlayerQuests.kill_drops/3`, `Zone.Loot.virtual_killed/4`. Status:
+  reference (loot, and progress at the pickup), guess (the amounts).
 - **Marauder pieces dropped as loot** (2026-12-05, 10587 and 10592). The Pantaloons (VirtualCollect 21444 and
   21460, VirtualItem 1227) and the Boots (21458 and 21462, VirtualItem 1228) are steps with no TargetGroup; the
   Clothesline (75495, 75485) and the Footlocker (75358, 75359) stand in for them. **Our choice:** using one of
@@ -12638,7 +12672,7 @@ and takes fifteen gifts in each (4502 to 4505), with the optional "Finish all fo
 - `A Doorbuster finished after the time limit is a station won, and paid as one` — the row calls the limit optional, and in the recordings of the other stations whose clock ran out only the bonus was lost — definition 679, no entry in `run.time_goals` — derived
 - `The announcer's lines (635724 at the gather, 635725 to 635728 as each store opens, 635731 or 635730 at the end) are communicator lines of Creature2 68307 to every player in the mall` — recorded, except 635730 — `Scripts.Winterfest.Doorbuster` — derived
 - `A present counts when its gift is taken, not when it breaks; every player who fought it has a gift of their own, and any member's gift counts for the store` — the steps are VirtualCollect rows; how retail shared a present between the members of a group is not known — `Zone.Loot.virtual_dropped/5` — guess (the sharing)
-- `An event unit leaves its gift also while the player has an earlier one waiting; a quest unit does not` — recorded: about ten presents broken before the gifts were taken, and the bar went from 0 to 66 percent at once — `Zone.Loot.virtual_dropped/5` — derived (recordings)
+- `An event unit leaves its gift also while the player has an earlier one waiting; a quest unit that is used does not` — recorded: about ten presents broken before the gifts were taken, and the bar went from 0 to 66 percent at once — `Zone.Loot.virtual_dropped/5` — derived (recordings)
 - `A store's shutter is two units of the same display: the door that is broken (68250, 68329, 68331, 68333) and a door entity behind it (68187, 68328, 68330, 68332) that opens when the first one dies and stays open` — the mall's data places both at the same spot; recorded: the shutter slides down and the doorway stays open — `Scripts.Winterfest.Doorbuster` — derived
 - `A broken door leaves no gift, so a store takes fifteen presents` — the rows' TargetGroups (12401, 12402, ...) list the door and the wall beside the presents, but the client's text for the gift is "a prize found in a Doorbuster present you broke open" — script flag `no_gift`, `Zone.Loot.killed/4` — derived
 - `When a store's count is full its remaining presents break at once` — recorded, with the same burst — `Scripts.Winterfest.Doorbuster` — derived
@@ -14267,11 +14301,12 @@ prerequisites, the satchel stack limit 250 of RewardPropertyPremiumModifier
   every one of them, and a unit sent without them could not be attacked. Where: `tools/spawn_importer/build_spawns.py`,
   `Zone.Creatures`, `ServerEntityCreate.from_creature/1`. Status: reference
   (the capture); client check.
-- **Using a quest object of the gathering unit type counts as destroying it** (the Osun Ore Deposits, 30872, of
+- **Using a quest object of the gathering unit type counts for the quest** (the Osun Ore Deposits, 30872, of
   Exanite Examination; GitHub #2477, 2026-12-20). Its harvesting info names no tradeskill but a condition,
   Prerequisite 10971, the quest's step: for a player on the step a use gives one sample and takes the deposit away,
   for anyone else it does nothing. Where: `Zone.Harvest` (`can_harvest?/4`); test `zone_harvest_test.exs`.
-  Basis: the prerequisite is the client's; that a use does what breaking it does is designed.
+  Basis: the prerequisite is the client's; that a use counts is designed. For a player on the step,
+  breaking a deposit leaves the ore as loot instead (Quests, "A kill leaves a collecting step's item as loot").
 - **A gathered node is gone for everyone and returns after 3-5 minutes**
   (random). Where: `Zone.Harvest:@respawn_ms`. Status: designed; to tune.
 - **A pressed node's reach is the service reach** (GameFormula 237, 20

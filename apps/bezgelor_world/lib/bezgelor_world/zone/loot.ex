@@ -471,7 +471,7 @@ defmodule BezgelorWorld.Zone.Loot do
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
-          source != :event,
+          source == :quest,
           do: id
 
     case Enum.uniq(virtual_ids) -- waiting do
@@ -479,14 +479,39 @@ defmodule BezgelorWorld.Zone.Loot do
         state
 
       ids ->
-        party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops =
-          for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
-
-        profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
-        place_drops(state, party, drops, unit, Config.get(), profile)
+        place_virtual(state, guid, unit, Enum.map(ids, &{&1, 1}), source)
     end
   end
+
+  @doc """
+  The kill of `unit` leaves these bags of virtual items, `{item, pieces}`, for player `guid` alone
+  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"); picking one up is the quest
+  progress. Each kill leaves its own, whatever still lies there. A player who has the kill's credit but could not take
+  them, dead or beyond the group's loot range (an instance credits its whole party), gets them at once. A bag
+  nobody takes goes as any other loot does.
+  """
+  @spec virtual_killed(map(), non_neg_integer(), Entity.t(), [{non_neg_integer(), pos_integer()}]) :: map()
+  def virtual_killed(state, _guid, _unit, []), do: state
+
+  def virtual_killed(state, guid, %Entity{} = unit, bags) do
+    if eligible?(state, guid, unit.position, Config.get().group_range) do
+      place_virtual(state, guid, unit, bags, :kill)
+    else
+      for {id, pieces} <- bags, do: virtual_looted(guid, id, pieces, :kill)
+      state
+    end
+  end
+
+  defp place_virtual(state, guid, unit, bags, source) do
+    party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
+    drops = for {id, n} <- bags, do: %{kind: :virtual, item_id: id, count: n, quality: 0, source: source}
+    profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
+    place_drops(state, party, drops, unit, Config.get(), profile)
+  end
+
+  # To the zone itself, after the message it is in: the pickup is quest progress.
+  defp virtual_looted(guid, virtual_id, count, source),
+    do: GenServer.cast(self(), {:quest_event, guid, {:virtual_item_looted, virtual_id, count, source}})
 
   defp drop_for_party(state, party, profile, creature, config) do
     classes = for g <- party.members, c = char_field(state, g, :class), do: c
@@ -952,11 +977,11 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
-  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it and the
+  # A virtual item (`virtual_dropped/5`, `virtual_killed/4`): nothing for the bags; the quest step that collects it and the
   # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
   defp deliver(
          state,
-         %{drop: %{kind: :virtual, item_id: virtual_id, count: count}},
+         %{drop: %{kind: :virtual, item_id: virtual_id, count: count, source: source}},
          recipient,
          how
        ) do
@@ -967,7 +992,7 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
+        virtual_looted(recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(

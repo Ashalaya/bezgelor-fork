@@ -1917,10 +1917,11 @@
    "status": "probable",
    "hypotheses": [
     {
-     "statement": "Activating or killing a member of the objective's TargetGroup gives one (designed)",
+     "statement": "Activating a member of the objective's TargetGroup gives one (designed); the kill of a member can leave loot whose pickup is the progress, and a hidden objective counts the kill itself",
      "confidence": "medium",
      "evidence": [
-      "docs/research/2026-10-10-quest-objectives.md"
+      "docs/research/2026-10-10-quest-objectives.md",
+      "docs/design/designed-values.md, Quests, \"A kill leaves a collecting step's item as loot, and the pickup is the progress\""
      ],
      "counter_evidence": [
       "How the retail server credited it is not in the client"
@@ -1956,11 +1957,13 @@
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
+    "BezgelorWorld.Quest.KillDrops.drops?/1",
     "BezgelorWorld.Quest.ObjectiveRules.purchase_matches?/3",
     "BezgelorWorld.Quest.ObjectiveRules.virtual_collect_reference/1"
    ],
    "tests": [
     "apps/bezgelor_world/test/quest/virtual_collect_reference_test.exs",
+    "apps/bezgelor_world/test/quest/kill_drops_test.exs",
     "apps/bezgelor_world/test/quest/objective_types_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/e2e/client_session_test.exs",
