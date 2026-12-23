@@ -41,7 +41,8 @@ defmodule BezgelorData.QuestHoldouts do
       applies), or somebody the scene brings in. One can come `appear_ms` after the victory; where an attacker fell
       (`body`, a Creature2 id), whose body goes then, `at` standing in when no body is left or it lies more than
       `body_within_m` from the first point of the `path`; of a `faction` other than its row's; and holding the animation
-      of an `emote` (an Emotes row that changes the stand state) where it stands. A point of the `path` can be
+      of an `emote` (an Emotes row that changes the stand state) where it stands, and that of a `gait` (a VisualEffect row)
+      while it walks. A point of the `path` can be
       `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there;
     * `look` is the StandState of the unit it starts with (an animated prop has a look per state), `[idle, running]`: the
       screen of an Exo-Lab console is red (4, State1), and green while its defence runs (3, State0);
@@ -126,6 +127,7 @@ defmodule BezgelorData.QuestHoldouts do
               body: pos_integer() | nil,
               body_within_m: float() | nil,
               emote: pos_integer() | nil,
+              gait: pos_integer() | nil,
               faction: pos_integer() | nil,
               leave_ms: non_neg_integer(),
               path: [
@@ -297,6 +299,7 @@ defmodule BezgelorData.QuestHoldouts do
       body: l["body"],
       body_within_m: l["body_within_m"] && l["body_within_m"] / 1,
       emote: l["emote"],
+      gait: l["gait"],
       faction: l["faction"],
       leave_ms: l["leave_ms"],
       path: Enum.map(l["path"], &leg(&1, l["speed"])),

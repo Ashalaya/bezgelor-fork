@@ -274,7 +274,8 @@ defmodule BezgelorWorld.Script.Actions do
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
       of a scripted checklist achievement, which completes when its rows are all set
     * `{:visual_effect, who, visual_effect_id}` - play a VisualEffect row on units or players with no
-      spell (a creature's own materialise or dissolve visual)
+      spell (a creature's own materialise or dissolve visual); `{:visual_effect, who, id, %{only_for: player, ms: ms}}`
+      for one player, for up to `ms` (4,000 without it)
     * `{:fade, who}` - a player's screen fades to black, over the UI too, and stays black until
       `{:fade_end, who}`
     * `{:screen_effect, who, full_screen_effect_id}` - a FullScreenEffect row over a player's screen (2 the

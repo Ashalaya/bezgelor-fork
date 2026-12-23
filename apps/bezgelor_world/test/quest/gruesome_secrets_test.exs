@@ -227,10 +227,10 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
 
     assert_action(zone, {:spawn, @prisoner, _, %{only_for: ^guid, faction: 219}}, @patience)
     [at] = for {_, {:spawn, @prisoner, at, %{only_for: ^guid}}} <- actions(zone), do: at
-    # (he stands bent, as a wounded man)
+    # (he stands bent, as a wounded man, and puts his claws away: the emote does both)
     assert_action(
       zone,
-      {:stand_state, {:spawned, {:leaver, @step, @prisoner, ^guid}}, 7, 101},
+      {:emote, {:spawned, {:leaver, @step, @prisoner, ^guid}}, 101, :silent},
       @patience
     )
 
@@ -262,7 +262,15 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     assert_in_delta ms, 1_000 * distance(from, to) / 5.0 + 1_180, 2
 
     assert {to, 3.0, ms} = first_leg(log, @prisoner)
-    assert_in_delta ms, 1_000 * distance(at, to) / 3.0 + 1_780, 2
+    walk = 1_000 * distance(at, to) / 3.0
+    assert_in_delta ms, walk + 1_780, 2
+
+    # He walks bent, each time for as long as he walks, and his player alone is sent it; the guard walks as he is.
+    assert [{@prisoner, %{only_for: ^guid, ms: first}}, {@prisoner, %{only_for: ^guid, ms: second}}] =
+             for {:visual_effect, {:spawned, {:leaver, _, who, _}}, 7019, opts} <- log, do: {who, opts}
+
+    assert_in_delta first, walk, 2
+    assert_in_delta second, 5_003, 2
 
     assert script_errors(zone) == []
   end

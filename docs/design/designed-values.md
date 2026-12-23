@@ -6135,8 +6135,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     of the place; that the attackers turn back 101 m from where their fight began (80 m and the 21.2 m from the marker to
     its farthest point); that the guard is 13028, of the client's ten rows of that name the one from Hycrest with the
     armour, helmet and rifle of the recording; that the prisoner is the attacker's own row, 24369 (his "Escort Creature"
-    row, 25713, lies on its back wherever it stops), and waits in the bent stance of emote 101; that he keeps his claws
-    and walks upright, unlike in the recording; that both have the faction of Prisoner Rodaeus (25337), 219, for the
+    row, 25713, lies on its back wherever it stops), waits in the bent stance of emote 101, which also puts his claws
+    away, and walks bent by VisualEffect 7019, the same model sequence played over the walk (the recording shows the
+    stance, the walk and the claws put away within half a second; how retail did it is not known); that both have the faction of Prisoner Rodaeus (25337), 219, for the
     prisoner's own (218) attacks players and the guard's (170) Exiles; that the prisoner gets up turned to Marcus, and 3 m
     from him instead of where he fell when the body lies more than 22 m from where he waits (he would come late for his
     line); that the prisoner walks at 3 m/s, and the guard runs in at 5 m/s and walks off at 3 m/s; that each

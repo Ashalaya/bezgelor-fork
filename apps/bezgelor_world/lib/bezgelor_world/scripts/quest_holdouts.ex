@@ -169,10 +169,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     do: appear(ctx, objective_id, leaver, Enum.filter(players, &Context.player(ctx, &1)))
 
   # The next leg of who goes off after a victory, from the point the last one ended at, or the end of the way.
-  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [leg | path]}, _ctx) do
+  def on_timer({:leaver, _objective_id, _creature_id, player} = tag, {leaver, from, [leg | path]}, _ctx) do
     {to, speed, wait_ms} = leg(leg, leaver)
-    ms = max(round(1000 * Context.distance(from, to) / speed), 1) + Holdout.scale(wait_ms)
-    [{:move_to, {:spawned, tag}, to, speed}, {:timer, tag, ms, {leaver, to, path}}]
+    walk_ms = max(round(1000 * Context.distance(from, to) / speed), 1)
+
+    [
+      {:move_to, {:spawned, tag}, to, speed},
+      {:timer, tag, walk_ms + Holdout.scale(wait_ms), {leaver, to, path}}
+      | gait(tag, leaver.gait, %{only_for: player, ms: walk_ms})
+    ]
   end
 
   def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {_leaver, _from, []}, _ctx),
@@ -239,9 +244,14 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     for(body <- bodies, do: {:despawn, body.guid}) ++ come
   end
 
-  # (StandState 7 with an Emotes row that changes the stand state: the unit holds its animation)
+  # (an Emotes row that changes the stand state: the unit holds its animation where it stands, and puts its weapons away
+  # when the row says so, `SheathWeapons`)
   defp stance(_tag, nil), do: []
-  defp stance(tag, emote), do: [{:stand_state, {:spawned, tag}, 7, emote}]
+  defp stance(tag, emote), do: [{:emote, {:spawned, tag}, emote, :silent}]
+
+  # A walk drops that animation. A VisualEffect row's model sequence is played over the walk, from the hips up.
+  defp gait(_tag, nil, _opts), do: []
+  defp gait(tag, visual_effect, opts), do: [{:visual_effect, {:spawned, tag}, visual_effect, opts}]
 
   # Where the body lies, unless that is so far from the first point of the way that who gets up there would come late
   # for the rest of the scene.

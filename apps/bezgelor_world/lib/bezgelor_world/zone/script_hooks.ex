@@ -2226,23 +2226,30 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A VisualEffect row played on units or players with no spell: `{:visual_effect, who, visual_effect_id}`. It is a
   # keyframe of a cinematic (ServerCinematicVisualEffectAdd), and the client plays keyframes only inside one, so each is
-  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone.
+  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone, or to
+  # `only_for:` one player (whose copy of a unit it is). It lasts `ms:` at the longest.
   @visual_effect_ms 4_000
-  defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
+  defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, effect),
+    do: apply_action(state, key, {:visual_effect, who, visual_effect_id, %{}}, effect)
+
+  defp apply_action(state, key, {:visual_effect, who, visual_effect_id, opts}, _effect) do
+    ms = Map.get(opts, :ms, @visual_effect_ms)
+
     for guid <- units(state, key, who) do
       packets = [
-        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: @visual_effect_ms}},
+        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: ms}},
         {:server_cinematic_visual_effect_add,
          %World.ServerCinematicVisualEffectAdd{
            visual_effect_unique_id: visual_effect_key(guid, visual_effect_id),
            visual_effect_id: visual_effect_id,
            unit_id: guid
          }},
-        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: @visual_effect_ms}},
+        {:server_cinematic_notify, %World.ServerCinematicNotify{delay: ms}},
         {:server_cinematic_complete, %World.ServerCinematicComplete{}}
       ]
 
-      for {_pg, %{connection: conn}} <- state.player_info,
+      for {pg, %{connection: conn}} <- state.player_info,
+          pg == Map.get(opts, :only_for, pg),
           {opcode, packet} <- packets,
           do: Connection.send_packet(conn, opcode, encode(packet))
     end
