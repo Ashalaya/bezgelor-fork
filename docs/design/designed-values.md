@@ -16884,6 +16884,14 @@ its own label and basis.
   health; its 1000 % row is for a Bloodsucker Flea only.** Derived: the 1000 %
   row's prerequisite 26328 holds through IsCreature 16168/26327 (the fleas);
   the server now checks those two, before it let the row land on players.
+  The cage and the flea are both of faction 691, so the spell is one of the few
+  whose damage lands on a friendly unit (`Spell.Caster` `@friendly_damage_spells`;
+  GitHub #2733).
+- **Grond's fleas follow up to 90 m from where their fight began, as he does,
+  not the 40 m of an ordinary creature.** Basis: guess (they are there to be led
+  into a cage, and a flea that ran home half way could not be: GitHub #2733); no
+  source gives their range. Where: `Scripts.RuinsOfKelVoreth` `@flea_leash`.
+  Status: to tune.
 - **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
   the Blood Pit from the start of the run to its end; a player or Bloodsucker
   Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is
