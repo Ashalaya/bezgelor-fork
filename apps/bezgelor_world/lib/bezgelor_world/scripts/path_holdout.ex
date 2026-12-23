@@ -657,15 +657,21 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     come = for guid <- arrivals(s, ctx), guid not in stay, do: guid
     s = %{s | participants: MapSet.new(stay ++ come)}
 
-    if MapSet.size(s.participants) == 0 do
-      {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
-      {leave_packets ++ actions, s}
-    else
-      joined =
-        for(guid <- come, do: {:packet, guid, status_packet(s, ctx)}) ++
-          starter_in_use(s, come, true) ++ hidden(s, come, :hide_from)
+    cond do
+      MapSet.size(s.participants) == 0 ->
+        {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
+        {leave_packets ++ actions, s}
 
-      {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
+      left != [] and not anybody_alive?(s, ctx) ->
+        {actions, s} = finish(s, :fail_death, ctx)
+        {leave_packets ++ actions, s}
+
+      true ->
+        joined =
+          for(guid <- come, do: {:packet, guid, status_packet(s, ctx)}) ++
+            starter_in_use(s, come, true) ++ hidden(s, come, :hide_from)
+
+        {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
     end
   end
 
@@ -743,11 +749,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       s = %{s | participants: MapSet.delete(s.participants, guid)}
       left = {:packet, guid, ending(s, :fail_leave_area)}
 
-      if MapSet.size(s.participants) == 0 do
-        {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
-        {[left | actions], s}
-      else
-        {[left], s}
+      cond do
+        MapSet.size(s.participants) == 0 ->
+          {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
+          {[left | actions], s}
+
+        not anybody_alive?(s, ctx) ->
+          {actions, s} = finish(s, :fail_death, ctx)
+          {[left | actions], s}
+
+        true ->
+          {[left], s}
       end
     else
       :ok
@@ -755,6 +767,10 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   end
 
   def on_remove_from_map(_entity, _ctx), do: :ok
+
+  # The dead do not hold it: with the last of the living gone it is lost, as when that one dies (a timed holdout's limit
+  # is its victory, and the dead would win it).
+  defp anybody_alive?(s, ctx), do: Enum.any?(s.participants, &match?(%{alive?: true}, Context.player(ctx, &1)))
 
   # One gives up: its scene, and it is beaten at the end of it.
   @impl true
