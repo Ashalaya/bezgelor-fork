@@ -573,11 +573,12 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       (vehicle = BezgelorWorld.Escorts.ride_vehicle(Map.get(o, :id))) != nil ->
         {:ride, vehicle}
 
-      # An ActivateEntity with no TargetGroup and no marker that the server credits on a designed unit
+      # An ActivateEntity with no TargetGroup that is no place and that the server credits on a designed unit
       # (ObjectiveRules.designed_use_units/1): "Escape the Diluvian Depths" (11557, A Narrow Escape 6641),
       # whose `data` read as a TargetGroup is Exile wildlife of another continent, is done by using the
-      # Ikthian Transport Controls.
-      type == 5 and tg == 0 and Map.get(o, :locations, []) == [] and
+      # Ikthian Transport Controls. "Collect Fireflies by jumping through them" (10491) has markers that
+      # only show where some of the swarms are.
+      type == 5 and tg == 0 and not BezgelorWorld.Quest.ObjectiveRules.location_objective?(o) and
           BezgelorWorld.Quest.ObjectiveRules.designed_use_units(Map.get(o, :id)) != [] ->
         activate(BezgelorWorld.Quest.ObjectiveRules.designed_use_units(o.id), o)
 

@@ -5402,8 +5402,10 @@ defmodule BezgelorWorld.Spell.Caster do
         {targets, actions ++ learns, proxies}
 
       # Disembark: each player it hits leaves its mount (the Riding Licenses end with it, so the
-      # next summon rides at the new speed).
-      type == @effect_disembark ->
+      # next summon rides at the new speed). Firefly Flourish's row (35740) asks its caster not to be
+      # on a hoverboard (prerequisite 38811), so a rider of one keeps it.
+      type == @effect_disembark and
+          Prerequisite.met?(Map.get(effect, :prerequisiteIdCasterApply, 0), caster_unit) ->
         dismounts =
           for t <- targets,
               Bitwise.band(t.flags, flags) != 0 and Map.get(t.unit, :type) == :player,

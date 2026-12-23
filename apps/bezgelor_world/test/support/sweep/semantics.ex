@@ -190,7 +190,8 @@ defmodule BezgelorWorld.Sweep.Semantics do
          Map.get(ctx.members, Map.get(o, :target_group, 0), []) ++
          ObjectiveRules.virtual_collect_text_units(o) ++
          (o |> ObjectiveRules.virtual_collect_reference() |> Map.values() |> Enum.concat()) ++
-         faction_members ++ ObjectiveRules.event_use_units(o))
+         faction_members ++
+         ObjectiveRules.event_use_units(o) ++ ObjectiveRules.designed_use_units(o.id))
       |> Enum.reject(&(&1 == 0))
       |> Enum.uniq()
 
@@ -209,7 +210,8 @@ defmodule BezgelorWorld.Sweep.Semantics do
   # activation prompt, not a datacube or a vehicle to board, no auto attack:
   # `ObjectiveRules.inert_scenery?/1`) has nothing to press or
   # cast at, so it is activated only by passing through it, when an objective says so
-  # (`ObjectiveRules.pass_through_unit?/1`), or, a harvest node (Creature2 CreationTypeEnum 5), by
+  # (`ObjectiveRules.pass_through_unit?/1`) or its pad record does (`activates`,
+  # `BezgelorWorld.Zone.SpeedPads`), or, a harvest node (Creature2 CreationTypeEnum 5), by
   # gathering it (`BezgelorWorld.Zone.Harvest`). Before bez-ie6 the zone credited every inert unit
   # a player came near, and this counted all of them.
   @harvest_node 5
@@ -217,6 +219,7 @@ defmodule BezgelorWorld.Sweep.Semantics do
   defp possible?(:activate, c) do
     not ObjectiveRules.inert_scenery?(c) or ObjectiveRules.pass_through_unit?(c) or
       ObjectiveRules.touch_collectable?(c) or
+      match?(%{activates: true}, BezgelorWorld.Zone.SpeedPads.record(c)) or
       match?({:ok, %{CreationTypeEnum: @harvest_node}}, Store.get_creature_full(c))
   end
 
