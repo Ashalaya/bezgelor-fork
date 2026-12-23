@@ -579,6 +579,45 @@ defmodule BezgelorWorld.Zone.PathSettlerZoneTest do
     assert build_result() == {1, 11}
   end
 
+  # Vendbot 9000 (group 406, 5 parts) waits for the Invasion Point (393, 6 parts) of the same depot.
+  test "a build that waits for another is refused with a line that names it, and costs nothing" do
+    {zone, guid, character} = start(1)
+    stock(character, 5, 6)
+    open_depot(zone, guid, 24_975)
+    _ = collect_packets(500)
+
+    assert build_tier(zone, guid, 406, 0) == 1
+    {:ok, first} = BezgelorData.get_text(Paths.row(:improvement_group, 393).localizedTextIdName)
+    assert first != ""
+    line = system_line(await_packet(:server_chat, 60_000))
+    assert line =~ first, "the line does not name #{first}: #{line}"
+
+    assert held(character) == {5, 6}
+    assert Instance.path_summary(zone).improvements == []
+
+    # Once that one stands the same build is taken.
+    assert build_tier(zone, guid, 393, 0) == 0
+    assert build_tier(zone, guid, 406, 0) == 0
+    assert held(character) == {0, 0}
+  end
+
+  # ServerChat up to its text: channel (14 bits), chat id (64), three flags, realm (14), sender (64).
+  defp system_line(data) do
+    r = PacketReader.new(data)
+
+    r =
+      Enum.reduce([14, 64, 3, 14, 64], r, fn bits, r ->
+        {:ok, _, r} = PacketReader.read_bits(r, bits)
+        r
+      end)
+
+    {:ok, _name, r} = PacketReader.read_wide_string(r)
+    {:ok, _realm, r} = PacketReader.read_wide_string(r)
+    {:ok, _presence, r} = PacketReader.read_bits(r, 3)
+    {:ok, text, _} = PacketReader.read_wide_string(r)
+    text
+  end
+
   test "an Explorer's scavenger hunt starts at its creature and lists its clues" do
     {_account, character} = account_with_character(%{world_id: 51, world_zone_id: 13})
     MemoryStore.reset(character.id)

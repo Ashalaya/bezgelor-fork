@@ -28,6 +28,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
   alias BezgelorWorld.Path.SettlerStructures
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorProtocol.Packets.World, as: W
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Path.{Explorer, LoreScans, Missions, Scientist, Settler}
   alias BezgelorWorld.Quest.ScanSteps
   alias BezgelorWorld.Scripts.PathHoldout
@@ -533,7 +534,8 @@ defmodule BezgelorWorld.Zone.PathHooks do
   defp settler_depot(state, _guid, _info, _unit_id, _creature_id, _path), do: state
 
   # A group that needs another standing first (Vendbot 9000 after the Invasion Point) is refused,
-  # with its own result, until it does.
+  # with its own result, until it does, and told which one: the client's window only closes on a result
+  # (BuildMap.lua, SettlerBuildResult), whatever it says.
   defp outpost_ready(state, guid, info, group) do
     if Settler.outpost_ready?(group, hooks(state).settler.improvements, now()) do
       :ok
@@ -547,7 +549,22 @@ defmodule BezgelorWorld.Zone.PathHooks do
         path_settler_improvement_group_id: group.id
       })
 
+      send_to(info, ServerChat.system(outpost_line(group)))
+
       {:refused, state}
+    end
+  end
+
+  defp outpost_line(group) do
+    required =
+      PathData.row(:improvement_group, group.pathSettlerImprovementGroupIdOutpostRequired)
+
+    case {text(group.localizedTextIdName), required && text(required.localizedTextIdName)} do
+      {name, first} when name != "" and first not in [nil, ""] ->
+        "#{name} cannot be built yet: #{first} has to stand first."
+
+      _ ->
+        "This improvement cannot be built yet: another one has to stand first."
     end
   end
 
