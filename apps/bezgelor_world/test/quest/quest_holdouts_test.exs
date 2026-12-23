@@ -3486,6 +3486,24 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert eventually(fn -> length(creatures_of(zone, @tinia, place, 200.0)) == 1 end, @patience)
       assert script_errors(zone) == []
     end
+
+    test "who was away when she got there does the last step by talking to her", %{id: id, zone: zone} do
+      %{leavers: [%{path: path}]} = QuestHoldouts.get(@dominion_pod_step)
+      place = List.last(path)
+      save(id, @dominion_deep, 1, [1, 1, 0])
+
+      guid =
+        hardy(zone, connection(),
+          id: id,
+          position: place,
+          character: [level: 46, faction_id: 166, race: 1],
+          health: 5_000_000
+        )
+
+      [tinia] = creatures_of(zone, @tinia, place, 3.0)
+      Instance.entity_interact(zone, guid, tinia.entity.guid)
+      assert eventually(fn -> objectives(id, @dominion_deep) == [1, 1, 1] end, @patience)
+    end
   end
 
   # -- helpers -------------------------------------------------------------------------------------
