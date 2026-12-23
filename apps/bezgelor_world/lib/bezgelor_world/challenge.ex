@@ -1117,6 +1117,10 @@ defmodule BezgelorWorld.Challenge do
   # (Scripts.Housing.TrenchBattlefield).
   defp counts?(%{id: id}, {:kill, _cid, _groups}) when id in [746, 978], do: false
 
+  # Squirg Run: its goal is 1, for all of the zombies, which the plug's script counts
+  # (Scripts.Housing.SquirgRun); by its target group the first one killed would complete it.
+  defp counts?(%{id: 1136}, {:kill, _cid, _groups}), do: false
+
   defp counts?(%{type: @type_combat, target: tg}, {:kill, _cid, groups}), do: tg in groups
 
   # Dump Diving: its reward pane (5538) holds the Slime Covered Treasures and the Stinky monsters, but

@@ -73,7 +73,10 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
   Detonator beside a fir (a **guess**). The Blasted Landscape's two beacons stand at one spot by the north
   wall of its ruin, where two recordings show them; the Trench Battlefields' Start Control at the challenges'
   own start locations (the Dominion one in front of the cannon's base its location is inside), and their Turrets,
-  invisible, on the cells' turret props.
+  invisible, on the cells' turret props. The Boxing Gym's P.A.P.P.I. stands by the bench at the ring's entrance, where a
+  recording shows it; the Shade's Pyre's two invisible units on its first big ledge and by the skeleton at its top; the
+  Zombie Playground's Shady Skull in the middle of the arena; Ice-Shaper on the open ground of his lair and his three
+  cyclones each on the far side of a pinnacle's throw (**guesses** all three).
   `place/2` puts an offset on a plot. A layout belongs to a plug world
   (`worldIdPlug00..03`, by the plug's facing): a facing whose world has none gets no units.
   """
@@ -513,6 +516,38 @@ defmodule BezgelorWorld.Housing.PlugChallenges do
       {48_285, {-7.13, 3.04, -0.05}, 0.0, %{display_info: @invisible_display}},
       {48_285, {11.02, 3.07, 11.79}, 0.0, %{display_info: @invisible_display}},
       {48_285, {3.08, 4.87, 8.61}, 0.0, %{display_info: @invisible_display}}
+    ],
+    # Boxing Gym (plug 521, every facing): world 3093, 1x2. The ring, 22 m by 37 m, fills the north and the
+    # middle of the plot, its floor 1.3 to 1.5 m up, with a ramp at its south side. P.A.P.P.I. (65096) stands by the bench
+    # and the medical station right of the ramp, facing the way to it, where a recording of the gym shows it.
+    # The opponents, the Center Ring and the Health Powerup: `BezgelorWorld.Scripts.Housing.SuperBrawl`.
+    3093 => [
+      {65_096, {9.3, 0.1, 15.8}, 1.93}
+    ],
+    # Shade's Pyre (plug 527, every facing): world 3177, 1x1. A stack of wood, furniture and straw climbs about 78 m, with
+    # ledges 1 to 2.5 m apart all the way. Two of the client's Invisible Spawn Points: one on the first big ledge above
+    # the base, one by the skeleton on the top (a **guess**: the client has no unit for either).
+    # `BezgelorWorld.Scripts.Housing.ClimbingThePyre`.
+    3177 => [
+      {49_644, {3.2, 2.72, 6.2}, 0.0, %{display_info: @invisible_display}},
+      {50_186, {5.1, 76.5, -2.6}, 0.0, %{display_info: @invisible_display}}
+    ],
+    # Ice-Shaper's Lair (plug 551, every facing): world 3445, 1x2. Three pinnacles of ice, 46 m high in the north, 37 m
+    # in the south-west and 22 m in the south-east, and open ground between them. Ice-Shaper (73005) and the three
+    # cyclones (73006) stand on that ground; a cyclone throws a player who comes to it on the side of its pinnacle onto
+    # the pinnacle's top (the northern one, the south-western and the south-eastern, in this order). All **guesses**.
+    # `BezgelorWorld.Scripts.Housing.IceShapersPrize`.
+    3445 => [
+      {73_005, {4.0, 0.0, 5.0}, :math.pi()},
+      {73_006, {-1.0, 0.0, 4.0}, 0.0},
+      {73_006, {-12.5, 0.0, -5.5}, 0.0},
+      {73_006, {10.5, 0.0, -8.0}, 0.0}
+    ],
+    # Zombie Playground (plug 560, every facing): world 3502, 1x2. A fenced arena with a gate in the middle of each side
+    # and an elemental station in each corner. The Shady Skull (75266) in its middle (a **guess**). The zombies, the
+    # stations and the hazards: `BezgelorWorld.Scripts.Housing.SquirgRun`.
+    3502 => [
+      {75_266, {0.5, 0.1, 0.0}, :math.pi()}
     ]
   }
 
