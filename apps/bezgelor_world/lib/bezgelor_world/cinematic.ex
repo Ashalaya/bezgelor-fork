@@ -303,6 +303,20 @@ defmodule BezgelorWorld.Cinematic do
 
   def add_camera(c, camera), do: %{c | cameras: c.cameras ++ [camera]}
 
+  @doc """
+  The shots of an older cinematic, `[{spline2_id, at_ms}]`: a Spline2 camera each, cut hard from one to the next.
+
+  Models of that age have no cameras of their own. Their shots are baked into Spline2 rows of a hundred nodes and more:
+  the first node is the scene's origin (where its actors stand), and the last one's `frameTime` is the length of
+  the shot, the same as the model's sequence for it.
+  """
+  def add_spline_shots(c, shots) do
+    Enum.reduce(shots, c, fn {spline, at}, c ->
+      fade = if at == 0, do: 1500, else: 0
+      add_camera(c, spline_camera(spline, 0, at, 1.0) |> camera_transition(at, 0, fade, 0, fade))
+    end)
+  end
+
   defp camera_attach_frame(actor, delay, attach_id, attach_type, use_rotation),
     do: %World.ServerCinematicCameraAttach{
       attach_type: attach_type,

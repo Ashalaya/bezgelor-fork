@@ -38,6 +38,9 @@ defmodule BezgelorWorld.Script.Commands do
     "northern_wilds" => BezgelorWorld.Cinematic.NorthernWildsOnCreate,
     "everstar" => BezgelorWorld.Cinematic.EverstarGroveOnCreate,
     "crimson" => BezgelorWorld.Cinematic.CrimsonIsleOnCreate,
+    "crimson_shield" => BezgelorWorld.Cinematic.CrimsonIsleShieldGenerator,
+    "crimson_invasion" => BezgelorWorld.Cinematic.CrimsonIsleDominionInvasion,
+    "crimson_annihilator" => BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator,
     "levian" => BezgelorWorld.Cinematic.LevianBayOnCreate,
     "tutorial" => BezgelorWorld.Cinematic.NoviceTutorialOnEnter
   }
