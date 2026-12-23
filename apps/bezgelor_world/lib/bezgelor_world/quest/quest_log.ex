@@ -47,6 +47,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
+  alias BezgelorWorld.Scripts.NotOnMyWatch
+
   alias BezgelorWorld.Quest.{
     Communicator,
     DesignedCalls,
@@ -149,6 +151,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> Enum.take(count)
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
+          |> reopen_rescue(id, quest.state)
 
         normalised = %{
           id: id,
@@ -193,6 +196,22 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp reopen_checklist_followers(progress, _state, _objectives), do: progress
+
+  # Older saves of Not On My Watch: a talk finished its first and its hidden step, standing at the station the one between.
+  # The client offers the talk only while the first and the hidden step are open, and `BezgelorWorld.Scripts.NotOnMyWatch`
+  # finishes the first with the last arrival, so an open quest goes on with both open and one arrival left at least.
+  defp reopen_rescue(progress, id, @accepted) do
+    case Enum.find(NotOnMyWatch.missions(), &(&1.quest == id)) do
+      nil ->
+        progress
+
+      %{index: lead, count: count} ->
+        for {value, index} <- Enum.with_index(progress),
+            do: if(index == lead, do: min(value, count - 1), else: 0)
+    end
+  end
+
+  defp reopen_rescue(progress, _id, _state), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil

@@ -300,6 +300,27 @@ defmodule BezgelorWorld.Why.Objective do
     {"Use the Darkspur Microphone on the stage of the Speakeasy and sing: it counts when the song is over.", false}
   end
 
+  # Not On My Watch's injured (`BezgelorWorld.Scripts.NotOnMyWatch`).
+  defp counts_text(%{id: 14_576}, _ids) do
+    {"Talk to an Injured Trooper at the crash site: they get up and follow you. This step is done when the last of the " <>
+       "ten reaches the E-Med Station. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_577}, _ids) do
+    {"Talk to an Injured Trooper at the crash site: they get up and follow you. The step counts when the trooper " <>
+       "reaches the E-Med Station, not when you do. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_204}, _ids) do
+    {"Talk to an Injured Soldier at the crash site: they get up and follow you. This step is done when the last of the " <>
+       "ten reaches the Radiant Med Outpost. One can follow you at a time.", false}
+  end
+
+  defp counts_text(%{id: 14_205}, _ids) do
+    {"Talk to an Injured Soldier at the crash site: they get up and follow you. The step counts when the soldier " <>
+       "reaches the Radiant Med Outpost, not when you do. One can follow you at a time.", false}
+  end
+
   # Creative Marketing: the blimp is the ride, its bar's Plushie Cannon is what counts.
   defp counts_text(%{id: 8930}, _ids) do
     {"Board the Protostar B.L.I.M.P. in Prosperity Junction. On its flight over Augment Facility " <>
