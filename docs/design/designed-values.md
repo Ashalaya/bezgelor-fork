@@ -3967,14 +3967,16 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   26072, so the client does not hide such a unit by itself (an earlier note, 2026-10-13 player commands, said it
   did). The zone keeps a unit out of a player's view while their quest log does not meet its gate, and brings it
   back when it does (`Zone.VisibilityGates`, `Zone.Instance` `refresh_gates/2`, `CreatureView.enter_world/3`).
-  Only gates of quest conditions are applied (QuestState 6, QuestObjective 68, IsObjectiveActive 43, the
+  Gates of quest conditions are applied (QuestState 6, QuestObjective 68, IsObjectiveActive 43, the
   objective progress types 22, 23, 33-36, and nested prerequisites of those); a gate with any other condition
-  (a level, a faction, a public event) is not, and its unit stays in view as before unless `Zone.VisibilityGates`
-  has a gate of its own for it. In the levelling worlds
+  (a level, a faction, a public event) is generally not, and its unit stays in view as before unless
+  `Zone.VisibilityGates` has a gate of its own for it. In the levelling worlds
   that is 2,186 captured spawns of 473 creatures and 180 designed spawns of 148. Units spawned after the zone
   loads (scripts) are not gated unless their creature has a spawn at load; a unit spawned for one player alone
   (`only_for`) is not hidden from them by these gates (2026-12-22, #1441). Basis: the client table (derived);
-  that the server, not the client, hides them is inferred from the report. Designed (2026-12-10, report 1343): the earlier
+  that the server, not the client, hides them is inferred from the report. One faction gate is applied as well:
+  prerequisite 18 or 19 of a Soldier beacon that stands when the zone loads ("57 Soldier missions of both factions get
+  their second beacon, on the spot of the first"). Designed (2026-12-10, report 1343): the earlier
   copy, 26072, is hidden once 50949's gate (19189) is met, the gate `{:not, 19189}`
   (`Zone.VisibilityGates`, `@designed`). Its gate is not 5861 completed, as one might expect: 26072 is also the giver of
   The Elder Cube (8826), which needs 5861 completed, so hiding her then would leave the quest untakeable. What retail did
@@ -8499,6 +8501,19 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   takes the first free place on a 3-unit ring round it. Basis: the 134 captured
   beacons of such missions stand within 0.3 units of that location for half
   and 1.0 for nine in ten. Status: derived.
+- **57 Soldier missions of both factions get their second beacon, on the spot of the first** (2026-12-23, #3057). Such a
+  mission has two beacons, one for the Dominion (Creature2 `prerequisiteIdVisibility` 18) and one for the Exiles (19),
+  and the zone sends a Soldier beacon with one of these prerequisites to its own faction only
+  (`Zone.VisibilityGates.faction_limited/1`); that the server, not the client, keeps the other one away is inferred from
+  the captures, which hold Soldier beacons of prerequisite 18 and none of 19 in world 22, and of 19 and none of 18 in
+  worlds 51 and 1061. The world data has one of the two in 57 missions of Wilderrun, Whitevale, Malgrave, Grimvault and
+  Farside. The other beacon stands on the captured (on Farside: sighted) one's spot and faces as it does (role
+  `beacon`, `place_faction_twins`). Basis:
+  the mission has one location for both factions; the Jabbithole archive, which keeps both beacons under one name, saw
+  them on the captured one's square metre in 49 of the missions, and on it and the one beside it in the other 8. Status:
+  derived; which of the two stood beside the other in those 8 is not known. The placement check
+  finds one of them, 49447 of "HOLDOUT: Torine Pride" (3077), inside a floor slab: the captured beacon of the other
+  faction stands there too, so it stays (`tools/placement_check/baseline.json`).
 - **Seven path missions get the units they lacked** (2026-12-23, #3057, player report 3533). The capture has five of the
   six Lopp Burrows "RESCUE OP: Buried Treasure Seekers" (2303) counts, two of the three objects of "OPERATIONS: Lingering
   Night" (1851) and two of the six panels of "OPERATIONS: Ikthian Probe Data" (3162), so none of the three could be
@@ -8876,13 +8891,14 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   of the same name (`generate.py`, `drop_call_faces`); the call offers the quest. Eight such givers, among
   them Explorer Vectra 26779 of 6005 (1 m from the captured Vectra 26654), Overseer Tongo 11285 of 3506 and
   Director Kalea 25088 of 5548. Status: designed.
-- **No designed unit stands within a metre of any other unit, of whatever
-  creature** (2026-10-17): the generator's 1 m rule used to see only the same
+- **`place()` keeps a designed unit a metre from any other unit, of whatever
+  creature, a mission's second beacon excepted** (2026-10-17): the generator's 1 m rule used to see only the same
   creature, so units of different creatures could share a spot (69 designed
   pairs and 44 designed-on-captured in the committed file, e.g. quests
   7002/7003 in Alizar and 5959/5960 in Levian Bay). `place()` now refuses a
   position within a metre of any unit the world has, the captured live spawns
-  of every creature and the designed units of every creature; the 40 m
+  of every creature and the designed units of every creature, unless the unit is
+  a `twin`, the second beacon of a Soldier mission (`place_faction_twins`); the 40 m
   same-creature spacing is unchanged. A refusal moves the unit to another place
   on the ring of its own marker or location (`place_on`, one helper every rule
   uses), and a single-point placement offsets onto a small ring around its point
@@ -8891,7 +8907,7 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   test report 50: the next of 24 slots stood 2 units from the taken one, so
   two of 5960's Skeech Burrows stood side by side on each of two markers and
   read as one; now 10 and 15 units apart; 35 of 569 units moved). Basis: two
-  units in one place is wrong for any pair; a designed position is only good to
+  units a player sees in one place is wrong for any pair; a designed position is only good to
   a metre. Status: designed. The file gains one top-up unit (activate 303 to
   304); no quest loses its last designed unit for an objective, and the
   coverage audit is unchanged (ok 746, blocked 53).

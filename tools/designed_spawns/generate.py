@@ -55,6 +55,9 @@ where the quest says they are, from the client's own tables:
     worldLocation2Id00-03);
   * path mission targets the capture has too few of, where the Jabbithole archive saw the others
     (SIGHTED_MISSION_UNITS: Lopp Burrows of 2303, the album of 1851, data panels of 3162), provenance reference;
+  * a Soldier mission's or holdout's second beacon: such a mission of both factions has one beacon for the
+    Dominion and one for the Exiles, and the world data has one of the two; the other stands
+    on the same spot (`place_faction_twins`);
   * the depot of a Settler hub mission of SETTLER_DEPOT_MISSIONS: the display point of its improvements
     (PathSettlerImprovementGroup worldLocation2IdDisplayPoint; Savage Coast 1155);
   * the unit a quest holdout is started with (designed_quest_holdouts.json, `start` use or
@@ -86,9 +89,9 @@ members that have one (Rowsdower at Stake 7000). A creature none of those source
 reason, never guessed. Every entry carries a `basis` (and a `provenance`) saying
 which of those it used.
 
-No two units stand in one place: a position within 1 m of any spawn the world
-already has (a captured live spawn or a designed unit, of whatever creature) is
-refused, and the placement moves to the next ring slot of the same marker
+`place` refuses a position within 1 m of any spawn the world already has (a
+captured live spawn or a designed unit, of whatever creature), a mission's second
+beacon (`twin`) excepted, and the placement moves to the next ring slot of the same marker
 (`place_on`), so a rule does not lose its unit to a taken spot. A unit set off its
 marker onto the ring stands on the terrain there when the marker itself stands on the
 terrain (`grounded`): the ring keeps the marker's height, which on a slope floated the unit
@@ -755,6 +758,8 @@ SIGHTED_MISSION_UNITS = {
     ]),
 }
 MISSION_UNIT_RESPAWN_MS = 300_000   # the captured ones' own
+# Prerequisites that ask for the player's faction and nothing else: 18 Dominion (166), 19 Exile (167).
+FACTION_GATES = (18, 19)
 # Settler hub missions whose depot this tool places (PathMission ids). The other hubs without one (Bloodstone Canyon 1166
 # and Megatech Station 1185 on Crimson Isle, the worlds the server has no units for) are left as they are.
 SETTLER_DEPOT_MISSIONS = (1155,)  # Savage Coast, Crimson Isle
@@ -1478,11 +1483,12 @@ def main():
     designed_ids = set()
     out = []
 
-    def place(world, cid, pos, zone, quest_id, role, label, respawn, repeat=False, provenance=None):
+    def place(world, cid, pos, zone, quest_id, role, label, respawn, repeat=False, provenance=None, twin=False):
         # Never a second unit within a metre of any spawn the world already makes, of
         # whatever creature (a captured live spawn, or a designed unit this run): two
         # spawns in one place are one too many, and the two may be different creatures.
-        for p in live_all[world] + placed_all[world]:
+        # (A `twin` is one no player sees together with the unit it stands on.)
+        for p in [] if twin else live_all[world] + placed_all[world]:
             if math.dist(tuple(p), tuple(pos)) < 1.0:
                 return False
         # A repeat (a top-up's second unit of the same creature) is meant to stand
@@ -2828,6 +2834,37 @@ def main():
             out[-1]['rotation'] = [yaw, 0.0, 0.0]
             if prop:
                 out[-1]['active_prop_id'] = prop
+
+    # A Soldier mission of both factions has two beacons, one shown to the Dominion only and one to the Exiles only
+    # (Creature2 prerequisiteIdVisibility, FACTION_GATES). A capture is one player's: it has their faction's beacon and
+    # never the other. The other stands on the
+    # same spot: the mission has one location for both, and in all 57 missions the Jabbithole archive, which keeps both
+    # beacons under one name, saw them on the captured one's square metre (49) or on it and the one beside it (8).
+    def place_faction_twins():
+        standing = collections.defaultdict(list)
+        for z in world_zone_spawns():
+            for s in z.get('creature_spawns', []):
+                standing[(z['world_id'], s['creature_id'])].append((s['position'], s['rotation'], s.get('area_id', 0)))
+        for e in out:
+            standing[(e['world_id'], e['creature_id'])].append((e['position'], e['rotation'], e['area_id']))
+        for mid, m in sorted({**holdouts, **soldier_missions}.items(), key=lambda e: int(e[0])):
+            w = wl.get((path_mission_rows.get(int(mid)) or {}).get('worldLocation2Id00', 0))
+            beacons = [b for b in m.get('beacons', []) if b in creatures]
+            if not w or sorted(creatures[b].get('prerequisiteIdVisibility') or 0 for b in beacons) != list(FACTION_GATES):
+                continue
+            world = w['worldId']
+            there = [b for b in beacons if standing[(world, b)]]
+            if len(there) != 1:
+                continue
+            [missing] = [b for b in beacons if b != there[0]]
+            for pos, rotation, area in standing[(world, there[0])]:
+                if not place(world, missing, tuple(pos), area, 0, 'beacon',
+                             "path mission %s: the other faction's beacon, on the spot of beacon %d (each is shown to "
+                             'its own faction only)' % (mid, there[0]), 0, twin=True):
+                    sys.exit('path mission %s: no place for the beacon %d at %s' % (mid, missing, pos))
+                out[-1]['rotation'] = [round(v, 6) for v in rotation]
+
+    place_faction_twins()
 
     # Settler hubs whose depot (the unit a Settler builds at) the captures lack: the depot stands at the display point
     # of its improvement groups (PathSettlerImprovementGroup worldLocation2IdDisplayPoint), where the captured ones do
