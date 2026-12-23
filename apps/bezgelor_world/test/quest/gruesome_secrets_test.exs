@@ -212,6 +212,9 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
              "#{who}"
     end
 
+    # (the others who fell stay dead)
+    assert for(id <- [@masked, @mysterious], c <- creatures_of(zone, id, place(), 70.0), c.entity.health > 0, do: id) == []
+
     # Each speaks after he has come.
     log = for {_, action} <- actions(zone), do: action
 

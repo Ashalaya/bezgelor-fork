@@ -237,7 +237,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     test "no attacker is the unit its record starts with, its ring, or one who takes a pose, walks or leaves in it" do
       for h <- QuestHoldouts.all() do
         # (who gets up where an attacker fell is that attacker: Master Rodaeus of Gruesome Secrets)
-        leavers = Enum.reject(h.leavers, &(&1.body == &1.creature_id))
+        leavers = Enum.reject(h.leavers, &(&1.on == :won and &1.body == &1.creature_id))
 
         others =
           [QuestHoldouts.starter(h), h.ring] ++
@@ -246,6 +246,13 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         for %{spawns: spawns} <- h.waves,
             {creature, _} <- spawns,
             do: assert(creature not in others, "#{h.name}: #{creature}")
+      end
+    end
+
+    test "a body somebody gets up from is one of the record's attackers" do
+      for h <- QuestHoldouts.all(), %{body: body} when body != nil <- h.leavers do
+        assert body in for(%{spawns: spawns} <- h.waves, {creature, _} <- spawns, do: creature),
+               "#{h.name}: #{body}"
       end
     end
 
@@ -734,6 +741,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert Enum.sum(
                for c <- [@soldier, @cadet], do: length(creatures_of(zone, c, marker, 70.0))
              ) >= 4
+
+      assert alive(zone, [@soldier, @cadet], marker) == []
     end
 
     # They went for the nearest player of the whole zone, on the quest or not.
@@ -781,6 +790,28 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                fn -> targets(alive(zone, [@soldier, @cadet], marker)) == [guid] end,
                @patience
              )
+    end
+
+    # The first ending is the one's who goes, the second the dead one's.
+    for {how, words} <- [zone: "leaves the zone", place: "goes too far away"] do
+      test "a dead player does not hold it alone: it is lost when the last one alive #{words}", %{
+        id: id,
+        zone: zone
+      } do
+        scale_time(0.2)
+        {guid, second} = two_on_the_step(zone, id)
+        stop_clock(zone, 3_000)
+        assert next_wave() == {85, 0}
+        assert {:ok, :killed} = Instance.death_admin(zone, second, :kill)
+
+        case unquote(how) do
+          :zone -> Instance.leave(zone, guid)
+          :place -> Instance.player_moved(zone, guid, @far_away, nil)
+        end
+
+        assert ending() == {85, @fail_leave}
+        assert ending() == {85, @fail_death}
+      end
     end
 
     test "a stealthed player is passed over for one the attackers can see", %{id: id, zone: zone} do
