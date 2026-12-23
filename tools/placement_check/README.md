@@ -133,7 +133,10 @@ is judged with that event's decoration.
 * A free spot shows where a player can stand, not that a player can walk there. `tools/traversal/world_trace.py`
   checks a walk.
 * Units meant to float, such as a balloon or a flying creature, are reported as floating unless their
-  description says so.
+  description says so or their creature is listed in `IN_THE_AIR` (`placement_check.py`) with the reason.
+* The check sees the client's props, not our units: a present that lies on another present shows as floating.
+* A building placed without a dressing is read as its walls and floors only. If something furnishes it, a unit inside
+  that furniture counts as fine.
 * A unit counts as inside a prop when a ray straight up and a ray straight down both cross the prop's surface
   an odd number of times. A prop with an open collision mesh, or one made of separate sheets (a roof above and a
   floor below), can still give a wrong answer; the report names the prop so that it can be looked at.

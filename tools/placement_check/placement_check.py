@@ -41,6 +41,9 @@ SUNK = 0.4
 SLAB = 0.6
 NEAR_SPOT = 0.35
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
+# "Failed Delivery" of quests 10418 (Illium) and 10432 (Thayd): "The returns heading to the SuperMall-in-the-Sky are
+# floating listlessly around Fate's Landing."
+IN_THE_AIR = {72269, 72283}
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
 VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'inside a collision volume', 'no surface')
@@ -97,6 +100,11 @@ def verdict(unit, seen, spot):
     return 'fine', ''
 
 
+def in_the_air(r):
+    """A creature that floats on purpose, found floating or over nothing (inside a prop it is still a finding)."""
+    return r['creature'] in IN_THE_AIR and r['verdict'] in ('floating', 'no surface')
+
+
 def not_judged(r):
     """A unit not meant to stand on anything, or drawn in place of a prop of the client's own map."""
     return bool(r.get('on_prop') or NOT_JUDGED.search(r.get('name') or ''))
@@ -108,7 +116,7 @@ def check_world(geo, world, todo, names):
     out = []
     buckets = collections.defaultdict(list)
     for u in todo:
-        laid = tuple(p['socket_id'] for p in u.get('plugs') or [])
+        laid = tuple((p['socket_id'], p['plug_id'], p['flags']) for p in u.get('plugs') or [])
         buckets[(math.floor(u['pos'][0] / TILE), math.floor(u['pos'][2] / TILE), laid)].append(u)
     for (bx, bz, _), us in sorted(buckets.items()):
         ys = [u['pos'][1] for u in us]
@@ -147,6 +155,8 @@ def check_world(geo, world, todo, names):
                             spot=[round(c, 2) for c in spot[1:]] if spot else None,
                             spot_distance=round(spot[0], 2) if spot else None))
     for r in out:
+        if in_the_air(r):
+            r.update(verdict='fine', why=r['why'] + ', on purpose')
         if not_judged(r) and r['verdict'] != 'unknown':
             r['judged'] = False
         else:

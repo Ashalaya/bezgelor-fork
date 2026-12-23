@@ -186,6 +186,9 @@ class Verdicts(unittest.TestCase):
         self.assertEqual(judge(patch(square(0.0, flip=True)), (0.0, 0.0, 0.0))[0], 'no surface')
 
 
+CHAIR = ((1, 'chair.m3', 1.0, (0.0, 0.0, 9.0), (0.0, 0.0, 0.0, 1.0)),)
+
+
 class Decoration(unittest.TestCase):
     """A plug of 2 by 1 map cells laid on a city of flat ground: `Geometry` over made-up maps and tables."""
     ROW = {'world_id': 1, 'socket_id': 5, 'plug_id': 9, 'flags': 63, 'area': [0, 0, 64, 32]}
@@ -194,10 +197,11 @@ class Decoration(unittest.TestCase):
               'worldsocket': {5: {'bounds0': 1024, 'bounds1': 1024, 'bounds2': 1026, 'bounds3': 1025,
                                   'averageHeight': 8080}}}
 
-    def scene(self, flags, broken=None):
+    def scene(self, flags, broken=None, house=False):
         """The city's ground is at 0 m, the plug's at 6 m; its weight is 1 for x under 32 and 0 beyond."""
         geo = Geometry.__new__(Geometry)
         geo.maps = mock.Mock()
+        geo._resolve = lambda path, dressing: (('a.i3', 'b.i3'), CHAIR)
         geo.maps.tiles = {1: {(64, 64): 'city'}, 9: {(6, 12): 'plugs'}}.get
         grid = np.full((17, 17), 16384)
         cells = {'city': [(0, grid, None), (1, grid, None), (2, grid, None)],
@@ -209,15 +213,18 @@ class Decoration(unittest.TestCase):
         shift = (-924 * 32.0, -824 * 32.0)
         props = {'city': [prop(7, 'lamp.m3', 20, 20, (1024, 1024, 1025, 1025), 2),
                           prop(8, 'bench.m3', 10, 20, (1024, 1024, 1025, 1025)),
-                          prop(9, 'far_lamp.m3', 80, 20, (1026, 1024, 1027, 1025), 2)],
-                 'plugs': [prop(7, 'tree.m3', 5 + shift[0], 5 + shift[1], (100, 200, 101, 201)),
+                          prop(9, 'far_lamp.m3', 80, 20, (1026, 1024, 1027, 1025), 2),
+                          prop(10, 'west_lamp.m3', -5, 20, (1023, 1024, 1024, 1025), 2)],
+                 'plugs': [prop(8, 'tree.m3', 5 + shift[0], 5 + shift[1], (100, 200, 101, 201)),
                            prop(6, 'next_door.m3', 90 + shift[0], 5 + shift[1], (102, 200, 103, 201))]}
+        if house:
+            props['plugs'].append(prop(8, 'house.dgn', 40 + shift[0], 5 + shift[1], (101, 200, 102, 201)))
         crate = np.array(box((-1, 0, -1), (1, 9, 1), 0)[0], float)
 
         def asset(name):
             if name == broken:
                 raise UncertainRotation(np.array([5.0 + shift[0], 0.0, 5.0 + shift[1]]), 2.0)
-            return [crate] if name.endswith('.m3') else name
+            return [crate] if name.endswith(('.m3', '.i3')) else name
         with mock.patch.object(geometry.ground, 'cells', cells.get), \
                 mock.patch.object(geometry, 'nearby', lambda data, lo, hi: props[data]), \
                 mock.patch.object(geo, '_asset', asset), \
@@ -254,14 +261,59 @@ class Decoration(unittest.TestCase):
         self.assertEqual(self.judge(62, (15.0, 0.0, 15.0)), 'fine')
 
     def test_its_props_come_and_the_citys_marked_ones_on_its_cells_go(self):
-        self.assertEqual(self.names(0), ['bench.m3', 'far_lamp.m3', 'lamp.m3'])
-        self.assertEqual(self.names(63), ['bench.m3', 'far_lamp.m3', 'tree.m3'])
-        self.assertEqual(self.names(63 - 16), ['bench.m3', 'far_lamp.m3', 'lamp.m3'])
+        self.assertEqual(self.names(0), ['bench.m3', 'far_lamp.m3', 'lamp.m3', 'west_lamp.m3'])
+        self.assertEqual(self.names(63), ['bench.m3', 'far_lamp.m3', 'tree.m3', 'west_lamp.m3'])
+        self.assertEqual(self.names(63 - 16), ['bench.m3', 'far_lamp.m3', 'lamp.m3', 'west_lamp.m3'])
         self.assertEqual(self.judge(62, (5.0, 11.0, 5.0)), 'inside a prop', '10 m up with the socket')
+
+    def test_props_of_both_maps_with_one_number_are_told_apart_and_a_building_is_no_prop(self):
+        scene, names, _ = self.scene(63, house=True)
+        ids = {names[i]: i for i in set(scene.ids.tolist()) - {0}}
+        self.assertEqual(sorted(ids), ['bench.m3', 'chair.m3', 'far_lamp.m3', 'house.dgn', 'tree.m3', 'west_lamp.m3'])
+        self.assertEqual([n for n, i in ids.items() if i < 0], ['house.dgn'])
+
+    def test_an_unread_part_of_a_building_leaves_its_other_parts_there(self):
+        scene, names, (bad,) = self.scene(63, house=True, broken='a.i3')
+        self.assertEqual(bad.name, 'a.i3')
+        there = [names[i] for i in scene.ids.tolist() if i]
+        self.assertEqual((there.count('house.dgn'), there.count('chair.m3')), (12, 12))
 
     def test_an_unread_piece_of_a_plug_is_told_where_it_is_laid(self):
         _, _, (bad,) = self.scene(63, broken='tree.m3')
         self.assertEqual((bad.name, bad.center.tolist(), bad.radius), ('tree.m3', [5.0, 10.0, 5.0], 2.0))
+
+
+class Worlds(unittest.TestCase):
+    """`check_world` over a made-up scene."""
+
+    def check(self, *units, scene=None):
+        seen = []
+
+        def flat(world, lower, upper, plugs):
+            seen.append(plugs)
+            part = square(-float(sum(p['plug_id'] for p in plugs)), 40)
+            return Scene(np.array(part[0], float), np.array(part[1]), lower, upper), {}, []
+        geo = mock.Mock(scene=scene or flat)
+        todo = [dict({'world': 1, 'creature': 5, 'pos': [1.0, 0.0, 1.0], 'keep_height': True}, **u) for u in units]
+        return pc.check_world(geo, 1, todo, {}), seen
+
+    def test_units_of_one_place_are_judged_each_with_the_plugs_of_their_event(self):
+        plug = {'socket_id': 5, 'plug_id': 3, 'flags': 63}
+        got, seen = self.check({}, {'plugs': [plug]}, {'plugs': [dict(plug, plug_id=0)]})
+        self.assertEqual(sorted(r['verdict'] for r in got), ['fine', 'fine', 'floating'])
+        self.assertEqual(sorted(len(p) for p in seen), [0, 1, 1])
+
+    def test_a_creature_that_floats_on_purpose_is_fine_in_the_air_but_not_in_a_prop(self):
+        got, _ = self.check(*[{'creature': c, 'pos': [1.0, 6.0, 1.0]} for c in (72269, 72283, 5)])
+        self.assertEqual([r['verdict'] for r in got], ['fine', 'fine', 'floating'])
+        self.assertTrue(all(r['judged'] for r in got))
+
+        def crate(world, lower, upper, plugs):
+            parts = square(0.0, 40), box((-5, 1, -5), (7, 12, 7), 9)
+            return Scene(np.array(parts[0][0] + parts[1][0], float), np.array(parts[0][1] + parts[1][1]),
+                         lower, upper), {9: 'crate.m3'}, []
+        got, _ = self.check({'creature': 72269, 'pos': [1.0, 6.0, 1.0]}, scene=crate)
+        self.assertEqual(got[0]['verdict'], 'inside a prop')
 
 
 class Units(unittest.TestCase):

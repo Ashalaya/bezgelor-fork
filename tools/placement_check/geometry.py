@@ -143,7 +143,8 @@ class Geometry(WorldGeometry):
 
     @functools.lru_cache(maxsize=64)
     def _plug_tile(self, path):
-        return {index: (raw, weights) for index, raw, weights in ground.cells(self._asset(path))}
+        # (Copies: a view would keep the whole file.)
+        return {index: (raw.copy(), weights) for index, raw, weights in ground.cells(self._asset(path))}
 
     def _plug_cell(self, world_id, cx, cz):
         """(raw heights, weights) of a cell of the plug map, or None: the city's ground stays as it is."""
@@ -185,10 +186,13 @@ class Geometry(WorldGeometry):
                     model(p.uid, p.path, p.transforms)
                     continue
                 sectors, dressing = self._resolve(p.path, p.dressing)
+                names[-p.uid] = p.path
                 for sp in sectors:
-                    names[-p.uid] = p.path
-                    sector, = self._asset(sp)
-                    add(_nearby_mesh(sector, p.transforms, lower, upper), -p.uid)
+                    try:
+                        sector, = self._asset(sp)
+                        add(_nearby_mesh(sector, p.transforms, lower, upper), -p.uid)
+                    except _BAD_DATA as e:
+                        unread(sp, e)
                 for uid, name, scale, pos, quat in dressing:
                     model((uid << 32) | p.uid, name, ((scale, pos, quat), *p.transforms))
             except _BAD_DATA as e:
