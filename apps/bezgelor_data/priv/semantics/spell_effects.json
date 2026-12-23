@@ -4224,6 +4224,7 @@
         "apps/bezgelor_world/test/spell/aura_effects_test.exs",
         "apps/bezgelor_world/test/combat/death_procs_test.exs",
         "apps/bezgelor_world/test/combat/glance_procs_test.exs",
+        "apps/bezgelor_world/test/combat/warrior_fury_amp_test.exs",
         "apps/bezgelor_world/test/combat/decimate_deflect_test.exs",
         "apps/bezgelor_world/test/combat/fissure_refund_test.exs",
         "apps/bezgelor_world/test/combat/multi_heal_dual_shock_test.exs",
@@ -4234,6 +4235,9 @@
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex", "match": "@fury_proc",
+         "ids": [141744], "issue": "#2911",
+         "reason": "Fury (text 532091) has the same incoming damage trigger as Indomitable (141806). It alone accepts any spell with selector 2 and no group. The other five rows are item effects."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@only_triggers",
          "ids": [58450, 52081, 69704, 57745], "issue": "#463",
          "reason": "Outside Glance, the Engineer On Start passive fires only its Multi-Hit row, the Medic's Atomize and Dual Shock readiness and Tier 8 Gamma Rays refund are scoped, the Spellslinger fires only the Flame Burst critical-hit row, and Tactician (57745) only its movement rows, not its dash row."},

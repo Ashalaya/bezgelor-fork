@@ -564,7 +564,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       window_at: nil,
       fired: 0,
       target_condition: Map.get(effect, :dataBits06, 0),
-      filter: proc_filter(Map.get(effect, :dataBits07, 0), Map.get(effect, :dataBits08, 0)),
+      filter: proc_filter(Map.get(effect, :dataBits07, 0), Map.get(effect, :dataBits08, 0), effect.id),
       holder_condition: proc_holder_condition(effect)
     }
 
@@ -1384,10 +1384,12 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp proc_trigger(trigger, _spell4), do: trigger
 
-  defp proc_filter(0, 0), do: nil
-  # The group selector with no group (Warrior Fury 141744): no Spell4 is in group 0, so none is named.
-  defp proc_filter(2, 0), do: nil
-  defp proc_filter(selector, id), do: {selector, id}
+  # Fury's tooltip (532091) and Indomitable's row (141806) agree on any damage taken.
+  # The other five empty group selectors belong to item effects with no such evidence.
+  @fury_proc 141_744
+  defp proc_filter(0, 0, _row), do: nil
+  defp proc_filter(2, 0, @fury_proc), do: nil
+  defp proc_filter(selector, id, _row), do: {selector, id}
 
   # ActionSetLib.CodeEnumShortcutSet: VehicleBar 0, PrimaryPetBar 1, PetMiniBar0..4 2-6,
   # FloatingSpellBar 7. An ActionBarSet row's slot word is not that enum: 0 is the floating bar and 1

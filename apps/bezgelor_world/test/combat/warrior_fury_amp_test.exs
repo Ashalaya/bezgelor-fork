@@ -1,9 +1,8 @@
 defmodule BezgelorWorld.Combat.WarriorFuryAmpTest do
   @moduledoc """
-  The Warrior's Fury (AMP 118, augment 59087): "Taking damage grants an Empower for 10s. Can only
-  occur once every 1s. ... Stacks 5 times" (text 532091). Its Proc row (141744) has the spell-group
-  selector with no group (dataBits07 2, dataBits08 0). No Spell4 is in group 0, so the row names no
-  spells and any hit taken sets it off (`Spell.Procs`).
+  The Warrior's Fury (AMP 118, augment 59087) grants up to five Empower stacks from incoming
+  damage, one per second (text 532091). Its Proc row (141744) has the spell-group selector
+  with no group (dataBits07 2, dataBits08 0). Only this row accepts any hit taken.
   """
   use BezgelorDb.DataCase
 
@@ -66,6 +65,21 @@ defmodule BezgelorWorld.Combat.WarriorFuryAmpTest do
                Procs.fire(auras, :took_damage, @me, @mob, 0, hit(@creature_attack))
 
       assert {_, [], []} = Procs.fire(auras, :dealt_damage, @me, @mob, 0, hit(@creature_attack))
+    end
+
+    test "the five item rows with no group stay filtered even when their conditions pass" do
+      for {spell, row, event} <- [
+            {46_347, 108_540, :dealt_damage},
+            {46_687, 109_317, :dealt_damage},
+            {76_950, 199_788, :took_damage},
+            {76_951, 199_794, :took_damage},
+            {76_952, 199_798, :took_damage}
+          ] do
+        {auras, proc} = held(spell, row)
+        assert proc.filter == {2, 0}
+        assert {_, [], []} = Procs.fire(auras, event, @me, @mob, 0, hit(@creature_attack))
+        assert {_, [], []} = Procs.fire(auras, event, @me, @mob, 0)
+      end
     end
 
     test "with a group still takes only that group's spells" do
