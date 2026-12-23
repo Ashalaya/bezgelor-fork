@@ -50,6 +50,30 @@ defmodule BezgelorWorld.Housing.Plugs do
       model, on the boards behind the sandbags. It is a training dummy
       (`Zone.CreatureCombat.training_dummy?/1`) of the home owner's level
       (designed).
+    * **The Firework Launcher** (159): The Launcher 56345 at the lever and its
+      five Launchers on the cell's flares
+      (`BezgelorWorld.Scripts.Housing.FireworkLauncher`).
+    * **The Large Training Grounds** (272): the Super Duper Computer 39214, the
+      SDC-AI 39274 and the Workbench 46239
+      (`BezgelorWorld.Scripts.Housing.TrainingGrounds`).
+    * **The Dominion and the Exile Hologram** (314, 392): a Hologram Projector
+      and a Hologram on the stand (`BezgelorWorld.Scripts.Housing.Hologram`).
+    * **The Tiki Lounge** (377): the Service Bell 45840, the Lounge Events
+      board 45957 and the drinks; the bell and the board bring the rest
+      (`BezgelorWorld.Scripts.Housing.TikiLounge`).
+    * **The Ferris Wheel** (312): the turning wheel 62394
+      (`BezgelorWorld.Scripts.Housing.FerrisWheel`) and its twelve cars 41286
+      (`Zone.Platforms`).
+    * **The Rocket Platform** (548): its elevator 72936 (`Zone.Lifts`).
+    * **The Containment Unit** (525): the unit 66057, its Trapped Spirits 66058
+      and the four captured spirits
+      (`BezgelorWorld.Scripts.Housing.ContainmentUnit`).
+    * **The Corrupted Laboratory** (516): the Control Panel 63077 and the rest of its
+      quest's units (`BezgelorWorld.Scripts.Housing.CorruptedLaboratory`), and
+      its four platforms (`Zone.Lifts`).
+    * **The Hobo Train** (304): its nine hobos, the Opened Containers 48777 and
+      the Dusty Belongings 48854
+      (`BezgelorWorld.Scripts.Housing.HoboTrain`).
 
   The turret and the dummy stand where an archived fan database recorded them
   in the original game, to the metre. It recorded the vendor and the bank
@@ -125,6 +149,8 @@ defmodule BezgelorWorld.Housing.Plugs do
   @garden_spacing 5.0
 
   @invisible_display 21_780
+  # The invisible man at twice the size: a unit whose use has no range of its own is in reach within its size.
+  @wide_invisible_display 21_526
 
   # The Wishing Well's places: eight around the fountain's centre (its prop's place in the cell), 5.5 m
   # out (inside the rim, which is 6.2 m out at its narrowest and 8.3 m at its widest; the column's foot
@@ -142,7 +168,7 @@ defmodule BezgelorWorld.Housing.Plugs do
   @dummy_respawn_ms 10_000
 
   # Plug world (HousingPlugItem worldIdPlug00..03) => the units it stands on its cell's props, each: its
-  # Creature2, its offset {dx, dy, dz} from the cell's centre and ground and its yaw (the prop's position
+  # Creature2, its offset {dx, dy, dz} from the cell's centre and ground (its World `plugAverageHeight`) and its yaw (the prop's position
   # and yaw in the world's area props; the cell is not turned for the plug's facing, so the offset is
   # not either), or `places: [{offset, yaw}]` for a unit stood at several places, the EntityType it is
   # sent as (its Creature2 CreationTypeEnum) and the display it is drawn with (the cell already draws
@@ -232,6 +258,394 @@ defmodule BezgelorWorld.Housing.Plugs do
         display_info: 23_017,
         level: :owner,
         spawn: %{plain: false, training_dummy: true, respawn_time_ms: @dummy_respawn_ms, keep_height: true}
+      }
+    ],
+    # Firework Launcher: "The Launcher" (recorded at 5..6, -5..-4) before prp_controlpanel_shiphand_lever_000,
+    # on the side of its walkway, and "Launcher" to "Launcher 5" on the cell's five groups of ground flares:
+    # the walkway, the boards and the three cannon carriages. Which launcher stands on which is not recorded.
+    1732 => [
+      %{
+        kind: :firework_lever,
+        creature_id: 56_345,
+        offset: {5.1, 2.0, -4.3},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      }
+      | for {creature_id, offset} <- [
+              {56_337, {5.1, 1.1, -0.6}},
+              {56_338, {-3.5, 0.2, 9.6}},
+              {56_339, {-8.8, 0.4, 6.2}},
+              {56_340, {7.5, 0.5, 9.4}},
+              {56_343, {-0.4, 1.3, 0.3}}
+            ] do
+          %{
+            kind: :firework_launcher,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: 27_818
+          }
+        end
+    ],
+    # Dominion Hologram: the Hologram Projector (its own display, 21526, is the invisible man at twice the size) at
+    # the front edge of prp_decoration_imperium_002, and the Hologram on it, facing the ramp. Both recorded at
+    # -6..-5, 0..1. A display of 0 is drawn from the Creature2's display group.
+    1925 => [
+      %{
+        kind: :hologram_projector,
+        creature_id: 40_227,
+        offset: {-3.7, 3.6, 0.7},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :hologram,
+        creature_id: 40_229,
+        offset: {-5.3, 3.3, 0.7},
+        yaw: -:math.pi() / 2,
+        entity_type: 0,
+        display_info: 0,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Exile Hologram: the same on prp_machinery_generic_holostation_000, recorded at -3..-2, 0..1.
+    2174 => [
+      %{
+        kind: :hologram_projector,
+        creature_id: 50_333,
+        offset: {-1.2, 2.9, 0.1},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :hologram,
+        creature_id: 59_933,
+        offset: {-2.5, 3.05, 0.1},
+        yaw: -:math.pi() / 2,
+        entity_type: 0,
+        display_info: 0,
+        spawn: %{keep_height: true}
+      }
+    ],
+    # Tiki Lounge: the Service Bell (recorded at 1..2, 0..1, on the counter of prp_table_tiki_bottom_000) and the
+    # Lounge Events board (6..7, -5..-4, prp_blanksign_oldwooden_000), each on the ground a step in front of where it
+    # was recorded, for a player to walk up to; and two of each drink on the counter and the tables, at places where
+    # they were recorded. The bell and the board have their own display, the drinks their models.
+    1959 => [
+      %{
+        kind: :tiki_bell,
+        creature_id: 45_840,
+        offset: {1.1, -0.1, 1.7},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @wide_invisible_display,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :tiki_board,
+        creature_id: 45_957,
+        offset: {6.8, -0.1, -3.2},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @wide_invisible_display,
+        spawn: %{keep_height: true}
+      }
+      | for {creature_id, display, places} <- [
+              {46_168, 29_060, [{-2.6, 1.03, 4.75}, {-4.7, 1.04, 1.3}]},
+              {46_174, 28_163, [{0.45, 1.04, 5.6}, {-0.55, 1.33, 0.9}]},
+              {46_177, 21_671, [{3.2, 0.98, 4.2}, {-4.2, 1.08, 3.65}]}
+            ] do
+          %{
+            kind: :tiki_drink,
+            creature_id: creature_id,
+            places: for(place <- places, do: {place, 0.0}),
+            entity_type: 10,
+            display_info: display,
+            spawn: %{keep_height: true}
+          }
+        end
+    ],
+    # Hobo Train: Hubcap Willie (recorded at -1..0, 8..9), Traintrack Tezza (-1..0, 2..3) and Rambler Rusty
+    # (-1..0, 3..4) in the carriage, Itchy and Musty (both 1..2, -9..-8) on the engine by the bed, and the Dusty
+    # Belongings (0..1, 17..18) on the open cardboard box; its own display (27818) is the invisible man. The four
+    # that walk about beside the train, and Opened Containers (recorded all along the train) on the benches' side
+    # and by the campfire.
+    1837 =>
+      for {creature_id, display, {offset, yaw}} <- [
+            {48_764, 21_348, {{-0.5, 0.95, 8.5}, 2.6}},
+            {48_770, 0, {{-1.5, 1.66, 1.7}, 3.0}},
+            {48_781, 24_133, {{0.6, 1.4, 4.2}, 2.4}},
+            {48_767, 21_808, {{0.9, 4.67, -9.1}, -1.9}},
+            {48_769, 21_808, {{2.1, 4.46, -7.9}, 1.2}},
+            {48_773, 22_591, {{10.5, 0.1, -9.0}, 0.0}},
+            {48_774, 22_350, {{-10.5, 0.1, -8.0}, 0.0}},
+            {48_775, 21_818, {{3.0, 0.1, -26.0}, 0.0}},
+            {48_776, 21_841, {{12.5, 0.1, 12.0}, 0.0}}
+          ] do
+        %{
+          kind: :hobo,
+          creature_id: creature_id,
+          offset: offset,
+          yaw: yaw,
+          entity_type: 0,
+          display_info: display,
+          spawn: %{keep_height: true}
+        }
+      end ++
+        [
+          %{
+            kind: :hobo_container,
+            creature_id: 48_777,
+            places: [{{0.9, 0.2, 15.0}, 0.0}, {{10.6, 0.1, -6.0}, 0.0}],
+            entity_type: 10,
+            display_info: 21_671,
+            spawn: %{keep_height: true}
+          },
+          %{
+            kind: :hobo_belongings,
+            creature_id: 48_854,
+            offset: {0.6, 1.2, 17.6},
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: @invisible_display
+          }
+        ],
+    # Ferris Wheel: the wheel, bound to the one the cell draws (prp_ferriswheel_000, prop 2368695), so that one turns
+    # and no second is drawn, and its twelve cars,
+    # one for each mount of the rim, a twelfth of the way round apart. They start at the lowest point of the client's
+    # path for them (Spline2 12934, at -22804.6 -1015.9 -29952.4 in the plug's world, whose cell has its centre at
+    # -22800 -29952 and its ground at -1024.125) and go round as the model's turn does, in 40 s.
+    1918 =>
+      [
+        %{
+          kind: :ferris_wheel,
+          creature_id: 62_394,
+          offset: {-4.617, 0.031, -0.357},
+          yaw: 0.0,
+          entity_type: 10,
+          display_info: 34_998,
+          spawn: %{keep_height: true, active_prop_id: 2_368_695}
+        }
+      ] ++
+        for car <- 0..11 do
+          %{
+            kind: :ferris_wheel_car,
+            creature_id: 41_286,
+            offset: {-4.6, 8.225, -0.4},
+            yaw: 0.0,
+            entity_type: 11,
+            display_info: 28_198,
+            spawn: %{keep_height: true, platform_path: %{spline_id: 12_934, period_ms: 40_000, phase: car / 12}}
+          }
+        end,
+    # Rocket Platform: its elevator at the foot of the client's path for it (Spline2 22719, at -21263.75 -1019.95
+    # -21229.64 in the plug's world, whose cell has its centre at -21264 -21248 and its ground at -1024).
+    3440 => [
+      %{
+        kind: :lift,
+        creature_id: 72_936,
+        offset: {0.25, 4.05, 18.36},
+        yaw: 0.0,
+        entity_type: 11,
+        display_info: 30_243,
+        spawn: %{
+          keep_height: true,
+          lift: %{
+            "creature_id" => 72_936,
+            "spline" => 22_719,
+            "path_from_unit" => true,
+            # The platform is 4.7 m wide; whoever stands by the shaft at the other end calls it.
+            "reach" => 2.4,
+            "call_reach" => 4.5
+          }
+        }
+      }
+    ],
+    # Containment Unit: the unit on the ground before the front of prp_machinery_generic_holostation_000 (whose use has
+    # no range of its own), Trapped Spirits on the holostation, and a captured spirit in each of the four
+    # prp_container_specimen_001. No source records where any of them stood (designed).
+    3113 =>
+      [
+        %{
+          kind: :containment_unit,
+          creature_id: 66_057,
+          offset: {0.0, -0.1, 4.0},
+          yaw: 0.0,
+          entity_type: 0,
+          display_info: @wide_invisible_display,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :trapped_spirits,
+          creature_id: 66_058,
+          offset: {0.3, 1.6, 1.9},
+          yaw: 0.0,
+          entity_type: 10,
+          display_info: @invisible_display,
+          spawn: %{keep_height: true}
+        }
+      ] ++
+        for {creature_id, display, {x, _y, z} = offset} <- [
+              {66_145, 21_471, {-5.6, 1.46, 3.3}},
+              {66_146, 36_358, {6.4, 1.52, -5.8}},
+              {66_147, 29_052, {6.0, 1.80, 6.8}},
+              {66_148, 25_697, {-3.8, 2.21, -4.0}}
+            ] do
+          %{
+            kind: :captured_spirit,
+            creature_id: creature_id,
+            offset: offset,
+            # Facing the middle of the plot.
+            yaw: :math.atan2(x, z),
+            entity_type: 0,
+            display_info: display,
+            spawn: %{keep_height: true}
+          }
+        end,
+    # Corrupted Laboratory: the units of "Batteries Not Included" (9585), each a step in front of the prop it was
+    # recorded in (the client offers no use of a unit inside a prop): the Control Panel before
+    # prp_controlpanel_eldan_towermonitor_technophage_000 (recorded at -4, 0), the three Tech Tubes (-6, 10 to 15) and the
+    # three Bio Tubes (-6, -14 to -9) before their test tubes, each with its own bit of the step's checklist, and the
+    # four Emergency Reset Controls before the four prp_datascape_button_technophage_000, in the order a player
+    # recorded: upper right, lower left, lower right, upper left. The Visage of the Entity over the panel. Not recorded:
+    # what shows in a filled tube, inside it, and the Grav Lift. The four platforms start where the client's paths for
+    # them do (Spline2 20585 to 20588, in the plug's world, whose cell has its centre at -20752 -24320 and its ground at
+    # -1024): round the right tower, up to its top.
+    3039 =>
+      [
+        %{
+          kind: :laboratory_panel,
+          creature_id: 63_077,
+          offset: {-2.2, -0.1, 0.9},
+          yaw: -:math.pi() / 2,
+          entity_type: 10,
+          display_info: @wide_invisible_display,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :laboratory_visage,
+          creature_id: 63_387,
+          offset: {-3.6, 4.2, 0.9},
+          yaw: -:math.pi() / 2,
+          entity_type: 10,
+          display_info: 29_742,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :laboratory_grav_lift,
+          creature_id: 63_783,
+          offset: {-1.0, 0.0, -6.5},
+          yaw: 0.0,
+          entity_type: 20,
+          display_info: 32_903,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :laboratory_grav_lift,
+          creature_id: 63_784,
+          offset: {-1.0, 0.0, -6.5},
+          yaw: 0.0,
+          entity_type: 20,
+          display_info: @invisible_display,
+          spawn: %{keep_height: true}
+        }
+      ] ++
+        for {tube, material, zs, gels} <- [
+              {63_385, 63_081, [10.4, 12.7, 15.1], [{63_696, 29_583, 0.3}, {63_775, 29_583, 0.3}, {63_776, 29_583, 0.3}]},
+              {63_384, 63_079, [-13.3, -11.0, -8.5], [{63_777, 28_663, 0.9}, {63_778, 28_002, 0.9}, {63_779, 27_977, 0.9}]}
+            ],
+            {{z, {gel, display, gel_y}}, bit} <- zs |> Enum.zip(gels) |> Enum.with_index(),
+            {kind, creature_id, offset, display_info, extra} <- [
+              {:laboratory_tube, tube, {-3.9, -0.1, z}, @invisible_display, %{quest_checklist_idx: bit}},
+              {:laboratory_gel, material, {-5.0, 1.3, z}, @invisible_display, %{}},
+              {:laboratory_gel, gel, {-5.0, gel_y, z}, display, %{}}
+            ] do
+          %{
+            kind: kind,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: display_info,
+            spawn: Map.put(extra, :keep_height, true)
+          }
+        end ++
+        for {creature_id, offset} <- [
+              {63_434, {-8.5, 28.7, -21.9}},
+              {63_436, {-4.0, -0.1, -1.5}},
+              {63_437, {-2.6, -0.1, -21.2}},
+              {63_443, {-7.8, 30.9, 1.8}}
+            ] do
+          %{
+            kind: :laboratory_control,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 10,
+            display_info: @invisible_display,
+            spawn: %{keep_height: true}
+          }
+        end ++
+        for {creature_id, spline_id, offset} <- [
+              {63_426, 20_585, {-3.0, 0.84, -15.0}},
+              {63_426, 20_586, {-3.0, 0.84, -30.0}},
+              {63_537, 20_587, {-13.0, 0.84, -30.0}},
+              {63_537, 20_588, {-13.0, 7.14, -15.0}}
+            ] do
+          %{
+            kind: :lift,
+            creature_id: creature_id,
+            offset: offset,
+            yaw: 0.0,
+            entity_type: 11,
+            display_info: 25_552,
+            spawn: %{
+              keep_height: true,
+              lift: %{
+                "creature_id" => creature_id,
+                "spline" => spline_id,
+                "path_from_unit" => true,
+                # A platform is 4 m wide.
+                "reach" => 2.6,
+                "call_reach" => 6.0
+              }
+            }
+          }
+        end,
+    # Large Training Grounds: the Super Duper Computer before prp_geothermalmonitoringstation_grey_000 (recorded
+    # at 0..1, -26..-25, inside it), the SDC-AI on the holostation by it (recorded at 8..9, -23..-22), looking at
+    # the middle of the platform, and the Workbench over prp_table_maraudermetalrectangle_001 (recorded at 7..8,
+    # 12..13; its own display is that table, which the cell draws). The computer's own display is the invisible
+    # man at twice the size.
+    1907 => [
+      %{
+        kind: :training_computer,
+        creature_id: 39_214,
+        offset: {0.6, 5.4, -23.7},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :training_ai,
+        creature_id: 39_274,
+        offset: {8.8, 6.1, -22.1},
+        yaw: 2.31,
+        entity_type: 0,
+        display_info: 21_338,
+        spawn: %{keep_height: true}
+      },
+      %{
+        kind: :training_workbench,
+        creature_id: 46_239,
+        offset: {7.5, 1.7, 12.6},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
       }
     ]
   }

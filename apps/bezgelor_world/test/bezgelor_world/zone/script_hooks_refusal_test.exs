@@ -41,6 +41,38 @@ defmodule BezgelorWorld.Zone.ScriptHooksRefusalTest do
     refute ScriptHooks.use_refused?(state, 1, @chest), "a unit that is not a gift was refused"
   end
 
+  describe "a map script's refuses_unit?/3 (the Containment Unit's traps)" do
+    @containment BezgelorWorld.Scripts.Housing.ContainmentUnit
+    @key {:map, @containment, 0}
+    @trap 501
+
+    # A home with one Shade Trap that holds nothing.
+    defp home(changes) do
+      scripts = Scripts.add(Scripts.new([]), @key, :map, @containment, nil, nil)
+      %{scripts: Scripts.update(scripts, @key, &Map.merge(&1, changes))}
+    end
+
+    defp empty_trap, do: %{full: %{}, traps: [@trap], units: [], carrying: %{}}
+
+    test "refuses the empty trap and no other unit" do
+      state = home(%{state: empty_trap()})
+
+      assert ScriptHooks.use_refused?(state, 1, 66_014, @trap)
+      refute ScriptHooks.use_refused?(state, 1, 66_014, @trap + 1)
+    end
+
+    test "refuses nothing while the script has no state (its on_load failed) or is disabled" do
+      refute ScriptHooks.use_refused?(home(%{}), 1, 66_014, @trap)
+
+      refute ScriptHooks.use_refused?(
+               home(%{state: empty_trap(), disabled: true}),
+               1,
+               66_014,
+               @trap
+             )
+    end
+  end
+
   test "a zone with no public event refuses nothing" do
     refute ScriptHooks.use_refused?(%{scripts: %Scripts{}}, 1, @heavy)
   end
