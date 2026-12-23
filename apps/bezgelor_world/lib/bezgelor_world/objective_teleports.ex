@@ -77,6 +77,15 @@ defmodule BezgelorWorld.ObjectiveTeleports do
         do: entry
   end
 
+  @doc "The entry that moves a player when objective `objective_id` completes, or nil."
+  @spec for_objective(non_neg_integer(), map()) :: entry() | nil
+  def for_objective(objective_id, table \\ all()) do
+    table.by_quest
+    |> Map.values()
+    |> List.flatten()
+    |> Enum.find(&(&1.objective == objective_id))
+  end
+
   @doc """
   The exit entry of a unit of Creature2 `creature_id` for a player with `log` (a QuestLog or
   nil), or nil: the

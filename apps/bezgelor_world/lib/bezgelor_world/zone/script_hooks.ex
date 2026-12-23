@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   `{:player_cast, guid, request}`, `{:introduce_creature, guid}`,
   `{:quest_advance, player, objective_id, amount}`, `{:quest_objective,
   player, type, data, amount}`, `{:damage, target, amount, source}`,
-  `{:award, player, achievement_id}`.
+  `{:award, player, achievement_id}`, `{:objective_teleport, player, objective_id}`.
   Everything else (creature state, packets, timers, cinematics, public event
   records) is done here.
 
@@ -640,6 +640,22 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
     |> map_quests_changed(guid, old_log, new_log, effect)
     |> quest_scripts_changed(guid, old_log, new_log, effect)
+  end
+
+  @doc """
+  A quest step is about to move a player (`BezgelorWorld.ObjectiveTeleports`): `{:held, state}` when a map
+  script answered `on_objective_teleport` with actions (it sends the player on itself, `{:objective_teleport, player,
+  objective_id}`), else `{:leave, state}`. A script that fails holds nobody.
+  """
+  def objective_teleport(state, guid, objective_id, effect) do
+    Enum.reduce(Scripts.keys(scripts(state), :map), {:leave, state}, fn key, {answer, state} ->
+      hook = :on_objective_teleport
+
+      case Scripts.invoke(scripts(state), key, hook, [guid, objective_id], state) do
+        {s, []} -> {answer, put(state, s)}
+        {s, actions} -> {:held, run(put(state, s), key, actions, effect)}
+      end
+    end)
   end
 
   # Map scripts that define the quest hooks (the tutorials) hear every quest of
@@ -2094,6 +2110,12 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     end
 
     state
+  end
+
+  defp apply_action(state, key, {:objective_teleport, player, objective_id}, effect) do
+    Enum.reduce(units(state, key, player), state, fn guid, state ->
+      effect.(state, {:objective_teleport, guid, objective_id})
+    end)
   end
 
   defp apply_action(state, key, {:cinematic, player, module}, _e),
