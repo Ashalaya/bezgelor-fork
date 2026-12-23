@@ -4910,6 +4910,211 @@
    "role": "activate",
    "basis": "Ish'amel's Leaky Blimp, the Taxi of 10592's optional \"Ride in Ish'amel's Leaky Blimp\" (21482), never captured, at the step's marker WorldLocation2 53133, 5.6 m from the first node of Spline2 22896, its route (vehicle_routes.json); facing along it.",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75497,
+   "entity_type": 0,
+   "position": [
+    3422.5,
+    -1034.88,
+    -4379.0
+   ],
+   "rotation": [
+    0.5,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39871,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Pugilist (Marauder Gloves, 21457), never captured, where the retail recording shows it: youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 0:28. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75497,
+   "entity_type": 0,
+   "position": [
+    3214.5,
+    -1016.24,
+    -4424.3
+   ],
+   "rotation": [
+    1.6,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39871,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Pugilist (Marauder Gloves, 21457), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 4:55. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame.",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3198.3,
+    -1017.73,
+    -4398.5
+   ],
+   "rotation": [
+    -1.1,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 5:11 and youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:46. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3160.0,
+    -1014.25,
+    -4392.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 5:11 and youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:49. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3393.0,
+    -1033.5,
+    -4367.3
+   ],
+   "rotation": [
+    -0.47,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:12. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3282.0,
+    -1024.38,
+    -4412.0
+   ],
+   "rotation": [
+    0.69,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube 0PnJ8oTtf8Y (captured 2016-08-17) at 1:40. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing read from the frame to about 45 degrees. Asleep on the back (stand state 2), as there.",
+   "provenance": "derived",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75496,
+   "entity_type": 0,
+   "position": [
+    3117.5,
+    -1028.09,
+    -4326.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 26,
+   "display_info": 39872,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "\"So, Ye Wanna Be a Pirate\" (10587): the Deadstar Drunkard (Marauder Jacket, 21459), never captured, where the retail recording shows it: youtube d3ipZtLiIOY (2016-08-23) at 4:24. Place solved from the captured cages and footlockers in the frame, height from the terrain, facing not read (0.0, our choice). Asleep on the back (stand state 2), as there.",
+   "provenance": "guess",
+   "stand_state": 2
+  },
+  {
+   "world_id": 51,
+   "creature_id": 75504,
+   "entity_type": 0,
+   "position": [
+    3761.734,
+    -921.753,
+    -3281.93
+   ],
+   "rotation": [
+    -0.473,
+    0.0,
+    0.0
+   ],
+   "area_id": 27,
+   "display_info": 39875,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 10587,
+   "role": "activate",
+   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10587's optional \"Ride in Ish'amel's Leaky Blimp\" (21481), never captured, at the step's marker WorldLocation2 53134, 1.1 m from the first node of Spline2 22897, its route (vehicle_routes.json); facing along it.",
+   "provenance": "derived"
   }
  ]
 }
