@@ -5,7 +5,8 @@ defmodule BezgelorWorld.Scripts.ExoLab14Protectors do
   Eldan Protector Mark II (23850) at four along the upper floor (y -1207; about (5106, -4189), (5100, -4202),
   (5100, -4218), (5096, -4237)); a client test saw a Mark I walking by the cages. Each stands in `designed_scenery.json`
   at the start of its beat and walks it there and back at a walk (2 m/s). The beats join the places Jabbithole saw
-  each one, at the sightings' height less 0.9 (as the lab's other units); the order and the speed are designed.
+  each one, Mark I at the sightings' height less 0.9 (as the lab's other units), Mark II on the floor of the client's
+  geometry (-1207.43 in the north, -1207.8 from the third place on); the order and the speed are designed.
 
   Only a Protector inside the lab walks: the two creatures may stand elsewhere (a path mission puts a Mark II on the
   surface).
@@ -21,10 +22,10 @@ defmodule BezgelorWorld.Scripts.ExoLab14Protectors do
   @beats %{
     36_639 => [{5165.0, -1226.9, -4199.0}, {5167.0, -1226.9, -4214.0}, {5169.0, -1226.9, -4224.0}],
     23_850 => [
-      {5106.0, -1207.9, -4189.0},
-      {5100.0, -1207.9, -4202.0},
-      {5100.0, -1207.9, -4218.0},
-      {5096.0, -1207.9, -4237.0}
+      {5106.0, -1207.43, -4189.0},
+      {5100.0, -1207.43, -4202.0},
+      {5100.0, -1207.8, -4218.0},
+      {5096.0, -1207.8, -4237.0}
     ]
   }
 

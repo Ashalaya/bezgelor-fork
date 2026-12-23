@@ -159,10 +159,13 @@ defmodule BezgelorWorld.Zone.ExoLab14SpawnsTest do
     {:ok, defs, _designed} = Creatures.world_spawn_defs(@algoroc)
     beats = BezgelorWorld.Scripts.ExoLab14Protectors.beats()
 
-    for {creature_id, floor} <- [{36_639, -1226.9}, {23_850, -1207.9}] do
+    # Mark II stands on the floor of the client's geometry, which falls 0.4 m on its way south.
+    for {creature_id, floors} <- [
+          {36_639, [-1226.9, -1226.9, -1226.9]},
+          {23_850, [-1207.43, -1207.43, -1207.8, -1207.8]}
+        ] do
       [{bx, by, bz} | _] = beat = Map.fetch!(beats, creature_id)
-      assert length(beat) >= 3
-      assert Enum.all?(beat, fn {_, y, _} -> y == floor end)
+      assert Enum.map(beat, fn {_, y, _} -> y end) == floors
 
       assert Enum.any?(spawns(defs, creature_id), fn [x, y, z] ->
                x == bx and y == by and z == bz
