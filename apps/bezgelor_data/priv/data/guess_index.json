@@ -3898,7 +3898,7 @@
   "25364": {"guesses":[{"what":"drops"}]},
   "25369": {"guesses":[{"what":"drops"}]},
   "25374": {"guesses":[{"what":"drops"}]},
-  "25378": {"quest_spawn":true,"guesses":[{"what":"drops"}],"placed":[1,1],"name":{"text_id":214355}},
+  "25378": {"guesses":[{"what":"drops"}]},
   "25379": {"instance":"crimelords-of-whitevale","guesses":[{"what":"the fight as a whole","basis":"derived (spells) / reference (kit) / guess (cadence);"}],"placed":[15,15],"name":{"text_id":214376}},
   "25381": {"guesses":[{"what":"drops"}]},
   "25394": {"guesses":[{"what":"drops"}]},

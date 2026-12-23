@@ -27,7 +27,8 @@ defmodule BezgelorWorld.Script.Actions do
   visual a `$(self.visual=...)` token names. `:say` and `:yell` do not reach a player the
   unit is kept from: another player when it was spawned for one (`only_for`), or a player whose
   client is not sent it (a visibility gate, a unit used up or held back by the zone, a script's
-  `:hide_from`).
+  `:hide_from`). Who says either can be a player: every player in range hears it. A string or a
+  `{:text_id, id}` is sent with the player's own name.
 
   ## Talk
 
@@ -50,7 +51,9 @@ defmodule BezgelorWorld.Script.Actions do
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
-      onto terrain), `loot: true` (a creature script's spawn is its owner's add
+      onto terrain), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
+      would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
+      `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
       achievements still count it), `training_dummy: true` (it is only hit: it never fights back, turns or gives
@@ -110,6 +113,7 @@ defmodule BezgelorWorld.Script.Actions do
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
     * `{:stop, who}`
+    * `{:pause_patrol, who, ms}` - stand still for `ms`, then walk on along the patrol
     * `{:stop_casting, who}` - the casts it has under way stop (ServerSpellFinish to its viewers, nothing more lands)
     * `{:hold, who, ms}` - stand still, no swings, for `ms`
     * `{:settle, who}` - a unit a script has moved about (`:pose`) is an ordinary creature again where it is: on the
@@ -173,6 +177,9 @@ defmodule BezgelorWorld.Script.Actions do
       remembered: a player who comes into view later sees the unit as created
     * `{:keep_stand_state, who, state}` - the same, and a creature is created in it from now on for who comes
       into view later (the screen of an Exo-Lab console, `BezgelorWorld.Scripts.QuestHoldouts`)
+    * `{:keep_scale, who, scale}` - a creature is created in this size from now on for who comes into view later,
+      whose client has none of the spells that gave it (a ball of snow the player's casts have made larger,
+      `BezgelorWorld.Scripts.FrostyRequest`); nothing is sent to those who see it now
 
   ## Players and quests
 
@@ -199,6 +206,8 @@ defmodule BezgelorWorld.Script.Actions do
       would: the objectives that count its activation count it, once per unit (a quest's
       zone ability: `BezgelorWorld.Scripts.CallOfTheGuardian` uses the Flingatron its
       guardian smashed)
+    * `{:spent, player, unit}` - the unit can go from the player's view, by the rule of a use: they used it, that use
+      still counts and it has nothing left for them (a step done since then can have been the last)
     * `{:hide_from, player, who}`, `{:show_to, player, who}` - the units of `who` leave the
       player's view, for them alone, and come back (an escort's unit while its walking copy
       stands in for it: `BezgelorWorld.Scripts.Escorts`)
@@ -293,7 +302,8 @@ defmodule BezgelorWorld.Script.Actions do
       completed is left as it is; `{:award, player, achievement_id, bit}` sets one row (`bit`, 0-31)
       of a scripted checklist achievement, which completes when its rows are all set
     * `{:visual_effect, who, visual_effect_id}` - play a VisualEffect row on units or players with no
-      spell (a creature's own materialise or dissolve visual)
+      spell (a creature's own materialise or dissolve visual); everybody in the zone is sent it, with
+      `{:visual_effect, who, visual_effect_id, range}` the players within `range` of the creature
     * `{:fade, who}` - a player's screen fades to black, over the UI too, and stays black until
       `{:fade_end, who}`
     * `{:screen_effect, who, full_screen_effect_id}` - a FullScreenEffect row over a player's screen (2 the
@@ -336,13 +346,13 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:log, level, message}`
   """
 
-  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
+  @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
-            set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state award
-            touch settle pose face turn)a
+            set_max_health set_damage_scale talking_head use_unit spent give_item give_credits mail stand_state keep_stand_state keep_scale
+            award touch settle pose face turn)a
 
   @doc "Every action verb."
   def verbs, do: @verbs

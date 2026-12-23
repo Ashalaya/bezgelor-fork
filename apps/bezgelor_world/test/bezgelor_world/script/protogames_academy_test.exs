@@ -3360,15 +3360,27 @@ defmodule BezgelorWorld.Script.ProtogamesAcademyTest do
       until = Instance.get_creature(zone, guid).casting_until
       stops = fn -> Enum.count(actions(zone), &match?({_, {:stop_casting, :self}}, &1)) end
       stopped = stops.()
+      # (the real stacks would come between the two given here)
+      %{id: script} = script(zone, script_name(zone, guid))
+      hold_timers(zone, script)
       trigger(zone, script_name(zone, guid), :on_timer, [{:instability, 1}, nil])
       trigger(zone, script_name(zone, guid), :on_timer, [{:instability, 2}, nil])
       stacks = fn -> for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: BezgelorWorld.Spell.Unit.from_creature(Instance.get_creature(zone, c.entity.guid)).aura_stacks[76_777] end
       assert eventually(fn -> stacks.() == List.duplicate(2, 6) end, 2_000), "Instability does not stack: #{inspect(stacks.())}"
+      # Every stack is a cast of its own, by which the client makes a Flameling larger: a size sent beside them would count twice.
+      for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), flameling = Instance.get_creature(zone, c.entity.guid) do
+        casts = for {_, %{spell4_id: 76_777} = a} <- flameling.auras, do: a.cast_id
+        assert length(Enum.uniq(casts)) == 2
+        assert_in_delta flameling.spawn_def.scale, 1.21, 0.001
+      end
+
+      refute Enum.any?(actions(zone), &match?({_, {:packet, :players, %{commands: [%{type: :set_scale} | _]}}}, &1))
       assert stops.() == stopped, "his cast stopped"
       assert Instance.get_creature(zone, guid).casting_until == until, "his cast changed"
       trigger(zone, script_name(zone, guid), :on_timer, [:swarm_warning, nil])
       assert eventually(fn -> told?(zone, 633_837) end, 1_000), "no warning \"about to detonate\""
 
+      release_timers(zone, script)
       for c <- creatures_of(zone, 67_977, {0.0, 0.0, 0.0}, 40.0), do: damage(zone, c.entity.guid, player, 1_000_000_000)
       # (a tester, 2026-12-11: he leapt a couple of seconds too early) his cast and shield end `cleared_ms` later
       assert wrathbone_extra()["swarm"]["cleared_ms"] == 2_000
