@@ -760,6 +760,9 @@ defmodule BezgelorWorld.Script.KelVorethTest do
       {zone, player, guid} = fight(@trogun, spec, {0.0, 0.0, 0.0}, {40.0, 0.0, 0.0})
       flush()
       health_pct(zone, guid, player, 99)
+
+      # (then beside him, inside Volcanic Strike's 5 m: what keeps him from it is the opening, not the distance)
+      Instance.player_moved(zone, player, {4.0, 0.0, 0.0}, {0.0, 0.0, 0.0})
       assert state_of(zone, guid).phase == 1, "the pull's own hit entered phase 2"
       assert {:error, :invulnerable} = damage(zone, guid, player, 5)
       Process.sleep(1_000)
