@@ -826,8 +826,28 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   Whether a running public event's script refuses a press of unit `unit_id` (Creature2 `creature_id`) by
   `guid` before its cast starts: `refuses_use?/3` of the event's module, with the script's state. The
   refusal is the cast's, sent by the zone (`Zone.Instance`), so the press starts no cast and takes nothing.
+
+  A map script answers for the unit itself (`unit_id`): its `refuses_unit?/3`, where it has one, with the player,
+  the unit and the script's state (a Shade Trap with nothing in it, `Scripts.Housing.ContainmentUnit`).
   """
-  def use_refused?(state, guid, creature_id) do
+  def use_refused?(state, guid, creature_id, unit_id \\ nil),
+    do: event_refuses?(state, guid, creature_id) or (unit_id != nil and map_refuses?(state, guid, unit_id))
+
+  defp map_refuses?(state, guid, unit_id) do
+    s = scripts(state)
+
+    Enum.any?(Scripts.keys(s, :map), fn {:map, module, _} = key ->
+      # A script that failed to load has no state yet, and a disabled one answers no use: neither refuses a press.
+      with true <- function_exported?(module, :refuses_unit?, 3),
+           %{disabled: false, state: %{} = script_state} <- Scripts.get(s, key) do
+        module.refuses_unit?(guid, unit_id, script_state)
+      else
+        _ -> false
+      end
+    end)
+  end
+
+  defp event_refuses?(state, guid, creature_id) do
     s = scripts(state)
 
     Enum.any?(
@@ -2100,6 +2120,14 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     state
   end
 
+  # To their residence, as Recall - House does (the Housing Model): `{:go_home, player}`.
+  defp apply_action(state, key, {:go_home, player}, _e) do
+    for guid <- units(state, key, player),
+        do: BezgelorWorld.Zone.HousingHooks.recall(state, guid)
+
+    state
+  end
+
   defp apply_action(state, key, {:teleport, player, location}, _e) do
     location =
       case location do
@@ -2704,7 +2732,7 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         |> then(
           &Map.merge(
             &1,
-            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience])
+            Map.take(opts, [:entity_type, :display_info, :outfit_info, :birth, :active_prop_id, :quest_checklist_idx, :keep_height, :aggro_height, :scale, :script_data, :far_view, :experience, :training_dummy])
           )
         )
         # A creature script's spawn is its owner's add: it drops no loot (`Zone.Loot`) unless it says `loot: true`.
@@ -3220,10 +3248,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         effect
       )
 
+    # The unit's own script may have spawned more as it loaded (a plug's controller lays out its piles): the unit is
+    # the first made of its kind.
     guid =
-      state.zone_creatures.creatures
-      |> Map.keys()
-      |> Enum.find(&(not Map.has_key?(before, &1)))
+      for(
+        {guid, %{entity: %{creature_id: ^creature_id}}} <- state.zone_creatures.creatures,
+        not Map.has_key?(before, guid),
+        do: guid
+      )
+      |> Enum.min(fn -> nil end)
 
     {state, guid}
   end

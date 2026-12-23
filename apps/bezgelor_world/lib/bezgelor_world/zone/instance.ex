@@ -4309,6 +4309,13 @@ defmodule BezgelorWorld.Zone.Instance do
   def handle_info(:housing_challenge_units, state),
     do: {:noreply, BezgelorWorld.Zone.HousingPlugs.sync_challenge_units(state, &script_effect/2)}
 
+  # A plug with units only some steps of a quest show came or went. (A player whose quests are still loading
+  # gets theirs with them.)
+  def handle_info(:housing_plug_gates, state) do
+    guids = for {guid, %{gated_units: _}} <- state.player_info, do: guid
+    {:noreply, Enum.reduce(guids, state, &refresh_gates(&2, &1))}
+  end
+
   def handle_info({:harvest_respawn, spawn_def}, state),
     do: {:noreply, BezgelorWorld.Zone.Harvest.respawn(state, spawn_def)}
 
@@ -9960,7 +9967,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp refused_by_script?(state, guid, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
       %{entity: %{creature_id: creature_id}} when is_integer(creature_id) ->
-        ScriptHooks.use_refused?(state, guid, creature_id)
+        ScriptHooks.use_refused?(state, guid, creature_id, unit_id)
 
       _ ->
         false
@@ -11956,7 +11963,8 @@ defmodule BezgelorWorld.Zone.Instance do
   # one whose own activate spell moves the player (`ObjectiveTeleports.teleport_spell?/1`: the Hull Door
   # of Fortune's Fool, 24438, of 5578; report 2757). Nor are
   # the Explorer Door's levers of First Strike Mine (`Scripts.ExplorerDoor.lever?/1`, 3930): the door shuts
-  # again and they open it.
+  # again and they open it. Nor is the Housing Model (`Scripts.HousingModel.unit?/1`), which takes the player home
+  # every time, after the quest step it counts for too.
   # A unit counted for a public event objective is used as one a quest recorded
   # (`event_unit_objectives/3`), and a running event objective it has not counted for keeps
   # it, as a quest objective does: a Cargo Crate of They Came from Fragment Zero!, counted
@@ -11987,6 +11995,7 @@ defmodule BezgelorWorld.Zone.Instance do
         not PlayerPaths.uses_unit?(info, creature_id) and
         not gives_quest?(info, creature_id) and
         not BezgelorWorld.Scripts.ExplorerDoor.lever?(creature_id) and
+        not BezgelorWorld.Scripts.HousingModel.unit?(creature_id) and
         not PortalPads.switch?(Map.get(state, :portal_pads, []), creature_id) and
         not (PlayerQuests.checklist_shown?(info, creature_id, checklist_bit(state, unit_id)) and
                PlayerQuests.interaction_reads_checklist_bit?(creature_id)) and

@@ -2648,6 +2648,13 @@ Within each area the most gameplay-relevant entries come first.
   as its script says. The list is ours, read from the captured spawns and player
   reports. Where: `Zone.SceneProps.passive?/1`,
   `Zone.CreatureCombat.combatant?/1`. Status: designed.
+- **A training dummy** (a home's Target Dummy and its Holo-Target decor, spawn flag `training_dummy`)
+  takes hits and holds its attacker in combat, and never starts a fight, swings, casts, chases or
+  turns. After the threat timeout (10 s) without a hit it lets go and is at full health, as any
+  creature that leaves a fight. It gives no loot and no experience, and a destroyed one stands again
+  after 10 s. The capitals' captured Holo-Targets stay on the passive list. Where:
+  `Zone.CreatureCombat.training_dummy?/1`, `Zone.Loot`, `Zone.HousingProps`, `Housing.Plugs`.
+  Status: designed; checked in a client.
 - **Crowd control on creatures:** Stun, Sleep, Polymorph, Fear, Hold,
   Knockdown, Disable and Subdue stop all action; Root stops movement; Disarm
   and Silence stop attacks. Where: `zone/creature_combat.ex`
@@ -13284,9 +13291,21 @@ are not listed.
   (`config :bezgelor_world, :housing_buff_tick_ms`,
   `:housing_rest_seconds_per_tick`). Status: designed; client check.
 - **Usable decor spawns its `creature2IdActiveProp`** (537 creatures, 684
-  decor) at the decor's position `{1472 + x, y, 1440 + z}` (the placement
-  convention), as a passive creature, and removes it when the decor is crated,
-  destroyed or moved (re-spawned at the new position);
+  decor) at the decor's place in the world, `{1472 + z, y - 715, 1440 - x}`
+  (`Housing.Rules.world_place/3`), as a passive creature, and removes it when the
+  decor is crated, destroyed, moved or turned (re-spawned at the new place). Decor on
+  the house's plot (plot index 0: around the house and everything inside it) is read
+  from the house's building instead, as the client does (`0x1404c27a0`): each house's
+  own place, turn and scale, from its plug world's area props (`Rules.decor_axes/2`;
+  derived, not yet looked at in a client; the Construction Yard keeps the
+  residence's axes, and which ones the client uses there is open). It is sent
+  with its Creature2's own faction, Friendly To All (219) for all but the five
+  Holo-Targets (65803 to 65807, #2557), whose faction 1277 the players may
+  attack: those are training dummies (Combat: creatures, "A training dummy").
+  The client draws both the decor and its unit, so one of the two is sent unseen
+  (`Housing.Props.drawn_by/1`): the unit, as the invisible man (21780), unless the
+  decor's own model is the invisible box; for the Holo-Targets the decor, at 0.01
+  of its size (designed), the owner's size being kept.
   ServerHousingAttachUnitToDecorItem (unit id 32 bits: the client reads 32,
   NF writes 64) tells the client. Display infos are the first display-group
   entry (`tools/housing/generate_props.py`). Where:
@@ -13306,6 +13325,36 @@ are not listed.
   is part of the client's map, and the creature's own display is a keg
   (Creature2DisplayGroup 23946). Status: guess; the F prompt and the return
   work in the client (user test, 2026-10-14).
+- **The renown vendor stands on the arrival platform's hologram stand** in every
+  residence, without a plug: Creature2 68423 "Sergeant Syrrus" for Exile players,
+  68424 "Agent Tetch" for Dominion players, at (1578.64, -706.99, 1326.06), yaw
+  1.999. Basis: the client names both ("Social - Housing Exile Renown Vendor",
+  "Social Housing Renown Dominion"), and their visibility prerequisites (19, 18) are
+  the player's base faction; recordings of housing tours show Tetch there, nameplate
+  "Agent Tetch <Renown Vendor>" (Kaeret_WS, 2016-01-27,
+  https://www.youtube.com/watch?v=dhSfOreTo1I at 1:18), and a blue hologram whose name
+  cannot be read (2016-02-03, https://www.youtube.com/watch?v=eQN5Tjzvtug at 0:00). The client's map
+  of the sky plot has one hologram stand there
+  (`PRP_Machinery_Generic_Holostation_000`): the spot and the height of its top are
+  the map's, the yaw is the stand's own, which looks toward the plot as the vendor
+  does in the recordings. The hologram is the creature's client action set (1973,
+  1750), sent as creation effects. The display, outfit and faction are those of the
+  capitals' vendors (51882, 40534), which the Creature2 rows share. Where:
+  `Housing.RenownVendor`, `Zone.HousingVendor`, `BezgelorData.CreatureVisualEffects`.
+  Status: derived; both work in the client (user test, 2026-12-23).
+- **The housing renown vendor sells what the capital's vendor of the same name sells**
+  (307 items, the archived lists of 51882 and 40534). Basis: the same name, display,
+  outfit and vendor affiliation; no source lists the housing vendor's own stock. Where:
+  `SAME_VENDOR` in `tools/vendor_inventory_generator.py`. Status: derived.
+- **The Housing Model hologram takes a player to their residence.** Creature2 26350 stands at the Housing of the Future
+  exhibits of Illium and Thayd (captured units). Basis: the client's texts, "Use the Housing Model hologram to visit your
+  Sky Plot" (552554, 552563), "Interact with the handy Housing Model to teleport to your new plot of land!" (232428, 268800)
+  and the last step of "Housing of the Future" (QuestObjective 18081 and 18082); its activate spell (Spell4 116) has
+  only an Activate effect. The trip is Recall - House's, without its 10 s cast or its cooldown, and the exit pad leads
+  back to the hologram. A player without a residence stays and gets the chat line of Recall - House; one in combat stays
+  and gets the exit pad's (text 61374). It stays in view after the quest step it counts for. Where:
+  `Scripts.HousingModel`, the script action `:go_home`. Status: reference (what the use does); designed (the arrival
+  point is Recall - House's, the refusals and their texts).
 - **The pad refuses a player in combat** with text 61374 ("You cannot use this
   teleporter while you are in combat."), the client's own text for teleporters;
   the housing bar's Escape does not check. Status: designed.
@@ -13339,10 +13388,127 @@ are not listed.
   row for places outside the capitals, 21793 the Exile hub's; both serve every
   tradeskill), the invisible model and the unit's height (the plot's ground). The Large
   Crafting Station (228) is internal and names only the build-animation and sign worlds
-  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_unit/2`, `prop_unit_spawns/5`,
+  (1877, 1700), so it has none. Where: `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`,
   `Zone.HousingPlugs.sync/1`. Status: designed (the kiosk's creature, the model, the
   height); derived (the grill, the places); crafting at the kiosk and cooking at the
   grill checked in a client.
+- **The Vending Machine (plug 206), the Storage Unit (351) and the Training Grounds (91) have their
+  units** (#1020): the Snack-O-Matic 3000 (Creature2 39021, a vendor with its archived stock of 14
+  items), the Private Storage (42328, a banker) and the Antsy Insecurity Turret (42351), and the
+  Target Dummy (50715). Their places along x and z are those an archived fan database recorded in
+  the original game, to the metre, and each falls on a prop of the plug's cell that fits it
+  (`docs/research/2026-12-23-housing-useful-plugs.md`). **Chosen:** the machine's unit half a metre
+  before its front and the bank's beside the vault's door (their recorded places are inside the
+  props, where a client does not offer them), the bank's display (21780; its own is twice the size
+  and hangs the icon above the roof), the place within the recorded metre for the other two, the
+  heights (the machine's 0.2 m, the bank's 0.3 m, the turret's 1 m, the dummy's boards 0.81 m), the
+  dummy's facing (the middle of the plot) and its level: the home owner's, as it was when the home
+  was opened, within its row's 6 to 50 (a home without one: any level of the row). Where:
+  `Housing.Plugs.prop_units/2`, `prop_unit_spawns/6`, `Zone.HousingPlugs.sync/1`. Status: reference
+  (which units, their places to the metre); designed (the rest); used in a client, but for the
+  turret's lines.
+- **The Firework Launcher (plug 159)** (#1020): The Launcher (Creature2 56345) at the lever and its five
+  Launchers (56337 to 56340, 56343) on the cell's five groups of flares. **Chosen:** which launcher stands
+  on which flares; the show, 25 s (the lever's cooldown and lasting effect, reference): the housing sky's
+  fireworks (VisualEffect 31388, 25 s) over the middle of the plot, and the five launchers in turn, twice
+  round, every 2 s, each firing the next of the client's four firework spells (77572 to 77575); a lever
+  whose show is running does nothing; the unit 2 m up on the walkway's side of the lever. Where:
+  `Scripts.Housing.FireworkLauncher`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the
+  lever's place to the metre, the 25 s); guess (what is fired, from where and when).
+- **The Large Training Grounds (plug 272)** (#1020): the Super Duper Computer (Creature2 39214), the SDC-AI
+  (39274) and the Workbench (46239), their buttons and the units each names. **Chosen:** a difficulty brings
+  its three holograms at once, at the level of the player who chose it, on the side of the platform away
+  from the computer (17 m), and they go back beyond 30 m; they give no loot and no experience; choosing
+  again replaces them, and Deactivate or the end of the plug removes them. The adventure's and the dungeon's
+  dummy stand in the armoury's west pit and the raids' in its east one, where the older dummies were
+  recorded, one at a time in each; they are training dummies (Combat: creatures, "A training dummy"). The
+  debuffs go on both. The raid's buffs have no duration, so they end when the player leaves the residence.
+  The computer's unit stands before its prop and the workbench's over the table, both drawn as the plain
+  invisible man. Where: `Scripts.Housing.TrainingGrounds`, `Housing.Plugs.prop_units/2`. Status: reference
+  (the units, the buttons, the debuffs and buffs, the places to the metre); guess (how many holograms, where
+  they stand, what ends them).
+- **The Dominion and the Exile Hologram (plugs 314 and 392)** (#1020): a Hologram Projector (Creature2 40227,
+  50333) and a Hologram (40229, 59933) on each cell's stand. **Chosen:** a use of the projector shows another
+  person of the hologram's display group, drawn at random; the projector's unit stands before the stand.
+  Which of the two holograms belongs to which plug follows their ids (40227 and 40229 were made together).
+  Where: `Scripts.Housing.Hologram`, `Housing.Plugs.prop_units/2`. Status: reference (the units, their places
+  to the metre); guess (what a use does, which hologram is whose).
+- **The Tiki Lounge (plug 377)** (#1020): the Service Bell (Creature2 45840) and its three bartenders, the
+  Lounge Events board (45957) with Speed Dating and Trivia Night, and three drinks. **Chosen:** a lounge opens
+  with Mojo behind the bar and a Trivia Night, each time the plug is built or the residence starts; the bell and the
+  board change them, the board also ends the event, and all go with the plug; a bartender greets when chosen,
+  and whoever comes within 6 m of the bell once a minute, with one of their own lines; no line is said while nobody
+  is on the plot (25 m); the order and the pace of the evenings' lines (5 to 7 s apart, over
+  again), the bell on the ground before the counter and the board before its sign, up to 1.5 m from the metres they
+  were recorded in, where a player walks up to them; who of the guests says which and who is right (Thunkit's congratulations name a Grumpel, a Krogg and an
+  Ekose, and the guests are one each); two of each drink, at places where they were recorded, which are
+  never used up; and which drink does what: Coconut Cocktail knocks down (Spell4 45013 "Packs a Punch"), Lopp
+  Sweetwine blinds (45014 "Blackout") and Aged Brew disorients (45015 "Disorient"), 8 s each, the two lists
+  in the order of their ids. Those three spells land on the player who drinks (`Spell.AuraEffects`,
+  `@housing_plug_cc`), where crowd control otherwise needs a hostile target. Where:
+  `Scripts.Housing.TikiLounge`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the buttons, the
+  lines, the places to the metre, the 8 s); guess (the rest).
+- **The Hobo Train (plug 304)** (#1020): its five hobos with a name, four without (Creature2 48773 to 48776), the
+  Opened Containers (48777) and the Dusty Belongings (48854). **Chosen:** a container's "Unidentified Liquor"
+  blinds the player who drinks it (Spell4 47135 "Blind Drunk", 4 s; it lands as the Tiki Lounge's drinks
+  do); the belongings put the Hobo Disguise on (47021) and take it off again, and it stays in the residence;
+  the four walk between two or three points beside the train, at 1.5 m/s with a stop of 8 s; every 20 s one of the
+  hobos with a player within 20 m says one of the client's lines; the hobos that were recorded inside or on top of the
+  train stand inside; Itchy and Musty, both recorded in one metre, stand 1.7 m apart, each up to 0.2 m outside it;
+  Traintrack Tezza and Rambler Rusty, recorded in neighbouring metres, stand 3.3 m apart, up to 0.6 m outside them.
+  Where: `Scripts.Housing.HoboTrain`, `Housing.Plugs.prop_units/2`. Status: reference (the
+  units, the spells, the lines, the places to the metre of the six); guess (the rest).
+- **The Rocket Platform's elevator (plug 548)** (#1020): Creature2 72936, a Platform unit, on the client's own path
+  for it (Spline2 22719, 20.45 m up in 8.18 s). **Chosen:** the Arboretum lift's rules ("Lifts" above: it rests at the
+  bottom, goes when a player has stood on it for 1.5 s, waits 4 s, comes back empty after 15 s), with a reach of
+  2.4 m on the platform, which is 4.7 m wide, and of 4.5 m at the end where it is not, so that a player beside the
+  shaft calls it. The two control panels the cell draws do nothing: the client has no unit for them that we
+  know of. The path lies in the plug's own world, so a trip is sent as places with their times, one every 250 ms
+  (`CreatureMovement.key_commands/5`). Where: `Housing.Plugs.prop_units/2`, `Zone.Lifts`. Status: reference (the
+  unit, its path and its speed); guess (what makes it go).
+- **The Ferris Wheel (plug 312)** (#1020): the wheel (Creature2 62394) takes over the one its cell draws (prop 2368695),
+  and cars (41286) go round the client's path for them (Spline2 12934, 46 m across). **Chosen:** twelve cars, one for each
+  mount of the rim, a twelfth of the way round apart; it always turns (the lever the cell draws does nothing); once
+  round takes 40 s, as the turn of the wheel's model does, where the path's own nodes say 39.96 s, so that the cars
+  stay at their mounts; the wheel is told to turn each time a mount passes the lowest point (every 3.33 s), so whoever
+  comes into view sees it start in step. A viewer is sent a car's places for the next 60 s, one a second, every 30 s.
+  Where: `Housing.Plugs.prop_units/2`, `Scripts.Housing.FerrisWheel`, `Zone.Platforms`. Status: reference (the units,
+  the path, the model's turn); guess (the number of cars, when it turns).
+- **The Containment Unit (plug 525)** (#1020): the haunted decor, the Shade Trap, the unit and the four spirits
+  are the client's, with their spells and times (a trap reaches 10 m, whoever collects one is disoriented for 18 s,
+  Spirit Form lasts 5 min). **Chosen:** every placed Jack Shade Effigy and Shade's Eve Mask is haunted, and again
+  30 s after it lost its spirit; the spirits come in turn (Shadeling, Will o' Whim, Spooker, Ghastly Skeleton), so that
+  four captures make the set; an empty trap looks every 2 s and draws the nearest spirit in for 1.5 s at 6 m/s; a
+  spirit let out by hand stays 20 s; an empty trap, a second spirit and the unit without a spirit are refused; and
+  where the units stand (the unit before its machine, a captured spirit in each of the four cylinders), which no source
+  records. Ghastly Distraction lands on the player who collects (`@housing_plug_cc`). Where:
+  `Scripts.Housing.ContainmentUnit`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the spells, the times
+  and the reach); guess (the rest).
+- **The Corrupted Laboratory (plug 516)** (#1020): the units and the steps of "Batteries Not Included" (9585) are the
+  client's, their places are recorded to the metre and the order of the four controls (upper right, lower left, lower
+  right, upper left) is a player's comment on the archived quest page. **Chosen:** each unit stands a step before the prop it
+  was recorded in, where a player can use it; a control answers "Status: rebooting." in the right order and
+  "Status: offline." out of it, which starts the order again; a filled tube earns the achievement its gel shows by, in
+  the order of their ids; the Visage of the Entity stands 4.2 m up over the panel; the platforms go by the Arboretum lift's rules
+  ("Lifts" above) with a reach of 2.6 m on them and 6 m where they are not; and the Grav Lift, between the towers,
+  throws who has completed the quest onto the left tower in 2.2 s and gives the laboratory's own spell there (Spell4
+  73300, Assault and Support Rating +50 for 1 h). The step's units come and go with the client's visibility
+  prerequisites, which the zone reads again when a plug's units come (`Zone.HousingPlugs`). Where:
+  `Scripts.Housing.CorruptedLaboratory`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the steps, the
+  platforms' paths, the order, the spell); guess (the rest).
+- **The Teleport Console of "Batteries Not Included"** (9585, Grimvault, #1020): the Tech-Cache Mu stands in a room that
+  only this console (Creature2 63668) leads to, and the capture has the one in the room (63679) and not this one. **Chosen:** it
+  stands by the place its pair sets a player down as the captured one stands by the place a player arrives (2.7 m, the same
+  side, turned and tilted alike), which is on the Eldan teleporter pad of the client's map, 1.70 m over it. Where:
+  `tools/designed_spawns/generate.py` (`TELEPORT_CONSOLES`). Status: derived.
+- **The clues of "Batteries Not Included"** (9585, Grimvault, #1020): the client has the clues to the three codes of the
+  quest's second step and no source says where they were. **Chosen:** each stands beside what it opens, which its own text
+  settles: a Code Fragment with "NQEN" (6736 on a telephone's keys) by Tech-Cache Alpha, one with "SPECTRAL SUM" (1206 in all)
+  and the Explorer Corpse with the Adventurer's Notes by the Teleport Console, and one with "SEQUENCE PROGRESSIVE CRYSTAL
+  CODED" under Tech-Cache Omega, whose four crystals in the client's map carry the names 2, 12, 72 and 432 (the next is
+  2592), in turn. Analyzing a fragment whispers its line, and the notes are a paper panel for 20 s. Where:
+  `tools/designed_spawns/generate.py` (`CACHE_CLUES`), `Scripts.TechCacheClues`. Status: reference (the units, the texts,
+  the codes); guess (the places, how a text is shown, which fragment has which line).
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214
@@ -13371,7 +13537,7 @@ are not listed.
   the client with a hit radius of 4 m (Creature2DisplayInfo 23478), and not at all with 8 m
   (29604). Its Creature2 display is a smaller well that would stand in the fountain's column.
   Where:
-  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_unit/2`. Status: guess
+  `Scripts.Housing.WishingWell`, `Housing.Wishes`, `Housing.Plugs.prop_units/2`. Status: guess
   (the chances, the amounts but the 75 copper, the daily limit, the timings, the display);
   client check.
 - **The house door is a pair of Activate units the zone spawns from the client's report.**
@@ -13446,8 +13612,12 @@ are not listed.
   above the ground, rises at most 0.60 m between two looks (a first rule, a rise over the lowest point stood on,
   counted that walking). The first jump starts the challenge. After 20 jumps the units count in
   the order of the recording and the wiki: the Spigot (21), the Collection Bucket (22), the Still (23), then the
-  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. A unit
-  out of turn counts nothing and has the Datachron say again the step it waits for: the use key stays on the
+  unit the Datachron names, **chosen at random** among the Still, the Oven and the Pressure Gauge, to 27. At 20 the
+  Datachron says "Drain the juice by using the spigot outside the tub!" (text 626205, with the Spigot as its unit),
+  and again at each further jump until the Spigot is used: a player's report (#1020, report 3630) has the count
+  stuck partway, most likely here, where nothing was said. A unit
+  out of turn counts nothing and has the Datachron say again the step it waits for, which before the 20th jump is
+  "Stomp grapes into juice." (626208): the use key stays on the
   unit last used while it is in reach (the Oven's and the Gauge's uses reach 10 m), so a player at another unit
   may use the wrong one without meaning to. Each step sends the client's line for the next one on the
   Datachron, with the unit to use as the line's unit, so that the client may draw it as a text bubble over that
@@ -13455,7 +13625,9 @@ are not listed.
   Basis: the
   retail recording and the wiki's description; the client's units, activate spells and texts. Where:
   `Scripts.Housing.BathtubHooch`, `HoochStation`. Status: designed (the jump test, the random choice, the repeated
-  line, the line's unit); reference (the order, the texts).
+  line, the line's unit, when 626205 and 626208 are said: no table names them and our notes of the recording have no
+  line at those steps);
+  reference (the order, the texts).
 - **Rider on the Storm (631, Whirlwind).** The Whirlwind's cell (world 1786) holds only grass and bushes, the
   nearest 3.6 m from its centre. The funnel (Malgrave Dustwind, 37662, drawn 48.6 m high: its model's 24.3 m by
   its header bounds at modelScale 2) stands at the centre, on the ground. 24 Air-Infused Crystals (37718) hang
@@ -13932,6 +14104,60 @@ are not listed.
   Control's place); derived (the turrets', muzzles' and explosives' places); guess (the clock, the pace, the ways, the
   failure and its warning, what knocks a turret out, the turrets' damage and arc, the muzzle flash, the explosives'
   timing, the Dominion Control's place).
+- **Super Brawl! (1132, Boxing Gym).** P.A.P.P.I. (65096) stands by the bench at the ring's entrance and starts it. Twelve
+  rounds of one to three opponents, the last Golrath the Unforgettable (65149) or Gorganus Rex (65163), whose defeat
+  completes it, in **15:00**. A round comes **4 s** after the last knock-out, once a living player of the challenge is in the
+  ring, at three spots in the half away from the entrance, each opponent at the least level of its row (30 to 32). Where
+  the two recorded runs differ, a run draws one of the two; The Mindquaker is in the first round as recorded, and the three
+  opponents neither run shows (Broxx Spinesnapper, Freebot SMASH!, Murghderer) may come in rounds 1, 2 and 4. One
+  knock-out in **3** has a word of praise. A Health Powerup (65756) floats **2 m** over the floor at the far end; a hurt
+  player who walks within **1.5 m** under it gets Replenish Health (75204), and it is back **30 s** later. The ropes cast
+  Off the Ropes (75272) every 0.5 s at who stands as high as the ring's floor; an opponent is not thrown again for 15 s.
+  The opponents give no loot and no experience: the challenge's reward is what counts.
+  The opponents' spells are in `creature_abilities.json`, each with its provenance. Basis: two whole runs on the test
+  server of the public event the gym had before the challenge (PublicEvent 645: 15:00 and the same opponents), a tour of
+  the gym, the archived pages of the opponents, the client's spells, texts and target group 13008. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.SuperBrawl` (`HealthPowerup`, `BoxingRopes`),
+  `designed_challenge_durations.json`. Status: reference (the rounds both runs share, the pause, P.A.P.P.I.'s place and
+  lines, the powerup's height, the throw's 15 s); derived (that the challenge plays the event's rounds, and the 15:00); guess
+  (the metres of the spots and of the powerup, the rounds of the three unseen opponents, the powerup's return and reach,
+  how often praise comes, that a round waits for a player in the ring); designed (no loot and no experience).
+- **Climbing the Pyre (1116, Shade's Pyre).** A player who comes within **3 m** of the first big ledge (2.7 m up) starts it,
+  and one who comes within 3 m of the skeleton at the top (76.5 m up) completes it, in **5:00**, the server's default. The
+  two units there are the client's Invisible Spawn Points of another housing event (49644, 50186). The pyre's fires do no
+  harm. No recording was found. Basis: a player's account of the test server (a jumping course that starts at the
+  pyre's base); the challenge has no target and no count, as Top of the World; the cell's collision meshes, which have
+  footing all the way up. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.ClimbingThePyre`. Status: derived (a
+  climb from the base to the top); guess (the start on the first ledge, the end at the skeleton, the units, the reach, the
+  clock, the harmless fires).
+- **Ice-Shaper's Prize (1135, Ice-Shaper's Lair).** While a living player is on the plot, Ice-Shaper (73005) summons snow
+  every **4 s**: two formations (73007) at two of **24** positions on the ground, the ledges and the tops of the three
+  pinnacles, never where one still lies. A formation melts in **7.5 s**. A player who touches one (**2.5 m** about its
+  middle) gets it; the first starts the challenge and counts one, and **15** in **3:00** complete it. Three cyclones (73006)
+  stand on the ground, one for each pinnacle; one throws whoever comes within **3 m** of it with Snow Blast (83902), 20 to
+  35 m away from it up an arc of 55 m, so a player who comes from the pinnacle's side lands on its top. They throw a player
+  who does not run the challenge too. No recording was found. Basis: the client's units and spells (Summon Snow 83904 takes
+  two targets at random after a 1.5 s cast, Snow Melt 83920 lasts 0.5 s and 7 s), the plug's text, the goal, the cell's
+  collision meshes; the challenge has no flag for a start of its own, as the others that start with the first thing that
+  counts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.IceShapersPrize` (`IceShapersSquall`,
+  `SnowFormation`), `Spell.SupportEffects.lifts_player?/4`, `designed_challenge_durations.json`. Status: reference (the
+  goal, two at a time, the melting, the throw); derived (the start, by its flags); guess (the clock, the pace, every
+  place, the reach of a formation and of a cyclone, that the cyclones throw anyone).
+- **Squirg Run (1136, Zombie Playground).** The Shady Skull (75266) in the middle of the arena starts it. **20** zombies, five
+  weak to each element, come through the four gates: one through each **3 s** after the start, then one every **4 s**, at most
+  **8** at a time. A globe in its colour (75289 to 75292) marks each of the four stations; a player within **3 m** of one
+  takes its element (87320 to 87323: 30 s, one at a time), which kills a zombie weak to it within 3 m and harms no other.
+  Weapons kill them too. **Three** hazards (75246) of 5 m blind who is in them (87325) and take the element away; the sight
+  comes back as the player steps out, though the spell has no end of its own. The last zombie down completes it (the
+  challenge has no count, so its kills are not counted one by one), in **3:00**, and **3 s** after a run's end, won or lost,
+  the players on the plot are taken to the residence's landing pad (WorldLocation2 17419). The zombies give no
+  loot and no experience. No recording was found. Basis: the client's units, spells and texts (each zombie's row says what it is weak to; 87368
+  takes everyone out of the arena; the hint says the stations help to clear the zombies); the cell, which draws a
+  machine and a light for each element in its corner. Where: `Housing.PlugChallenges.layout/1`,
+  `Scripts.Housing.SquirgRun`, `Challenge.counts?/2`, `designed_challenge_durations.json`. Status: reference (the stations'
+  corners, the auras, which zombie is weak to what, the hazard's circle); derived (the start at the skull, the globes at the
+  stations); guess (the zombies' number, pace and ways, the clock, the skull's place, the hazards' number and places, that
+  the element kills by nearness, the blindness ending outside the circle, when the way out is taken).
 
 ## Tradeskills, gathering and crafting
 

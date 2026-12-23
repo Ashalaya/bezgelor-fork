@@ -3758,10 +3758,10 @@
     },
     "open_world": {
       "events": 73,
-      "handled": 193,
+      "handled": 189,
       "no_event": 0,
       "rows": 258,
-      "scripted": 10,
+      "scripted": 14,
       "unhandled": 55
     }
   },
@@ -4315,7 +4315,7 @@
       ]
     },
     "3": {
-      "also_scripted": 9,
+      "also_scripted": 10,
       "errors": [],
       "handled": 235,
       "no_event": 3,
@@ -4433,14 +4433,14 @@
     "5": {
       "also_scripted": 1,
       "errors": [],
-      "handled": 23,
+      "handled": 21,
       "no_event": 18,
       "routes": {
-        "enter": 9,
+        "enter": 7,
         "rookie": 14
       },
       "rows": 1068,
-      "scripted": 136,
+      "scripted": 138,
       "unhandled_count": 891,
       "unhandled_sample": [
         35,
@@ -4525,13 +4525,13 @@
     "8": {
       "also_scripted": 0,
       "errors": [],
-      "handled": 20,
+      "handled": 18,
       "no_event": 5,
       "routes": {
-        "event_unit": 20
+        "event_unit": 18
       },
       "rows": 268,
-      "scripted": 5,
+      "scripted": 7,
       "unhandled_count": 238,
       "unhandled_sample": [
         13,
@@ -5298,13 +5298,13 @@
     },
     "5": {
       "errors": [],
-      "handled": 1062,
+      "handled": 1061,
       "routes": {
         "equip": 12,
         "escort": 10,
         "event": 509,
         "follows_previous": 6,
-        "location": 316,
+        "location": 315,
         "purchase": 1,
         "quest_ability": 19,
         "quest_script": 2,
@@ -5315,7 +5315,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 494,
+      "unhandled_count": 495,
       "unhandled_sample": [
         1962,
         1978,
