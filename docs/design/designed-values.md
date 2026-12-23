@@ -19560,12 +19560,15 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   it; the trampolines mostly carry one of their own (28076, "Falling Damage protection", 12 s), as do the geysers of
   housing and the hoverboards' boosts ("you take no fall damage"). No tooltip and no patch note found says that such a
   throw hurts, with one exception: the raid achievement "Deep Impact" (text 537141, "Defeat Megalith and Aileron without
-  anyone in the raid dying from falling damage"). So a hostile unit's throw gives nothing: whoever it throws lands as
-  after any fall, unless the spell protects. Ours: one rule for all the kinds; it ends with the first landing (a step along a
-  floor at one height, or two steps in a row within 2 m of the terrain, once the player is 2 m above or below the place it
-  left) or with the time, which is the flight's (delayTime and dataBits03) and the 5 s of grace; a second throw in the
-  air starts anew. What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where:
-  `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/4`. Status: designed, not checked in a client.
+  anyone in the raid dying from falling damage"). So a foe's throw gives nothing: whoever it throws lands as after any
+  fall, unless the spell protects. A foe is a unit whose casts can hurt the player (`Faction.units_hostile?/2`), also one
+  that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
+  (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
+  all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (delayTime
+  and dataBits03) and the 5 s of grace; a second throw in the air starts anew. What a spell's own aura protects, and the
+  grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/4`.
+  Status: designed, not checked in a client.
 
 - **The spell of a pad record lists its jump when the player who crossed the pad casts it on itself** (GitHub #1186,
   2026-12-15). The rule reads `speed_pads.json` (`Zone.SpeedPads.pad_spell?/1`); a list of six spells kept beside the

@@ -148,7 +148,7 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     SupportEffects.thrown(targets, caster)
   end
 
-  test "a cast throws the player whose move it lists, for the flight's time; a hostile unit's throw is a plain fall" do
+  test "a cast throws the player whose move it lists, for the flight's time; a foe's throw is a plain fall" do
     # (300 ms before the move begins, 4 s of flight)
     assert thrown(@vent, player(), player(), @hit + @primary) == [{:thrown, 7, 4_300}]
     assert thrown(@thrust, player(), player(), @hit + @primary) == [{:thrown, 7, 500}]
@@ -158,9 +158,28 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
     refute Faction.units_hostile?(friendly, player())
     assert [{:thrown, 7, _ms}] = thrown(@float, friendly, player(), @primary)
 
-    hostile = unit(9, :creature, 170)
-    assert {%{7 => [14]}, []} = land(@float, hostile, [{player(), @primary}])
-    assert thrown(@float, hostile, player(), @primary) == []
+    # Friendly To All: no foe, though the casts of such a unit can reach a player.
+    to_all = unit(9, :creature, 219)
+    assert Faction.units_hostile?(to_all, player())
+    assert {%{7 => [14]}, []} = land(@float, to_all, [{player(), @primary}])
+    assert [{:thrown, 7, _ms}] = thrown(@float, to_all, player(), @primary)
+
+    # 170 is hostile in the player's view. 1171, Megalith's and Aileron's, is neutral there and hates players.
+    for {faction, view} <- [{170, :hostile}, {1_171, :neutral}] do
+      foe = unit(9, :creature, faction)
+      assert Faction.client_disposition(167, faction) == view
+      assert Faction.units_hostile?(foe, player())
+      assert {%{7 => [14]}, []} = land(@float, foe, [{player(), @primary}])
+      assert thrown(@float, foe, player(), @primary) == [], "faction #{faction}"
+    end
+  end
+
+  test "a duel opponent's cast lists no move, so nobody is thrown and no landing is free" do
+    for faction <- [166, 167], spell <- [@thrust, @float] do
+      opponent = unit(8, :player, faction)
+      assert land(spell, opponent, [{player(), @primary}]) == {%{7 => []}, []}
+      assert thrown(spell, opponent, player(), @primary) == []
+    end
   end
 
   describe "in a zone, the player whom a spell throws lands free once, on a lower ledge too:" do
