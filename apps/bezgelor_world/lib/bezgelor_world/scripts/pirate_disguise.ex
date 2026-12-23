@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Scripts.PirateDisguise do
   @moduledoc """
-  The Marauder disguise of "So, Ye Wanna Be a Pirate" (10587 Exile, 10592 Dominion): "Hoist yer mainsail 'n get
-  to Algoroc, then use this disguise t'filch an invitation" (Ish'amel), "the disguise isn't ship-shape, so be
-  lookin' fer ways t'improve it".
+  The Marauder disguise of "So, Ye Wanna Be a Pirate" (10587 Exile, 10592 Dominion). Ish'amel hands it over with the
+  quest, to get an invitation in the Marauders' camp with (LocalizedText 760910, 762045), and says that it can be
+  improved (760911, 762046).
 
   The client has the disguise as five spells, "Pirate Disguise - Player - Mordechai Returns - Stage 0" to
   "Stage 4" (Spell4 87488 to 87492): each a DisguiseOutfit and a ReputationModify that makes the Marauders of

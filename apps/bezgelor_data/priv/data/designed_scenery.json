@@ -6357,7 +6357,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 10592,
    "role": "activate",
-   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10592's optional \"Ride in Ish'amel's Leaky Blimp\" (21482), never captured, at the step's marker WorldLocation2 53133, 5.6 m from the first node of Spline2 22896, its route (vehicle_routes.json); facing along it.",
+   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10592's optional ride (step 21482, LocalizedText 763007), never captured, at the step's marker WorldLocation2 53133, 5.6 m from the first node of Spline2 22896, its route (vehicle_routes.json); facing along it.",
    "provenance": "derived"
   },
   {
@@ -6562,7 +6562,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 10587,
    "role": "activate",
-   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10587's optional \"Ride in Ish'amel's Leaky Blimp\" (21481), never captured, at the step's marker WorldLocation2 53134, 1.1 m from the first node of Spline2 22897, its route (vehicle_routes.json); facing along it.",
+   "basis": "Ish'amel's Leaky Blimp, the Taxi of 10587's optional ride (step 21481, LocalizedText 763005), never captured, at the step's marker WorldLocation2 53134, 1.1 m from the first node of Spline2 22897, its route (vehicle_routes.json); facing along it.",
    "provenance": "derived"
   }
  ]
