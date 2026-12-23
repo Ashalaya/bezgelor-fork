@@ -17514,14 +17514,19 @@ geometry and the way a mechanic is built are ours.** Every phase, ability and
 spawn carries its own label and basis.
 
 - **Medals by points (`medal: "points"`): thresholds bronze 6300, silver 8800,
-  gold 10600, the same on both paths.** Basis: derived points (bosses 3 x 500;
+  gold 10600, the same on both paths; on normal gold is 10300 and "Bury the Bosun" (943)
+  does not open.** Basis: derived points (bosses 3 x 500;
   optionals Tugga 500, Gruh'ar 500, six of 300 and Kill Enemies 2000 = 4800;
   timer bonus 2500; challenges 300 each: 841, 941-944 and the path's own
   838 / 839 = 1800; 840 has no points); the chasm's (337, 839) and the cavern's
   (338, 838) objectives are worth the same, so the thresholds do not depend on
   the branch. The launch rule is guess ([SCW]): bronze = every boss and optional,
-  silver = bronze + the 45-minute bonus, gold = silver + the challenges. Where:
-  `public_event_dungeons.json`. Status: designed (to tune with the medal window).
+  silver = bronze + the 45-minute bonus, gold = silver + the challenges. On normal
+  (designed): 943 wants ten Broken Armor, which only the veteran fight's Monkey Mines
+  give, so it is not opened there and gold is the event's less its 300 points; gold
+  takes every point there is on both difficulties. Veteran is unchanged. Where:
+  `public_event_dungeons.json`, `Scripts.Skullcano` (`normal_medal/1`). Status:
+  designed (to tune with the medal window).
 - **The branch (339 Molten Chasm / 340 Molten Cavern) is chosen at random when
   Thunderfoot dies; `!script signal branch_chasm|branch_cavern` forces it.** Basis:
   guess (the research does not know whether retail chose by the group or at
@@ -17535,9 +17540,9 @@ spawn carries its own label and basis.
   `encounter.mechanic` event, `challenge N`, failed).** 840: a player death; 838:
   a death while the cavern's gauntlet runs; 839: a Dark Fireball (31067 / 39422)
   that hit a player; 941: Tugga ate a piece of meat, or he was not killed
-  (optional boss); 942: a Seismic Tremor hit a player who was not in the air; 943:
-  Octog died with fewer than ten Broken Armor; 944: a player was blinded by the
-  overcharge, or an overload did not blind Mordechai; 841: the objective's own
+  (optional boss); 942: a Seismic Tremor hit a player who was not in the air; 943
+  (veteran only): Octog died with fewer than ten Broken Armor; 944: a player was
+  blinded by the overcharge, or an overload did not blind Mordechai; 841: the objective's own
   600 s timer (derived failureTimeMs) started when Mordechai is pulled, passed
   by his death. Objectives 820, 362, 372, 376, 364, 1989 and 5179 (no points)
   are not built. Basis: derived objectives, designed scripts. Status: designed.
@@ -17588,12 +17593,16 @@ spawn carries its own label and basis.
   completes (`on_cast_completed`; the 5.6 s window of the guides' "cast + 3 s channel"
   is not what the client runs, #293; a 4.5 s safety net closes it if the cast never
   started: designed); Radio Dispatch's pod falls on a
-  player (a hazard unit) and Razooki lands there 4 s later; three Monkey Mines every
-  22 s below 70% (every 30 s on veteran in the first phase); a mine he stands in
+  player (a hazard unit) and Razooki lands there 4 s later; on veteran, three Monkey
+  Mines every 30 s, every 22 s below 70% (normal has none); a mine he stands in
   stacks Broken Armor (63273). The Ink Shield (every 95 s below 70%) makes him
   untouchable until its three Squirgs (four on veteran) are dead or 45 s have passed;
   breaking it gives the Moment of Opportunity (83306).** Basis: derived spells,
-  reference mechanics, guess the shield's rule (the table's 41503 is an aura a script
+  reference mechanics (that the mines are veteran only: `docs/dungeons/skullcano.md`,
+  written from the same wiki in October, lists the first phase's mines as veteran; the
+  client has the mine once, 33556 at level 50, and Octog at level 35 and at level 50;
+  achievement 2235 is a veteran one; a 2015 normal run read frame by frame shows no
+  mine, #3201), guess the shield's rule (the table's 41503 is an aura a script
   cannot take off a creature), cadence and counts. Where: `Skullcano.Octog`,
   `Skullcano.Squirg`, `Skullcano.MonkeyMine`.
 - **Quartermaster Gruh'ar: 3 interrupt armor (reference); veteran Fatal Shot kills
