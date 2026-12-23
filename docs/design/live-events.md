@@ -62,7 +62,7 @@ What an operator needs to know:
 | The mall | a private expedition for one to five players, level 10 and up (InstancePortal 181), entered by the teleporter, no group finder queue (`instances/protostar-supermall.json`) |
 | Way out | the Mall Exit Portal (68926, InstancePortal 182); `/c leave` works too |
 | Standing cast | greeter, Papa Phineas' hologram, shoppers, two gather markers: designed positions |
-| The run | public event 679, started by entering the mall: sixteen steps from the greeter to the last station, with the stations' timed bonuses; the units of every step stand in the instance document |
+| The run | public event 679, started by entering the mall: the gather at the greeter, the finished stations in a drawn order (four today), the Main Event; the units of a station that is not finished are not placed |
 | Arrival | Phineas Rotostar's welcome (the ProtostarHolidayIntro cinematic, 39.1 s) plays when a player arrives |
 | Leaving | the Mall Exit Portal ends the run when the last player is out; the next arrival starts a fresh one |
 | The vendor | the Holiday Merchandise Salesbot (72585) beside Papa Phineas in both capitals, selling 69 holiday goods for ColdCash |
@@ -121,16 +121,23 @@ the priced goods of the holiday and those, 69 goods in all.
 
 The run: entering the mall starts public event 679, whose first step gathers the group at the greeter's
 marker (WorldLocation2 49197). Each run draws its stations from the finished ones (`run.finished` in the 679
-entry: the Bargain Basement today), up to five, and then plays the Main Event in the showroom (a gather and
+entry: the Bargain Basement, the Ferris Wheel Heights, the Shop 'Til You Drop and the Doorbuster today), up to
+five, and then plays the Main Event in the showroom (a gather and
 three stages: the Proto-Turrets, the Hyper-Bots and the Proto-Probe). Each station has the units it counts and
 the optional bonus it opens (`public_event_definitions.json`); the instance document
 (`instances/protostar-supermall.json`) places the units the run relies on, and the Main Event's stage data
 (`designed_live_event_stages.json`) places the turrets again for every run and spawns the bots and the probe as
-their stages open. A completed run pays ColdCash at its end, on every run: 25 for the Main Event and 10 for each
-station won (a station whose time goal failed is not won), and its medal follows the points of the objectives
-won, against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
-finished run starts the next one by leaving and entering again. The stations' own abilities and scripts beyond
+their stages open. A completed run pays by its medal at its end, on every run, to the members present: 30 ColdCash
+for gold, 20 for silver, 10 for bronze, with an OmniBit and a bag. Only members who are in the mall at the end are
+paid: whoever left before gets nothing for the run. The medal follows the points of the objectives won,
+against thresholds worked out for the run (see designed-values.md). A player who stays in the mall after a
+finished run starts the next one by leaving and entering again: only an arrival starts a run. Until then the client's
+tracker keeps the finished run's line, and the button on that line shows the medal; no window opens by itself (the
+event is a WorldEvent, `PublicEventStats.lua`). The stations' own abilities and scripts beyond
 what the events already hold are not built for the stations that are not yet finished.
+Once the time of the Bargain Basement, the Doorbuster or the Ferris Wheel Heights' nests is over and the station's
+step is still open, the plushies, presents or slanks that are gone come back every 30 s (our choice), so the run can
+always be finished.
 
 City flavour: the Protostar Cheer Coordinator (Creature2 67507) stands in both capitals while the event is on,
 from the contributor data of PR #408 (Quantica) (`designed_live_event_spawns.json`, `events.winterfest.spawns`,

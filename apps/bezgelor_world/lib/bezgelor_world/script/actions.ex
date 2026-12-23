@@ -100,7 +100,9 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:turn, who, radians, ms}` - turn where it stands by `radians` of yaw over `ms` (positive left,
       negative right; more than half a turn goes the long way round): a sweeping cone turns a step at a time
     * `{:patrol, who, [positions], opts}` - patrol the points (`speed:`,
-      `mode: :cyclic | :back_and_forth`)
+      `mode: :cyclic | :back_and_forth`, `pause_ms:` at each point, and `ground: true` to walk on the terrain
+      of the map under every point of every leg, at the point's own height where the map has none: for
+      units that walk outdoors; indoors the terrain is not the floor)
     * `{:pose, who, [{ms, position, look}]}` - a scene's track (`BezgelorWorld.Script.Scene`): one
       sample puts it at the position looking at the point; several are one motion through them;
       `{:pose, who, samples, :still}` carries it (no movement animation of its own)
