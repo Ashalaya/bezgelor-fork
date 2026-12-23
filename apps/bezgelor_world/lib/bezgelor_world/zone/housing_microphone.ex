@@ -15,7 +15,7 @@ defmodule BezgelorWorld.Zone.HousingMicrophone do
       player's view). The home's owner and everyone else find the home as it was. Once the visitor has sung in
       the home it goes, as the client retires an owner's microphone then.
     * It stands on the landing pad every residence of world 1229 has, 6.1 m from where a visitor arrives, 9.7 m
-      from the exit teleporter, 3.2 m from the pad's edge and off the way to the ramp.
+      from the exit teleporter, 3.2 m from the pad's edge and off the way to the ramp. It is sent at its own height.
 
   Two homes whose ids are 32 apart share a bit (`BezgelorWorld.Quest.ResidenceSteps.bit/1`), and the client takes the
   microphones of the second for used. The one here is out of view then, and a line of chat says so (`entered/3`).
@@ -111,6 +111,8 @@ defmodule BezgelorWorld.Zone.HousingMicrophone do
       creature_id: @creature,
       position: @position,
       rotation: {@yaw, 0.0, 0.0},
+      # On the pad, a prop 6.8 m over the terrain: the client is not to set it down on the ground.
+      keep_height: true,
       area_id: 0,
       display_info: Props.display_info(@creature),
       outfit_info: 0,

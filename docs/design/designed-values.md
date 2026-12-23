@@ -6521,7 +6521,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Place: (1575.5, -707.93, 1328.5) in world 1229, on the landing pad that is part of the map, turned to the arrival point.
     Measured on the client's collision geometry: floor at -707.93, no prop at the spot and nothing over it, 29 free standing spots
     within 1.5 m, 3.2 m from the pad's edge, 6.1 m from the arrival point (WorldLocation2 17419), 9.7 m from the exit teleporter and
-    4 m off the line from the arrival point to the ramp. Decor an owner has placed on the pad is not looked at. Where:
+    4 m off the line from the arrival point to the ramp. The renown vendor's stand on the same pad is 4.0 m away. The unit is sent at
+    its own height (`keep_height`): the pad is a prop 6.8 m over the terrain, and units sent without it on such a floor were not
+    where they belong in the client (the museums' displays, Outpost M-13's fragments). Decor an owner has placed on the pad is not
+    looked at. Where:
     `zone/housing_microphone.ex`. Basis: the quest's text (reference); the colours of retail's plots (a forum post of 2015, seen in
     extracts); unit, place and rule are our choice. Status: designed.
   - **The givers stand at the quests' receiver markers** (designed; `designed_live_event_spawns.json`,

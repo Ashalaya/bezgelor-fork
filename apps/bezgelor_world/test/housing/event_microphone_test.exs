@@ -63,6 +63,9 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
     {:ok, %{position: exit}} = BezgelorProtocol.Teleport.world_location(20_537)
     assert_in_delta away(creature.entity.position, arrival), 6.1, 0.2
     assert away(creature.entity.position, exit) > 8.0
+
+    # The pad is a prop: a client told to set the unit down on the ground looks for the terrain under it.
+    assert creature.spawn_def.keep_height
   end
 
   test "the home looks as before to a visitor without the quest, to one who has finished the step, and to its owner",
@@ -109,35 +112,59 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
     assert Instance.get_creature(key, unit) == nil
   end
 
-  test "beside a microphone the owner placed, the home counts once, whichever is used", ctx do
-    {:ok, _} = Db.insert_decor(ctx.rid, [placed_microphone()])
-    key = home(ctx.rid)
+  # The owner's microphone on the landing pad, 4.9 m from the event's, and in a room of the house, which is below the
+  # plot: its decor's plot and numbers, in the residence's own axes or the house building's (`Housing.Rules.decor_axes/2`;
+  # plug 295, a house, stands in world 1829's cell), and where in the world that is.
+  @house_plug 295
+  @owners %{
+    "on the landing pad" => {0x7FFF_FFFF, {115.0, 7.1, 100.0}, {1572.0, -707.9, 1325.0}},
+    "in the house" => {0, {0.0, -180.0, 10.0}, {1478.502, -895.44, 1444.227}}
+  }
 
-    {:ok, props} =
-      GenServer.call(Instance.via_tuple(elem(key, 0), elem(key, 1)), {:housing, :props})
+  for where <- Map.keys(@owners) do
+    test "beside a microphone the owner placed #{where}, the home counts once, whichever is used",
+         ctx do
+      {plot, decor, world} = @owners[unquote(where)]
+      :ok = Db.put_plot(ctx.rid, 0, %{plug_item_id: @house_plug, build_state: 4})
+      {:ok, _} = Db.insert_decor(ctx.rid, [placed_microphone(plot, decor)])
+      key = home(ctx.rid)
 
-    [placed] = Map.values(props)
-    ours = microphone!(key)
-    assert ours != placed
+      {:ok, props} =
+        GenServer.call(Instance.via_tuple(elem(key, 0), elem(key, 1)), {:housing, :props})
 
-    for {first, second} <- [{ours, placed}, {placed, ours}] do
-      give(ctx.guest, @exile)
-      guid = join(key, ctx.guest)
-      refute hidden?(key, guid, placed)
+      [placed] = Map.values(props)
+      ours = microphone!(key)
+      assert ours != placed
+      assert_in_delta away(place(key, placed), world), 0.0, 0.01
 
-      Instance.activate_unit(key, guid, first, :cast, 1)
-      wait_until(fn -> sung(ctx.guest) == [1] end, 8_000)
-      wait_until(fn -> hidden?(key, guid, ours) end, 2_000)
-      refute hidden?(key, guid, placed), "the owner's own microphone went from view"
+      for {first, second} <- [{ours, placed}, {placed, ours}] do
+        give(ctx.guest, @exile)
+        guid = join(key, ctx.guest, nil, place(key, first))
+        refute hidden?(key, guid, placed)
+        refute hidden?(key, guid, ours)
 
-      Instance.activate_unit(key, guid, second, :cast, 2)
-      Process.sleep(2_500)
-      assert sung(ctx.guest) == [1]
-      Instance.leave(key, guid)
+        Instance.activate_unit(key, guid, first, :cast, 1)
+        wait_until(fn -> sung(ctx.guest) == [1] end, 8_000)
+        wait_until(fn -> hidden?(key, guid, ours) end, 2_000)
+        refute hidden?(key, guid, placed), "the owner's own microphone went from view"
+
+        # The other one, in the same visit, and after a new entry beside it.
+        Instance.activate_unit(key, guid, second, :cast, 2)
+        Process.sleep(2_500)
+        assert sung(ctx.guest) == [1]
+        Instance.leave(key, guid)
+
+        guid = join(key, ctx.guest, nil, place(key, second))
+        assert hidden?(key, guid, ours), "the event's microphone is back after a new entry"
+        Instance.activate_unit(key, guid, second, :cast, 3)
+        Process.sleep(2_500)
+        assert sung(ctx.guest) == [1]
+        Instance.leave(key, guid)
+      end
+
+      # The owner's microphone is all the home has stored.
+      assert [%{decor_info_id: 2_464}] = Db.load(ctx.rid).decor
     end
-
-    # The owner's microphone is all the home has stored.
-    assert [%{decor_info_id: 2_464}] = Db.load(ctx.rid).decor
   end
 
   test "nothing of it is stored and it is no decor of the home", ctx do
@@ -234,15 +261,17 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
 
   defp hidden?(key, guid, unit), do: MapSet.member?(Instance.hidden_units(key, guid), unit)
 
-  defp placed_microphone do
+  defp place(key, unit), do: Instance.get_creature(key, unit).entity.position
+
+  defp placed_microphone(plot, {x, y, z}) do
     %{
       decor_info_id: 2_464,
       decor_type: 4,
-      plot_index: 0x7FFF_FFFF,
+      plot_index: plot,
       scale: 1.0,
-      x: 100.0,
-      y: -707.9,
-      z: -115.0,
+      x: x,
+      y: y,
+      z: z,
       qx: 0.0,
       qy: 0.0,
       qz: 0.0,
@@ -279,13 +308,13 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
 
   defp sung(character), do: MemoryStore.dump(character.id).quests[@exile].objectives
 
-  defp join(key, character, connection \\ nil) do
+  defp join(key, character, connection \\ nil, position \\ {1573.5, -707.93, 1322.7}) do
     entity = %Entity{
       guid: EntityId.player(character.id),
       type: :player,
       name: character.name,
       level: character.level,
-      position: {1573.5, -707.93, 1322.7},
+      position: position,
       rotation: {0.0, 0.0, 0.0},
       health: 600,
       max_health: 600
