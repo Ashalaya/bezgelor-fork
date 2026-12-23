@@ -74,7 +74,7 @@ defmodule BezgelorWorld.Zone.Loot do
 
   alias BezgelorWorld.Group.Manager, as: Groups
   alias BezgelorWorld.Loot.{Config, DropLog, Profile, Roller, Rules, Seed}
-  alias BezgelorWorld.Zone.Creatures
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures}
 
   require Logger
 
@@ -207,8 +207,14 @@ defmodule BezgelorWorld.Zone.Loot do
   @spec no_experience?(map(), non_neg_integer()) :: boolean()
   def no_experience?(state, guid), do: flagged?(state, guid, :no_experience)
 
-  defp flagged?(state, guid, flag),
-    do: match?(%{script_flags: %{^flag => true}}, Map.get(state.zone_creatures.creatures, guid))
+  # A training dummy (`CreatureCombat.training_dummy?/1`) gives neither, without a script.
+  defp flagged?(state, guid, flag) do
+    case Map.get(state.zone_creatures.creatures, guid) do
+      %{script_flags: %{^flag => true}} -> true
+      %{} = c -> CreatureCombat.training_dummy?(c)
+      nil -> false
+    end
+  end
 
   defp forget(state, guid) do
     l = loot(state)

@@ -86,38 +86,160 @@ defmodule BezgelorWorld.Zone.FallDamage do
     end
   end
 
+  # A thrown player has left the place it was thrown from this far above or below it.
+  @left_m 2.0
+  # A throw's flight as the server sees it ends this long after its arc: the client starts it when the cast's answer
+  # reaches it, and its steps come back as late.
+  @flight_lag_ms 1_000
+
   @doc """
   Is player `guid` in mid-air: a fall under way (a fast descent of `Fall.min_steps/0` or more
-  steps, not yet landed) or a vertical move of more than `#{@air_step_m}` m in its last step. A
+  steps, not yet landed), a vertical move of more than `#{@air_step_m}` m in its last step, or the flight of a spell's
+  throw (`thrown/5`), whose steps are small at the top of its arc. A
   player the zone does not know is taken as airborne, so no place is stored for it.
   """
   @spec airborne?(map(), non_neg_integer()) :: boolean()
   def airborne?(state, guid) do
     case state.player_info do
-      %{^guid => info} -> info[:vertical] == true or match?(%{steps: s} when s > 0, info[:fall])
-      _ -> true
+      %{^guid => info} ->
+        info[:vertical] == true or info[:in_flight] == true or
+          match?(%{steps: s} when s > 0, info[:fall])
+
+      _ ->
+        true
+    end
+  end
+
+  # A place this much above the terrain or less is on the ground, however its step looked: a steep slope, at a mount's
+  # speed above all.
+  @ground_m 2.0
+  # A place under the terrain is a cave's or a cellar's, not the terrain's: only this much under it is still on it (the
+  # heights are stored in steps of 1/8 m, 2 m apart, and are straight between).
+  @under_ground_m 0.5
+
+  @typedoc "A place a player stood at `at` ms; `world_zone_id` nil: the zone does not know the WorldZone."
+  @type place :: %{
+          position: tuple(),
+          rotation: tuple() | nil,
+          world_zone_id: non_neg_integer() | nil,
+          at: integer()
+        }
+
+  @doc """
+  After each step of a player, from `from` (after `note_step/3` and `moved/6`): is it in the flight of a throw, and if
+  not in mid-air, does it stand here for certain (`place/3`)? It does after a step along a floor at the very same height,
+  which neither a slope's nor a fall's keeps. A place on a lift, in a taxi or a vehicle, or a ghost's, is not the
+  player's own.
+  """
+  @spec note_ground(map(), non_neg_integer(), tuple(), integer()) :: map()
+  def note_ground(state, guid, from, now \\ System.monotonic_time(:millisecond)) do
+    with %{^guid => info} <- state.player_info,
+         %{position: {_, y, _}} = entity <- state.entities[guid] do
+      state = put_in(state.player_info[guid], Map.put(info, :in_flight, in_flight?(info, y, now)))
+
+      if level?(from, entity.position) and not airborne?(state, guid) and not carried?(info) do
+        stood = %{
+          position: entity.position,
+          rotation: Map.get(entity, :rotation),
+          world_zone_id: known_zone(info[:world_zone_id]),
+          at: now
+        }
+
+        put_in(state.player_info[guid][:stood], stood)
+      else
+        state
+      end
+    else
+      _ -> state
+    end
+  end
+
+  # (Before a delayed throw starts, one already under way counts.)
+  defp in_flight?(%{fall_thrown: %{starts: starts, before: before}}, y, now) when now < starts,
+    do: in_flight?(%{fall_thrown: before}, y, now)
+
+  defp in_flight?(%{fall_thrown: %{} = throw}, y, now),
+    do: abs(y - throw.from) > @left_m and now < throw.until - @grace_ms + @flight_lag_ms
+
+  defp in_flight?(_info, _y, _now), do: false
+
+  @doc """
+  Where to store player `guid` when it leaves: `:here`, its own place, unless its last steps show it in mid-air
+  (`airborne?/2`) and it is not on the terrain. Then it is the last place it stood for certain (`note_ground/4`), or nil
+  when the zone knows of none: what is stored already stays.
+  """
+  @spec place(map(), non_neg_integer(), (number(), number() -> number() | nil) | nil) ::
+          :here | place() | nil
+  def place(state, guid, ground \\ nil) do
+    case {state.player_info[guid], state.entities[guid]} do
+      {%{} = info, %{position: position}} ->
+        if not airborne?(state, guid) or on_ground?(state, position, ground),
+          do: :here,
+          else: info[:stood]
+
+      _ ->
+        nil
+    end
+  end
+
+  @doc "The server moved player `guid` elsewhere (a teleport): the last place it stood is not where it is now."
+  @spec forget_ground(map(), non_neg_integer()) :: map()
+  def forget_ground(state, guid) do
+    case state.player_info do
+      %{^guid => info} -> put_in(state.player_info[guid], Map.delete(info, :stood))
+      _ -> state
     end
   end
 
   @doc """
-  Player `guid` was set down on the ground by the server (a taxi's landing): the move that put
-  it there is not a step in the air, and no fall is under way. The next step the client sends
-  is judged as usual.
+  The player's WorldZone is `world_zone_id` from its last step on. The step comes first (the connection sends it before
+  the zone it led to), so a place kept from that step has the zone the player came from until now.
   """
-  @spec grounded(map(), non_neg_integer()) :: map()
-  def grounded(state, guid) do
-    case state.player_info do
-      %{^guid => info} ->
-        info = info |> Map.put(:vertical, false) |> Map.delete(:fall)
-        put_in(state.player_info[guid], info)
+  @spec zone_entered(map(), non_neg_integer(), non_neg_integer()) :: map()
+  def zone_entered(state, guid, world_zone_id) do
+    case {state.player_info[guid], state.entities[guid]} do
+      {%{stood: %{position: position}}, %{position: position}} ->
+        put_in(state.player_info[guid][:stood][:world_zone_id], known_zone(world_zone_id))
 
       _ ->
         state
     end
   end
 
-  # A thrown player has left the place it was thrown from this far above or below it.
-  @left_m 2.0
+  # (0: the client had no zone to report)
+  defp known_zone(world_zone_id), do: if(world_zone_id != 0, do: world_zone_id)
+
+  defp on_ground?(state, {x, y, z}, ground) do
+    height = (ground || fn x, z -> Terrain.height_at(state.zone_id, x, z) end).(x, z)
+    is_number(height) and y - height <= @ground_m and height - y <= @under_ground_m
+  end
+
+  # Moved by something that is not its feet or its mount. (A rider's client names its own mount as its platform.)
+  defp carried?(info) do
+    mount = Map.get(info[:mount] || %{}, :guid)
+
+    Enum.any?([:taxi, :vehicle, :ghost], &(Map.get(info, &1) != nil)) or
+      Map.get(info, :platform_unit, 0) not in [0, mount]
+  end
+
+  @doc """
+  Player `guid` was set down on the ground by the server (a taxi's landing): the move that put
+  it there is not a step in the air, no fall or flight is under way, and the place it stood before is not where it is
+  now. The next step the client sends is judged as usual.
+  """
+  @spec grounded(map(), non_neg_integer()) :: map()
+  def grounded(state, guid) do
+    case state.player_info do
+      %{^guid => info} ->
+        info =
+          info |> Map.put(:vertical, false) |> Map.drop([:fall, :fall_thrown, :in_flight, :stood])
+
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
 
   @doc """
   Player `guid` is thrown by a move its own client flies for `flight_ms`, `delay_ms` from now
@@ -215,7 +337,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
     case state.player_info do
       %{^guid => info} ->
         on? = unit_id != 0
-        state = put_in(state.player_info[guid], Map.put(info, :fall_platform, on?))
+        on = Map.merge(info, %{fall_platform: on?, platform_unit: unit_id})
+        state = put_in(state.player_info[guid], on)
 
         if on? != Map.get(info, :fall_platform, false) do
           Logger.info(

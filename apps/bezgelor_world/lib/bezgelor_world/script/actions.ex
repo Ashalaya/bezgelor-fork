@@ -53,7 +53,8 @@ defmodule BezgelorWorld.Script.Actions do
       onto terrain), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
       `experience: false` (its kill gives no experience; quests, challenges and
-      achievements still count it). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
+      achievements still count it), `training_dummy: true` (it is only hit: it never fights back, turns or gives
+      anything, `BezgelorWorld.Zone.CreatureCombat.training_dummy?/1`). The creature's own scripts load. `stats_of:` a unit id: it casts with that creature's offensive stats (a boss's
       blades a map script throws).
     * `{:despawn, who}` - removed for everyone (ServerEntityDestroy); its
       scripts unload
@@ -217,6 +218,8 @@ defmodule BezgelorWorld.Script.Actions do
     * `{:tutorial, player, tutorial_id}` - show a Tutorial.tbl popup
       (ServerTutorial, recorded by the progress tracker)
     * `{:leave_instance, player}` - out of the instance, to where the player came in from
+    * `{:go_home, player}` - to the player's residence, as Recall - House takes them there
+      (`Zone.HousingHooks.recall/2`)
     * `{:teleport, player, location}` - `%{world_id, position, rotation}` or
       `{:world_location, id}` (WorldLocation2)
     * `{:objective_teleport, player, objective_id}` - the move of a quest step

@@ -22,7 +22,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       it and tells everyone (ServerEntityCommand SetPosition). A row of kind 6, 7, 11, 14 or 15 is
       listed for a player instead, whose client flies it: when the player casts it on itself, or a
       non-player unit does that is not hostile to the player or whose spell does no damage, one row
-      per cast (`lifts_player?/5`).
+      per cast (`lifts_player?/5`). Snow Blast's kind 12 row, a throw away from its caster, is
+      listed the same way.
     * ProxyRandomExclusive (96): casts one of up to five spells (dataBits00,
       02, 04, ...), each with a weight (01, 03, 05, ...): the Spellslinger's
       auto-attack picks Pistol Shot 1 or 2 at 50/50.
@@ -72,12 +73,14 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     CooldownModifier,
     DamageCalculator,
     PersonalSpellModifiers,
+    PropertyModifiers,
     Unit
   }
 
   alias BezgelorWorld.Zone.HealThreat
 
   @effect_forced_move 0x03
+  @snow_blast 83_902
   # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
   @hop 5.0
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
@@ -522,6 +525,18 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     end
   end
 
+  # A kind 12 row (a throw straight away from the caster, dataBits01 to 02 metres far, up an arc of dataBits06) of
+  # Snow Blast, which the cyclones of Ice-Shaper's Lair cast (`Scripts.Housing.IceShapersSquall`): the client flies
+  # it as it does a kind 11 jump. Any other kind 12 row is moved as before.
+  defp lifts_player?(
+         %{dataBits00: 12},
+         %{unit: %{type: :player} = unit},
+         %{id: @snow_blast},
+         caster_unit,
+         _targets
+       ),
+       do: world_caster?(caster_unit, unit, @snow_blast)
+
   defp lifts_player?(_effect, _t, _spell4, _caster_unit, _targets), do: false
 
   # The unit a kind 15 row goes to. Not the unit it moves: the client divides by the distance between the two.
@@ -543,7 +558,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
 
   @doc """
   The players a cast throws, from the rows listed for its targets: `{:thrown, guid, delay_ms, ms}`, the row's delay
-  before the arc begins (`delayTime`) and the arc's time. The first landing after such a throw costs no health
+  before the arc begins (`delayTime`) and the arc's time (`flight_ms/1`). The first landing after such a throw costs no health
   (`BezgelorWorld.Zone.FallDamage.thrown/5`). A foe's throw is not among them, that of a unit which is neutral in the
   player's view and hates players included: whoever it throws lands as after any fall, unless the spell itself protects.
   """
@@ -553,7 +568,54 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     for %{unit: %{type: :player} = unit, effects: effects} <- targets,
         %{entry: row} <- [Enum.find(effects, &client_flown?/1)],
         unit.guid == caster_unit.guid or not foe?(unit, caster_unit),
-        do: {:thrown, unit.guid, Map.get(row, :delayTime) || 0, Map.get(row, :dataBits03) || 0}
+        do: {:thrown, unit.guid, Map.get(row, :delayTime) || 0, flight_ms(row)}
+  end
+
+  # How long the client flies the row. Kinds 11, 14 and 15 with an arc it hands to the player's own movement as a jump
+  # (0x1403a0670): the speed upwards is what gravity 32 needs for the arc's height (dataBits06), whatever the row's time
+  # (dataBits03, which Sky High leaves out), and the player's gravity brings it down. So a spell that also lowers the
+  # gravity flies longer, and higher. The longer of the two times counts: the row's own is only right for the other kinds.
+  @jumped [11, 14, 15]
+  @unit_property_modifier 11
+  @gravity_multiplier 130
+  defp flight_ms(row) do
+    time = Map.get(row, :dataBits03) || 0
+    height = bits_to_float(Map.get(row, :dataBits06, 0))
+
+    if row.dataBits00 in @jumped and height > 0.0,
+      do: max(time, jump_ms(height, own_gravity(Map.get(row, :spellId)))),
+      else: time
+  end
+
+  # Until the jump is back at the height it left: `gravity` times 32 for the first `lasts` seconds, then 32.
+  defp jump_ms(height, {gravity, lasts}) do
+    up = 8 * :math.sqrt(height)
+    whole = up / (16 * gravity)
+
+    seconds =
+      if whole <= lasts do
+        whole
+      else
+        at = up * lasts - 16 * gravity * lasts * lasts
+        speed = up - 32 * gravity * lasts
+        lasts + (speed + :math.sqrt(speed * speed + 64 * at)) / 32
+      end
+
+    round(seconds * 1000)
+  end
+
+  # The lower gravity a spell puts on the player it throws, and for how many seconds.
+  defp own_gravity(spell_id) do
+    Enum.find_value(BezgelorData.Store.get_spell4_effects(spell_id), {1.0, 0.0}, fn effect ->
+      with %{effectType: @unit_property_modifier, dataBits00: @gravity_multiplier} <- effect,
+           %{percentage: gravity} when gravity > 0.0 and gravity < 1.0 <-
+             PropertyModifiers.from_effect(effect),
+           ms when is_integer(ms) and ms > 0 <- Map.get(effect, :durationTime) do
+        {gravity, ms / 1000}
+      else
+        _ -> nil
+      end
+    end)
   end
 
   # Whom the unit's casts can hurt, by the rule combat uses, but not a Friendly To All unit's: there the rule reaches
