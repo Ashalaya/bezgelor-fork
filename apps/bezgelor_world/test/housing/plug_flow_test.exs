@@ -453,6 +453,68 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert {:error, :no_station} = Crafting.start(ctx, %{cooking | station_unit_id: kiosk})
   end
 
+  test "a Vending Machine sells, a Storage Unit opens the bank and has its turret; unplugging removes them",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "206"], state)
+    wait_until(fn -> length(nodes(key)) == 1 end, 3_000)
+    assert [%{creature_id: 39_021, plug_item_id: 206, kind: :vendor, guid: machine}] = nodes(key)
+    assert BezgelorWorld.Handler.NpcHandler.vendor_unit(machine, key) != nil
+    assert {:ok, %{items: [_ | _]}} = BezgelorWorld.Vendor.open(39_021, machine)
+
+    {_, state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "351"], state)
+    wait_until(fn -> length(nodes(key)) == 2 end, 3_000)
+    assert [%{creature_id: 42_351, kind: :turret} = turret, %{creature_id: 42_328, kind: :bank} = bank] =
+             Enum.sort_by(nodes(key), & &1.kind, :desc)
+
+    {world, instance} = key
+    {x, y, z} = bank.position
+    # At the vault's wall and beyond the reach of a banker.
+    session = fn at -> %{world_id: world, instance_id: instance, entity: %{position: at}} end
+    assert {:ok, %{bank_unit: unit}} = BezgelorWorld.Bank.Access.open(session.({x + 7.0, y, z}), bank.guid)
+    assert unit == bank.guid
+    assert {:error, :too_far} = BezgelorWorld.Bank.Access.open(session.({x + 40.0, y, z}), bank.guid)
+    assert {:error, :not_a_banker} = BezgelorWorld.Bank.Access.open(session.(turret.position), turret.guid)
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+  end
+
+  # The Training Grounds (#1020): the dummy takes hits, holds its attacker in combat until ten seconds pass without
+  # one, is whole again, and gives nothing when it is destroyed.
+  test "a Training Grounds dummy of the owner's level is hit, lets go and gives nothing", %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    oguid = state.session_data.entity_guid
+    {_, _state} = Commands.run(["plug", "#{@mining_plot}", "91"], state)
+    wait_until(fn -> length(nodes(key)) == 1 end, 3_000)
+    assert [%{creature_id: 50_715, kind: :training_dummy, guid: dummy, position: at}] = nodes(key)
+    unit = fn -> Instance.get_creature(key, dummy) end
+    fighting? = fn -> MapSet.member?(:sys.get_state(pid).players_in_combat, oguid) end
+
+    assert %{entity: %{level: 14, health: full, max_health: full}} = unit.()
+    Instance.update_entity_position(key, oguid, at)
+    assert {:ok, :damaged, _} = Instance.damage_creature(key, dummy, oguid, 5_000)
+    wait_until(fn -> fighting?.() end, 3_000)
+    assert unit.().ai.state == :combat
+    assert unit.().entity.health < full
+
+    timeout = BezgelorWorld.Zone.CreatureCombat.threat_timeout_ms()
+    wait_until(fn -> not fighting?.() end, timeout + 5_000)
+    wait_until(fn -> unit.().entity.health == full end, 3_000)
+    assert unit.().entity.position == at
+
+    assert Instance.loot_list(pid).drops == []
+    xp = Characters.get_character(owner.id).total_xp
+    assert {:ok, :killed, _} = Instance.damage_creature(key, dummy, oguid, full * 2)
+    _ = summary(key)
+    assert Instance.loot_list(pid).drops == []
+    assert Characters.get_character(owner.id).total_xp == xp
+    # It stands again on its own.
+    assert unit.().respawn_timer != nil
+  end
+
   test "!house decay runs a plug out at once; !house here lists the position and the anchors", %{owner: owner, state: state} do
     Bezgelor.Events.TestHelpers.subscribe([:housing_plug_decayed])
     {state, key, _pid} = at_home(state, owner)
@@ -636,9 +698,10 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert {:ok, %{^decor_id => unit}} = call(key, :props)
 
     # The prop stands at the decor's world position and the players are told.
-    assert %{entity: %{creature_id: ^creature, position: {x, _y, z}}} = Instance.get_creature(key, unit)
-    assert_in_delta x, 1472.0 + 50.0, 0.01
-    assert_in_delta z, 1440.0 - 100.0, 0.01
+    assert %{entity: %{creature_id: ^creature, position: {x, y, z}}} = Instance.get_creature(key, unit)
+    assert_in_delta x, 1472.0 - 100.0, 0.01
+    assert_in_delta y, -715.0 - 700.0, 0.01
+    assert_in_delta z, 1440.0 - 50.0, 0.01
     assert_receive {:visitor, :server_housing_attach_unit_to_decor_item, data}, 2_000
     oracle(:server_housing_attach_unit_to_decor_item, data)
     Instance.loot_list(pid)
@@ -649,6 +712,71 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert {:ok, props} = call(key, :props)
     assert props == %{}
     assert Instance.get_creature(key, unit) == nil
+  end
+
+  # In a client the T-2 Holo-Target was the hologram inside a bigger cloth dummy, the decor's own model. The client's
+  # edit mode stays on after the decorating window is closed, so the owner in it sees no more than a visitor.
+  test "the owner and a visitor see a placed Holo-Target's hologram alone, in the edit mode too (#2557)",
+       %{owner: owner, visitor: visitor, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    rid = Housing.residence_of(owner.id).id
+    join(key, visitor, forwarder(:visitor), {1573.0, -707.0, 1322.0})
+    # The owner's own connection from here on.
+    join(key, owner, forwarder(:owner), {1573.0, -707.0, 1322.0})
+
+    {_, state} = Commands.run(["decor", "add", "1782", "1"], state)
+    [%{id: decor_id}] = Db.load(rid).decor
+
+    message = fn entry_scale ->
+      r = BezgelorWorld.Housing.Residence.from_db(Db.load(rid))
+      entry = %{BezgelorWorld.Housing.Residence.packet_decor(r, r.decor[decor_id]) | scale: entry_scale}
+      [%module{} = packet] = BezgelorProtocol.Packets.World.Housing.decor_messages([entry])
+      {:ok, writer} = module.write(packet, BezgelorProtocol.PacketWriter.new())
+      BezgelorProtocol.PacketWriter.to_binary(writer)
+    end
+
+    Housing.zone_request(state.session_data, {:edit_mode, true})
+
+    entry = %{
+      residence: {1, rid},
+      id: decor_id,
+      decor_type: 4,
+      mannequin: 0,
+      flags: 0,
+      hook_index: 0,
+      plot_index: 0x7FFF_FFFF,
+      scale: 2.0,
+      # 5 m from the two of them.
+      position: {123.0, 8.0, 101.0},
+      rotation: {0.0, 0.0, 0.0, 1.0},
+      decor_info_id: 1782,
+      active_prop_unit_id: 0,
+      parent_id: 0,
+      colour_shift: 0,
+      use_service_token: false
+    }
+
+    Housing.zone_request(state.session_data, {:decor_update, 1, [entry]})
+    _ = summary(key)
+    hidden = message.(0.01)
+    for who <- [:visitor, :owner], do: assert_receive({^who, :server_housing_residence_decor, ^hidden}, 2_000)
+    oracle(:server_housing_residence_decor, hidden)
+    assert {:ok, %{^decor_id => unit}} = call(key, :props)
+    assert Instance.get_creature(key, unit).entity.position == {1573.0, -707.0, 1317.0}
+
+    # Moved: the client sends the size it was given. What is saved is the size the owner chose.
+    Housing.zone_request(state.session_data, {:decor_update, 1, [%{entry | scale: 0.01, position: {124.0, 8.0, 101.0}}]})
+    assert {:ok, %{^decor_id => moved}} = call(key, :props)
+    assert Instance.get_creature(key, moved).entity.position == {1573.0, -707.0, 1316.0}
+    for who <- [:visitor, :owner], do: assert_receive({^who, :server_housing_residence_decor, _hidden_again}, 2_000)
+    assert [%{scale: 2.0, x: 124.0}] = Db.load(rid).decor
+
+    # Refused (outside the home's bounds): the owner's client gets it back as it was.
+    Housing.zone_request(state.session_data, {:decor_update, 1, [%{entry | position: {1.0e6, 8.0, 101.0}}]})
+    _ = summary(key)
+    {shown, hidden} = {message.(2.0), message.(0.01)}
+    assert_receive {:owner, :server_housing_residence_decor, ^hidden}, 2_000
+    for who <- [:visitor, :owner], do: refute_received({^who, :server_housing_residence_decor, ^shown})
   end
 
   # The Wishing Well (#1020): a finished plug stands the well unit in its fountain; a use shows the wish bar

@@ -186,10 +186,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp still?(c) do
     # A pet or a companion fights through `pet_tick/5`, never as a creature of its own.
     match?(%{pet: %{}}, Map.get(c, :spawn_def)) or
-      (not Map.has_key?(c, :script_flags) and
+      (not Map.has_key?(c, :script_flags) and not training_dummy?(c) and
          (match?(%{corpse: true}, Map.get(c, :spawn_def)) or
             SceneProps.passive?(get_in(c, [Access.key(:entity), Access.key(:creature_id)]))))
   end
+
+  @doc """
+  Is this unit a training dummy (its spawn says `training_dummy: true`: a home's Target Dummy and its
+  Holo-Targets)? It takes hits and its attacker is in combat with it, but it never starts a fight, swings,
+  casts, moves or turns. The threat timeout ends the fight like any other's, and the dummy is at full
+  health again. It gives no loot and no experience (`Zone.Loot`). Designed
+  (docs/design/designed-values.md, Combat: creatures).
+  """
+  @spec training_dummy?(map()) :: boolean()
+  def training_dummy?(c), do: match?(%{spawn_def: %{training_dummy: true}}, c)
 
   @doc """
   The live player an idle creature aggroes on, or nil: the nearest player
@@ -1147,6 +1157,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # hostile to both factions keep the chase: whether retail moved them is not known. Designed
   # (docs/design/designed-values.md, Combat: creatures).
   defp no_attack?(c, profile) do
+    training_dummy?(c) or no_attack_of_one_side?(c, profile)
+  end
+
+  defp no_attack_of_one_side?(c, profile) do
     unscripted?(c) and
       profile.attacks == [] and Map.get(profile, :abilities, []) == [] and
       not Map.has_key?(Map.get(c, :spawn_def) || %{}, :summon) and not fightable?(c)
@@ -1624,7 +1638,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     if fixed_facing?(c), do: [], else: target_turn_commands(c, target_guid)
   end
 
-  defp fixed_facing?(c), do: match?(%{fixed_facing: true}, Map.get(c, :script_flags))
+  defp fixed_facing?(c), do: match?(%{fixed_facing: true}, Map.get(c, :script_flags)) or training_dummy?(c)
 
   defp target_turn_commands(c, target_guid) do
     case Map.get(c, :facing_held) do
@@ -1828,9 +1842,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @doc """
   NexusForever `UnitEntity.UpdateCombatState`'s stance for a unit entering or
   leaving combat: StandState (Stand in combat, State0 out of it) and Stat
-  Sheathed (weapons out in combat), to the unit's viewers.
+  Sheathed (weapons out in combat), to the unit's viewers. A training dummy has none: State0 of
+  its model (PRP_TargetDummy_Generic_000, AP_State0_Idle) is the broken dummy, so it looked
+  destroyed once its attacker had left.
   """
   @spec combat_stance(map(), boolean()) :: :ok
+  def combat_stance(%{spawn_def: %{training_dummy: true}}, _in_combat), do: :ok
+
   def combat_stance(c, in_combat) do
     send_to_viewers(c, %ServerEntityStandState{
       unit_id: guid(c),
@@ -1907,7 +1925,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # (A unit there to be healed comes home wounded: Zone.WoundedUnits.)
     health = Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
-    send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
+    # (A training dummy never left its place nor turned, and stays at the height it was put at.)
+    if not training_dummy?(c), do: send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
 
     %{c | ai: AI.complete_evade(c.ai), entity: %{c.entity | position: home, health: health}}
@@ -2287,16 +2306,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     model_info = model_info_id(c.entity.creature_id)
 
     # 0: an object, which never fights. An Engineer bot has its own attack
-    # (Zone.Pets.pet_attack/1).
+    # (Zone.Pets.pet_attack/1). A training dummy has none, and is no object: a hit starts its fight.
     auto_attack =
-      Map.get(c, :pet_attack) ||
-        if(model_info,
-          do:
-            model_info
-            |> model_attack(c.entity.creature_id)
-            |> playable_attack(c.entity.creature_id, Map.get(c.entity, :display_info)),
-          else: appearance_attack(c)
-        )
+      cond do
+        training_dummy?(c) ->
+          nil
+
+        pet_attack = Map.get(c, :pet_attack) ->
+          pet_attack
+
+        model_info ->
+          model_info
+          |> model_attack(c.entity.creature_id)
+          |> playable_attack(c.entity.creature_id, Map.get(c.entity, :display_info))
+
+        true ->
+          appearance_attack(c)
+      end
 
     spell4_id = if is_integer(auto_attack) and auto_attack > 0, do: auto_attack
 

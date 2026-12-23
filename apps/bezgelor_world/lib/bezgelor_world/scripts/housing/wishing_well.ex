@@ -2,7 +2,7 @@ defmodule BezgelorWorld.Scripts.Housing.WishingWell do
   @moduledoc """
   The Wishing Well (HousingPlugItem 213, a 1x1 plot plug; GitHub #1020): "This Wishing Well is guaranteed to grant
   wishes!" A finished plug stands the Wishing Well unit (Creature2 39042) in its fountain
-  (`BezgelorWorld.Housing.Plugs.prop_unit/2`). Research: `docs/research/2026-12-21-housing-wishing-well.md`.
+  (`BezgelorWorld.Housing.Plugs.prop_units/2`). Research: `docs/research/2026-12-21-housing-wishing-well.md`.
 
   **From the client tables** (reference):
 
