@@ -3186,10 +3186,15 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         effect
       )
 
+    # The unit's own script may have spawned more as it loaded (a plug's controller lays out its piles): the unit is
+    # the first made of its kind.
     guid =
-      state.zone_creatures.creatures
-      |> Map.keys()
-      |> Enum.find(&(not Map.has_key?(before, &1)))
+      for(
+        {guid, %{entity: %{creature_id: ^creature_id}}} <- state.zone_creatures.creatures,
+        not Map.has_key?(before, guid),
+        do: guid
+      )
+      |> Enum.min(fn -> nil end)
 
     {state, guid}
   end

@@ -22,6 +22,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       it and tells everyone (ServerEntityCommand SetPosition). A trampoline's kind 11 row is
       listed for a player instead, for the client's jump: when a non-player unit casts it that is
       not hostile to the player or whose spell does no damage, one row per cast (`lifts_player?/4`).
+      Snow Blast's kind 12 row, a throw away from its caster, is listed the same way.
     * ProxyRandomExclusive (96): casts one of up to five spells (dataBits00,
       02, 04, ...), each with a weight (01, 03, 05, ...): the Spellslinger's
       auto-attack picks Pistol Shot 1 or 2 at 50/50.
@@ -76,6 +77,7 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   alias BezgelorWorld.Zone.{HealThreat, SpeedPads}
 
   @effect_forced_move 0x03
+  @snow_blast 83_902
   # A ForcedMove shorter than this is a hop the client makes itself (`forced_move_action/8`).
   @hop 5.0
   # The damage types of Spell.Caster (@damage_types, @effect_transference, @effect_distributed_damage):
@@ -517,6 +519,17 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   # is moved as before.
   defp lifts_player?(%{dataBits00: 14}, %{unit: %{type: :player} = unit}, spell4, caster_unit),
     do: unit.guid == caster_unit.guid and SpeedPads.pad_spell?(Map.get(spell4, :id))
+
+  # A kind 12 row (a throw straight away from the caster, dataBits01 to 02 metres far, up an arc of dataBits06) of
+  # Snow Blast, which the cyclones of Ice-Shaper's Lair cast (`Scripts.Housing.IceShapersSquall`): the client flies
+  # it as it does a kind 11 jump. Any other kind 12 row is moved as before.
+  defp lifts_player?(
+         %{dataBits00: 12},
+         %{unit: %{type: :player} = unit},
+         %{id: @snow_blast},
+         caster_unit
+       ),
+       do: world_caster?(caster_unit, unit, @snow_blast)
 
   defp lifts_player?(_effect, _t, _spell4, _caster_unit), do: false
 

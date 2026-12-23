@@ -45,6 +45,12 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   own faction's beacon, which starts Blasted Landscape Onslaught!; a wave counts when all of it is dead. The
   Trench Battlefield on plot 1 starts at its Start Control; the invaders walk by the turrets into the trench,
   a turret shoots and is knocked out, an explosive is disarmed or blows, and the fifth through fails the run.
+  The Boxing Gym on plot 1 starts Super Brawl! at P.A.P.P.I.; twelve rounds of opponents come for a player in the
+  ring, whose ropes throw back who touches them. The Shade's Pyre on plot 2 starts Climbing the Pyre on its first
+  big ledge and completes it at the top. Ice-Shaper's Lair on plot 1 gets new snow while a player is there; the first
+  one got starts Ice-Shaper's Prize and counts, and its cyclones throw a player up. The Zombie Playground on plot 1
+  starts Squirg Run at the Shady Skull; a station's element kills the zombies weak to it, a hazard takes it away, and
+  the last zombie down completes the run.
   """
   use BezgelorDb.DataCase
 
@@ -61,12 +67,16 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     Anachronondax,
     BathtubHooch,
     BlastedLandscape,
+    BoxingRopes,
+    ClimbingThePyre,
     CrackingTheCode,
     DumpDiving,
     EvasiveManeuvers,
     GoldGrab,
     GroundingTheStorm,
+    HealthPowerup,
     IceAnomalies,
+    IceShapersPrize,
     InterceptTheIkthians,
     Medic,
     Patient,
@@ -76,8 +86,10 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     GiveEmTheBoot,
     HeartAndSouls,
     MakingItSnow,
+    SquirgRun,
     SteamgliderFlurry,
     StompingGrounds,
+    SuperBrawl,
     ThatsTheSpirit,
     TopOfTheWorld,
     TowerDefender,
@@ -150,6 +162,10 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
   @snow 1119
   @onslaught 987
   @trench 746
+  @brawl 1132
+  @pyre 1116
+  @prize 1135
+  @squirg 1136
 
   # The challenge indexes are built at start-up (`BezgelorWorld.Warmup`); left lazy, the zone's first
   # challenge tick builds them and stalls for a second or two. The quest tag givers are read at the first
@@ -509,7 +525,7 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     on_exit(fn -> :erlang.trace_pattern({SupportEffects, :apply, 9}, false, []) end)
   end
 
-  # The spell of the next kind 11 row listed for player `guid`, or nil.
+  # The spell of the next kind 11 or 12 row listed for player `guid`, or nil.
   defp launched(guid) do
     receive do
       {:trace, _, :return_from, {SupportEffects, :apply, 9}, {targets, _, _}} ->
@@ -523,7 +539,7 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     Enum.find_value(targets, fn %{unit: unit, effects: effects} ->
       unit.guid == guid and
         Enum.find_value(effects, fn
-          %{entry: %{effectType: 3, dataBits00: 11, spellId: spell}} -> spell
+          %{entry: %{effectType: 3, dataBits00: kind, spellId: spell}} when kind in [11, 12] -> spell
           _ -> nil
         end)
     end)
@@ -3361,6 +3377,452 @@ defmodule BezgelorWorld.Housing.PlugChallengeFlowTest do
     script_states(key, control, &%{&1 | fuse: System.monotonic_time(:millisecond)})
     assert wait_until(fn -> c4.() == [] end, 2_000)
     assert match?(%{passed: 1, fuse: nil}, script_state(key, "TrenchControl"))
+  end
+
+  # -- the Boxing Gym, the Shade's Pyre, Ice-Shaper's Lair and the Zombie Playground ----------
+
+  # Plug `plug` on plot `plot`, whose units are `ids`: `{key, guid, area}`, the player at the residence's entrance.
+  defp plug_up(state, owner, plot, plug, ids) do
+    {state, key} = at_home(state, owner)
+    {_reply, _state} = Commands.run(["plug", "#{plot}", "#{plug}"], state)
+    assert wait_until(fn -> Enum.all?(ids, &(units(key, &1) != [])) end, 5_000)
+    {key, player(key), HousingPlugs.challenge_plots(zone_state(key))[plot].area}
+  end
+
+  defp stand(key, guid, area, offset),
+    do: Instance.player_moved(key, guid, PlugChallenges.place(offset, area), nil)
+
+  defp player_unit(key, guid), do: zone_state(key).entities[guid]
+
+  # Is line `text` shown in the communicator within `timeout` ms?
+  defp head_says?(text, timeout) do
+    receive do
+      {:"$gen_cast", {:send_packet, :server_story_text_communicator, <<^text::little-32, _::binary>>}} -> true
+    after
+      timeout -> false
+    end
+  end
+
+  # Super Brawl! started at P.A.P.P.I. on plot 1: `{key, guid, area, P.A.P.P.I.'s unit}`.
+  defp gym(state, owner) do
+    {key, guid, area} = plug_up(state, owner, 1, 521, [SuperBrawl.pappi()])
+    [pappi] = units(key, SuperBrawl.pappi())
+    {x, y, z} = position(pappi)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @brawl) end, 3_000)
+    use_unit(key, guid, pappi)
+    assert wait_until(fn -> running(key, guid, @brawl) != nil end, 5_000)
+    {key, guid, area, pappi.entity.guid}
+  end
+
+  defp boxers(key), do: alive_units(key, SuperBrawl.opponents())
+
+  # The living and dead creatures of the residence: the ids of those of `known` left out.
+  defp newcomers(key, known) do
+    for %{entity: e} <- BezgelorWorld.Zone.Creatures.list(zone_state(key).zone_creatures),
+        not MapSet.member?(known, e.guid),
+        do: e.creature_id
+  end
+
+  # The plugs with a layout: `{plug, plot}`, 1x2 plugs on plot 1 and 1x1 plugs on plot 2.
+  defp plugs_with_layout do
+    one_by_one = BezgelorData.Housing.plug(527).housingPlotTypeId
+
+    for plug <- BezgelorData.Store.list(:housing_plug_items),
+        PlugChallenges.challenges(plug.id) != [],
+        Enum.any?(0..3, &(PlugChallenges.layout(PlugChallenges.plug_world(plug, &1)) != [])),
+        do: {plug.id, if(plug.housingPlotTypeId == one_by_one, do: 2, else: 1)}
+  end
+
+  @tag timeout: 240_000
+  test "a challenge plug taken away leaves nothing behind, nor what its units had brought", %{
+    owner: owner,
+    state: state
+  } do
+    {state, key} = at_home(state, owner)
+    guid = player(key)
+    known = for %{entity: e} <- BezgelorWorld.Zone.Creatures.list(zone_state(key).zone_creatures), into: MapSet.new(), do: e.guid
+    plugs = plugs_with_layout()
+    assert length(plugs) >= length(PlugChallenges.layout_worlds()) - 1
+
+    left =
+      for {plug, plot} <- plugs, reduce: [] do
+        left ->
+          {_, _} = Commands.run(["plug", "#{plot}", "#{plug}"], state)
+          stands? = fn -> match?(%{^plot => {{^plug, _}, [_ | _]}}, zone_state(key).housing[:challenge_units]) end
+          assert wait_until(stands?, 5_000), "plug #{plug} did not come up"
+          # (a player there, for what comes only then)
+          stand(key, guid, HousingPlugs.challenge_plots(zone_state(key))[plot].area, {0.0, 0.5, 0.0})
+          Process.sleep(600)
+          {_, _} = Commands.run(["unplug", "#{plot}"], state)
+          assert wait_until(fn -> not is_map_key(zone_state(key).housing[:challenge_units], plot) end, 5_000)
+
+          case newcomers(key, known) do
+            [] -> left
+            ids -> [{plug, Enum.frequencies(ids)} | left]
+          end
+      end
+
+    assert left == []
+  end
+
+  test "the Boxing Gym: P.A.P.P.I. starts Super Brawl!, a round waits for a player in the ring, and the last of twelve completes it",
+       %{owner: owner, state: state} do
+    {key, guid, area, pappi} = gym(state, owner)
+    assert running(key, guid, @brawl).duration == 900_000
+    assert head_says?(SuperBrawl.welcome(), 2_000)
+
+    # Outside the ring nobody comes.
+    Process.sleep(3 * SuperBrawl.watch_ms())
+    assert boxers(key) == []
+    stand(key, guid, area, {0.5, 1.5, 0.0})
+
+    for {round, i} <- Enum.with_index(SuperBrawl.card(), 1) do
+      assert wait_until(fn -> boxers(key) != [] end, 3_000)
+      assert head_says?(SuperBrawl.announcement(i), 1_000)
+      out = boxers(key)
+      ids = out |> Enum.map(& &1.entity.creature_id) |> Enum.sort()
+      assert ids in Enum.map(round, &Enum.sort/1)
+
+      for %{entity: e} = c <- out do
+        assert e.level == SuperBrawl.level(e.creature_id)
+        {x, y, z} = position(c)
+        {x0, y0, z0} = PlugChallenges.place({0.0, 0.0, 0.0}, area)
+        assert SuperBrawl.in_ring?({x - x0, y - y0, z - z0})
+      end
+
+      if i == 1,
+        do:
+          assert(
+            wait_until(fn -> Enum.any?(boxers(key), &(&1.ai.state == :combat)) end, 5_000)
+          )
+
+      for unit <- guids(out), do: kill(key, guid, unit)
+
+      if i < 12 do
+        # The next round is some seconds away.
+        assert wait_until(fn -> match?(%{beaten: ^i}, script_state(key, "BoxingGymPappi")) end, 2_000)
+        assert boxers(key) == []
+        assert match?(%{count: 0}, running(key, guid, @brawl))
+        script_states(key, pappi, &%{&1 | at: System.monotonic_time(:millisecond)})
+      end
+    end
+
+    assert wait_until(fn -> running(key, guid, @brawl) == nil end, 2_000)
+    assert completed?(key, guid, @brawl)
+    assert head_says?(SuperBrawl.won(), 2_000)
+    assert script_state(key, "BoxingGymPappi") == nil
+    assert units(key, SuperBrawl.health()) == []
+    assert units(key, SuperBrawl.center_ring()) == []
+  end
+
+  test "Super Brawl!: the Health Powerup heals a hurt player once, and lies there again later", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, pappi} = gym(state, owner)
+    assert wait_until(fn -> length(units(key, SuperBrawl.health())) == 1 end, 2_000)
+
+    # Its letters, 0.6 m down from their middle, are clear of the ring's floor.
+    [sign] = units(key, SuperBrawl.health())
+    {_, floor, _} = PlugChallenges.place(SuperBrawl.health_spot(), area)
+    assert elem(position(sign), 1) - 0.6 > floor + 1.0
+
+    # Not for a player in full health.
+    stand(key, guid, area, SuperBrawl.health_spot())
+    Process.sleep(600)
+    assert length(units(key, SuperBrawl.health())) == 1
+
+    # (away from it, and hurt)
+    stand(key, guid, area, {9.3, 0.1, 17.0})
+    Process.sleep(400)
+    %{max_health: max} = player_unit(key, guid)
+    hurt = div(max, 4)
+    in_zone(key, &put_in(&1, [:entities, guid, Access.key(:health)], hurt))
+    stand(key, guid, area, SuperBrawl.health_spot())
+
+    assert wait_until(fn -> player_unit(key, guid).health >= hurt + 0.3 * max end, 2_000)
+    assert wait_until(fn -> units(key, SuperBrawl.health()) == [] end, 1_000)
+    assert HealthPowerup.replenish() == 75_204
+
+    script_states(key, pappi, &%{&1 | health: System.monotonic_time(:millisecond)})
+    assert wait_until(fn -> length(units(key, SuperBrawl.health())) == 1 end, 2_000)
+  end
+
+  test "Super Brawl!: the opponents are gone when the run ends", %{owner: owner, state: state} do
+    {key, guid, area, _pappi} = gym(state, owner)
+    stand(key, guid, area, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> boxers(key) != [] end, 3_000)
+    clock_on(key, guid, @brawl, 900_000)
+    assert wait_until(fn -> running(key, guid, @brawl) == nil end, 3_000)
+    refute completed?(key, guid, @brawl)
+    assert wait_until(fn -> boxers(key) == [] end, 2_000)
+    assert units(key, SuperBrawl.center_ring()) == []
+  end
+
+  test "the Boxing Gym: the ropes throw back who touches them, and leave an opponent open to more damage", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, _pappi} = gym(state, owner)
+    stand(key, guid, area, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> boxers(key) != [] end, 3_000)
+    # Nobody arrives in the ropes.
+    Process.sleep(1_200)
+    assert Enum.all?(boxers(key), &(aura(&1, BoxingRopes.open()) == nil))
+    refute has_aura?(key, guid, BoxingRopes.ropes())
+
+    # Nor does it reach who stands outside, by P.A.P.P.I.
+    stand(key, guid, area, {9.5, 0.1, 14.0})
+    Process.sleep(1_200)
+    refute has_aura?(key, guid, BoxingRopes.ropes())
+
+    # A player at the ropes is pulled back in.
+    stand(key, guid, area, {10.5, 1.4, -5.0})
+    assert wait_until(fn -> has_aura?(key, guid, BoxingRopes.ropes()) end, 2_000)
+    stand(key, guid, area, {0.5, 1.5, 0.0})
+    assert wait_until(fn -> not has_aura?(key, guid, BoxingRopes.ropes()) end, 2_000)
+
+    # An opponent there is thrown back towards the middle and open to more damage, once in 15 s.
+    [boxer | _] = guids(boxers(key))
+    at_ropes = fn -> place(key, boxer, PlugChallenges.place({-9.5, 1.4, -5.0}, area)) end
+    at_ropes.()
+    open? = fn -> aura(hd(for(b <- boxers(key), b.entity.guid == boxer, do: b)), BoxingRopes.open()) != nil end
+    assert wait_until(open?, 2_000)
+    assert wait_until(fn -> script_state(key, "BoxingRopes") == [boxer] end, 1_000)
+    assert wait_until(fn -> not open?.() end, 6_000)
+    Process.sleep(500)
+
+    for _ <- 1..4 do
+      at_ropes.()
+      Process.sleep(400)
+      refute open?.()
+    end
+  end
+
+  test "the Shade's Pyre: the first big ledge starts Climbing the Pyre, the top completes it", %{
+    owner: owner,
+    state: state
+  } do
+    ids = [ClimbingThePyre.base(), ClimbingThePyre.top()]
+    {key, guid, area} = plug_up(state, owner, 2, 527, ids)
+    [base, top] = Enum.map(ids, fn id -> hd(units(key, id)) end)
+
+    # On the ground below: nothing.
+    stand(key, guid, area, {3.0, -0.5, 13.0})
+    assert wait_until(fn -> unlocked?(key, guid, @pyre) end, 3_000)
+    Process.sleep(600)
+    assert running(key, guid, @pyre) == nil
+
+    Instance.player_moved(key, guid, position(base), nil)
+    assert wait_until(fn -> match?(%{count: 0}, running(key, guid, @pyre)) end, 3_000)
+    assert running(key, guid, @pyre).duration == 300_000
+
+    Instance.player_moved(key, guid, position(top), nil)
+    assert wait_until(fn -> completed?(key, guid, @pyre) end, 3_000)
+  end
+
+  defp snow(key), do: units(key, IceShapersPrize.formation())
+
+  # High over the lair, where no snow forms: a player who stays where they got one may get the next there.
+  @over_the_lair {13.0, 75.0, 28.0}
+
+  # The player is in a snow formation as soon as one is there, and out of the snow's way again.
+  defp into_snow(key, guid, area) do
+    assert wait_until(fn -> snow(key) != [] end, 2 * IceShapersPrize.summon_ms() + 2_000)
+    [formation | _] = snow(key)
+    Instance.player_moved(key, guid, position(formation), nil)
+    stand(key, guid, area, @over_the_lair)
+    formation
+  end
+
+  test "Ice-Shaper's Lair: snow comes while a player is there and melts; the first got starts Ice-Shaper's Prize and counts, the 15th completes it",
+       %{owner: owner, state: state} do
+    {key, guid, area} =
+      plug_up(state, owner, 1, 551, [IceShapersPrize.ice_shaper(), IceShapersPrize.squall()])
+
+    # Nobody on the plot: no snow.
+    Process.sleep(IceShapersPrize.summon_ms() + IceShapersPrize.summon_cast_ms() + 500)
+    assert snow(key) == []
+
+    stand(key, guid, area, @over_the_lair)
+    assert wait_until(fn -> unlocked?(key, guid, @prize) end, 3_000)
+    assert wait_until(fn -> length(snow(key)) == IceShapersPrize.summoned() end, 7_000)
+    [first | _] = guids(snow(key))
+    assert running(key, guid, @prize) == nil
+    # It melts.
+    assert wait_until(fn -> first not in guids(snow(key)) end, IceShapersPrize.melt_ms() + 1_000)
+
+    formation = into_snow(key, guid, area)
+    assert wait_until(fn -> match?(%{count: 1}, running(key, guid, @prize)) end, 2_000)
+    assert running(key, guid, @prize).duration == 180_000
+    assert wait_until(fn -> formation.entity.guid not in guids(snow(key)) end, 1_000)
+
+    formation = into_snow(key, guid, area)
+    assert wait_until(fn -> match?(%{count: 2}, running(key, guid, @prize)) end, 2_000)
+    assert wait_until(fn -> formation.entity.guid not in guids(snow(key)) end, 1_000)
+
+    # (twelve more)
+    in_zone(key, fn state ->
+      put_in(
+        state,
+        [:player_challenges, guid, :challenges, Access.key(:active), @prize, :count],
+        14
+      )
+    end)
+
+    into_snow(key, guid, area)
+    assert wait_until(fn -> completed?(key, guid, @prize) end, 2_000)
+  end
+
+  test "Ice-Shaper's Lair: a cyclone throws the player who gets into it", %{owner: owner, state: state} do
+    {key, guid, area} = plug_up(state, owner, 1, 551, [IceShapersPrize.squall()])
+    assert length(units(key, IceShapersPrize.squall())) == 3
+    trace_rows(GenServer.whereis(Instance.via_tuple(elem(key, 0), elem(key, 1))))
+    stand(key, guid, area, {-1.0, 0.0, -2.0})
+    Process.sleep(400)
+    [north | _] = Enum.sort_by(units(key, IceShapersPrize.squall()), &abs(elem(position(&1), 0) - elem(PlugChallenges.place({-1.0, 0.0, 4.0}, area), 0)))
+    {x, y, z} = position(north)
+    at = {x, y, z - 2.0}
+    Instance.player_moved(key, guid, at, nil)
+
+    # The client flies the throw: its row is listed for the player, and the server moves nobody.
+    assert launched(guid) == IceShapersPrize.blast()
+    assert player_unit(key, guid).position == at
+  end
+
+  # Squirg Run started at the Shady Skull on plot 1: `{key, guid, area, the skull's unit}`.
+  defp playground(state, owner) do
+    {key, guid, area} = plug_up(state, owner, 1, 560, [SquirgRun.skull()])
+    [skull] = units(key, SquirgRun.skull())
+    {x, y, z} = position(skull)
+    Instance.player_moved(key, guid, {x + 1.0, y, z}, nil)
+    assert wait_until(fn -> unlocked?(key, guid, @squirg) end, 3_000)
+    use_unit(key, guid, skull)
+    assert wait_until(fn -> running(key, guid, @squirg) != nil end, 5_000)
+    {key, guid, area, skull.entity.guid}
+  end
+
+  defp zombies(key), do: alive_units(key, SquirgRun.zombie_ids())
+
+  test "the Zombie Playground: a station gives its element, which kills the zombies weak to it and no other; a hazard takes it",
+       %{owner: owner, state: state} do
+    {key, guid, area, _skull} = playground(state, owner)
+    assert running(key, guid, @squirg).duration == 180_000
+    assert banner(759_913, 1_000)
+    %{fire: fire, water: water} = SquirgRun.elements()
+
+    # A globe in its colour marks each station.
+    for {_, %{globe: globe, station: at}} <- SquirgRun.elements() do
+      assert wait_until(fn -> units(key, globe) != [] end, 1_000)
+      [unit] = units(key, globe)
+      assert BezgelorWorld.Script.Context.distance(position(unit), PlugChallenges.place(at, area)) < 0.1
+    end
+
+    # Four come together, one of each kind, and go for the player.
+    assert wait_until(fn -> length(zombies(key)) == 4 end, SquirgRun.first_ms() + 1_000)
+    assert Enum.sort(for z <- zombies(key), do: z.entity.creature_id) == SquirgRun.zombie_ids()
+    assert wait_until(fn -> Enum.all?(zombies(key), &(&1.ai.state == :combat)) end, 1_000)
+
+    # One element at a time.
+    stand(key, guid, area, fire.station)
+    assert wait_until(fn -> has_aura?(key, guid, fire.aura) end, 1_500)
+    stand(key, guid, area, water.station)
+    assert wait_until(fn -> has_aura?(key, guid, water.aura) end, 1_500)
+    refute has_aura?(key, guid, fire.aura)
+
+    # A zombie weak to it dies within its reach; one weak to another does not, however near. (Between the stations,
+    # where no hazard is near: one would take the element away.)
+    [weak] = alive_units(key, water.zombie) |> Enum.take(1)
+    [other] = alive_units(key, fire.zombie) |> Enum.take(1)
+    clear = PlugChallenges.place({0.5, 0.1, -18.0}, area)
+    Instance.player_moved(key, guid, clear, nil)
+
+    # (held there: a zombie takes its own place about the player)
+    for _ <- 1..10 do
+      place(key, other.entity.guid, clear)
+      Process.sleep(100)
+    end
+
+    assert other.entity.guid in guids(zombies(key))
+
+    assert wait_until(
+             fn ->
+               place(key, weak.entity.guid, clear)
+               weak.entity.guid not in guids(zombies(key))
+             end,
+             2_000
+           )
+
+    # One kill does not complete it.
+    assert match?(%{count: 0}, running(key, guid, @squirg))
+
+    stand(key, guid, area, water.station)
+    assert wait_until(fn -> has_aura?(key, guid, water.aura) end, 1_500)
+    stand(key, guid, area, hd(SquirgRun.hazards()))
+    assert wait_until(fn -> not has_aura?(key, guid, water.aura) end, 1_500)
+    assert wait_until(fn -> has_aura?(key, guid, 87_325) end, 1_500)
+
+    # Blind for as long as they are in it.
+    Process.sleep(1_200)
+    assert has_aura?(key, guid, 87_325)
+    stand(key, guid, area, {0.0, 0.1, -16.0})
+    assert wait_until(fn -> not has_aura?(key, guid, 87_325) end, 1_000)
+    Process.sleep(1_200)
+    refute has_aura?(key, guid, 87_325)
+  end
+
+  test "Squirg Run: every zombie down completes it, and the players on the plot are taken to the landing pad", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, _area, skull} = playground(state, owner)
+
+    downed =
+      Enum.reduce_while(1..200, 0, fn _, downed ->
+        out = guids(zombies(key))
+        assert length(out) <= SquirgRun.out_at_once()
+        for unit <- out, do: kill(key, guid, unit)
+
+        if running(key, guid, @squirg) == nil do
+          {:halt, downed + length(out)}
+        else
+          # (the next one is due)
+          script_states(key, skull, fn
+            %{next: _} = s -> %{s | next: System.monotonic_time(:millisecond)}
+            s -> s
+          end)
+
+          Process.sleep(100)
+          {:cont, downed + length(out)}
+        end
+      end)
+
+    assert downed == SquirgRun.zombies()
+    assert completed?(key, guid, @squirg)
+    {:ok, %{position: landing}} = BezgelorProtocol.Teleport.world_location(17_419)
+
+    assert wait_until(
+             fn -> BezgelorWorld.Script.Context.distance(player_unit(key, guid).position, landing) < 1.0 end,
+             SquirgRun.way_out_ms() + 2_000
+           )
+  end
+
+  test "Squirg Run: the zombies, the hazards and the globes are gone when the clock runs out, and a blinded player sees again", %{
+    owner: owner,
+    state: state
+  } do
+    {key, guid, area, _skull} = playground(state, owner)
+    assert wait_until(fn -> length(zombies(key)) == 4 end, SquirgRun.first_ms() + 1_000)
+    assert length(units(key, SquirgRun.hazard())) == length(SquirgRun.hazards())
+    stand(key, guid, area, hd(SquirgRun.hazards()))
+    assert wait_until(fn -> has_aura?(key, guid, 87_325) end, 1_500)
+    clock_on(key, guid, @squirg, 180_000)
+    assert wait_until(fn -> running(key, guid, @squirg) == nil end, 3_000)
+    refute completed?(key, guid, @squirg)
+    assert wait_until(fn -> zombies(key) == [] and units(key, SquirgRun.hazard()) == [] end, 2_000)
+    for {_, %{globe: globe}} <- SquirgRun.elements(), do: assert(units(key, globe) == [])
+    assert wait_until(fn -> not has_aura?(key, guid, 87_325) end, 1_000)
   end
 
   defp unit_state(key, unit) do

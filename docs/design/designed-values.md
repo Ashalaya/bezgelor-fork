@@ -13818,6 +13818,59 @@ are not listed.
   Control's place); derived (the turrets', muzzles' and explosives' places); guess (the clock, the pace, the ways, the
   failure and its warning, what knocks a turret out, the turrets' damage and arc, the muzzle flash, the explosives'
   timing, the Dominion Control's place).
+- **Super Brawl! (1132, Boxing Gym).** P.A.P.P.I. (65096) stands by the bench at the ring's entrance and starts it. Twelve
+  rounds of one to three opponents, the last Golrath the Unforgettable (65149) or Gorganus Rex (65163), whose defeat
+  completes it, in **15:00**. A round comes **4 s** after the last knock-out, once a living player of the challenge is in the
+  ring, at three spots in the half away from the entrance, each opponent at the least level of its row (30 to 32). Where
+  the two recorded runs differ, a run draws one of the two; The Mindquaker is in the first round as recorded, and the three
+  opponents neither run shows (Broxx Spinesnapper, Freebot SMASH!, Murghderer) may come in rounds 1, 2 and 4. One
+  knock-out in **3** has a word of praise. A Health Powerup (65756) floats **2 m** over the floor at the far end; a hurt
+  player who walks within **1.5 m** under it gets Replenish Health (75204), and it is back **30 s** later. The ropes cast
+  Off the Ropes (75272) every 0.5 s at who stands as high as the ring's floor; an opponent is not thrown again for 15 s.
+  The opponents' spells are in `creature_abilities.json`, each with its provenance. Basis: two whole runs on the test
+  server of the public event the gym had before the challenge (PublicEvent 645: 15:00 and the same opponents), a tour of
+  the gym, the archived pages of the opponents, the client's spells, texts and target group 13008. Where:
+  `Housing.PlugChallenges.layout/1`, `Scripts.Housing.SuperBrawl` (`HealthPowerup`, `BoxingRopes`),
+  `designed_challenge_durations.json`. Status: reference (the rounds both runs share, the pause, P.A.P.P.I.'s place and
+  lines, the powerup's height, the throw's 15 s); derived (that the challenge plays the event's rounds, and the 15:00); guess
+  (the metres of the spots and of the powerup, the rounds of the three unseen opponents, the powerup's return and reach,
+  how often praise comes, that a round waits for a player in the ring).
+- **Climbing the Pyre (1116, Shade's Pyre).** A player who comes within **3 m** of the first big ledge (2.7 m up) starts it,
+  and one who comes within 3 m of the skeleton at the top (76.5 m up) completes it, in **5:00**, the server's default. The
+  two units there are the client's Invisible Spawn Points of another housing event (49644, 50186). The pyre's fires do no
+  harm. No recording was found. Basis: a player's account of the test server (a jumping course that starts at the
+  pyre's base); the challenge has no target and no count, as Top of the World; the cell's collision meshes, which have
+  footing all the way up. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.ClimbingThePyre`. Status: derived (a
+  climb from the base to the top); guess (the start on the first ledge, the end at the skeleton, the units, the reach, the
+  clock, the harmless fires).
+- **Ice-Shaper's Prize (1135, Ice-Shaper's Lair).** While a living player is on the plot, Ice-Shaper (73005) summons snow
+  every **4 s**: two formations (73007) at two of **24** positions on the ground, the ledges and the tops of the three
+  pinnacles, never where one still lies. A formation melts in **7.5 s**. A player who touches one (**2.5 m** about its
+  middle) gets it; the first starts the challenge and counts one, and **15** in **3:00** complete it. Three cyclones (73006)
+  stand on the ground, one for each pinnacle; one throws whoever comes within **3 m** of it with Snow Blast (83902), 20 to
+  35 m away from it up an arc of 55 m, so a player who comes from the pinnacle's side lands on its top. They throw a player
+  who does not run the challenge too. No recording was found. Basis: the client's units and spells (Summon Snow 83904 takes
+  two targets at random after a 1.5 s cast, Snow Melt 83920 lasts 0.5 s and 7 s), the plug's text, the goal, the cell's
+  collision meshes; the challenge has no flag for a start of its own, as the others that start with the first thing that
+  counts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.IceShapersPrize` (`IceShapersSquall`,
+  `SnowFormation`), `Spell.SupportEffects.lifts_player?/4`, `designed_challenge_durations.json`. Status: reference (the
+  goal, two at a time, the melting, the throw); derived (the start, by its flags); guess (the clock, the pace, every
+  place, the reach of a formation and of a cyclone, that the cyclones throw anyone).
+- **Squirg Run (1136, Zombie Playground).** The Shady Skull (75266) in the middle of the arena starts it. **20** zombies, five
+  weak to each element, come through the four gates: one through each **3 s** after the start, then one every **4 s**, at most
+  **8** at a time. A globe in its colour (75289 to 75292) marks each of the four stations; a player within **3 m** of one
+  takes its element (87320 to 87323: 30 s, one at a time), which kills a zombie weak to it within 3 m and harms no other.
+  Weapons kill them too. **Three** hazards (75246) of 5 m blind who is in them (87325) and take the element away; the sight
+  comes back as the player steps out, though the spell has no end of its own. The last zombie down completes it (the
+  challenge has no count, so its kills are not counted one by one), in **3:00**, and **3 s** after a run's end, won or lost,
+  the players on the plot are taken to the residence's landing pad (WorldLocation2 17419). The zombies give no experience.
+  No recording was found. Basis: the client's units, spells and texts (each zombie's row says what it is weak to; 87368
+  takes everyone out of the arena; the hint says the stations help to clear the zombies); the cell, which draws a
+  machine and a light for each element in its corner. Where: `Housing.PlugChallenges.layout/1`,
+  `Scripts.Housing.SquirgRun`, `Challenge.counts?/2`, `designed_challenge_durations.json`. Status: reference (the stations'
+  corners, the auras, which zombie is weak to what, the hazard's circle); derived (the start at the skull, the globes at the
+  stations); guess (the zombies' number, pace and ways, the clock, the skull's place, the hazards' number and places, that
+  the element kills by nearness, the blindness ending outside the circle, when the way out is taken).
 
 ## Tradeskills, gathering and crafting
 
