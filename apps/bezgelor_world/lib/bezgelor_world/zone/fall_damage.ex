@@ -14,7 +14,8 @@ defmodule BezgelorWorld.Zone.FallDamage do
   platform (lifts); a ghost; an immunity as above; any aura on JumpHeight,
   GravityMultiplier or SlowFallMultiplier, whatever its value (slow falls, jump
   boosts, speed pads and bounces); a cast of the player's own (leaps and dashes
-  move the player); a move of the server's (Gate, knockbacks). Only a landing on
+  move the player); a move of the server's (Gate, knockbacks). A player whom a spell's
+  move throws (a vent, a trampoline, a jet boost: `thrown/5`) lands free once. Only a landing on
   terrain counts, so a world without terrain files, a building's floor, a bridge
   or water takes nothing. A fall that takes all the health kills, through the
   zone's damage pipeline (`landed/5`), with the cause `:falling`.
@@ -115,6 +116,94 @@ defmodule BezgelorWorld.Zone.FallDamage do
     end
   end
 
+  # A thrown player has left the place it was thrown from this far above or below it.
+  @left_m 2.0
+
+  @doc """
+  Player `guid` is thrown by a move its own client flies for `flight_ms`, `delay_ms` from now
+  (`Spell.SupportEffects.thrown/2`). Until the delay is over the player still walks or falls as anybody does: the place
+  it is thrown from is where it then is, and an earlier throw goes on until then. The first landing costs nothing,
+  wherever it is; it ends the protection, and so does the time: the flight and `@grace_ms` more. A second throw in the
+  air starts anew. The landing is the first the steps show once the player has left the place it was thrown from: along
+  a floor at one height, or two steps in a row on the terrain.
+  """
+  @spec thrown(map(), non_neg_integer(), non_neg_integer(), non_neg_integer(), integer()) :: map()
+  def thrown(state, guid, delay_ms, flight_ms, now \\ System.monotonic_time(:millisecond)) do
+    case state do
+      %{player_info: %{^guid => info}, entities: %{^guid => %{position: {_x, y, _z} = position}}} ->
+        throw = %{
+          starts: now + delay_ms,
+          until: now + delay_ms + flight_ms + @grace_ms,
+          from: y,
+          at: position,
+          left?: false,
+          near?: false,
+          before: if(delay_ms > 0, do: info[:fall_thrown])
+        }
+
+        info = Map.put(info, :fall_thrown, throw)
+        info = if delay_ms > 0, do: info, else: Map.delete(info, :fall)
+        put_in(state.player_info[guid], info)
+
+      _ ->
+        state
+    end
+  end
+
+  # A step of a thrown player: its info, and whether the step still belongs to the throw (the landing does). Before the
+  # throw starts, a step only moves the place it starts from, and belongs to the throw before it, if there is one.
+  defp throw_step(
+         %{fall_thrown: %{starts: starts} = throw} = info,
+         {_, y, _} = position,
+         now,
+         ground
+       )
+       when now < starts do
+    {info, thrown?} = throw_step(Map.put(info, :fall_thrown, throw.before), position, now, ground)
+    throw = %{throw | from: y, at: position, before: info[:fall_thrown]}
+    {Map.put(info, :fall_thrown, throw), thrown?}
+  end
+
+  # The first step of a delayed throw: a fall begun on the way there is over, and so is the throw before it.
+  defp throw_step(%{fall_thrown: %{before: before} = throw} = info, position, now, ground)
+       when before != nil or is_map_key(info, :fall),
+       do:
+         info
+         |> Map.delete(:fall)
+         |> Map.put(:fall_thrown, %{throw | before: nil})
+         |> throw_step(position, now, ground)
+
+  defp throw_step(%{fall_thrown: %{} = throw} = info, {_x, y, _z} = position, now, ground) do
+    left? = throw.left? or abs(y - throw.from) > @left_m
+    near? = left? and near_ground?(throw.at, position, ground)
+
+    cond do
+      now >= throw.until ->
+        {Map.delete(info, :fall_thrown), false}
+
+      left? and (level?(throw.at, position) or (near? and throw.near?)) ->
+        {Map.delete(info, :fall_thrown), true}
+
+      true ->
+        {%{info | fall_thrown: %{throw | at: position, left?: left?, near?: near?}}, true}
+    end
+  end
+
+  defp throw_step(info, _position, _now, _ground), do: {info, false}
+
+  # Landed on a floor: a step along it at the very same height, which no arc has.
+  defp level?({x, y, z}, {to_x, to_y, to_z}), do: y == to_y and {x, z} != {to_x, to_z}
+
+  # On the terrain, or as good as, and not on the way up: two such steps in a row are a landing (one may only pass over a
+  # hilltop).
+  defp near_ground?({_, last_y, _}, {x, y, z}, ground) do
+    y - last_y <= @air_step_m and
+      case ground.(x, z) do
+        height when is_number(height) -> abs(y - height) <= @left_m
+        _ -> false
+      end
+  end
+
   @doc """
   The player says it stands on platform `unit_id` (0: on none). Getting on or off one
   starts the grace; a report that changes nothing does not. The client repeats its
@@ -165,15 +254,18 @@ defmodule BezgelorWorld.Zone.FallDamage do
       ) do
     with mode when mode != :off <- mode(),
          %{^guid => info} <- state.player_info do
+      ground = ground || fn x, z -> Terrain.height_at(state.zone_id, x, z) end
+      {info, thrown?} = throw_step(info, position, now, ground)
+      state = put_in(state.player_info[guid], info)
+
       cond do
         exempt_now?(info) ->
           exempt(state, guid, now)
 
-        now < Map.get(info, :fall_exempt_until, now) ->
+        thrown? or now < Map.get(info, :fall_exempt_until, now) ->
           state
 
         true ->
-          ground = ground || fn x, z -> Terrain.height_at(state.zone_id, x, z) end
           before = Map.get(info, :fall)
           {tracker, drop} = Fall.step(before, position, now, ground)
           state = put_in(state.player_info[guid], Map.put(info, :fall, tracker))

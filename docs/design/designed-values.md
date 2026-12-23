@@ -1211,7 +1211,8 @@ Within each area the most gameplay-relevant entries come first.
 - **ForcedMove kinds (dataBits00):** 0, 1, 3 along the caster's facing; 4, 12
   away (the caster backwards, others away from the caster); 9, 10 to the
   primary target (the caster) or pulled to the caster (others); 8, 13 pulled;
-  others nothing. Only hostile creatures are pushed or pulled. Where:
+  6, 7, 11, 14, 15 are left to a player's own client (Trampolines lift any
+  player they land on); others nothing. Only hostile creatures are pushed or pulled. Where:
   `spell/support_effects.ex` `self_move/4`, `target_move/4`. Status:
   designed (from how the tables use the kinds).
 - **Interrupting crowd control** (Stun, Sleep, Silence, Polymorph, Fear,
@@ -19706,17 +19707,49 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   spell or in a spell it proxies (Proxy 0x1A, `dataBits00`; a Proxy naming a Spell4Base counts as damage). So a
   hostile boss's damaging knock-up (Cataclysm 58607, whose damage is in 72612) is not listed, while a hostile
   creature's harmless one is, for every player: Falling Icicle (58694), whose proxied spell 41888 is only a debuff.
-  A player's own self row (class abilities such as Onslaught 47961) is not listed. A spell lists one kind 11 row per
+  A player's own self row is listed too since 2026-12-22 (next entry). A spell lists one kind 11 row per
   cast, the first in effect order, so a spell with several rows (Divekick 71951, six) cannot stack its jumps. Before,
   only the six hoverboard pad spells were listed; the hoverboard pads' own spells, cast on the rider by its pad, stay
   listed under the narrowed rule. Affected: the Celestion Shroom Jump (40649, #981: primary target, arc 30 m), the Grimvault
   jump pads and launch platforms (41115, 41143, 41861, 41076: primary target). The Heat Vent knockups (45372, 69482)
-  are self rows (targetFlags 1): listed for nobody but their caster, so they no longer lift a player (open: whether
+  are self rows (targetFlags 1): they lift the player who casts them, and nobody when the vent does (open: whether
   the vent or the rider casts them in the game is not established). The arc is the row's dataBits06 as in the tables;
   the server moves nothing, the rider's client performs the jump. Designed: the client's reaction has not been checked. The
-  spells of the pads (`Zone.SpeedPads.pad_spell?/1`) are always listed. Where: `Spell.SupportEffects` (`lifts_player?/4`, `damaging_spell?/2`).
+  spells of the pads are always listed. Where: `Spell.SupportEffects` (`lifts_player?/5`, `damaging_spell?/2`).
   Status: established (the rows and their arc heights in the client tables), designed (the narrowing and the
-  one-row rule), not checked in a client. The Celestion waterspouts are in the next entry (Waterspout launches).
+  one-row rule), not checked in a client. The Celestion waterspouts are under Waterspout launches, below.
+- **ForcedMove kinds 6, 7, 14 and 15 are listed for a player by the same rule as kind 11, and a player's own cast
+  on itself is listed for all five** (GitHub #322, 2026-12-22). The client's ForcedMove (WildStar64.exe 1.7.8,
+  0x1405d6c10) works out the place for each: 6, 7 and 14 go the row's distance along the unit's velocity (+0x1120),
+  so a unit that stands still goes nowhere; 11 along its facing; 15 to a unit, less both hit radii and the row's
+  distance: the caster with dataBits05 bit 1, else the cast's primary target. The server knows neither the velocity
+  nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
+  distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
+  example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. Among the spells
+  a player casts that have one are a jet pack's bar (75911, 72645), the toy Sky High (84070), the gas vents of Star-Comm
+  Basin (69530, 28 m, on whoever opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410,
+  is not placed). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no
+  harm while it only logs. In `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up
+  and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
+  `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
+  designed (who is listed), not checked in a client.
+- **Whoever is thrown by such a move lands free once** (GitHub #322, 2026-12-23). The first landing after a listed move
+  costs no health, on the height it left or a lower ledge. Before, the fall from a gas vent of Star-Comm Basin (28 m)
+  counted, since using a unit gives none of the grace a pressed ability has. Basis: the tooltip of the vents' own knock-up
+  in the same quest (Spell4 69482, "Aquaplasm cushions your landing."), whose row on the caster has no protection beside
+  it; the trampolines mostly carry one of their own (28076, "Falling Damage protection", 12 s), as do the geysers of
+  housing and the hoverboards' boosts ("you take no fall damage"). No tooltip and no patch note found says that such a
+  throw hurts, with one exception: the raid achievement "Deep Impact" (text 537141, "Defeat Megalith and Aileron without
+  anyone in the raid dying from falling damage"). So a foe's throw gives nothing: whoever it throws lands as after any
+  fall, unless the spell protects. A foe is a unit whose casts can hurt the player (`Faction.units_hostile?/2`), also one
+  that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
+  (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
+  all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03)
+  and the 5 s of grace; a second throw in the air starts anew. A row with a delay (delayTime: 53398 1.5 s, 86763 2.5 s,
+  80165 10 s) throws from where the player is when the delay is over; until then its steps are a walk's or a fall's.
+  What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/5`.
+  Status: designed, not checked in a client.
 
 - **The spell of a pad record lists its jump when the player who crossed the pad casts it on itself** (GitHub #1186,
   2026-12-15). The rule reads `speed_pads.json` (`Zone.SpeedPads.pad_spell?/1`); a list of six spells kept beside the
