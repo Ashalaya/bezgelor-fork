@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Spell.Vital do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SupportEffects}
+  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SpellModifications, SupportEffects}
 
   @health 1
   @shield 3
@@ -201,16 +201,20 @@ defmodule BezgelorWorld.Spell.Vital do
     # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
     # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
     # second press's base (23531), and the zone's aura view excludes expired auras.
-    cond do
-      nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) ->
-        Enum.reject(costs, &(&1.vital == 8))
+    costs =
+      cond do
+        nano_field_contract?(spell4) and 73_025 in Map.get(unit, :auras, []) ->
+          Enum.reject(costs, &(&1.vital == 8))
 
-      emission_free?(spell4, unit) ->
-        Enum.reject(costs, &(&1.vital == @focus))
+        emission_free?(spell4, unit) ->
+          Enum.reject(costs, &(&1.vital == @focus))
 
-      true ->
-        costs
-    end
+        true ->
+          costs
+      end
+
+    # Lasting ModifySpell cost rows on the caster (Stalker Suit Power ranks, Spell.SpellModifications).
+    SpellModifications.costs(costs, spell4, unit)
   end
 
   # Emission at its fourth tier (GitHub #2588): "No Focus cost while below 2 Actuators" (build 16042
