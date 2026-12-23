@@ -691,7 +691,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       true ->
         joined =
-          for(guid <- new, do: {:packet, guid, status_packet(s, ctx)}) ++
+          for(guid <- new, do: {:packet, guid, status_packet(s, ctx, guid)}) ++
             starter_in_use(s, come, true) ++ hidden(s, come, :hide_from)
 
         {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
@@ -757,11 +757,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       # Already in it (the beacon pressed again, say after a reload): the status again, or nothing answers
       # (Algoroc 256: the second press of beacon 14050 got no ServerPathSoldierHoldoutStatus).
       MapSet.member?(s.participants, guid) ->
-        [{:packet, guid, status_packet(s, ctx)}]
+        [{:packet, guid, status_packet(s, ctx, guid)}]
 
       true ->
         s = %{s | participants: MapSet.put(s.participants, guid)}
-        {[{:packet, guid, status_packet(s, ctx)}], s}
+        {[{:packet, guid, status_packet(s, ctx, guid)}], s}
     end
   end
 
@@ -770,7 +770,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_signal({:quest_holdout_hit, objective_id}, guid, ctx) do
     s = state(ctx)
 
-    window = if MapSet.member?(s.helpers, guid), do: [], else: [{:packet, guid, status_packet(s, ctx)}]
+    window = if MapSet.member?(s.helpers, guid), do: [], else: [{:packet, guid, status_packet(s, ctx, guid)}]
 
     cond do
       s.done or s.plan[:objective_id] != objective_id or MapSet.member?(s.participants, guid) ->
@@ -1199,15 +1199,15 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       reason: Holdout.result(reason)
     }
 
-  defp status(s, ctx), do: for(p <- watchers(s), do: {:packet, p, status_packet(s, ctx)})
+  defp status(s, ctx), do: for(p <- watchers(s), do: {:packet, p, status_packet(s, ctx, p)})
 
-  defp status_packet(s, ctx) do
+  defp status_packet(s, ctx, guid) do
     now = now(ctx)
 
     %ServerPathSoldierHoldoutStatus{
       path_soldier_event_id: s.plan.event,
       units: for(g <- Context.spawned(ctx, :defend), do: %{unit_id: g, value: 0}),
-      unit_id: Map.get(args(ctx), :beacon) || 0,
+      unit_id: Context.holdout_beacon(ctx, guid, args(ctx)[:beacon], s.plan[:beacons] || []),
       is_boss: if(Holdout.boss_wave?(s.plan, Holdout.row(s.plan, max(s.wave - 1, 0))) and s.wave > 0, do: 1, else: 0),
       mode: Holdout.mode(s.mode),
       delay_time: elapsed_ms(s, now),

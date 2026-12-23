@@ -197,6 +197,36 @@ defmodule BezgelorWorld.Path.MissionUnitsTest do
       end
     end
 
+    test "the same holdout reports each Soldier's own beacon when they join" do
+      plan = Paths.holdout(3077)
+      creatures = units(plan.beacons)
+      limited = VisibilityGates.faction_limited(%{creatures: creatures})
+      assert MapSet.new(Map.values(limited)) == MapSet.new([@dominion, @exile])
+
+      z = %{
+        zone_creatures: %{creatures: creatures},
+        faction_limited: limited,
+        player_info: Map.new(limited, fn {id, f} -> {100 + id, %{character: %{faction_id: f}}} end)
+      }
+
+      state = %{
+        done: false,
+        participants: MapSet.new(Map.keys(z.player_info)),
+        plan: plan,
+        wave: 0,
+        mode: :initial_delay,
+        started_at: 0
+      }
+
+      for start <- Map.keys(limited), expected <- Map.keys(limited) do
+        player = 100 + expected
+        ctx = %BezgelorWorld.Script.Context{z: z, args: %{beacon: start}, state: state, now: 0}
+
+        assert [{:packet, ^player, %{unit_id: ^expected}}] =
+                 BezgelorWorld.Scripts.PathHoldout.on_signal({:join, player}, nil, ctx)
+      end
+    end
+
     test "shows a player their own faction's beacon only", %{worlds: worlds} do
       for {world, pairs} <- Enum.group_by(beacon_pairs(worlds), &elem(&1, 1)) do
         creatures =

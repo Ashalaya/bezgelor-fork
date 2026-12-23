@@ -232,6 +232,24 @@ unit the player already used (a taken flag) checks this before acting on the pla
     info[:world_zone_id] || Map.get(info[:character] || %{}, :world_zone_id)
   end
 
+  @doc "The holdout beacon visible to this participant, or zero if there is none."
+  def holdout_beacon(%__MODULE__{z: z}, player, beacon, ids) when is_integer(beacon) and beacon > 0 do
+    limited = Map.get(z, :faction_limited, %{})
+    faction = get_in(Map.get(z, :player_info, %{}), [player, :character, :faction_id])
+
+    if is_integer(faction) and Map.get(limited, beacon, faction) != faction do
+      index = Creatures.units_by_creature(z.zone_creatures)
+
+      Enum.find_value(ids, 0, fn id ->
+        Enum.find(Map.keys(Map.get(index, id, %{})), &(limited[&1] == faction))
+      end)
+    else
+      beacon
+    end
+  end
+
+  def holdout_beacon(_ctx, _player, _beacon, _ids), do: 0
+
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
 
