@@ -19899,6 +19899,22 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   the order sent. Where: `Spell.AuraEffects` (`used_unit_cc?/4`), `Spell.AuraPackets.for_events/3` (`client_holds`).
   Status: established for 87571 (rows, recordings); derived for the other five, on no recording yet.
 
+## The look of the unit a player used
+
+- **A timed Disguise row (Spell4Effects 31) of a creature's own activate spell, aimed at its primary target, changes the
+  look of the unit the player used** (2026-12-23, #2962). The unit's viewers are sent the display of the row's creature
+  (`dataBits02`, ServerEntityVisualUpdate) for as long as the aura lasts; then its own display and, 500 ms later (our
+  choice), its lasting effects again: the client drops them with the model, and also when they come together with the
+  display; 250 ms were enough in the client. Who comes into view meanwhile sees the same. Seen in the client: listed
+  in ServerSpellGo alone, as every Disguise row is, the row draws nothing on a creature. The recording of "So, Ye Wanna Be
+  a Pirate" (youtube 0PnJ8oTtf8Y 1:18 to 1:23) shows the robbed Drunkard without his coat. Four activate spells have such
+  a row: 87572 (the Drunkard), 87571 (the Grimvoid Pugilist loses his gloves), 39242 (a Soulrot Elixir in Galeras is
+  unseen for the 3 s until its DespawnUnit row takes it) and 42906 (a trap that stands nowhere). The same guards as for the state above: never a player, nor a unit
+  that fights, evades or is dead. Rows that last until removed (32230, 32454, 34867, 47536, 55248, 75778, 75831, 75844)
+  stay as they were, listed only: nothing here says what ends them. Where: `Spell.AuraEffects` (`used_look/4`),
+  `BezgelorProtocol.CreatureView` (`look/1`, `look_packets/2`), `Zone.Creatures`. Status: established for 87572 (row,
+  recording); derived for the other three.
+
 ## A crowd-control state a player puts on itself
 
 - **A CCState row aimed at its caster alone (Spell4Effects `targetFlags` 1) lands on a player caster only when its spell
