@@ -774,7 +774,7 @@ Every type's used columns have an entry in the registry (with the data's statist
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6437` | id list attribute `@self_proxy_rows` | 209_364, 209_365 | #2588 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6490` | id list attribute `@shots_at_empty_point` | 21_056, 21_057, 21_059, 23_306, 53_001, 53_002, 53_004, 62_207 ... | #1689 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6517` | id list attribute `@not_at_empty_point` | 30_900 | #1689 |
-| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6711` | id list attribute `@friendly_damage_spells` | 29_487, 40_784 | #1240, #2733 |
+| `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:6711` | id list attribute `@friendly_damage_spells` | 29_487, 40_784 | #1240 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7404` | function head with a literal id `defp periodic_proxy_enabled?(%{effect_id: 210_304, spell4_id: blade}, holder)` | 210_304 | #550 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex:7409` | id list attribute `@conditional_stack_proxy_rows` | 137_160, 210_337 | #618 |
 | `apps/bezgelor_world/lib/bezgelor_world/spell/damage_calculator.ex:161` | id list attribute `@melee_proxy_roots` | 15_997, 37_482 | #618 |
