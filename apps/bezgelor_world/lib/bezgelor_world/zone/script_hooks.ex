@@ -836,7 +836,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp map_refuses?(state, guid, unit_id) do
     s = scripts(state)
 
-    Enum.any?(Scripts.keys(s, :map), fn {:map, module, _} = key ->
+    # (a map-wide script started with a key of its own, as a quest holdout's run is, has no say in a use)
+    Enum.any?(for({:map, module, _} = key <- Scripts.keys(s, :map), do: {module, key}), fn {module, key} ->
       # A script that failed to load has no state yet, and a disabled one answers no use: neither refuses a press.
       with true <- function_exported?(module, :refuses_unit?, 3),
            %{disabled: false, state: %{} = script_state} <- Scripts.get(s, key) do
