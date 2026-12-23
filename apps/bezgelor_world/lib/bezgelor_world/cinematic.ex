@@ -317,6 +317,19 @@ defmodule BezgelorWorld.Cinematic do
     end)
   end
 
+  @doc """
+  The shots of a newer cinematic, `[{camera_id, at_ms}]` (the first at 0): one camera on `rig`, an added actor whose
+  model has a camera for each shot, cut hard from one to the next.
+  """
+  def add_rig_shots(c, rig, [{first, 0} | cuts]) do
+    camera =
+      Enum.reduce(cuts, actor_camera(rig, first, 0, true, 0), fn {id, at}, camera ->
+        camera |> camera_attach(rig, at, id) |> camera_transition(at, 0, 0, 0, 0)
+      end)
+
+    add_camera(c, camera)
+  end
+
   defp camera_attach_frame(actor, delay, attach_id, attach_type, use_rotation),
     do: %World.ServerCinematicCameraAttach{
       attach_type: attach_type,
