@@ -232,6 +232,8 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     # power cables are followed doesn't count.
     early = spawn_creature(w, 11925, @control_panel_pos, 10, %{faction1: 311, faction2: 311})
     {:ok, :killed, _} = Instance.damage_creature(w, early, guid, 10)
+    # (nor does it leave its crystal)
+    refute Enum.any?(Instance.loot_list(GenServer.whereis(Instance.via_tuple(elem(w, 0), elem(w, 1)))).drops, &(&1.drop.kind == :virtual))
     refute_receive {:sent, :server_quest_objective_update, _}, 300
 
     # Follow the cables north: inside WorldLocation2 7807.
@@ -254,9 +256,15 @@ defmodule BezgelorWorld.Quest.ObjectiveTypesTest do
     Instance.player_moved(zone, guid, before_crystal, nil)
     refute_receive {:sent, :server_quest_objective_update, _}, 300
 
+    # (to where the guardians stand: loot is taken from within 30 m)
+    Instance.player_relocated(zone, guid, @guardian_pos, nil)
+
     for n <- 2..5 do
       guardian = spawn_creature(w, 11925, @guardian_pos, 10, %{faction1: 311, faction2: 311})
       {:ok, :killed, _} = Instance.damage_creature(w, guardian, guid, 10)
+      # Its crystal is loot: the step moves when it is taken.
+      refute_receive {:sent, :server_quest_objective_update, _}, 100
+      Instance.loot(zone, guid, :vacuum)
       assert %{quest_id: 3486, index: 1, completed: ^n} = receive_packet(:server_quest_objective_update)
     end
 

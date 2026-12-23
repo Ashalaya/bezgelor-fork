@@ -19,7 +19,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       ActivateEntity, data = targetGroupIdRewardPane = 2143, the Captive Exile
       Soldiers 12537/21015/21016; 8565, data = 2815 with no targetGroupIdRewardPane).
     * **VirtualCollect (32)**, data a VirtualItem: progresses when the player
-      activates or kills a creature of the objective's TargetGroup ("Gather
+      activates a creature of the objective's TargetGroup, or picks up what the kill of one
+      left (`BezgelorWorld.Quest.KillDrops`; a hidden objective counts the kill itself) ("Gather
       supplies from the Exile Supply Crates", TargetGroup 4372 = crate 12919;
       "collect ... by jumping into them or by destroying them", TargetGroup
       4985 = Frostbite / Crystal Guardian). The virtual item itself is only a
@@ -434,8 +435,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # virtual item comes from only in its text: "Jump through $m(creature=58900) to charge the
   # $(creature=58867)" (Tresayne's Late Arrival 7759), "Collect $vitem=1173 by killing
   # $(creature=27743)" (18496). `data` is the virtual item, not a unit. Using or killing the
-  # creature the text names counts, except where that unit drops the item as loot (`looted?/1`:
-  # the loot is the progress).
+  # creature the text names serves the step, as a TargetGroup's creature does, except where using
+  # that unit drops the item as loot (`looted?/1`: the loot is the progress).
   defp virtual_text_names?(objective, creature_id),
     do: not looted?(objective) and creature_id in virtual_collect_text_units(objective)
 

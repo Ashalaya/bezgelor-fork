@@ -5755,6 +5755,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
     Enum.reduce(quest_credited, state, fn guid, state ->
       key = unit_key(state, creature.guid, creature_id)
+      # What it leaves for their collecting steps, read before the kill moves their quests: a step this kill opens
+      # wants the next one.
+      bags = PlayerQuests.kill_drops(state.player_info[guid], creature_id, key)
+      state = Loot.virtual_killed(state, guid, creature, bags)
       state = update_quests(state, guid, &PlayerQuests.creature_killed(&1, creature_id, key))
       state = refresh_imbued(state, guid)
       state = update_quests(state, guid, &PlayerPaths.creature_killed(&1, creature_id))
@@ -9852,10 +9856,10 @@ defmodule BezgelorWorld.Zone.Instance do
     |> refresh_imbued(guid)
   end
 
-  # A virtual item looted from a quest unit's pinata (Zone.Loot.virtual_dropped/4): the VirtualCollect
-  # step that collects it progresses.
-  defp quest_event(state, guid, {:virtual_item_looted, virtual_id}),
-    do: update_quests(state, guid, &PlayerQuests.objective(&1, 32, virtual_id, 1))
+  # `count` pieces of a virtual item the player got (Zone.Loot.virtual_dropped/5, virtual_killed/4): progress of the
+  # VirtualCollect steps they count for (PlayerQuests.virtual_looted/4).
+  defp quest_event(state, guid, {:virtual_item_looted, virtual_id, count, source}),
+    do: update_quests(state, guid, &PlayerQuests.virtual_looted(&1, virtual_id, count, source))
 
   defp quest_event(state, guid, {:account_item_taken, item_id}),
     do: update_quests(state, guid, &PlayerQuests.redeemed(&1, item_id))

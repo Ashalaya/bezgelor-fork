@@ -471,7 +471,7 @@ defmodule BezgelorWorld.Zone.Loot do
   def virtual_dropped(state, guid, %Entity{} = unit, virtual_ids, source) do
     waiting =
       for {_id, %{drop: %{kind: :virtual, item_id: id}, members: [^guid]}} <- loot(state).drops,
-          source != :event,
+          source == :quest,
           do: id
 
     case Enum.uniq(virtual_ids) -- waiting do
@@ -479,14 +479,51 @@ defmodule BezgelorWorld.Zone.Loot do
         state
 
       ids ->
-        party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
-        drops =
-          for id <- ids, do: %{kind: :virtual, item_id: id, count: 1, quality: 0, source: source}
-
-        profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
-        place_drops(state, party, drops, unit, Config.get(), profile)
+        place_virtual(state, guid, unit, Enum.map(ids, &{&1, 1}), source)
     end
   end
+
+  @doc """
+  The kill of `unit` leaves these bags of virtual items, `{item, pieces}`, for player `guid` alone
+  (`PlayerQuests.kill_drops/3`: the legs of a Sandwisp spider in "Deep-Fry Everything"); picking one up is the quest
+  progress. Each kill leaves its own, whatever still lies there. A player who has the kill's credit but could not take
+  them where they would lie, gets them at once: dead, beyond the group's loot range (an instance credits its whole
+  party) or on another level (`can_fetch?/5`). A bag nobody takes goes as any other loot does.
+  """
+  @spec virtual_killed(map(), non_neg_integer(), Entity.t(), [{non_neg_integer(), pos_integer()}]) :: map()
+  def virtual_killed(state, _guid, _unit, []), do: state
+
+  def virtual_killed(state, guid, %Entity{} = unit, bags) do
+    config = Config.get()
+
+    if can_fetch?(state, guid, unit, resting_place(unit, state, [guid], config), config) do
+      place_virtual(state, guid, unit, bags, :kill)
+    else
+      for {id, pieces} <- bags, do: virtual_looted(guid, id, pieces, :kill)
+      state
+    end
+  end
+
+  # Can the player get to a bag that lies at `place`? At the corpse: from the group's loot range, on about its level.
+  # At the player's own height above or below the corpse (`resting_place/4`): only from where they stand, since the way
+  # to it may lead to another height.
+  defp can_fetch?(state, guid, %{position: position}, position, config) do
+    eligible?(state, guid, position, config.group_range) and
+      abs(height_from(state, guid, position)) <= config.loot_range
+  end
+
+  defp can_fetch?(state, guid, _unit, place, config), do: eligible?(state, guid, place, config.loot_range)
+
+  defp place_virtual(state, guid, unit, bags, source) do
+    party = %{key: {:solo, guid}, group_id: nil, members: [guid], settings: nil}
+    drops = for {id, n} <- bags, do: %{kind: :virtual, item_id: id, count: n, quality: 0, source: source}
+    profile = %{tier: :quest, creature_id: unit.creature_id, name: unit.name, level: unit.level}
+    place_drops(state, party, drops, unit, Config.get(), profile)
+  end
+
+  # To the zone itself, after the message it is in: the pickup is quest progress.
+  defp virtual_looted(guid, virtual_id, count, source),
+    do: GenServer.cast(self(), {:quest_event, guid, {:virtual_item_looted, virtual_id, count, source}})
 
   defp drop_for_party(state, party, profile, creature, config) do
     classes = for g <- party.members, c = char_field(state, g, :class), do: c
@@ -520,7 +557,7 @@ defmodule BezgelorWorld.Zone.Loot do
             id: guid,
             owner: creature.guid,
             creature_id: creature.creature_id,
-            position: scatter(creature.position, config.pinata_scatter),
+            position: creature |> resting_place(state, party.members, config) |> scatter(config.pinata_scatter),
             drop: drop,
             members: party.members,
             group_id: party.group_id,
@@ -952,11 +989,11 @@ defmodule BezgelorWorld.Zone.Loot do
     {:ok, state}
   end
 
-  # A virtual item (`virtual_dropped/4`): nothing for the bags; the quest step that collects it and the
+  # A virtual item (`virtual_dropped/5`, `virtual_killed/4`): nothing for the bags; the quest step that collects it and the
   # public event objective whose item it is progress (`Zone.PublicEvents.virtual_picked_up/5`).
   defp deliver(
          state,
-         %{drop: %{kind: :virtual, item_id: virtual_id, count: count}},
+         %{drop: %{kind: :virtual, item_id: virtual_id, count: count, source: source}},
          recipient,
          how
        ) do
@@ -967,7 +1004,7 @@ defmodule BezgelorWorld.Zone.Loot do
           zone_id: state.zone_id
         )
 
-        GenServer.cast(self(), {:quest_event, recipient, {:virtual_item_looted, virtual_id}})
+        virtual_looted(recipient, virtual_id, count, source)
 
         state =
           BezgelorWorld.Zone.PublicEvents.virtual_picked_up(
@@ -1467,6 +1504,29 @@ defmodule BezgelorWorld.Zone.Loot do
     case BezgelorData.get_item(item_id) do
       {:ok, item} -> BezgelorData.Loot.pinata_creature(item)
       _ -> BezgelorData.Loot.pinata_creature(%{})
+    end
+  end
+
+  # A unit that dies in the air comes to rest on the terrain (Zone.CorpseFall), which lies under the floors: a probe
+  # killed on an upper floor of a building lands tens of metres below its killer. Loot that would lie further above or
+  # below every member of the party than any of them can reach lies at the height of the nearest one instead. A unit
+  # that cannot fall keeps its loot where it died.
+  defp resting_place(%{position: {x, y, z} = position, creature_id: creature_id}, state, members, config) do
+    offs = for guid <- members, is_map_key(state.entities, guid), do: height_from(state, guid, position)
+    nearest = Enum.min_by(offs, &abs/1, fn -> 0.0 end)
+
+    if abs(nearest) > config.loot_range and BezgelorWorld.Zone.CorpseFall.flyer?(creature_id),
+      do: {x, y + nearest, z},
+      else: position
+  end
+
+  defp resting_place(%{position: position}, _state, _members, _config), do: position
+
+  # How far player `guid` stands above (or, below 0, under) a place.
+  defp height_from(state, guid, {_, y, _}) do
+    case state.entities[guid] do
+      %Entity{position: {_, height, _}} -> height - y
+      _ -> 0.0
     end
   end
 

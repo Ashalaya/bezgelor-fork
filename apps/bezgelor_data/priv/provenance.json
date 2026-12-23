@@ -170,6 +170,12 @@
     "drops"
    ]
   },
+  "designed_virtual_kill_drops.json": {
+   "area": "Quests: Collect item drops",
+   "sections": [
+    "objectives"
+   ]
+  },
   "designed_counts_again.json": {
    "area": "Quests: Objectives",
    "sections": [
