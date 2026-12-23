@@ -193,6 +193,45 @@
     "https://www.youtube.com/watch?v=1LKPMcLOkoE&t=415"
    ]
   },
+  "13228": {
+   "quest": 7163,
+   "name": "Foot for a Foot",
+   "creatures": {
+    "34738": [
+     1,
+     2
+    ],
+    "34878": [
+     1,
+     1
+    ],
+    "34879": [
+     1,
+     1
+    ],
+    "34880": [
+     2,
+     2
+    ],
+    "34881": [
+     1,
+     2
+    ],
+    "34882": [
+     2,
+     2
+    ],
+    "61813": [
+     2,
+     2
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Alone: a Foulflesh Boneclaw 1 of 30, a Boneblade 2, a Barbarian 2. In packs: two Brutes 4, three 6; three Grapplers 5; a Windshaman and a Grappler 2; a Sandshaman and a Grappler 3.",
+   "source": [
+    "https://www.youtube.com/watch?v=GaL-XsH934c&t=3591"
+   ]
+  },
   "13245": {
    "quest": 7205,
    "name": "Deep-Fry Everything",
@@ -200,12 +239,47 @@
     4,
     8
    ],
+   "creatures": {
+    "34804": [
+     5,
+     6
+    ],
+    "34963": [
+     4,
+     5
+    ],
+    "61772": [
+     6,
+     6
+    ],
+    "61799": [
+     7,
+     8
+    ]
+   },
    "provenance": "guess",
-   "basis": "Single Sandwisp Spinners gave 7 and 8 of 60, two Crawlers 11, three Crawlers and a Creeper 22: 119 legs from about nineteen spiders. The lower end, and even chances for every kind of spider, are ours.",
+   "basis": "Alone: Sandwisp Stalkers 4 and 5 of 60, Creepers 6 and 6, Spinners 7, 8 and 8. Crawlers in packs: 5, 5 and 5.5 each. Others (the Venom Spitter was read in packs only): 4 to 8, the range of the rest, ours.",
    "source": [
     "https://www.youtube.com/watch?v=8taEZG7Pl20&t=460",
     "https://www.youtube.com/watch?v=VFYgmq99D4Y&t=436",
-    "https://www.youtube.com/watch?v=PsMPumgQ570&t=278"
+    "https://www.youtube.com/watch?v=PsMPumgQ570&t=278",
+    "https://www.youtube.com/watch?v=GaL-XsH934c&t=609",
+    "https://www.youtube.com/watch?v=ZfO6-7dilJs&t=427"
+   ]
+  },
+  "13246": {
+   "quest": 7205,
+   "name": "Deep-Fry Everything",
+   "creatures": {
+    "34808": [
+     2,
+     2
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Two Shinysand Burrowers 4 of 5, picked up a second after the kill step of another quest had counted both.",
+   "source": [
+    "https://www.youtube.com/watch?v=ZfO6-7dilJs&t=127"
    ]
   },
   "13704": {
@@ -230,19 +304,6 @@
    ],
    "provenance": "guess",
    "basis": "As 15225, the other faction's row of the same units; this count is 36.",
-   "source": [
-    "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
-   ]
-  },
-  "15225": {
-   "quest": 8550,
-   "name": "Augmetic Evidence",
-   "amount": [
-    1,
-    4
-   ],
-   "provenance": "guess",
-   "basis": "20 components of 45 from eight kills: 2 from each of three alone, 12 from three together. The range round that mean is ours.",
    "source": [
     "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
    ]
@@ -307,6 +368,19 @@
    "basis": "Elemental Flamescorcher 2, Charred Monstrosity 2 and 2, Elemental Flamewrath 1, each alone; a Charred Abomination with one or two Charred Fiends 1, 1, 2 and 1 together, so some of them left nothing. The split between those two is ours.",
    "source": [
     "https://www.youtube.com/watch?v=mm8JomJ9FDI&t=1352"
+   ]
+  },
+  "15225": {
+   "quest": 8550,
+   "name": "Augmetic Evidence",
+   "amount": [
+    1,
+    4
+   ],
+   "provenance": "guess",
+   "basis": "20 components of 45 from eight kills: 2 from each of three alone, 12 from three together. The range round that mean is ours.",
+   "source": [
+    "https://www.youtube.com/watch?v=6KmzJS9uvn4&t=3670"
    ]
   },
   "17750": {

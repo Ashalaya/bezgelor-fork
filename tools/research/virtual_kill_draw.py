@@ -22,11 +22,13 @@ WEIGHT = {'F': 0.2, 'M': 0.3, 'G': 0.5, 'C': 1.0, 'S': 1.75, 'P': 3.2}
 
 # objective: (quest, the count the recording fits, [(ranks of the creatures that died, pieces they left together)])
 READINGS = {
-    13245: ('Deep-Fry Everything', 60, [('MMMS', 22), ('P', 7), ('P', 8), ('MM', 11), ('MMMGGC', 44), ('MMCSM', 27)]),
+    13245: ('Deep-Fry Everything', 60, [('MMMS', 22), ('P', 7), ('P', 8), ('MM', 11), ('MMMGGC', 44), ('MMCSM', 27), ('MM', 10), ('S', 6), ('P', 8), ('C', 5), ('MM', 10), ('S', 6), ('C', 4)]),
+    13246: ('Deep-Fry Everything, mandibles', 5, [('GG', 4)]),
     13704: ('Small Parts Hazard', 54, [('M', 6), ('M', 4)]),
     15225: ('Augmetic Evidence', 45, [('GG', 2), ('C', 2), ('CSC', 12), ('C', 2), ('C', 2)]),
     13173: ('Shaleback Hooves', 40, [('C', 2), ('P', 4), ('S', 4), ('S', 4), ('C', 3)]),
     17750: ('Waste Not, Want Not', 36, [('M', 2), ('G', 2), ('C', 2), ('S', 1), ('S', 1), ('MG', 4), ('C', 2), ('S', 2), ('S', 1), ('S', 2), ('S', 2), ('S', 2), ('S', 1), ('S', 1), ('MCG', 6)]),
+    13228: ('Foot for a Foot', 30, [('SS', 4), ('P', 2), ('SSS', 6), ('GM', 2), ('MMM', 5), ('C', 1), ('C', 2), ('GM', 3)]),
     12585: ('Kill Them All... for Science', 25, [('FMG', 3), ('MMMFG', 6), ('MG', 3), ('FMG', 3), ('FFMG', 6), ('M', 1), ('G', 1), ('MMF', 3), ('MMG', 3), ('MMF', 3), ('MMF', 3), ('MF', 3), ('MMF', 3), ('MMF', 3)]),
     12932: ('A Bad Snog', 12, [('C', 3), ('C', 2), ('C', 2), ('S', 3), ('MMM', 1)]),
     13181: ("Can't Make an Omelet Without Eggs", 12, [('P', 3), ('C', 1), ('C', 2), ('P', 3)]),

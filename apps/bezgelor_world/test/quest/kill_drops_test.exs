@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
   @crawler 34_804
   @spinner 61_799
   @burrower 34_808
+  @venom_spitter 34_805
   # Seismic Disruption: its staves (13725), a step without a row in the data.
   @seismic 7431
 
@@ -64,9 +65,11 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       end
     end
 
-    test "a spider leaves one bag of 4 to 8 legs, whichever number is drawn" do
+    test "a spider leaves one bag of legs, as many as its kind was seen to, whichever number is drawn" do
       legs = objective(@deep_fry, 13_245)
-      assert KillDrops.bags(legs, @crawler, fn -> 0.0 end) == [4]
+      assert KillDrops.bags(legs, @crawler, fn -> 0.0 end) == [5]
+      assert KillDrops.bags(legs, @crawler, fn -> 0.999 end) == [6]
+      assert KillDrops.bags(legs, @venom_spitter, fn -> 0.0 end) == [4]
       assert KillDrops.bags(legs, @spinner, fn -> 0.999 end) == [8]
     end
 
@@ -80,8 +83,8 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
   describe "the general draw" do
     test "its mean grows with the count and with the creature's rank, and is never below one a kill" do
       assert KillDrops.mean(8, 0.3) == 1.0
-      assert_in_delta KillDrops.mean(8, 1.0), 1.2, 1.0e-6
-      assert_in_delta KillDrops.mean(8, 1.75), 1.68, 0.01
+      assert_in_delta KillDrops.mean(8, 1.0), 1.4, 1.0e-6
+      assert_in_delta KillDrops.mean(8, 1.75), 1.66, 0.01
       assert_in_delta KillDrops.mean(50, 0.3), 3.25, 1.0e-6
       # A group's or a raid's rank counts as a Prime.
       assert KillDrops.mean(8, 40.0) == KillDrops.mean(8, 3.2)
@@ -106,13 +109,13 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
     test "the rank of the creature decides the mean of a small step" do
       :rand.seed(:exsss, {1, 2, 3})
       staves = objective(@seismic, 13_725)
-      # Red Shaleback Bull, a Superior: 1.2 * 1.75 ^ 0.6.
+      # Red Shaleback Bull, a Superior: 1.4 * 1.75 ^ 0.3.
       assert_in_delta BezgelorWorld.Quest.KillCredit.weight(61_773), 1.75, 1.0e-6
       drawn = for _ <- 1..4000, do: staves |> KillDrops.bags(61_773) |> Enum.sum()
-      assert_in_delta Enum.sum(drawn) / 4000, 1.68, 0.05
+      assert_in_delta Enum.sum(drawn) / 4000, 1.66, 0.05
     end
 
-    test "a step of five or fewer leaves one at every kill" do
+    test "a step of five or fewer without a row leaves one at every kill" do
       fragments = objective(6579, 10_386)
       assert fragments.count == 5
       for r <- [0.0, 0.5, 0.999], do: assert(KillDrops.bags(fragments, 1, fn -> r end) == [1])
@@ -141,7 +144,7 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       assert progress(info, @deep_fry, 0) == 60
       assert PlayerQuests.kill_drops(info, @crawler, nil) == []
       # The other step still wants its own.
-      assert [{@mandibles, 1}] = PlayerQuests.kill_drops(info, @burrower, nil)
+      assert [{@mandibles, 2}] = PlayerQuests.kill_drops(info, @burrower, nil)
     end
 
     test "nobody without the quest gets a bag" do

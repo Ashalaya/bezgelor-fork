@@ -6558,23 +6558,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **A kill leaves a collecting step's item as loot, and the pickup is the progress** (2026-12-23, GitHub #2763,
   reports 3315 and 3557). A kill that serves a VirtualCollect (32) step leaves the virtual item in a bag for each
   player who has the kill's credit; taking it adds what it holds. We counted one at the kill. Basis (reference):
-  retail recordings of eighteen such steps, in each of which the tracker moves at the pickup and not at the death; in
+  retail recordings of twenty such steps, in each of which the tracker moves at the pickup and not at the death; in
   "Deep-Fry Everything" (7205) a kill step of the same fight moves at each death while the collecting step waits
   (https://www.youtube.com/watch?v=8taEZG7Pl20&t=272). How many pieces is **our choice**, since no client table gives it:
-  - *General draw:* `mean = max(1, 0.065 * count, 1.2 * XpMultiplier ^ 0.6)` (UnitProperty2 131, at most a Prime's 3.2),
+  - *General draw:* `mean = max(1, 0.065 * count, 1.4 * XpMultiplier ^ 0.3)` (UnitProperty2 131, at most a Prime's 3.2),
     then a number from half the mean to one and a half times it, rounded by chance so that the mean stays: at a mean of 1
-    a kill leaves nothing once in eight. A step of five or fewer leaves one at every kill. No kill leaves more than the
-    step's count. Fitted to the eighteen steps' trackers (counts 5 to 60, about 170 kills). Each step predicted by a fit
-    without it, the kills it takes are off by a factor of 1.26 on average and 1.74 at worst; one a kill was off by 1.65 and
-    6.3. The shape was picked from five tried, so the error is somewhat flattering. No recording covers the steps of 50
+    a kill leaves nothing once in eight. A step of five or fewer without a row leaves one at every kill. No kill leaves
+    more than the step's count. Fitted to the twenty steps' trackers (counts 5 to 60, 200 kills). Each step predicted by a fit
+    without it, the kills it takes are off by a factor of 1.26 on average and 2.0 at worst (the five mandibles of 7205, which
+    have a row); one a kill was off by 1.66 and 6.0. The shape was picked from five tried, so the error is somewhat flattering. No recording covers the steps of 50
     pieces, a count below 5, or a group's or raid's ranks.
-    The readings are in `tools/research/virtual_kill_draw.py`, which fits the rule again. Of the eighteen steps, thirteen
+    The readings are in `tools/research/virtual_kill_draw.py`, which fits the rule again. Of the twenty steps, fifteen
     have a row; the rule gives the other five as they were read: Artifacts of the Sisterhood 9826 (11 pieces of 14 from 9
     kills, https://www.youtube.com/watch?v=KmENzJVhUa0&t=726), Prowler Pelts 9763 (6 of 8 from 6, the same at 60 s),
     Raucous Razortail 9766 (5 of 8 from 5, at 173 s), Seismic Disruption 13725 (2 of 12 from 2,
     https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1444) and Fragments are Better than Nothing 10386 (one at each of 7
     kills, https://www.youtube.com/watch?v=jcd16h1UZfw&t=130 and https://www.youtube.com/watch?v=dLfSKeKixrU&t=81).
-  - *Rows of their own:* fifteen steps have amounts of their own (`designed_virtual_kill_drops.json`): thirteen after
+  - *Rows of their own:* seventeen steps have amounts of their own (`designed_virtual_kill_drops.json`): fifteen after
     their recordings, 13744 and 14277 after the other faction's step on the same units. The `basis` of a row gives the
     readings, or names the step it copies.
   - *A player who could not take the bag* gets the pieces at once: one who is dead, more than 100 m from where it would
@@ -6592,6 +6592,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     Sandshifters in a recording with the stock interface, and the step moves by two as they go
     (https://www.youtube.com/watch?v=J6nSoJ-Dwog&t=1446). The labelled bags of the 7205 recordings are an add-on's icons.
   - *Hidden steps* (flag 0x8) count at the kill: the tracker does not show them.
+  The readings of two recordings, for 7205 and "Foot for a Foot" (7163), are those of GitHub #3271.
   Where: `BezgelorWorld.Quest.KillDrops`, `Zone.PlayerQuests.kill_drops/3`, `Zone.Loot.virtual_killed/4`. Status:
   reference (loot, and progress at the pickup), guess (the amounts).
 - **Marauder pieces dropped as loot** (2026-12-05, 10587 and 10592). The Pantaloons (VirtualCollect 21444 and
