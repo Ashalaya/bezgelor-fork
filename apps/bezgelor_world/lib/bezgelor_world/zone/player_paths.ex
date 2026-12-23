@@ -328,6 +328,15 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   end
 
   @doc """
+  Has the unit (`Creatures.unit_ref/2`) counted for the player's mission `mission_id` in its present life?
+  True for the use that finishes the mission too. A use that counts nothing (before the beacon, on another
+  path, after the mission is done) leaves no record and does not change the answer.
+  """
+  @spec unit_counted?(map(), non_neg_integer(), term()) :: boolean()
+  def unit_counted?(info, mission_id, unit_ref),
+    do: checked?(get_in(info, [:path, :checked_units, mission_id]) || [], unit_ref)
+
+  @doc """
   Is `creature_id` the target of an open activation mission (Demolition, Rescue,
   ActivateChecklist) of the player's current episode? The zone keeps such a unit in
   view for the player even when their quests are done with it.

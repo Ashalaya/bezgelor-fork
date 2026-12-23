@@ -1788,7 +1788,8 @@ defmodule BezgelorWorld.Zone.Instance do
 
     # And units a player no longer sees once their own checklist bit is set (a freed scanbot).
     state = Map.put(state, :checklist_gates, VisibilityGates.checklist_index(zone_creatures))
-    # Units only one faction sees: the derived returns of the one-way ships.
+    # Units only one faction sees: the derived returns of the one-way ships, and the Soldier beacons
+    # with visibility prerequisite 18 or 19.
     state = Map.put(state, :faction_limited, VisibilityGates.faction_limited(zone_creatures))
 
     state = SpeedPads.install(state, SpeedPads.index(zone_creatures))
@@ -12351,25 +12352,10 @@ defmodule BezgelorWorld.Zone.Instance do
 
   defp unused(info, unit_id), do: Map.update(info, :hidden_units, MapSet.new(), &MapSet.delete(&1, unit_id))
 
-  # How long a unit's used record holds, when it is not killed: a unit that is used up
-  # comes back for the player after its respawn time (retail: it is gone for everyone and
-  # returns), designed default 5 minutes when the spawn has none.
-  @unit_life_ms 300_000
-
-  defp life_ms(creature) do
-    ms =
-      get_in(creature, [:spawn_def, :respawn_time_ms]) ||
-        Map.get(Map.get(creature, :template, %{}), :respawn_time)
-
-    if is_integer(ms) and ms > 0,
-      do: BezgelorCore.TimeScale.scale_ms(:respawn, ms),
-      else: BezgelorCore.TimeScale.scale_ms(:respawn, @unit_life_ms)
-  end
-
   defp ms_to_next_life(state, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{} = creature -> life_ms(creature)
-      nil -> BezgelorCore.TimeScale.scale_ms(:respawn, @unit_life_ms)
+      %{} = creature -> Creatures.life_ms(creature)
+      nil -> Creatures.life_ms(%{})
     end
   end
 
@@ -12377,32 +12363,12 @@ defmodule BezgelorWorld.Zone.Instance do
     BezgelorWorld.Zone.Harvest.harvestable?(state.zone_creatures, unit_id)
   end
 
-  # What identifies a unit for the quest log's used-unit record (`quest.used_units`) and
-  # the path missions' checked units: its Creature2, where it spawns, which life of it this
-  # is (`incarnation`, new at every spawn and respawn): `{key, period_ms}`. A killed unit
-  # counts again at once; a used-up one when its respawn period has passed since the use
-  # (the record's own time, `QuestLog`), as in retail where it is gone and comes back.
-  # Guids are minted per zone instance and a respawn keeps the guid, so the guid is no
-  # key. A server restart gives new incarnations (records no longer match: the units
-  # count again). nil when the creature is not there.
+  # `Creatures.unit_ref/2` of a unit: what the quest log's used-unit record and the path missions' checked units
+  # keep. nil when the creature is not there.
   defp unit_key(state, unit_id, creature_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
-      %{} = creature ->
-        case Map.get(creature, :spawn_position) || get_in(creature, [:entity, :position]) do
-          {x, y, z} ->
-            key =
-              {creature_id,
-               Enum.map([x, y, z], &Float.round(&1 / 1, 1)) ++
-                 [Map.get(creature, :incarnation, 0)]}
-
-            {key, life_ms(creature)}
-
-          _ ->
-            nil
-        end
-
-      nil ->
-        nil
+      %{} = creature -> Creatures.unit_ref(creature, creature_id)
+      nil -> nil
     end
   end
 
