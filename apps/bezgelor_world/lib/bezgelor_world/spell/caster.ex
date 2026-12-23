@@ -2146,7 +2146,7 @@ defmodule BezgelorWorld.Spell.Caster do
         designed =
           if last?,
             do:
-              Enum.map(DesignedLinks.on_finish(spell4), &Map.put(aimed_command(spell4, targets, unit), :spell4_id, &1)) ++
+              Enum.map(DesignedLinks.on_finish(spell4), &Map.put(aimed_command(spell4, targets, unit, world), :spell4_id, &1)) ++
                 Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}),
             else: []
 
@@ -4073,6 +4073,17 @@ defmodule BezgelorWorld.Spell.Caster do
   defp pet_switch_id(spell4) do
     case Map.get(Store.get_spell4_aura(spell4.id), :spell4IdPetSwitch) do
       id when is_integer(id) and id > 0 -> id
+      _ -> nil
+    end
+  end
+
+  @doc "The spell the button of summon `spell4_id` casts while its pet is out (Spell4.spell4IdPetSwitch), or nil."
+  @spec pet_button(non_neg_integer()) :: map() | nil
+  def pet_button(spell4_id) do
+    with id when is_integer(id) <- pet_switch_id(%{id: spell4_id}),
+         {:ok, button} <- Store.get(:spells, id) do
+      button
+    else
       _ -> nil
     end
   end
@@ -6360,16 +6371,31 @@ defmodule BezgelorWorld.Spell.Caster do
   defp delays_proxy?(unit, _proxied), do: delays_proxies?(unit)
 
   # What a bot's button commands its bot with is cast at the one unit the button took (`DesignedLinks.aimed_command?/1`):
-  # its target, which comes first, else the foe it found. A foe nearer than the target is in the button's shape too,
-  # and made the bot act twice. With no unit taken it is cast on the caster, as any designed link.
-  defp aimed_command(spell4, targets, unit) do
+  # its target, which comes first when the bot may be sent at it (`bot_target?/4`: not at a friend or a corpse), else
+  # the foe it found. A foe nearer than the target is in the button's shape too, and made the bot act twice. With no
+  # unit taken it is cast on the caster, as any designed link.
+  defp aimed_command(spell4, targets, unit, world) do
     with true <- DesignedLinks.aimed_command?(spell4),
-         %{unit: %{guid: guid}} <- Enum.find(targets, &(&1.unit.guid != unit.guid)) do
+         %{unit: %{guid: guid}} <-
+           Enum.find(targets, &(aimed_at?(&1) and bot_target?(&1.unit, unit, spell4, Map.get(world, :world_id)))) ||
+             Enum.find(targets, &(in_telegraph?(&1) and strikable?(&1.unit, unit))) do
       %{target_id: guid}
     else
       _ -> %{}
     end
   end
+
+  defp aimed_at?(%{flags: flags}), do: Bitwise.band(flags, @target_primary) != 0
+  defp in_telegraph?(%{flags: flags}), do: Bitwise.band(flags, @target_telegraph) != 0
+
+  @doc """
+  May `owner` send its bot at `target` (`Spell.Unit` maps) with the button spell `button`: a unit the owner may hurt
+  (`damageable?/2`: alive and a foe) that the button reaches (`BezgelorWorld.Sight.reaches/4`; the view range for a
+  `button` with no range or nil)? A press with any other unit selected sends the bot at the foe the press took.
+  """
+  @spec bot_target?(map(), map(), map() | nil, non_neg_integer() | nil) :: boolean()
+  def bot_target?(target, owner, button, world_id),
+    do: strikable?(target, owner) and BezgelorWorld.Sight.reaches(owner, target, button, world_id) == :ok
 
   # A point of a ProxyLinearAE line that the zone casts from a helper unit at the point: the client
   # draws such a spell's caster rows on its caster, wherever the server says it lands (Spew

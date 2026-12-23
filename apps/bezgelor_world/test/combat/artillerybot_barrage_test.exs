@@ -99,4 +99,21 @@ defmodule BezgelorWorld.Combat.ArtillerybotBarrageTest do
     assert count in 6..7, "Barrage hit the foe beside the one it found #{count} times"
     assert lost(zone, npc) > 0, "Barrage did not hit the foe it found"
   end
+
+  test "pressed with a friend selected, the bot fires at the foe the press found", %{
+    zone: zone,
+    world_id: world_id,
+    engineer: engineer
+  } do
+    npc = foe(world_id, 20.0)
+    near = foe(world_id, 25.0)
+    friend = spawn_creature(world_id, ahead(@pos, 0.0, -10.0), level: 50, faction: 170)
+    summon(zone, engineer)
+    Instance.set_target(zone, engineer, friend)
+    cast(zone, engineer, @artillerybot, friend, 2)
+
+    count = hits(zone, near, 5_000)
+    assert count in 6..7, "Barrage hit the foe beside the one it found #{count} times"
+    assert lost(zone, npc) > 0, "Barrage did not hit the foe it found"
+  end
 end

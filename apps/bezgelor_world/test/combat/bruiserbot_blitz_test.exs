@@ -166,6 +166,30 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
     )
   end
 
+  for selected <- [:friend, :corpse, :out_of_reach] do
+    test "pressed with #{selected |> to_string() |> String.replace("_", " ")} selected, the bot leaps to the foe the press found",
+         %{zone: zone, world_id: world_id, engineer: engineer} do
+      at = ahead(@pos, 0.0, 15.0)
+      npc = foe(world_id, at)
+      other = other(unquote(selected), zone, world_id, engineer)
+      bot = summon(zone, engineer)
+      blitz(zone, engineer, other)
+
+      eventually(fn -> taunt(zone, npc, bot) end, 5_000, "the foe the press found is not taunted")
+      assert flat(creature(zone, bot).entity.position, at) < 3.0, "the bot did not leap to the foe"
+    end
+  end
+
+  # What an Engineer may have selected that Blitz (25 m) has nothing to do with.
+  defp other(:friend, _zone, world_id, _engineer), do: foe(world_id, ahead(@pos, 0.0, -10.0), faction: 170)
+  defp other(:out_of_reach, _zone, world_id, _engineer), do: foe(world_id, ahead(@pos, 0.0, 40.0))
+
+  defp other(:corpse, zone, world_id, engineer) do
+    guid = spawn_creature(world_id, ahead(@pos, 0.0, -10.0), level: 50, health: 10)
+    {:ok, :killed, _} = Instance.damage_creature(zone, guid, engineer, 100)
+    guid
+  end
+
   test "a stronger enemy is hit but ignores the Taunt", %{
     zone: zone,
     world_id: world_id,

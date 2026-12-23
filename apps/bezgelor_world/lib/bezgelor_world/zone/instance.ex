@@ -4930,12 +4930,12 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # PetCastSpell (Spell.Caster): the owner's pets of that summon spell cast the spell, at the
-  # owner's target when it has one, else at the foe the owner's cast took (`taken`), else at
-  # themselves. A pet that is gone or dead does nothing.
+  # owner's target when they may be sent at it (`pet_cast_target/5`), else at the unit the owner's
+  # cast took (`taken`), else at themselves. A pet that is gone or dead does nothing.
   defp apply_state_action(state, _guid, {:pet_cast, owner, summon_spell4_id, spell4_id, taken}) do
     case state.player_info[owner] do
       %{} = info ->
-        target = if (Map.get(info, :target) || 0) > 0, do: info.target, else: taken
+        target = pet_cast_target(state, owner, info, summon_spell4_id, taken)
 
         info
         |> Map.get(:pets, %{})
@@ -6094,6 +6094,23 @@ defmodule BezgelorWorld.Zone.Instance do
       end
     else
       _ -> nil
+    end
+  end
+
+  # The unit `owner`'s pets of a summon spell are sent at: its target, when it may hurt that and the summon's button
+  # reaches it (`Spell.Caster.bot_target?/4`), else the unit its cast took. A friend, a corpse or a foe out of reach
+  # may be selected while the button finds a foe in its lane.
+  defp pet_cast_target(state, owner, info, summon_spell4_id, taken) do
+    selected = Map.get(info, :target) || 0
+
+    with true <- selected not in [0, taken],
+         %Entity{} = entity <- state.entities[owner],
+         %{} = unit <- spell_world(state).unit.(selected),
+         button = Caster.pet_button(summon_spell4_id),
+         true <- Caster.bot_target?(unit, player_unit(entity, info), button, state.zone_id) do
+      selected
+    else
+      _ -> taken
     end
   end
 

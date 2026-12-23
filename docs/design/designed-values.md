@@ -1780,6 +1780,15 @@ Within each area the most gameplay-relevant entries come first.
   the hit on 10 foes round the target (34589). Basis: tooltip 465895, which names 34589, 49502 and the damage row 71574
   of 35548. The hit area is the spells' 7 m circle (TelegraphDamage 675). Where: `spell/designed_links.ex`. Status:
   derived (the link, the numbers of the rows).
+- **A bot is sent at the player's target only when that is a foe in reach.** A bot's button (PetCastSpell, effect 111)
+  takes the selected unit when its owner may hurt it (`Spell.Caster.damageable?/2`: alive, a foe) and it is within the
+  button's range, in view and in line of sight (Blitz 25 m, Barrage 30 m, the client's Spell4 rows of the summon's
+  spell4IdPetSwitch); else the unit the press took. With a friend, a corpse or a far unit selected the button still
+  finds a foe in its lane, and the bot's own spells reach 1000 m. Basis: patch note 2015-05-05 (it
+  fixed pets "not attacking under certain circumstances, when owning player is targeting a friendly player rather than
+  an enemy"). Where: `spell/caster.ex`
+  `bot_target?/4`, `aimed_command/4`, `zone/instance.ex` `pet_cast_target/5`. Status: derived (the ranges), designed
+  (what is taken instead).
 - **A bot's telegraph with targetTypeFlags 0x4 takes no targets.** The client draws such a row on every unit its
   ServerSpellGo lists as a telegraph target (flags 0x4; WildStar64.exe 1.7.8.16042, 0x140541a83 and 0x140541ab5); the
   server used it as an area round the caster, so the target finder hit only foes within 7 m of the bot. About 40
