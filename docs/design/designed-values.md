@@ -21777,9 +21777,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   packet captures; accepted on the contributor's account, values not checked by us"). That is 30 ids: 231 places in Illium
   and 176 in Thayd replace 21 and 19 of ours, so the capitals hold 249 and 193 units in all while Winterfest is on (39 and 36 before). Their units gain the captured position, rotation and level; the area is the area of
   our nearest entry in the world (the captured rows carry none). Ids the contributor does not cover keep ours; the Cheer
-  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 keeps
-  our entries and its designed respawn_time_ms 30000: its objective counts six jumpstarts at the four and two places the
-  client marks, and the captured places (15 in Illium, 10 in Thayd) would move them off those markers. Who the 30 ids are,
+  Coordinator's two entries are unchanged (the contributor's count is the same as ours). Snowblower Stoppage's 70903 has
+  the captured places (15 in Illium, 10 in Thayd) since 2026-12-22 and keeps ours beside them; see "Snowblower Stoppage's
+  Snowblowers hang over the street" below. Who the 30 ids are,
   and that they are dailies' units too: the lead's decision for round 2, recorded here and in `live-events.md`.
   Where: `designed_live_event_spawns.json`, `events.winterfest.spawns`. Status: reference (the captures, unverified by us),
   and the replaced client-marker places of those dailies are no longer in the file. The performance cost: see live-events.md.
@@ -21821,16 +21821,40 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   does, so that a player who took the uniform off or left the zone (which ends it) can put it on again at once. Basis:
   the quest's step "Outfit yourself" (18733, 18730) for a uniform that came off. Where: `zone/player_quests.ex`
   `ride_kept?/4`. Status: designed.
+- **Snowblower Stoppage's Snowblowers hang over the street, and one stands on the ground at each marker** (2026-12-22,
+  GitHub #3171). The second step of 10034 and 10035 asks for six jumpstarts of the Winterfest Snowblower 70903. The 25
+  captured places of PR #408 (Quantica; 15 in Illium, 10 in Thayd) are in the file with their height kept
+  (`keep_height`): the client's own Winterfest plug maps have a Snowblower prop within 2 cm of each, and each lies in an
+  area the client marks for the step. Our entries at the client's markers (four in Illium, two in Thayd) stay on the ground
+  beside them, because the suit's Jet Boost lifts nobody yet; they go when it works. With ours alone the quest stopped at 2
+  of 6 in Thayd. Without the boost a player on foot has seven in reach in Thayd and eighteen in Illium at the default 25 m
+  (measured on the client's floors, props and terrain; `BezgelorWorld.SnowblowerSpots` has the spots). Illium's machine at
+  (-2987.8, -526.5) hangs in WorldZone 4429, where the client does not let Static Charge (2194) be pressed, so it can
+  be used only from the edge of 2194, 25 m away. The machines follow the event and not the decoration, so 22 of the 25, all
+  15 of Illium among them, hang in a district whose decoration is not shown. Known limits in Thayd, in the district whose
+  decoration is shown (socket 1968): at x 3865.9, 3890.9 and 3958.8 the decoration's own Snowblower prop stays when the
+  machine there is used, and two more of its Snowblower props, at (3919.0, -2070.2) and (3983.3, -2064.2), have no unit
+  and do nothing, as there is no source for units at them. Each unit has a checklist bit of its own in the file
+  (`quest_checklist_idx`, the numbering is ours): the client draws a Snowblower as running by its bit, and units that go up
+  when the event is switched on in a running zone are not numbered there. Where: `designed_live_event_spawns.json`,
+  `events.winterfest.spawns`. Status: reference (the captured places, confirmed by the client's plug maps), derived (ours
+  on the ground), designed (the bits).
+- **Static Charge reaches 35 m** (2026-12-22, GitHub #3171). The Static Charge of Snowblower Stoppage (Spell4 80406 in
+  Illium, 83522 in Thayd) counts for the nearest Winterfest Snowblower (70903) within 35 m of the player that the player
+  has not used, in place of the 25 m of the other quest abilities. The spell has no range of its own and the client casts
+  it on the player, so the client checks the zone and no distance. Reason: the machines hang 10 to 34 m above the street
+  and the suit's Jet Boost lifts nobody yet, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
+  At 35 m each can be used from a spot on foot. The six the quest asks for are in reach at 25 m as well (seven in Thayd,
+  eighteen in Illium), so the quest does not depend on this value. To be looked at again when the boost works. Where:
+  `Quest.ZoneAbilities` (`@reaches`). Status: guess.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
-  creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
-  in Illium (WorldLocation2 50224-50227, areas 100 to 110 m across) and two in Thayd (51193, 51194). Six jumpstarts
-  where the world places four and two units needs the same unit twice, so each Snowblower's spawn carries
-  `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
+  creature, the Winterfest Snowblower 70903. Six different ones can be used from the ground (above); a player
+  who does not find six can use the same one again, so each Snowblower's spawn carries `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
   (`QuestLog.used_units`, `Zone.Instance.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
   30 s is our choice: the client says nothing about how long a stalled Snowblower stays jumpstarted, and retail's
-  own timer is unknown. The reach of the Static Charge press (the server's 25 m default; the spell has no range of
-  its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
+  own timer is unknown. The reach of the Static Charge press (35 m; the spell has no range of
+  its own) is a value of ours too, see above. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
   `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
   (the places).
 - **Snowblower Stoppage's suits: either "Remove Power Suit" takes off either suit** (2026-12-22). Thayd has two suits,

@@ -13,7 +13,7 @@ Of the **29,449** pieces of generated data on this page, **5,548** (18.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,119 | 47.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,782 | 33.2% |
 
-Besides the data, 2,900 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 709 of them are guesses or still to be tuned.
+Besides the data, 2,906 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 711 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -121,7 +121,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,294 | 2 | 25 | 1.1% | 48 / 351 |
+| [Combat and classes](#combat-and-classes) | 2,294 | 2 | 25 | 1.1% | 48 / 352 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 286 | 338 | 247 | 28.4% | 46 / 331 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 597 | 2,701 | 963 | 22.6% | 58 / 307 |
@@ -131,8 +131,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 105 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 27 / 69 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 393 / 1,060 |
-| **All** | 5,548 | 14,119 | 9,782 | 33.2% | 709 / 2,900 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 395 / 1,065 |
+| **All** | 5,548 | 14,119 | 9,782 | 33.2% | 711 / 2,906 |
 
 ## Combat and classes
 
@@ -171,7 +171,7 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-351 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 220 designed with a stated basis, 17 deviations from NexusForever, 66 taken from the client.
+352 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 221 designed with a stated basis, 17 deviations from NexusForever, 66 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -182,7 +182,7 @@ The guesses, from `creature_pre_fight_look.json`:
 | Death, corpses, respawn | 22 | 5 | 9 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
-| Movement: search squares | 3 | 1 | 2 | 0 | 0 |
+| Movement: search squares | 4 | 1 | 3 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
 | Spells: auras and effects | 136 | 14 | 92 | 2 | 28 |
 
@@ -7853,7 +7853,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,060 entries in the [designed-values register](../design/designed-values.md): 393 guess or to tune, 576 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
+1,065 entries in the [designed-values register](../design/designed-values.md): 395 guess or to tune, 578 designed with a stated basis, 5 deviations from NexusForever, 87 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7886,7 +7886,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Leap runes | 1 | 0 | 1 | 0 | 0 |
 | Live event world auras: the Winterfest skies (2026-12-22) | 5 | 0 | 5 | 0 | 0 |
-| Logging, testing and tooling | 8 | 6 | 2 | 0 | 0 |
+| Logging, testing and tooling | 9 | 7 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
 | Metrics endpoint | 3 | 1 | 2 | 0 | 0 |
 | Network and session | 26 | 3 | 19 | 3 | 1 |
@@ -7901,7 +7901,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Player ideas (`/c idea`) | 3 | 1 | 2 | 0 | 0 |
 | Postgres settings and statement timing | 5 | 3 | 2 | 0 | 0 |
 | Protogames Academy (dungeon, Level 1 and 2) | 79 | 39 | 34 | 0 | 6 |
-| Protostar's SuperMall-in-the-Sky (Winterfest) | 74 | 3 | 64 | 0 | 7 |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | 76 | 4 | 64 | 0 | 8 |
 | Provenance and the WildStar delta | 4 | 0 | 4 | 0 | 0 |
 | Proximity hazards (Wigwalli Treasure, #1111) | 4 | 2 | 1 | 0 | 1 |
 | Quest steps a challenge does | 1 | 0 | 0 | 0 | 1 |
@@ -7925,7 +7925,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The level-50 rule in the SuperMall (Winterfest 1.2.7) | 10 | 1 | 9 | 0 | 0 |
 | The rings of Resonance Runner | 1 | 0 | 0 | 0 | 1 |
 | The vista and challenge trampolines | 1 | 1 | 0 | 0 | 0 |
-| Trampolines lift any player they land on | 2 | 0 | 1 | 0 | 1 |
+| Trampolines lift any player they land on | 4 | 0 | 3 | 0 | 1 |
 | Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | 16 | 7 | 8 | 0 | 1 |
 | Truthbound Exo-Lab (quest 5398, "The Ascendant Champion") | 8 | 2 | 1 | 0 | 5 |
 | Ultimate Protogames (dungeon, Level 1 and 2) | 18 | 15 | 3 | 0 | 0 |
@@ -8035,6 +8035,7 @@ The guesses and the values still to tune:
 | Logging, testing and tooling | Stalled zone report | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log, one line per zone every 10 s | designed, to tune |
+| Logging, testing and tooling | Clean-ups on the slow tick line | designed, to tune |
 | Login notices (character select and in game) | Character select shows the titles of the first 3 active notices | guess, to tune in the client test |
 | Login notices (character select and in game) | In game they arrive 5 s after the login world entry | guess, to tune in the client test |
 | Metrics endpoint | Histogram bounds of the exported duration metrics. | to tune once there is a week of data |
@@ -8101,6 +8102,7 @@ The guesses and the values still to tune:
 | Protogames Academy (dungeon, Level 1 and 2) | The Seminar: arrival, ready circle and teleporter (2026-12-05). | guess |
 | Protogames Academy (dungeon, Level 1 and 2) | Medals by points: bronze 4000 (every boss), silver 6500 (+ the 23-minute bonus 4960), gold 10000 (+ Immortal, no deaths). | designed (to tune with the medal window) |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Thayd keeps one skin of the Package Recipient and the Hesitant Customer on each spot | designed (guess that one skin a spot is what retail showed) |
+| Protostar's SuperMall-in-the-Sky (Winterfest) | Static Charge reaches 35 m | guess |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Snowblower Stoppage's Snowblowers come back after 30 s | guess (the period), derived (the places) |
 | Protostar's SuperMall-in-the-Sky (Winterfest) | Where the Hyper-Bots and the Proto-Probe stand, and when they appear | guess. A retail recording of the showroom would settle it |
 | Proximity hazards (Wigwalli Treasure, #1111) | The meter | guess |

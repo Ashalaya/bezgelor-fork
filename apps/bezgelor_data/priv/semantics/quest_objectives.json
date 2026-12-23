@@ -890,6 +890,16 @@
      ],
      "issue": "#1346",
      "reason": "Designed (docs/design/designed-values.md, Rowsdower at Stake): Rowsdower Roundup 36312 is refused on a unit already friendly to the player, as one it rounded up is (its target prerequisite 12467 asks that the target is not under 46151 \"Rowsdower Rounded Up\"; the recording shows a rounded-up Rowsdower friendly). No effect row of 36312 or 46151 changes a unit's faction, so their effect rows do not give this rule."
+     },
+     {
+      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@reaches",
+     "ids": [
+      80406,
+      83522
+     ],
+     "issue": "#3171",
+     "reason": "Designed reach, our choice and not retail evidence (docs/design/designed-values.md, \"Static Charge reaches 35 m\"): Static Charge of Snowblower Stoppage (10034, 10035) counts for a Winterfest Snowblower 70903 within 35 m in place of the default 25 m, because the machines hang 10 to 34 m above the street and the spell has no range of its own. To be looked at again when the suit's Jet Boost lifts players."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
