@@ -7011,28 +7011,49 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - From a recording of 8574 ([BezScemy, 2017](https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=832), 13:52 to 14:38,
     read at 1 to 4 frames a second): using the Heat Compensators point starts it; the window with three construct
     health rings; three constructs round the point who keep a beam on it to the end and are gone in the frame of the
-    victory; three Wired Canimids, then two attackers 9.0 s after the last canimid died: reference. The video is cut
+    victory; two Wired Buzzards, then two Wired Canimids 9.0 s after the last buzzard died (by their plates), both waves
+    from the south-east: reference. The video is cut
     before this point, so the other three of 8574 and all of 8984 are not on it.
   - The constructs stand at three WorldLocation2 rows 7.5 m round each point that no table names (34627 to 34629,
     34660 to 34662 and 34689 to 34694; 41001 to 41012), where Jabbithole saw them; the attackers come from rows 16 to 28 m
     round it of the same kind, five a point; the kinds of attacker at each point are those Jabbithole saw there (Shielding: canimids in 8574, buzzards in
     8984; Targeting Module: brancher buzzards; Beam Modulation: all three; Heat Compensators: canimids and buzzards):
     derived.
-  - Designed: the number of attackers at the points the recording does not show (three a wave; a buzzard and two
-    brancher buzzards in the Beam Modulation points' second wave); which of the five rows a wave comes from (the first
-    wave from the lowest-numbered, the second from the next; at the Heat Compensators point of 8574 the first from
-    34700, east of it, the side the canimids come in from as read from the recording's minimap, and the second from
-    34699); the second wave of the Heat Compensators points being two Wired Buzzards (the recording does not show
-    their names; Jabbithole saw buzzards there); that the constructs cast their spell as it starts and again as each
+  - Derived from the recorded point: two attackers a wave at the others, and the kinds of each wave at the Exile Heat
+    Compensators point; the row both waves come from at the one of 8574, 35154, the one of the five on that side.
+  - Designed: the kinds in each wave of the Beam Modulation points (two canimids, then a buzzard and a brancher buzzard);
+    which of the five rows a wave comes from at the other points (the first wave from the lowest-numbered, the second from
+    the next); that the constructs cast their spell as it starts and again as each
     cast ends (its beam shows as a 2 s cast ends: in our client the first 2 s after the start, as on the recording,
-    where the beams come 2.0 s after "Holdout starting!"); that they face the point they mend; that the attackers go
-    for the players, not for the constructs; that a lost run waits for the point to be used again, as for Holt in
+    where the beams come 2.0 s after "Holdout starting!"); that they face the point they mend; that a lost run waits for the point to be used again, as for Holt in
     "Gallow's Departed" (no step of the quest counts the use); that several attackers of one row stand 2.5 m apart
     there, across their way (`Holdout.abreast/2`, the rule of "Hazard Pay").
-  - The turret's cinematic after the Turret Control Board (the board's Spell4 1817, cast text "Teleporting Eldan Sentry
-    Turret"; Spell4 53984 "Giant Turret Fire - Designer Cinematic"), on the recording from 15:01, is not done.
+  - Whom they go for: both of each wave for the same construct, the south one, whose ring is the window's first; the
+    second is the west one's and the third the north one's: reference (the second wave's target fairly sure). At the
+    other points the ones in the same rows of theirs: guess.
+  - What a hit costs a construct, 2.7% of its health every 2 s an attacker (2 to 4% a hit on the recording's rings, the
+    worst construct at 83% after the first wave), and that all are whole again 1.75 s after a wave is dead (14:14.75 to
+    14:16.5): read from the recording, the pace designed; at the points it does not show, the same (guess).
+  - The turret's cinematic, as the Turret Control Board is used (15:01 to 15:19): the camera (Spline2 20111; 8984:
+    20025), the turret (Creature2 51923), the clone (58982), the turret's white arrival (VisualEffect 27790, of
+    Creature2ActionSet 2750 "Q8574 Q8984 - Giant Turret FX"), and its level gun, the glow as it charges and its beam,
+    which are the model's own animation 5645: reference. That VisualEffect 34616 plays that animation: derived, by its
+    sequence and its duration, the animation's 21.666 s; no table ties it to the scene. Designed: the Exile side has the
+    same turret (51923), not 51924, "EX", which looks the same but plays its own arrival from that action set, 3 s after
+    it is shown (Creature2Action 6324): in our client a second white flash. The clone's place and the
+    turret's, WorldLocation2 41160 and 41161 (41276 and 41277), pairs of rows that no table names: derived, each where the
+    recording shows it, by the camera's path. The blast at the clone, VisualEffect 27953: chosen by its look, the
+    recorded one. From the recording, to
+    0.15 s, counted from the start of the scene: the turret comes in at 4.9 s, the clone begins to die at 11.2 s, the beam
+    comes at 12.85 s, the blast at 13.0 s, the clone is gone at 13.15 s, and it ends at 18.3 s; the animation has to begin
+    1.25 s after the start for its beam to come then (measured in our client). That the clone's last cry is its death
+    (animation 165, by VisualEffect 1699): derived, frame by frame against the model's other animations. Designed: where
+    the blast is, 16 m over the clone's feet and 12 m before them, on a unit of its own (Creature2 52090), for it outlasts
+    the clone on the recording.
+    Guess: the Exile one, which no recording shows; the Cinematic id (0).
   Where: `designed_quest_holdouts.json` (`defenders`, its `cast` from the start), run as "Who a quest holdout's
-  players protect" above. Status: designed (as listed), the rest from the client, Jabbithole and the recording.
+  players protect" above; `BezgelorWorld.Cinematic.SentryTurret`, `Scripts.SentryTurret`. Status: guess (the guesses), designed (as listed),
+  the rest from the client, Jabbithole and the recording.
 - **A quest holdout's story panel (2026-12-22, #1562):** a line can name a text (`panel`) that nobody says: the client's
   default story panel (ServerStoryPanelCustomShow, window 1) shows it for 5 s to the same players as a `message`. The
   recording of "Recognition of Faith" (6606) shows its panel for 4.9 s, read to 0.25 s. Where:
