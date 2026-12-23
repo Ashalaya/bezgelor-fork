@@ -1101,8 +1101,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ForcedMove row on its targets moves them itself and is left alone. Only creatures: the server
   # moves no player another unit casts a ForcedMove at (`SupportEffects`). Designed
   # (docs/design/designed-values.md, "Knockback, Pushback and Pull").
-  # One Pushback row names a Pull row: Tier 8 Whirlwind's 210012 (309, whose spell 53596 is
-  # "Whirlwind - T8 Pull (Proxy)"; the tooltip says "pull them to you"). The named row says the move.
+  # Tier 8 Whirlwind's Pushback row 210012 names Pull row 309. Follow its move spell
+  # 53596, consistent with the direction in tooltip 516891.
   @cc_moves [16, 17, 18]
   @cc_pushback 17
   @cc_pull 18

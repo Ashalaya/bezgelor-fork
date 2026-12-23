@@ -1980,7 +1980,7 @@
             53596
           ],
           "issue": "#2911",
-          "reason": "Tier 8 Whirlwind's pull (53596) is a kind 3 row on its target; its tooltip (516891) says \"pull them to you\". The other kind 3 pulls (Collapse, the Generic Pulls) have no reading yet; a rule for kind 3 on a target would replace the list"
+          "reason": "Tier 8 Whirlwind's pull (53596) is a kind 3 row on its target. Text 516891 gives the direction toward the Warrior. The other kind 3 pulls (Collapse, the Generic Pulls) have no reading yet; a rule for kind 3 on a target would replace the list"
         }
       ],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",

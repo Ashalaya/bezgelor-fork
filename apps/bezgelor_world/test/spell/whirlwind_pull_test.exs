@@ -2,12 +2,10 @@ defmodule BezgelorWorld.Spell.WhirlwindPullTest do
   @moduledoc """
   Tier 8 Whirlwind's opening hit and pull (issue 2911, M41).
 
-  Client data: text 516891, "On cast, deal $(eff=127215.input0) physical damage to the
-  $(spell=53597.aoeTC) farthest foes and pull them to you." Spell4 53597 ("Warrior - Whirlwind - T8
-  Damage / Pull") takes 5 units, Furthest (Spell4AoeTargetConstraints 760), and has a Damage row
-  (127215) and a CCStateSet row (210012) of state 17 that names CCStateAdditionalData 309, a Pull row
-  (state 18). That one names Spell4 53596 ("Warrior - Whirlwind - T8 Pull (Proxy)"): a ForcedMove of
-  kind 3, 10 m. No client row casts 53597.
+  Text 516891 links the opening hit and pull to Spell4 53597, which no client row casts.
+  Spell4AoeTargetConstraints 760 selects the five farthest foes. Spell4 53597 has damage row
+  127215 and CCStateSet row 210012 (state 17). The latter names CCStateAdditionalData 309
+  (state 18), which names Spell4 53596, a ForcedMove of kind 3 over 10 m.
   """
   use BezgelorDb.DataCase
 
@@ -31,6 +29,15 @@ defmodule BezgelorWorld.Spell.WhirlwindPullTest do
 
       assert [{0, hit}] = successes(run(@tier_8, foes), @opening)
       assert Enum.sort(hit) == foes |> Enum.drop(2) |> Enum.map(& &1.guid)
+    end
+
+    test "the opening area extends 8 m plus each foe's hit radius" do
+      [inside, outside] = foes = foes([8.75, 9.25])
+      timed = run(@tier_8, foes)
+
+      assert [_] = damage(timed, inside.guid, @opening)
+      assert damage(timed, outside.guid, @opening) == []
+      assert moves(timed, outside.guid) == []
     end
 
     test "Tier 7 never casts it" do
@@ -95,8 +102,29 @@ defmodule BezgelorWorld.Spell.WhirlwindPullTest do
       assert moves(timed, foe.guid) == []
     end
 
+    test "a duelling opponent's bot can be pulled, but its owner and other bots cannot" do
+      owner = foe(1, 5.0, %{type: :player, entity_type: 20, guid: 0x2000_0003, duel_opponent: warrior().guid})
+      bot = foe(2, 6.0, %{bot?: true, owner_guid: owner.guid, duel_opponent: warrior().guid})
+      other = foe(3, 4.0, %{bot?: true, owner_guid: 0x2000_0002})
+      timed = run(@tier_8, [owner, bot, other])
+
+      assert [_] = damage(timed, owner.guid, @opening)
+      assert moves(timed, owner.guid) == []
+      assert [_] = moves(timed, bot.guid)
+      assert damage(timed, other.guid, @opening) == []
+      assert moves(timed, other.guid) == []
+    end
+
+    test "a crowd-control immune creature takes damage without moving" do
+      foe = foe(1, 6.0, %{cc_immune?: true})
+      timed = run(@tier_8, [foe])
+
+      assert [_] = damage(timed, foe.guid, @opening)
+      assert moves(timed, foe.guid) == []
+    end
+
     test "a pull goes no further than its row's 10 m" do
-      # The proxy itself: the opening hit's 7 m circle takes no foe from so far away.
+      # Cast the proxy itself to check the movement cap independently of the opening area.
       foe = foe(1, 14.0, %{hit_radius: 8.0})
       assert [to] = moves(run(@pull, [foe], foe.guid), foe.guid)
       assert_in_delta flat(to, foe.position), 10.0, 0.01

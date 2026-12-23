@@ -748,9 +748,8 @@ defmodule BezgelorWorld.Spell.SupportEffects do
       Map.get(spell4 || %{}, :id) in Map.get(caster_unit, :scripted_moves, [])
   end
 
-  # Kind 3 on a unit other than the caster has no reading (designed-values.md, "Knockback, Pushback and
-  # Pull"), but for the pull whose ability's tooltip says where it goes: Tier 8 Whirlwind's 53596, "pull
-  # them to you" (text 516891), 10 m at most.
+  # For Tier 8 Whirlwind, text 516891 gives the direction of kind 3 on another unit.
+  # Other moves of that kind still have no reading on a target.
   @move_ahead 3
   @ahead_pulls [53_596]
 

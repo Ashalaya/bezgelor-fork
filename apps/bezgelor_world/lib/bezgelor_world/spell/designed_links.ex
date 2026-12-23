@@ -86,11 +86,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       Neutralize casts ("Neutralize - Cost Proxy", 82549, proxies it and nothing casts that). Cast on the
       caster when Neutralize executes; a second cast adds a stack.
 
-    * Whirlwind's Tier 8 (Spell4 48302, Warrior; issue 2911): its tooltip (text
-      516891) says "On cast, deal `$(eff=127215.input0)` physical damage to the
-      `$(spell=53597.aoeTC)` farthest foes and pull them to you". 53597 ("Warrior
-      - Whirlwind - T8 Damage / Pull") is cast by no row. Cast on the caster with
-      the channel's first pulse (`on_cast/1`), not again with the later ones.
+    * Tier 8 Whirlwind (Spell4 48302, Warrior, issue 2911). Text 516891 links
+      the opening damage (127215) and pull to 53597, which no row casts.
+      Cast it once around the caster at the first pulse (`on_cast/1`).
 
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
