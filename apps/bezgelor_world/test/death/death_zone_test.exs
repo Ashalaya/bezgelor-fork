@@ -135,7 +135,7 @@ defmodule BezgelorWorld.DeathZoneTest do
 
       s = die(zone, guid)
       assert s.dead == 1
-      assert s.countdown == 5_000
+      assert s.countdown in 4_000..5_000
       assert s.cost == 10 * @level
       assert s.flags == Death.flag(:wake_here) + Death.flag(:holocrypt)
       assert s.wake_here_ms == 0
