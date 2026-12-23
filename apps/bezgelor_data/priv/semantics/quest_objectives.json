@@ -986,6 +986,16 @@
      "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@last_kill_only",
+     "ids": [
+      6883,
+      21571
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14's \"Eliminate the Purifiers\" (6883, count 1 of a target group) is done only by Purifier Mark II (21571), which comes when Mark I is dead; Mark I's kill ended the step before Mark II came (client test, docs/design/designed-values.md). The step's group holds units that come one after the other, which no column of the row says."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",
      "match": "@holiday_expeditions",
      "ids": [
