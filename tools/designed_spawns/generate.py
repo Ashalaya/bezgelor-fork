@@ -408,6 +408,22 @@ CORRECTED_PLACES = {
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
                         "Jabbithole sightings at (-3390, -1032, -1673))"),
+    # Exo-Lab 14 (Algoroc, world 51): "Breaching Security" (4828). The way-in rule (WAY_IN_MARKER_OBJECTIVES) stands the
+    # Avatar Control Panel on WorldLocation2 16147 inside the lab, where Jabbithole's users saw it, facing north: a client
+    # test found it 90 degrees off the console it belongs to, and a second test turned it half a turn more. The Purifiers
+    # are not placed: a script brings them once the panel is used (SCRIPTED_UNITS).
+    (51, 22115, 4828): ((5036.505, -1229.096, -4218.751),
+                        "stands on WorldLocation2 16147, where the way-in rule puts it and Jabbithole's users saw the "
+                        "Avatar Control Panel (2 sightings at (5036, -1229, -4218), Jabbithole creatures 1544, 28984); "
+                        "turned to face along its console (client tests: a quarter, then half a turn more)",
+                        -1.570796),
+    # The green Caretaker of Exo-Lab 14's main room (18409, gate 5528: Last One In 4853 completed) takes the place of the
+    # red Security Avatar (23836, gate 7947: 4853 not completed), which the capture places there.
+    (51, 18409, 4828): ((4980.063, -1222.103, -4222.375),
+                        "stands where the capture places the red Security Avatar it replaces (23836, spawn 2673), with its "
+                        "facing: retail shows the green Caretaker in its place once Last One In (4853) is handed in (a "
+                        "community tester)",
+                        1.683948),
     # Exo-Lab 14 (Algoroc, world 51): "Caged Science" (5261). Every objective has the one marker WorldLocation2 37190,
     # the lab's door on the surface (y -1063.5), so the rules stood the four Cage Panels in a heap at the door, 160 m
     # above the lab the players are sent into (the lab's floor is at y -1222 to -1229: the captured Security Avatar
@@ -432,10 +448,58 @@ CORRECTED_PLACES = {
     (22, 30560, 6613): ((-2049.3, -743.0872, -3769.503),
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
 }
+# Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
+# Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
+# one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
+SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
+# Units the rule places on a marker although the same creature already stands where the quest sends the player:
+# (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
+# placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
+# (a client test).
+PLACED_ELSEWHERE = {(51, 18409, 4899)}
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height.
 KEEP_HEIGHT = {(51, 35249, 5261)}
+# The near end of a pair of teleport consoles whose far end the capture has: the console's activate spell sets a player
+# down in the room (its Teleport effect's WorldLocation2), and the far console's spell sets them down here again. Quest ->
+# (console, far console, where the first lands, where the second lands, height, why).
+# "Batteries Not Included" (9585, step 18308): the Tech-Cache Mu (63661) stands in a room 820 m over the Bio-Mech Facility
+# of Grimvault that has no other way in; the capture has the far console (63679) and not this one (63668).
+TELEPORT_CONSOLES = {
+    9585: (63668, 63679, 46843, 46844, -1115.48,
+           "on the Eldan teleporter pad of the client's map (its top at y -1117.18), as high over it as the captured console "
+           "over the floor of the room (1.70 m)"),
+}
+# The clues to the three codes of "Batteries Not Included" (9585, step 18308). No capture, marker or archived page has
+# them; what they say (LocalizedText 596843, 596879 to 596881; Scripts.TechCacheClues) names the cache each is for, so
+# each stands on the open floor beside it. The four crystals (named 2, 12, 72 and 432) are on the four crystals the
+# client's map has round Tech-Cache Omega, on the side away from it. (world, creature, position, zone, height kept, why).
+CACHE_CLUES = {
+    9585: [
+        (1061, 63737, (1852.39, -936.84, -2208.6), 2128, False,
+         "what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m "
+         "from it: guess"),
+        (1061, 63741, (-1348.0, -1117.65, -3905.2), 4262, False,
+         "the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: "
+         "guess"),
+        (1061, 63747, (-1352.5, -1117.65, -3910.2), 4262, False,
+         "the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess"),
+        (1061, 63739, (-1351.0, -1117.65, -3911.2), 4262, False,
+         "the notes speak of a console with a code: beside the explorer: guess"),
+        (1061, 63740, (3325.5, -926.25, -6699.0), 2953, False,
+         "the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on "
+         "the floor below it: guess"),
+        (1061, 63663, (3336.38, -916.2, -6728.13), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+        (1061, 63664, (3319.27, -916.2, -6719.28), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+        (1061, 63665, (3328.22, -916.2, -6702.27), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+        (1061, 63736, (3345.23, -916.2, -6711.12), 2953, True,
+         "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
+    ],
+}
 # Repeatable (daily and periodic) quests are left out of the rules by default: there are 650 of them
 # in the band and none was ever placed. These are placed anyway, each with the reason. The audit
 # (docs/design/quest-gear-audit-16-20.md) found "Chomping at the Roots" (Galeras level 20, Oakby Farm
@@ -2927,6 +2991,42 @@ def main():
     quest_portals = place_quest_portals()
     print('portal_link: %d unit(s) placed: %s' % (len(quest_portals), quest_portals), file=sys.stderr)
 
+    def place_teleport_consoles():
+        """Stand the consoles of TELEPORT_CONSOLES by where their pair sets a player down, as the captured one stands by where
+        a player arrives beside it: as far, on the same side of the way they face, turned and tilted as much."""
+        def yaw(row):
+            return 2 * math.atan2(row['facing1'], row['facing3'])
+
+        for qid, (cid, far, there, here, height, why) in sorted(TELEPORT_CONSOLES.items()):
+            there, here = wl[there], wl[here]
+            seen = [s for z in world_zone_spawns() if z['world_id'] == there['worldId']
+                    for s in z['object_spawns'] + z['creature_spawns'] if s['creature_id'] == far]
+            if len(seen) != 1:
+                sys.exit('TELEPORT_CONSOLES: the capture has %d of the console %d, not 1' % (len(seen), far))
+            dx, dz = seen[0]['position'][0] - there['position0'], seen[0]['position'][2] - there['position2']
+            turn = yaw(here) - yaw(there)
+            away = math.atan2(dx, dz) + turn
+            reach = math.hypot(dx, dz)
+            pos = (here['position0'] + reach * math.sin(away), height, here['position2'] + reach * math.cos(away))
+            if place(here['worldId'], cid, pos, here['worldZoneId'], qid, 'exit',
+                     'by where the console of the room it leads to (Creature2 %d) sets a player down (WorldLocation2 %d), as '
+                     'the captured one stands by where a player arrives (%d); %s' % (far, here['ID'], there['ID'], why), 0):
+                was = seen[0]['rotation']
+                out[-1]['rotation'] = [round(was[0] + turn, 6), round(was[1], 6), round(was[2], 6)]
+                out[-1]['keep_height'] = True
+
+    place_teleport_consoles()
+
+    def place_cache_clues():
+        for qid, clues in sorted(CACHE_CLUES.items()):
+            for world, cid, pos, zone, kept, why in clues:
+                if not place(world, cid, pos, zone, qid, 'clue', why, 0, provenance='guess'):
+                    sys.exit('CACHE_CLUES: creature %d of quest %d has no room at its place' % (cid, qid))
+                if kept:
+                    out[-1]['keep_height'] = True
+
+    place_cache_clues()
+
     # A creature none of the client's rows places, where Jabbithole's users saw it for that quest
     # (jabbithole_positions.json, tools/ground_truth/jabbithole_positions.py: the median of its
     # sightings in that world, all within the file's `spread`). Provenance reference.
@@ -3047,6 +3147,7 @@ def main():
                 # correction says so ('reference').
                 e['provenance'] = how[0] if how else 'derived'
 
+    out = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) not in SCRIPTED_UNITS | PLACED_ELSEWHERE]
     correct_places()
 
     # Units that stand on captured checklist units (#1261). An ActivateTargetGroupChecklist objective (type 14) whose

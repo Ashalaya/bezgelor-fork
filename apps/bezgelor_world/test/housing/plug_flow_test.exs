@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.{Commands, Plugs, Wishes}
-  alias BezgelorWorld.Scripts.Housing.WishingWell
+  alias BezgelorWorld.Scripts.Housing.{ContainmentUnit, CorruptedLaboratory, FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
@@ -453,6 +453,201 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert {:error, :no_station} = Crafting.start(ctx, %{cooking | station_unit_id: kiosk})
   end
 
+  test "a Vending Machine sells, a Storage Unit opens the bank and has its turret; unplugging removes them",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "206"], state)
+    wait_until(fn -> length(nodes(key)) == 1 end, 3_000)
+    assert [%{creature_id: 39_021, plug_item_id: 206, kind: :vendor, guid: machine}] = nodes(key)
+    assert BezgelorWorld.Handler.NpcHandler.vendor_unit(machine, key) != nil
+    assert {:ok, %{items: [_ | _]}} = BezgelorWorld.Vendor.open(39_021, machine)
+
+    {_, state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "351"], state)
+    wait_until(fn -> length(nodes(key)) == 2 end, 3_000)
+    assert [%{creature_id: 42_351, kind: :turret} = turret, %{creature_id: 42_328, kind: :bank} = bank] =
+             Enum.sort_by(nodes(key), & &1.kind, :desc)
+
+    {world, instance} = key
+    {x, y, z} = bank.position
+    # At the vault's wall and beyond the reach of a banker.
+    session = fn at -> %{world_id: world, instance_id: instance, entity: %{position: at}} end
+    assert {:ok, %{bank_unit: unit}} = BezgelorWorld.Bank.Access.open(session.({x + 7.0, y, z}), bank.guid)
+    assert unit == bank.guid
+    assert {:error, :too_far} = BezgelorWorld.Bank.Access.open(session.({x + 40.0, y, z}), bank.guid)
+    assert {:error, :not_a_banker} = BezgelorWorld.Bank.Access.open(session.(turret.position), turret.guid)
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> nodes(key) == [] end, 3_000)
+  end
+
+  # The Training Grounds (#1020): the dummy takes hits, holds its attacker in combat until ten seconds pass without
+  # one, is whole again, and gives nothing when it is destroyed.
+  test "a Training Grounds dummy of the owner's level is hit, lets go and gives nothing", %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    oguid = state.session_data.entity_guid
+    {_, _state} = Commands.run(["plug", "#{@mining_plot}", "91"], state)
+    wait_until(fn -> length(nodes(key)) == 1 end, 3_000)
+    assert [%{creature_id: 50_715, kind: :training_dummy, guid: dummy, position: at}] = nodes(key)
+    unit = fn -> Instance.get_creature(key, dummy) end
+    fighting? = fn -> MapSet.member?(:sys.get_state(pid).players_in_combat, oguid) end
+
+    assert %{entity: %{level: 14, health: full, max_health: full}} = unit.()
+    Instance.update_entity_position(key, oguid, at)
+    assert {:ok, :damaged, _} = Instance.damage_creature(key, dummy, oguid, 5_000)
+    wait_until(fn -> fighting?.() end, 3_000)
+    assert unit.().ai.state == :combat
+    assert unit.().entity.health < full
+
+    timeout = BezgelorWorld.Zone.CreatureCombat.threat_timeout_ms()
+    wait_until(fn -> not fighting?.() end, timeout + 5_000)
+    wait_until(fn -> unit.().entity.health == full end, 3_000)
+    assert unit.().entity.position == at
+
+    assert Instance.loot_list(pid).drops == []
+    xp = Characters.get_character(owner.id).total_xp
+    assert {:ok, :killed, _} = Instance.damage_creature(key, dummy, oguid, full * 2)
+    _ = summary(key)
+    assert Instance.loot_list(pid).drops == []
+    assert Characters.get_character(owner.id).total_xp == xp
+    # It stands again on its own.
+    assert unit.().respawn_timer != nil
+  end
+
+  # The Firework Launcher (#1020): the lever's use starts one show.
+  test "a Firework Launcher's lever sets off its launchers once; a use during the show does nothing", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    oguid = state.session_data.entity_guid
+    {_, _state} = Commands.run(["plug", "#{@mining_plot}", "159"], state)
+    wait_until(fn -> length(nodes(key)) == 6 end, 3_000)
+    unit = fn creature_id -> Enum.find(nodes(key), &(&1.creature_id == creature_id)) end
+    %{guid: lever, position: at} = unit.(FireworkLauncher.lever())
+    Instance.player_moved(key, oguid, at, nil)
+
+    Instance.activate_unit(key, oguid, lever)
+    [{0, first, firework} | _] = FireworkLauncher.show()
+    launcher = unit.(first).guid
+    middle = unit.(List.last(FireworkLauncher.launchers())).guid
+    sky = {:visual_effect, middle, FireworkLauncher.sky_show()}
+    wait_until(fn -> Enum.any?(script_log(key), &match?({:cast, ^launcher, ^firework, ^launcher, _}, &1)) end, 3_000)
+    assert Enum.count(script_log(key), &(&1 == sky)) == 1
+
+    Instance.activate_unit(key, oguid, lever, :plain)
+    _ = summary(key)
+    assert Enum.count(script_log(key), &(&1 == sky)) == 1
+
+    # The second launcher's turn comes two seconds later.
+    [_, {2_000, second, blue} | _] = FireworkLauncher.show()
+    next = unit.(second).guid
+    wait_until(fn -> Enum.any?(script_log(key), &match?({:cast, ^next, ^blue, ^next, _}, &1)) end, 4_000)
+  end
+
+  defp press(key, guid, index, set \\ 7),
+    do: Instance.bar_button(key, guid, %{set: set, index: index, target: 0, position: nil, client_cast_id: 40 + index})
+
+  # The Large Training Grounds (#1020), on a 1x2 plot.
+  @large_plot 1
+  defp training_grounds(state, owner) do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "272", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 3 end, 3_000)
+    unit = fn creature_id -> Enum.find(nodes(key, @large_plot), &(&1.creature_id == creature_id)) end
+    {state, key, pid, state.session_data.entity_guid, unit}
+  end
+
+  test "the Super Duper Computer brings three holograms of a difficulty; another replaces them; Deactivate and unplugging remove them",
+       %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: computer, position: at} = unit.(TrainingGrounds.computer())
+    Instance.player_moved(key, oguid, at, nil)
+    [bar, _] = TrainingGrounds.bars()
+    here = fn difficulty -> Enum.flat_map(TrainingGrounds.foes(difficulty), &units_of(key, &1, at)) end
+
+    Instance.activate_unit(key, oguid, computer)
+    wait_until(fn -> bar in auras(pid, oguid) end, 3_000)
+
+    assert :cast == press(key, oguid, 0)
+    wait_until(fn -> length(here.(:easy)) == 3 end, 3_000)
+
+    # On the platform (5.1 m up), away from the player at the computer, at the player's level.
+    {_, ay, _} = at
+
+    for %{entity: %{level: level, position: {_, y, _} = p}} <- here.(:easy) do
+      assert level == 14
+      assert_in_delta y, ay - 0.3, 0.01
+      assert distance(p, at) > 15.0
+    end
+
+    # One falls: it gives nothing.
+    xp = Characters.get_character(owner.id).total_xp
+    [%{entity: %{guid: foe, max_health: full}} | _] = here.(:easy)
+    assert {:ok, :killed, _} = Instance.damage_creature(key, foe, oguid, full * 2)
+    _ = summary(key)
+    assert Instance.loot_list(pid).drops == []
+    assert Characters.get_character(owner.id).total_xp == xp
+
+    assert :cast == press(key, oguid, 3)
+    wait_until(fn -> length(here.(:elite)) == 3 end, 3_000)
+    assert here.(:easy) |> Enum.reject(&(&1.ai.state == :dead)) == []
+
+    assert :cast == press(key, oguid, 4)
+    wait_until(fn -> here.(:elite) == [] and bar not in auras(pid, oguid) end, 3_000)
+
+    # The plug goes, and its holograms with it.
+    Instance.activate_unit(key, oguid, computer)
+    wait_until(fn -> bar in auras(pid, oguid) end, 3_000)
+    assert :cast == press(key, oguid, 1)
+    wait_until(fn -> length(here.(:normal)) == 3 end, 3_000)
+    {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)
+    wait_until(fn -> here.(:normal) == [] end, 5_000)
+  end
+
+  test "the Workbench sets up a dummy in each pit, one at a time, puts the debuffs on them and the buffs on the player",
+       %{owner: owner, state: state} do
+    {_state, key, pid, oguid, unit} = training_grounds(state, owner)
+    %{guid: bench, position: at} = unit.(TrainingGrounds.workbench())
+    Instance.player_moved(key, oguid, at, nil)
+    [_, bar] = TrainingGrounds.bars()
+    dummies = fn button -> units_of(key, elem(TrainingGrounds.dummy(button), 0), at) end
+
+    Instance.activate_unit(key, oguid, bench)
+    wait_until(fn -> bar in auras(pid, oguid) end, 4_000)
+
+    assert :cast == press(key, oguid, 0)
+    wait_until(fn -> length(dummies.(45_110)) == 1 end, 3_000)
+    assert :cast == press(key, oguid, 2)
+    wait_until(fn -> length(dummies.(45_112)) == 1 end, 3_000)
+    # A raid's dummy in place of a raid's, and the dungeon one stays.
+    assert :cast == press(key, oguid, 5)
+    wait_until(fn -> length(dummies.(87_328)) == 1 and dummies.(45_112) == [] end, 3_000)
+    assert [%{entity: %{guid: dummy, position: place, faction: 1277}} = c] = dummies.(45_110)
+    assert BezgelorWorld.Zone.CreatureCombat.training_dummy?(c)
+
+    # The other bar's buttons: the raid's buffs, and its debuffs on both dummies.
+    assert :cast == press(key, oguid, 0, 0)
+    wait_until(fn -> 83_723 in auras(pid, oguid) end, 3_000)
+    assert :cast == press(key, oguid, 1, 0)
+    debuffs = fn guid -> for {_, a} <- Instance.get_creature(key, guid)[:auras] || %{}, do: a.spell4_id end
+    [%{entity: %{guid: raid}}] = dummies.(87_328)
+
+    wait_until(
+      fn -> Enum.all?([dummy, raid], &(TrainingGrounds.debuffs() -- debuffs.(&1) == [])) end,
+      3_000
+    )
+
+    # Hit, a dummy stays where it stands and does nothing back.
+    Instance.update_entity_position(key, oguid, place)
+    assert {:ok, :damaged, _} = Instance.damage_creature(key, dummy, oguid, 5_000)
+    _ = summary(key)
+    assert Instance.get_creature(key, dummy).entity.position == place
+
+    # Cancel puts both bars away; the buffs stay until the player leaves home.
+    assert :cast == press(key, oguid, 2, 0)
+    wait_until(fn -> bar not in auras(pid, oguid) end, 3_000)
+    assert 83_723 in auras(pid, oguid)
+  end
+
   test "!house decay runs a plug out at once; !house here lists the position and the anchors", %{owner: owner, state: state} do
     Bezgelor.Events.TestHelpers.subscribe([:housing_plug_decayed])
     {state, key, _pid} = at_home(state, owner)
@@ -636,9 +831,10 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert {:ok, %{^decor_id => unit}} = call(key, :props)
 
     # The prop stands at the decor's world position and the players are told.
-    assert %{entity: %{creature_id: ^creature, position: {x, _y, z}}} = Instance.get_creature(key, unit)
-    assert_in_delta x, 1472.0 + 50.0, 0.01
-    assert_in_delta z, 1440.0 - 100.0, 0.01
+    assert %{entity: %{creature_id: ^creature, position: {x, y, z}}} = Instance.get_creature(key, unit)
+    assert_in_delta x, 1472.0 - 100.0, 0.01
+    assert_in_delta y, -715.0 - 700.0, 0.01
+    assert_in_delta z, 1440.0 - 50.0, 0.01
     assert_receive {:visitor, :server_housing_attach_unit_to_decor_item, data}, 2_000
     oracle(:server_housing_attach_unit_to_decor_item, data)
     Instance.loot_list(pid)
@@ -649,6 +845,118 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     assert {:ok, props} = call(key, :props)
     assert props == %{}
     assert Instance.get_creature(key, unit) == nil
+  end
+
+  # Decor on the house's plot is where the house's building is (`Rules.decor_axes/2`), and another house can be put
+  # up without a change to the decor.
+  test "another house on the plot moves the units of the decor on it", %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    rid = Housing.residence_of(owner.id).id
+    {_, state} = Commands.run(["plug", "0", "293"], state)
+    {_, state} = Commands.run(["decor", "add", "1782", "1"], state)
+    [%{id: decor_id}] = Db.load(rid).decor
+
+    entry = %{
+      residence: {1, rid},
+      id: decor_id,
+      decor_type: 4,
+      mannequin: 0,
+      flags: 0,
+      hook_index: 0,
+      plot_index: 0,
+      scale: 1.0,
+      position: {1.0, 2.0, 3.0},
+      rotation: {0.0, 0.0, 0.0, 1.0},
+      decor_info_id: 1782,
+      active_prop_unit_id: 0,
+      parent_id: 0,
+      colour_shift: 0,
+      use_service_token: false
+    }
+
+    at = fn ->
+      {:ok, %{^decor_id => unit}} = call(key, :props)
+      Instance.get_creature(key, unit).entity.position
+    end
+
+    Housing.zone_request(state.session_data, {:decor_update, 1, [entry]})
+    _ = summary(key)
+    {x, y, z} = at.()
+    assert_in_delta x, 1472.0 - 0.676 + 3.0, 0.001
+    assert_in_delta y, -715.0 + 0.796 + 2.0, 0.001
+    assert_in_delta z, 1440.0 + 0.941 - 1.0, 0.001
+
+    {_, _state} = Commands.run(["plug", "0", "295"], state)
+    _ = summary(key)
+    {x, y, z} = at.()
+    assert_in_delta x, 1472.0 - 3.498 + 3.0, 0.001
+    assert_in_delta y, -715.0 - 0.44 + 2.0, 0.001
+    assert_in_delta z, 1440.0 + 4.227 - 1.0, 0.001
+  end
+
+  # In a client the T-2 Holo-Target was the hologram inside a bigger cloth dummy, the decor's own model. The client's
+  # edit mode stays on after the decorating window is closed, so the owner in it sees no more than a visitor.
+  test "the owner and a visitor see a placed Holo-Target's hologram alone, in the edit mode too (#2557)",
+       %{owner: owner, visitor: visitor, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    rid = Housing.residence_of(owner.id).id
+    join(key, visitor, forwarder(:visitor), {1573.0, -707.0, 1322.0})
+    # The owner's own connection from here on.
+    join(key, owner, forwarder(:owner), {1573.0, -707.0, 1322.0})
+
+    {_, state} = Commands.run(["decor", "add", "1782", "1"], state)
+    [%{id: decor_id}] = Db.load(rid).decor
+
+    message = fn entry_scale ->
+      r = BezgelorWorld.Housing.Residence.from_db(Db.load(rid))
+      entry = %{BezgelorWorld.Housing.Residence.packet_decor(r, r.decor[decor_id]) | scale: entry_scale}
+      [%module{} = packet] = BezgelorProtocol.Packets.World.Housing.decor_messages([entry])
+      {:ok, writer} = module.write(packet, BezgelorProtocol.PacketWriter.new())
+      BezgelorProtocol.PacketWriter.to_binary(writer)
+    end
+
+    Housing.zone_request(state.session_data, {:edit_mode, true})
+
+    entry = %{
+      residence: {1, rid},
+      id: decor_id,
+      decor_type: 4,
+      mannequin: 0,
+      flags: 0,
+      hook_index: 0,
+      plot_index: 0x7FFF_FFFF,
+      scale: 2.0,
+      # 5 m from the two of them.
+      position: {123.0, 8.0, 101.0},
+      rotation: {0.0, 0.0, 0.0, 1.0},
+      decor_info_id: 1782,
+      active_prop_unit_id: 0,
+      parent_id: 0,
+      colour_shift: 0,
+      use_service_token: false
+    }
+
+    Housing.zone_request(state.session_data, {:decor_update, 1, [entry]})
+    _ = summary(key)
+    hidden = message.(0.01)
+    for who <- [:visitor, :owner], do: assert_receive({^who, :server_housing_residence_decor, ^hidden}, 2_000)
+    oracle(:server_housing_residence_decor, hidden)
+    assert {:ok, %{^decor_id => unit}} = call(key, :props)
+    assert Instance.get_creature(key, unit).entity.position == {1573.0, -707.0, 1317.0}
+
+    # Moved: the client sends the size it was given. What is saved is the size the owner chose.
+    Housing.zone_request(state.session_data, {:decor_update, 1, [%{entry | scale: 0.01, position: {124.0, 8.0, 101.0}}]})
+    assert {:ok, %{^decor_id => moved}} = call(key, :props)
+    assert Instance.get_creature(key, moved).entity.position == {1573.0, -707.0, 1316.0}
+    for who <- [:visitor, :owner], do: assert_receive({^who, :server_housing_residence_decor, _hidden_again}, 2_000)
+    assert [%{scale: 2.0, x: 124.0}] = Db.load(rid).decor
+
+    # Refused (outside the home's bounds): the owner's client gets it back as it was.
+    Housing.zone_request(state.session_data, {:decor_update, 1, [%{entry | position: {1.0e6, 8.0, 101.0}}]})
+    _ = summary(key)
+    {shown, hidden} = {message.(2.0), message.(0.01)}
+    assert_receive {:owner, :server_housing_residence_decor, ^hidden}, 2_000
+    for who <- [:visitor, :owner], do: refute_received({^who, :server_housing_residence_decor, ^shown})
   end
 
   # The Wishing Well (#1020): a finished plug stands the well unit in its fountain; a use shows the wish bar
@@ -666,6 +974,446 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
       key
       |> Instance.creatures_in_range(at, range)
       |> Enum.filter(&(&1.entity.creature_id == creature_id))
+
+  # A plug on a 1x2 or 1x1 plot of the owner's home, the owner at its unit `creature_id`.
+  defp plug_at_home(state, owner, plug, creature_id, count) do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@mining_plot}", "#{plug}", "2"], state)
+    wait_until(fn -> length(nodes(key)) == count end, 3_000)
+    unit = Enum.find(nodes(key), &(&1.creature_id == creature_id))
+    guid = state.session_data.entity_guid
+    Instance.player_moved(key, guid, unit.position, nil)
+    {state, key, pid, guid, unit}
+  end
+
+  test "a Hologram Projector shows another hologram at the same place, and unplugging leaves none", %{owner: owner, state: state} do
+    {state, key, _pid, oguid, projector} = plug_at_home(state, owner, 314, 40_227, 2)
+    shown = fn -> units_of(key, 40_229, projector.position) end
+    [%{entity: %{guid: first, position: place, rotation: rotation}}] = shown.()
+
+    for _ <- 1..2 do
+      [%{entity: %{guid: before}}] = shown.()
+      Instance.activate_unit(key, oguid, projector.guid)
+      wait_until(fn -> match?([%{entity: %{guid: g}}] when g != before, shown.()) end, 5_000)
+    end
+
+    assert [%{entity: %{guid: last, position: ^place, rotation: turned}}] = shown.()
+    assert last != first
+    assert_in_delta elem(turned, 0), elem(rotation, 0), 0.001
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> shown.() == [] end, 5_000)
+  end
+
+  test "the Tiki Lounge opens with a bartender and a Trivia Night; its bell and its board change them; a drink works; all go with the plug",
+       %{owner: owner, state: state} do
+    {bell_id, board_id} = TikiLounge.fixtures()
+    {state, key, pid, oguid, bell} = plug_at_home(state, owner, 377, bell_id, 8)
+    at = bell.position
+    board = Enum.find(nodes(key), &(&1.creature_id == board_id))
+    [bell_bar, board_bar] = TikiLounge.bars()
+    here = fn ids -> ids |> Enum.filter(&(units_of(key, &1, at) != [])) |> Enum.sort() end
+    bartenders = TikiLounge.greetings() |> Map.keys() |> Enum.sort()
+    dating = TikiLounge.guests(:dating) |> Map.keys() |> Enum.sort()
+    trivia = TikiLounge.guests(:trivia) |> Map.keys() |> Enum.sort()
+    said = fn -> for {:say, {:spawned, {:bartender, _}}, {:text_id, text}} <- script_log(key), do: text end
+
+    # Somebody is there from the start: Mojo, who greets the owner at the bar once, and the guests of a Trivia Night.
+    {first_bartender, :trivia} = TikiLounge.opening()
+    wait_until(fn -> here.(bartenders) == [first_bartender] and here.(trivia) == trivia end, 5_000)
+    wait_until(fn -> said.() != [] end, 5_000)
+    look = fn ->
+      %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "TikiLounge"))
+      Instance.scripts(key, {:trigger, id, :on_timer, [:look, nil]})
+    end
+    look.()
+    assert length(said.()) == 1
+    assert here.(dating) == []
+
+    # The bell: one bartender at a time, and Cancel puts the bar away.
+    Instance.activate_unit(key, oguid, bell.guid)
+    wait_until(fn -> bell_bar in auras(pid, oguid) end, 4_000)
+    assert :cast == press(key, oguid, 1)
+    wait_until(fn -> here.(bartenders) == [45_888] end, 3_000)
+    assert :cast == press(key, oguid, 2)
+    wait_until(fn -> here.(bartenders) == [45_891] end, 3_000)
+    assert :cast == press(key, oguid, 3)
+    wait_until(fn -> bell_bar not in auras(pid, oguid) end, 3_000)
+    assert length(said.()) == 3
+
+    # The board: one evening at a time.
+    Instance.activate_unit(key, oguid, board.guid)
+    wait_until(fn -> board_bar in auras(pid, oguid) end, 4_000)
+    assert :cast == press(key, oguid, 0)
+    wait_until(fn -> here.(dating) == dating and here.(trivia) == [] end, 3_000)
+    assert :cast == press(key, oguid, 1)
+    wait_until(fn -> here.(trivia) == trivia and here.(dating) == [] end, 3_000)
+
+    # Thunkit's first question.
+    question = {:text_id, elem(hd(TikiLounge.scene(:trivia)), 1)}
+    wait_until(fn -> Enum.any?(script_log(key), &match?({:say, _, ^question}, &1)) end, 5_000)
+
+    # The end of the event leaves the bartender, and no other event begins by itself.
+    assert :cast == press(key, oguid, 2)
+    wait_until(fn -> here.(trivia) == [] end, 3_000)
+    look.()
+    look.()
+    assert here.(dating ++ trivia) == []
+    assert here.(bartenders) == [45_891]
+
+    # A drink.
+    drink = Enum.find(nodes(key), &(&1.creature_id == 46_168))
+    Instance.player_moved(key, oguid, drink.position, nil)
+    Instance.activate_unit(key, oguid, drink.guid)
+    wait_until(fn -> TikiLounge.drinks()[46_168] in auras(pid, oguid) end, 5_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@mining_plot}"], state)
+    wait_until(fn -> here.(bartenders) == [] end, 5_000)
+  end
+
+  test "the Hobo Train's hobos are friendly and four of them walk; the liquor blinds and the belongings disguise",
+       %{owner: owner, state: state} do
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "304", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 12 end, 3_000)
+    oguid = state.session_data.entity_guid
+    unit = fn creature_id -> Enum.find(nodes(key, @large_plot), &(&1.creature_id == creature_id)) end
+    %{liquor: liquor, disguise: disguise} = HoboTrain.spells()
+
+    for %{creature_id: id, guid: guid} <- nodes(key, @large_plot), id in Map.keys(HoboTrain.lines()) do
+      faction = Instance.get_creature(key, guid).entity.faction
+      assert BezgelorWorld.Faction.disposition(faction, owner.faction_id) != :hostile
+    end
+
+    walkers = for id <- Map.keys(HoboTrain.walks()), do: unit.(id).guid
+    wait_until(fn -> walkers -- for({:patrol, guid, _, _} <- script_log(key), do: guid) == [] end, 8_000)
+
+    container = unit.(48_777)
+    Instance.player_moved(key, oguid, container.position, nil)
+    Instance.activate_unit(key, oguid, container.guid)
+    wait_until(fn -> liquor in auras(pid, oguid) end, 6_000)
+    wait_until(fn -> liquor not in auras(pid, oguid) end, 8_000)
+
+    # The belongings put the disguise on, and off again.
+    belongings = unit.(48_854)
+    Instance.player_moved(key, oguid, belongings.position, nil)
+    Instance.activate_unit(key, oguid, belongings.guid)
+    wait_until(fn -> disguise in auras(pid, oguid) end, 6_000)
+    Instance.activate_unit(key, oguid, belongings.guid)
+    wait_until(fn -> disguise not in auras(pid, oguid) end, 6_000)
+  end
+
+  test "the Containment Unit: a Shade Trap takes the spirit out of haunted decor; carried to the unit in time it is captured",
+       %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = plug_at_home(state, owner, 525, 66_057, 6)
+    rid = Housing.residence_of(owner.id).id
+    %{haunted: haunted, full: full, distraction: distraction, spirit_form: spirit_form} = ContainmentUnit.spells()
+    [first, second | _] = ContainmentUnit.spirits()
+    on = fn guid -> for {_, aura} <- (Instance.get_creature(key, guid) || %{})[:auras] || %{}, do: aura.spell4_id end
+    achievements = fn -> BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements end
+    hidden = fn -> :sys.get_state(pid).player_info[oguid][:script_hidden] || MapSet.new() end
+    captured = for %{captured: id} <- ContainmentUnit.spirits(), into: %{}, do: {id, Enum.find(nodes(key), &(&1.creature_id == id)).guid}
+
+    look = fn ->
+      %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "ContainmentUnit"))
+      Instance.scripts(key, {:trigger, id, :on_timer, [:look, nil]})
+    end
+
+    # Nobody has captured one yet: none of the four shows.
+    look.()
+    wait_until(fn -> Enum.all?(Map.values(captured), &(&1 in hidden.())) end, 3_000)
+
+    place = fn info, position ->
+      {_, _} = Commands.run(["decor", "add", "#{info}", "1"], state)
+      %{id: id} = Enum.find(Db.load(rid).decor, &(&1.decor_info_id == info))
+
+      entry = %{
+        residence: {1, rid},
+        id: id,
+        decor_type: 4,
+        mannequin: 0,
+        flags: 0,
+        hook_index: 0,
+        plot_index: 0x7FFF_FFFF,
+        scale: 1.0,
+        position: position,
+        rotation: {0.0, 0.0, 0.0, 1.0},
+        decor_info_id: info,
+        active_prop_unit_id: 0,
+        parent_id: 0,
+        colour_shift: 0,
+        use_service_token: false
+      }
+
+      Housing.zone_request(state.session_data, {:decor_update, 1, [entry]})
+      _ = summary(key)
+      {:ok, %{^id => guid}} = call(key, :props)
+      guid
+    end
+
+    # An effigy by itself is haunted, and stays so.
+    effigy = place.(1750, {123.0, 8.0, 101.0})
+    look.()
+    wait_until(fn -> haunted in on.(effigy) end, 3_000)
+
+    # An empty trap gives nothing to who collects it.
+    trap = place.(1807, {123.0, 8.0, 130.0})
+    trap_at = Instance.get_creature(key, trap).entity.position
+    look.()
+    assert full not in on.(trap)
+    Instance.player_moved(key, oguid, trap_at, nil)
+    Instance.activate_unit(key, oguid, trap)
+    Process.sleep(2_600)
+    assert distraction not in auras(pid, oguid)
+
+    # Within its 10 m it draws the spirit in, which is seen on its way.
+    trap = place.(1807, {123.0, 8.0, 107.0})
+    trap_at = Instance.get_creature(key, trap).entity.position
+    look.()
+    wait_until(fn -> full in on.(trap) and haunted not in on.(effigy) end, 3_000)
+    assert [_] = units_of(key, first.loose, trap_at)
+    wait_until(fn -> units_of(key, first.loose, trap_at) == [] end, 4_000)
+
+    # Collected: the spirit is on the player, who is disoriented, and the trap is empty.
+    Instance.player_moved(key, oguid, trap_at, nil)
+    Instance.activate_unit(key, oguid, trap)
+    wait_until(fn -> distraction in auras(pid, oguid) and first.carry in auras(pid, oguid) end, 5_000)
+    wait_until(fn -> full not in on.(trap) end, 3_000)
+    assert first.achievement not in achievements.()
+
+    # Stored: it is captured, for this player to see, and the player gets the Spirit Form.
+    Instance.player_moved(key, oguid, unit.position, nil)
+    Instance.activate_unit(key, oguid, unit.guid)
+    wait_until(fn -> spirit_form in auras(pid, oguid) end, 5_000)
+    wait_until(fn -> distraction not in auras(pid, oguid) and first.carry not in auras(pid, oguid) end, 3_000)
+    wait_until(fn -> first.achievement in achievements.() end, 3_000)
+    look.()
+    assert captured[first.captured] not in hidden.()
+    assert captured[second.captured] in hidden.()
+
+    # Nothing carried: the unit does nothing more.
+    Instance.activate_unit(key, oguid, unit.guid)
+    Process.sleep(1_500)
+    assert for(%{achievement: id} <- ContainmentUnit.spirits(), id in achievements.(), do: id) == [first.achievement]
+  end
+
+  test "the Containment Unit: Cleansing a haunted decor lets its spirit out, and a spirit not brought in in time escapes",
+       %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = plug_at_home(state, owner, 525, 66_057, 6)
+    [first | _] = ContainmentUnit.spirits()
+    %{distraction: distraction, spirit_form: spirit_form} = ContainmentUnit.spells()
+    {_, state} = Commands.run(["decor", "add", "1805", "1"], state)
+    {_, _} = Commands.run(["decor", "add", "1807", "1"], state)
+    rid = Housing.residence_of(owner.id).id
+
+    place = fn info, position ->
+      %{id: id} = Enum.find(Db.load(rid).decor, &(&1.decor_info_id == info))
+
+      Housing.zone_request(
+        state.session_data,
+        {:decor_update, 1,
+         [
+           %{
+             residence: {1, rid},
+             id: id,
+             decor_type: 4,
+             mannequin: 0,
+             flags: 0,
+             hook_index: 0,
+             plot_index: 0x7FFF_FFFF,
+             scale: 1.0,
+             position: position,
+             rotation: {0.0, 0.0, 0.0, 1.0},
+             decor_info_id: info,
+             active_prop_unit_id: 0,
+             parent_id: 0,
+             colour_shift: 0,
+             use_service_token: false
+           }
+         ]}
+      )
+
+      _ = summary(key)
+      {:ok, %{^id => guid}} = call(key, :props)
+      {guid, Instance.get_creature(key, guid).entity.position}
+    end
+
+    script = fn callback, args ->
+      %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "ContainmentUnit"))
+      Instance.scripts(key, {:trigger, id, callback, args})
+    end
+
+    {mask, mask_at} = place.(1805, {123.0, 8.0, 101.0})
+    script.(:on_timer, [:look, nil])
+    Instance.player_moved(key, oguid, mask_at, nil)
+    Instance.activate_unit(key, oguid, mask)
+    wait_until(fn -> length(units_of(key, first.loose, mask_at)) == 1 end, 5_000)
+
+    # A trap put down now takes the loose one.
+    {trap, trap_at} = place.(1807, {123.0, 8.0, 107.0})
+    script.(:on_timer, [:look, nil])
+    wait_until(fn -> units_of(key, first.loose, mask_at) == [] end, 5_000)
+    Instance.player_moved(key, oguid, trap_at, nil)
+    Instance.activate_unit(key, oguid, trap)
+    wait_until(fn -> distraction in auras(pid, oguid) and first.carry in auras(pid, oguid) end, 5_000)
+
+    # The 18 s are over (the timer's own call): the spirit is gone and the unit has nothing to take.
+    script.(:on_timer, [{:escaped, oguid}, nil])
+    wait_until(fn -> first.carry not in auras(pid, oguid) end, 3_000)
+    Instance.player_moved(key, oguid, unit.position, nil)
+    Instance.activate_unit(key, oguid, unit.guid)
+    Process.sleep(1_500)
+    refute first.achievement in BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements
+    refute spirit_form in auras(pid, oguid)
+  end
+
+  # The three steps before are done away from home (`/c quest step`).
+  test "the Corrupted Laboratory: Batteries Not Included from its Control Panel to the last control and back, then its Grav Lift",
+       %{owner: owner, state: state} do
+    owner = BezgelorDb.Repo.update!(Ecto.Changeset.change(owner, level: 50))
+    {state, key, pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "516", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 30 end, 3_000)
+    oguid = state.session_data.entity_guid
+    all = fn creature_id -> Enum.filter(nodes(key, @large_plot), &(&1.creature_id == creature_id)) end
+    quest = fn -> :sys.get_state(pid).player_info[oguid].quests.quests[9585] end
+    sees = fn unit ->
+      info = :sys.get_state(pid).player_info[oguid]
+      unit.guid not in (info[:script_hidden] || []) and unit.guid not in (info[:gated_units] || [])
+    end
+
+    # The creatures of the plug whose units only some steps of the quest show, and which of them the player sees.
+    stepped = [63_077, 63_079, 63_081, 63_384, 63_385, 63_387, 63_784 | CorruptedLaboratory.controls()]
+    shown = fn -> for id <- stepped, Enum.any?(all.(id), sees), do: id end
+    last_step = Enum.sort([63_387 | CorruptedLaboratory.controls()])
+    wait_until(fn -> shown.() == [63_077] end, 3_000)
+
+    use = fn unit ->
+      Instance.player_moved(key, oguid, unit.position, nil)
+      Instance.activate_unit(key, oguid, unit.guid)
+    end
+
+    # The panel gives the quest.
+    [panel] = all.(63_077)
+    Instance.player_moved(key, oguid, panel.position, nil)
+    Instance.quest_accept(key, oguid, 9585)
+    wait_until(fn -> match?(%{state: 1}, quest.()) end, 3_000)
+    wait_until(fn -> shown.() == [] end, 3_000)
+    assert {:ok, _} = Instance.quest_command(key, oguid, {:step, 9585, 3})
+    wait_until(fn -> shown.() == [63_385] end, 3_000)
+    gels = CorruptedLaboratory.gels()
+    wait_until(fn -> Enum.all?(Map.keys(gels), fn id -> not sees.(hd(all.(id))) end) end, 4_000)
+
+    # Each tube is filled once and shows its own gel.
+    earned = fn -> gels |> Map.values() |> Enum.filter(&(&1 in BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements)) |> Enum.sort() end
+    # The zone lists its units in no order: the first tube here is the one the first gel (63696, 5452) stands in.
+    [%{position: {gel_x, gel_y, gel_z}}] = all.(63_696)
+
+    [tube | _] =
+      tubes = Enum.sort_by(all.(63_385), fn %{position: {x, y, z}} -> (x - gel_x) ** 2 + (y - gel_y) ** 2 + (z - gel_z) ** 2 end)
+
+    use.(tube)
+    wait_until(fn -> earned.() == [5452] end, 5_000)
+    wait_until(fn -> Enum.at(quest.().objectives, 3) != 0 end, 3_000)
+    # Each has a bit of its own: only the one that is filled is done with.
+    wait_until(fn -> Enum.map(tubes, sees) == [false, true, true] end, 3_000)
+    for tube <- tl(tubes), do: (use.(tube); Process.sleep(2_600))
+    wait_until(fn -> earned.() == [5452, 5453, 5454] end, 5_000)
+    wait_until(fn -> Enum.sort(shown.()) == [63_081, 63_384] end, 3_000)
+    for tube <- all.(63_384), do: (use.(tube); Process.sleep(2_600))
+    wait_until(fn -> earned.() == Enum.sort(Map.values(gels)) end, 5_000)
+    assert %{state: 1} = quest.()
+    wait_until(fn -> Enum.sort(shown.()) == Enum.sort([63_079, 63_081 | last_step]) end, 3_000)
+
+    # Being on the plot does not do the last step, nor does a wrong order.
+    controls = for id <- CorruptedLaboratory.controls(), do: hd(all.(id))
+    [first, second, third, fourth] = controls
+    said = fn -> for {:whisper, _, ^oguid, {:text_id, text}} <- script_log(key), do: text end
+    press = fn control, n ->
+      use.(control)
+      wait_until(fn -> length(said.()) == n end, 6_000)
+    end
+
+    press.(first, 1)
+    press.(third, 2)
+    assert said.() |> Enum.sort() == [590_776, 590_777]
+    assert %{state: 1} = quest.()
+
+    for {control, n} <- Enum.zip([first, second, third], 3..5), do: press.(control, n)
+    assert %{state: 1} = quest.()
+    press.(fourth, 6)
+    wait_until(fn -> match?(%{state: 2}, quest.()) end, 3_000)
+    wait_until(fn -> 63_077 in shown.() and not Enum.any?(last_step, &(&1 in shown.())) end, 3_000)
+
+    # The lift takes nobody up before the quest is handed in.
+    [lift] = all.(63_783)
+    Instance.player_moved(key, oguid, lift.position, nil)
+    Process.sleep(1_200)
+    assert CorruptedLaboratory.phageform() not in auras(pid, oguid)
+    Instance.player_moved(key, oguid, panel.position, nil)
+    Instance.quest_complete(key, oguid, 9585, 0, false)
+    wait_until(fn -> match?(%{state: 3}, quest.()) end, 5_000)
+    wait_until(fn -> 63_784 in shown.() end, 3_000)
+
+    Instance.player_moved(key, oguid, lift.position, nil)
+    wait_until(fn -> CorruptedLaboratory.phageform() in auras(pid, oguid) end, 8_000)
+    {_, y, _} = :sys.get_state(pid).entities[oguid].position
+    {_, lift_y, _} = lift.position
+    assert y - lift_y > 30
+  end
+
+  test "the Rocket Platform's elevator takes a player who stands on it to the deck, comes when called, and goes with its plug",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "548", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 1 end, 3_000)
+    [%{guid: elevator, position: {x, y, z}}] = nodes(key, @large_plot)
+    oguid = state.session_data.entity_guid
+
+    height = fn ->
+      {:ok, {now_x, now_y, now_z}} = Instance.platform_to_world(key, elevator, {0.0, 0.0, 0.0})
+      assert abs(now_x - x) + abs(now_z - z) < 0.01
+      now_y
+    end
+
+    assert_in_delta height.(), y, 0.01
+
+    Instance.player_moved(key, oguid, {x, y + 0.1, z}, nil)
+    wait_until(fn -> height.() > y + 5 and height.() < y + 15 end, 8_000)
+    wait_until(fn -> height.() > y + 20 end, 10_000)
+
+    # From the ground beside the shaft: it is called, sooner than it comes back by itself (15 s empty), and comes down.
+    Instance.player_moved(key, oguid, {x, y - 1.1, z - 3.8}, nil)
+    wait_until(fn -> height.() < y + 19 end, 8_000)
+    wait_until(fn -> abs(height.() - y) < 0.01 end, 30_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)
+    wait_until(fn -> Instance.platform_to_world(key, elevator, {0.0, 0.0, 0.0}) == :error end, 5_000)
+  end
+
+  test "the Ferris Wheel turns, its cars go round for who sees them, a rider is where the car is, and all goes with the plug",
+       %{owner: owner, state: state} do
+    {state, key, _pid} = at_home(state, owner)
+    {_, state} = Commands.run(["plug", "#{@large_plot}", "312", "2"], state)
+    wait_until(fn -> length(nodes(key, @large_plot)) == 13 end, 3_000)
+    cars = for %{creature_id: 41_286, guid: guid} <- nodes(key, @large_plot), do: guid
+    [wheel] = for %{creature_id: 62_394, guid: guid} <- nodes(key, @large_plot), do: guid
+
+    # The wheel is the one the cell draws: the client knows it by the prop's id and the plot's world socket.
+    socket = Plugs.plot_socket_id(Housing.residence_of(owner.id).property_info_id, @large_plot)
+    assert socket > 0
+    assert %{active_prop_id: 2_368_695, socket_id: ^socket} = Instance.get_creature(key, wheel).spawn_def
+
+    places = fn -> for(car <- cars, do: elem(Instance.platform_to_world(key, car, {0.0, 0.0, 0.0}), 1)) end
+    before = places.()
+    heights = for {_, y, _} <- before, do: y
+    assert Enum.max(heights) - Enum.min(heights) > 44
+    wait_until(fn -> Enum.zip(before, places.()) |> Enum.all?(fn {a, b} -> distance(a, b) > 3 end) end, 5_000)
+    wait_until(fn -> {:stand_state, wheel, 4} in script_log(key) end, 6_000)
+
+    {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)
+    wait_until(fn -> Instance.platform_to_world(key, hd(cars), {0.0, 0.0, 0.0}) == :error end, 5_000)
+  end
 
   defp script_log(key), do: Enum.map(Instance.scripts(key, :log), & &1.action)
 

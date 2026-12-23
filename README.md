@@ -79,7 +79,7 @@ account.
 | Windows | Supported | [download page](https://bezgelor.com/download) |
 | Linux (Proton) | In testing: tested on Arch Linux with Intel graphics | [Linux client guide](docs/community/linux-client.md) |
 | Steam Deck | Untested | [Steam Deck guide](docs/community/steam-deck.md) |
-| macOS (Wine) | Untested | [macOS guide](docs/community/macos.md) |
+| macOS (Wine) | In testing: tested on an Apple M2 Pro with macOS 27.2 | [macOS guide](docs/community/macos.md) |
 
 *Supported* means fully tested. *In testing* means it works on the configurations listed and more reports are
 wanted. *Untested* means it has not yet been run.
@@ -246,6 +246,9 @@ extracts it from their own copy of the client.
 
 With thanks to [Jabbithole](http://www.jabbithole.com) and everyone who contributed to it: much of what the vendors
 sell, and most of the abilities creatures cast, come from the lists its contributors collected from the retail game.
+
+With thanks to [Datacube](https://datacube.nexus), where many places and abilities of creatures in dungeons and
+expeditions were looked up.
 
 WildStar is a trademark of NCSOFT. Bezgelor is an unofficial fan project and is not affiliated with or endorsed by
 NCSOFT or Carbine Studios.

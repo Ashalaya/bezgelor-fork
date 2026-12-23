@@ -24,6 +24,8 @@ defmodule BezgelorWorld.Instances.FlowTest do
   @ga 1462
 
   setup do
+    # These tests assert that no instance is left; one of an earlier test may still be running empty.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     {:ok, account} = Accounts.create_account("inst#{System.unique_integer([:positive])}@test.com", "password123")
 
     realm =

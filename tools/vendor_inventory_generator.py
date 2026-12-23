@@ -18,7 +18,9 @@ when a window opens), so each vendor's record comes from the best source there i
      (the Settler improvements' vendors, put up by the server beside a depot), gets that list (match `stock`):
      provenance `derived` where two or more vendors of the name agree, `guess` where the database knows only one
      vendor of the name, because then nothing says that ours sold the same;
-  4. inference: a list chosen from the vendor's type and item families (the rules below), provenance
+  4. the same vendor elsewhere: the housing copies of the capitals' renown vendors (`SAME_VENDOR`) have no list
+     of their own in any source, and take the list of the vendor they copy, provenance `derived`;
+  5. inference: a list chosen from the vendor's type and item families (the rules below), provenance
      `guess`. The list is filtered before it is written: client rows whose name starts with
      "Deprecated", "DEPRECATED", "zz", "TEST" or "[PH]", or that have no usable buy price
      (no client price and a calculated value of 0), are dropped, because nothing sold them at retail
@@ -443,6 +445,31 @@ def guess_basis():
     return GUESS_BASIS + GUESS_FILTER_NOTE
 
 
+# Copies of a vendor that has a list, by creature id: the renown vendors of the housing arrival platform, 68423 Sergeant
+# Syrrus (Exile) and 68424 Agent Tetch (Dominion), are Creature2 rows with the name, display, outfit and vendor
+# affiliation (404) of Thayd's 51882 and Illium's 40534.
+SAME_VENDOR = {68423: 51882, 68424: 40534}
+
+
+def same_vendor_basis(source, count):
+    """The basis of a record that takes the list of the vendor it copies (`source`, that vendor's record)."""
+    return ('The stock of the same vendor in the capital (creature %d, vendor record %d, %s): the %d items it lists, in its '
+            'order. This creature has the same name, display, outfit and vendor affiliation; no source lists its own '
+            'stock, and that retail sold the same goods here is our reading.'
+            % (source['creature_id'], source['vendor_id'], source['provenance'], count))
+
+
+def copy_same_vendors(stock):
+    """Give each `SAME_VENDOR` record that is only guessed the known list of the vendor it copies."""
+    by_creature = {r['creature_id']: r for r in stock}
+    for creature_id, source_id in SAME_VENDOR.items():
+        record, source = by_creature.get(creature_id), by_creature.get(source_id)
+        if record and source and record['provenance'] == 'guess' and source['provenance'] != 'guess':
+            record['provenance'] = 'derived'
+            record['basis'] = same_vendor_basis(source, len(source['items']))
+            record['items'] = [dict(item) for item in source['items']]
+
+
 def entity_vendor_basis(vendor_name, count):
     """The basis of a record whose stock is NexusForever's captured vendor row (no page, no URL)."""
     return ('The stock of %s from the NexusForever world database capture (entity_vendor rows, imported by '
@@ -632,7 +659,8 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
                 formula, database=None, sell_share=None):
     """Every vendor's record: NexusForever's captured row (`derived`), else its archived page (`reference`),
     else its list in Jabbithole's database (`reference`, or `derived` where every vendor of its name sold one
-    list, or `guess` where only one vendor has the name), else the list the rules choose (`guess`). `archived` maps a creature id to that list's (basis, items),
+    list, or `guess` where only one vendor has the name), else the list of the vendor it copies (`derived`),
+    else the list the rules choose (`guess`). `archived` maps a creature id to that list's (basis, items),
     `database` to its (provenance, basis, items).
     """
     database = database or {}
@@ -694,6 +722,8 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
         record['items'] = offered
         stock.append(apply_removals(record))
 
+    copy_same_vendors(stock)
+
     by_prov = defaultdict(int)
     for record in stock:
         by_prov[record['provenance']] += 1
@@ -716,6 +746,7 @@ def build_stock(items, vendors, entity_vendors, archived, price_rows, texts, fam
                 "Jabbithole's database, its users' copy, for the vendors with no archived page (reference), and for a "
                 "vendor it did not see whose name's vendors all sold one list (derived, or guess where the name has only "
                 "one vendor)",
+                "the same vendor in the capital, for its housing copy (derived)",
                 'inference from vendor type (guess)',
             ],
         },

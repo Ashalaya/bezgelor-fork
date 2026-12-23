@@ -73,6 +73,8 @@ defmodule BezgelorWorld.Spell.Caster do
     * `{:consume_absorb, guid, amount}` - damage the absorb shield took. Two
       ordered amounts are sent when the primary strike and Multi-Hit use different pools.
     * `{:forced_move, guid, position}` - move a unit (Gate's blink)
+    * `{:thrown, guid, delay_ms, ms}` - after the delay a player's client flies a move of the cast for so long (its
+      landing costs nothing)
     * `{:carry_unit, guid, launch, flight}` - fly a held player along `launch` (`Spell.LaunchLanding`) (the XAS cannon's launch,
       inside the `{:impact, ...}` of its ForcedMove row, so at the row's delayTime)
     * `{:teleport_unit, guid, position}` - a Teleport moves a creature within its zone
@@ -458,6 +460,7 @@ defmodule BezgelorWorld.Spell.Caster do
           | {:dealt_multi_heal, non_neg_integer(), non_neg_integer(), source()}
           | {:consume_absorb, non_neg_integer(), non_neg_integer() | [pos_integer()]}
           | {:forced_move, non_neg_integer(), tuple()}
+          | {:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}
           | {:carry_unit, non_neg_integer(), map(), map()}
           | {:teleport_unit, non_neg_integer(), tuple()}
           | {:delayed_cast, non_neg_integer(), map()}
@@ -2309,6 +2312,7 @@ defmodule BezgelorWorld.Spell.Caster do
            effect_actions ++
            before_restore ++
            go_actions ++
+           SupportEffects.thrown(targets, unit) ++
            deflected(targets, cast_id) ++
            out_of_sight(missed, unit, root_spell4_id(cast, spell4)) ++
            cooldown_changes ++

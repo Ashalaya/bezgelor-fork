@@ -21581,12 +21581,12 @@
    "creature_id": 18409,
    "entity_type": 0,
    "position": [
-    4983.305,
-    -1222.135,
-    -4222.283
+    4980.063,
+    -1222.103,
+    -4222.375
    ],
    "rotation": [
-    0.0,
+    1.683948,
     0.0,
     0.0
    ],
@@ -21598,57 +21598,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4828,
    "role": "giver",
-   "basis": "quest 4828 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 13419), after quest 4899",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 21009,
-   "entity_type": 0,
-   "position": [
-    5074.358,
-    -1229.096,
-    -4218.453
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2773,
-   "display_info": 24399,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4828,
-   "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 is the way in: QuestDirection 84 entry 121, WorldLocation2 13474 (activate of 2)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 21571,
-   "entity_type": 0,
-   "position": [
-    5054.358,
-    -1229.096,
-    -4218.453
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 2773,
-   "display_info": 24399,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 14,
-   "respawn_time_ms": 60000,
-   "quest_id": 4828,
-   "role": "activate",
-   "basis": "objective 6883 marker WorldLocation2 37190 is the way in: QuestDirection 84 entry 121, WorldLocation2 13474 (activate of 2)",
+   "basis": "quest 4828 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 13419), after quest 4899; corrected by hand: stands where the capture places the red Security Avatar it replaces (23836, spawn 2673), with its facing: retail shows the green Caretaker in its place once Last One In (4853) is handed in (a community tester)",
    "provenance": "derived"
   },
   {
@@ -21661,7 +21611,7 @@
     -4218.751
    ],
    "rotation": [
-    0.0,
+    -1.570796,
     0.0,
     0.0
    ],
@@ -21673,7 +21623,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 4828,
    "role": "activate",
-   "basis": "objective 7778 marker WorldLocation2 37190 is the way in: QuestDirection 83 entry 120, WorldLocation2 16147 (activate of 1)",
+   "basis": "objective 7778 marker WorldLocation2 37190 is the way in: QuestDirection 83 entry 120, WorldLocation2 16147 (activate of 1); corrected by hand: stands on WorldLocation2 16147, where the way-in rule puts it and Jabbithole's users saw the Avatar Control Panel (2 sightings at (5036, -1229, -4218), Jabbithole creatures 1544, 28984); turned to face along its console (client tests: a quarter, then half a turn more)",
    "provenance": "derived"
   },
   {
@@ -21974,31 +21924,6 @@
    "quest_id": 4853,
    "role": "receiver",
    "basis": "quest 4853 receiver location (WorldLocation2 13433)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 18409,
-   "entity_type": 0,
-   "position": [
-    4872.068,
-    -1063.542,
-    -4228.964
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 786,
-   "display_info": 24983,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 4899,
-   "role": "receiver",
-   "basis": "quest 4899 receiver location (WorldLocation2 37190): no receiver of the quest within 50 m of it",
    "provenance": "derived"
   },
   {
@@ -55298,6 +55223,261 @@
    "role": "talk",
    "basis": "objective 18066 marker WorldLocation2 45093 (talk of 1)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63663,
+   "entity_type": 10,
+   "position": [
+    3336.38,
+    -916.2,
+    -6728.13
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63664,
+   "entity_type": 10,
+   "position": [
+    3319.27,
+    -916.2,
+    -6719.28
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63665,
+   "entity_type": 10,
+   "position": [
+    3328.22,
+    -916.2,
+    -6702.27
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63668,
+   "entity_type": 10,
+   "position": [
+    -1349.989,
+    -1115.48,
+    -3908.063
+   ],
+   "rotation": [
+    -1.101516,
+    0.733583,
+    -0.000857
+   ],
+   "area_id": 4262,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "exit",
+   "basis": "by where the console of the room it leads to (Creature2 63679) sets a player down (WorldLocation2 46844), as the captured one stands by where a player arrives (46843); on the Eldan teleporter pad of the client's map (its top at y -1117.18), as high over it as the captured console over the floor of the room (1.70 m)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63736,
+   "entity_type": 10,
+   "position": [
+    3345.23,
+    -916.2,
+    -6711.12
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63737,
+   "entity_type": 10,
+   "position": [
+    1852.39,
+    -936.84,
+    -2208.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2128,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m from it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63739,
+   "entity_type": 10,
+   "position": [
+    -1351.0,
+    -1117.65,
+    -3911.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 21364,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the notes speak of a console with a code: beside the explorer: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63740,
+   "entity_type": 10,
+   "position": [
+    3325.5,
+    -926.25,
+    -6699.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on the floor below it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63741,
+   "entity_type": 10,
+   "position": [
+    -1348.0,
+    -1117.65,
+    -3905.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63747,
+   "entity_type": 10,
+   "position": [
+    -1352.5,
+    -1117.65,
+    -3910.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 25811,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess",
+   "provenance": "guess"
   },
   {
    "world_id": 1061,
