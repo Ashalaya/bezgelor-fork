@@ -355,6 +355,24 @@ defmodule BezgelorWorld.Zone.PetsTest do
     assert attacks.(fights.(state, @owner)) != []
   end
 
+  # A live event's plug takes its raised ground away from under them (docs/design/live-events.md, "The city
+  # plugs"); only a player's fall is ever counted.
+  test "a bot comes down to its owner when the ground under both goes, and is not hurt" do
+    state = summon(state(), @artillerybot_summon, @artillerybot, 1)
+    [guid] = Map.keys(pets(state))
+    bot = fn state -> state.zone_creatures.creatures[guid].entity end
+    before = bot.(state)
+    now = System.monotonic_time(:millisecond)
+
+    state = put_in(state.entities[@owner].position, {100.0, -17.0, 100.0})
+    state = Enum.reduce(0..40, state, fn n, state -> elem(Pets.tick(state, now + n * 250), 0) end)
+
+    pet = state.zone_creatures.creatures[guid]
+    {_, y, _} = BezgelorWorld.Zone.CreatureCombat.current_position(pet, now + 10_000)
+    assert abs(y + 17.0) <= 5.0, "it is still at #{y}"
+    assert bot.(state).health == before.health and before.health > 0
+  end
+
   test "no order or stance makes a bot attack a gathering node" do
     state = summon(state(), @artillerybot_summon, @artillerybot, 1)
 
