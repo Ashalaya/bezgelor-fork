@@ -256,6 +256,14 @@
       "may_fail": [5257]
     },
     {
+      "id": 245,
+      "name": "Security Avatar Shutdown (Algoroc, Exo-Lab 14)",
+      "provenance": "guess", "basis": "started by the map script BezgelorWorld.Scripts.ExoLab14Purifiers when a player on Breaching Security (4828) uses the Avatar Control Panel (22115), as in a retail recording; the script brings the Purifiers on its timeline and activates and advances the objectives itself (none starts active, the kill objectives name no creature); the area is the event's WorldLocation2 16147 (the panel) with the default radius (derived)",
+      "start": {"kind": "script"},
+      "anchor": [5036.5, -1229.1, -4218.8],
+      "radius": 100
+    },
+    {
       "id": 679,
       "name": "Protostar Winterfest SuperMall",
       "live_event": "supermall",

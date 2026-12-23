@@ -4017,6 +4017,92 @@
    }
   },
   {
+   "basis": "Exo-Lab 14 (Algoroc), Annihilator Control Room 14-A: a pad between the lower floor and the upper floor that moves a player who stands in it (a community tester in the retail client and the retail recording https://www.youtube.com/watch?v=yRHgZK6BuXQ); no table names the pads or their trigger. The lower pad is where the tester stood in it (5108.19, -1227.42, -4250.39); the landing is where the tester stood on the upper floor's pad (5111.07, -1206.07, -4253.24, facing 115.31 degrees). The radius, 2.5 m, is designed: the pad is small. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     5108.19,
+     -1227.42,
+     -4250.39
+    ],
+    "rotation": [
+     -0.677711,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   },
+   "id": "exo-lab-14-floors:up",
+   "name": "Exo-Lab 14: up to the upper floor",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 2.5,
+   "reverse": "exo-lab-14-floors:down",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5111.07,
+     -1206.07,
+     -4253.24
+    ],
+    "position": [
+     5111.07,
+     -1206.07,
+     -4253.24
+    ],
+    "rotation": [
+     2.012539,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   }
+  },
+  {
+   "basis": "Exo-Lab 14 (Algoroc), Annihilator Control Room 14-A: a pad between the lower floor and the upper floor that moves a player who stands in it (a community tester in the retail client and the retail recording https://www.youtube.com/watch?v=yRHgZK6BuXQ); no table names the pads or their trigger. The upper pad is where the way up lands; the landing is the lower pad, where the tester stood in it (facing -38.83 degrees). The radius, 2.5 m, is designed. Hand-written (rule designed, kept by the generator).",
+   "from": {
+    "position": [
+     5111.07,
+     -1206.07,
+     -4253.24
+    ],
+    "rotation": [
+     2.012539,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   },
+   "id": "exo-lab-14-floors:down",
+   "name": "Exo-Lab 14: down to the lower floor",
+   "provenance": "derived",
+   "quests": [],
+   "radius": 2.5,
+   "reverse": "exo-lab-14-floors:up",
+   "rule": "designed",
+   "to": {
+    "arrival": [
+     5108.19,
+     -1227.42,
+     -4250.39
+    ],
+    "position": [
+     5108.19,
+     -1227.42,
+     -4250.39
+    ],
+    "rotation": [
+     -0.677711,
+     0.0,
+     0.0
+    ],
+    "world_id": 51,
+    "zone_id": 2773
+   }
+  },
+  {
    "basis": "Report 2394 (also 1099, 1708): the two pads at the ends of Exo-Lab A37 - Augmentation Chamber (WorldZone 1478) do nothing and a player who walks into the chamber cannot get back. The pads are WorldLocation2 24939 (east end), the client's own markers; the zone's exit marker 22829 stands 0.5 m from the east pad, and the retail captures put a Creature2 21956 unit 33.9 m and 36.1 m (in 3D; 1.7 m above the pad) from the two pads, outside their ends (that it is invisible is inferred, not shown: its display, 22896, has hitRadius 0). No client table names where they lead: no QuestDirection, objective or Spell4 effect refers to 24939 or 24940. Designed: both lead to the Main Augmentation Area's arrival pad (WorldLocation2 20223, zone 1352), a pad players already land on and the main floor the reports ask for. The likelier retail target is WorldLocation2 24942 (zone 1352, 8.8 m from 20223 in 3D: 8.1 m horizontally, 3.4 m vertically; the one unpaired marker among the A37 pad markers 24935 to 24942), which a client check should confirm. Guess; off with config :bezgelor_world, :teleporters_off (ids listed).",
    "from": {
     "position": [

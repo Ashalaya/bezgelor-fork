@@ -423,6 +423,22 @@ CORRECTED_PLACES = {
                         "stands on the Chip objective 16493's QuestDirection 2159 entry, WorldLocation2 42307 in the museum "
                         "(zone 4380, world 22), on the museum floor; the rule put it in world 51 beside the giver 53812 (report 2145; "
                         "Jabbithole sightings at (-3390, -1032, -1673))"),
+    # Exo-Lab 14 (Algoroc, world 51): "Breaching Security" (4828). The way-in rule (WAY_IN_MARKER_OBJECTIVES) stands the
+    # Avatar Control Panel on WorldLocation2 16147 inside the lab, where Jabbithole's users saw it, facing north: a client
+    # test found it 90 degrees off the console it belongs to, and a second test turned it half a turn more. The Purifiers
+    # are not placed: a script brings them once the panel is used (SCRIPTED_UNITS).
+    (51, 22115, 4828): ((5036.505, -1229.096, -4218.751),
+                        "stands on WorldLocation2 16147, where the way-in rule puts it and Jabbithole's users saw the "
+                        "Avatar Control Panel (2 sightings at (5036, -1229, -4218), Jabbithole creatures 1544, 28984); "
+                        "turned to face along its console (client tests: a quarter, then half a turn more)",
+                        -1.570796),
+    # The green Caretaker of Exo-Lab 14's main room (18409, gate 5528: Last One In 4853 completed) takes the place of the
+    # red Security Avatar (23836, gate 7947: 4853 not completed), which the capture places there.
+    (51, 18409, 4828): ((4980.063, -1222.103, -4222.375),
+                        "stands where the capture places the red Security Avatar it replaces (23836, spawn 2673), with its "
+                        "facing: retail shows the green Caretaker in its place once Last One In (4853) is handed in (a "
+                        "community tester)",
+                        1.683948),
     # Exo-Lab 14 (Algoroc, world 51): "Caged Science" (5261). Every objective has the one marker WorldLocation2 37190,
     # the lab's door on the surface (y -1063.5), so the rules stood the four Cage Panels in a heap at the door, 160 m
     # above the lab the players are sent into (the lab's floor is at y -1222 to -1229: the captured Security Avatar
@@ -447,6 +463,15 @@ CORRECTED_PLACES = {
     (22, 30560, 6613): ((-2049.3, -743.0872, -3769.503),
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
 }
+# Units a zone script spawns when their moment comes, so no designed spawn stands for them: (world, creature, quest).
+# Breaching Security (4828): Purifier Mark I and II come out of their chambers once the Avatar Control Panel is used,
+# one after the other (BezgelorWorld.Scripts.ExoLab14Purifiers; a retail recording and a client test).
+SCRIPTED_UNITS = {(51, 21009, 4828), (51, 21571, 4828)}
+# Units the rule places on a marker although the same creature already stands where the quest sends the player:
+# (world, creature, quest). "Confronting the Caretaker" (4899) is handed in to the Caretaker inside Exo-Lab 14 (18409,
+# placed for 4828 above); its marker is the lab's door on the surface, 160 m above, where a second Caretaker stood
+# (a client test).
+PLACED_ELSEWHERE = {(51, 18409, 4899)}
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height.
@@ -3062,6 +3087,7 @@ def main():
                 # correction says so ('reference').
                 e['provenance'] = how[0] if how else 'derived'
 
+    out = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) not in SCRIPTED_UNITS | PLACED_ELSEWHERE]
     correct_places()
 
     # Units that stand on captured checklist units (#1261). An ActivateTargetGroupChecklist objective (type 14) whose
