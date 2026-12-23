@@ -662,7 +662,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
         {leave_packets ++ actions, s}
 
-      left != [] and not anybody_alive?(s, ctx) ->
+      not anybody_alive?(s, ctx) ->
         {actions, s} = finish(s, :fail_death, ctx)
         {leave_packets ++ actions, s}
 
@@ -740,7 +740,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
   # A Soldier who leaves the zone (released to a Holo-Crypt, teleported, logged out) leaves the holdout now,
   # while the zone can still reach their client: the area check would only find them gone, and say nothing,
-  # so their client kept the holdout open. The others go on; with nobody left it ends (FailLeaveArea).
+  # so their client kept the holdout open. The others go on; with nobody left it ends (FailLeaveArea), and with only the
+  # dead left it is lost (FailDeath).
   @impl true
   def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
     s = state(ctx)

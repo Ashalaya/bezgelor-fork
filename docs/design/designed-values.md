@@ -9161,7 +9161,8 @@ messages; everything below is ours.
   every wave (next wave at maxTimeBetweenWaves or 3 s after a clear, whichever
   is sooner), failed
   at maxEventTime; Defend kinds fail when every defend unit died; all fail
-  when every participant died or left 80 units; Soldiers within 60 units with
+  when every participant died or left 80 units (who died does not hold it alone: when the last one alive leaves, also by
+  a teleport inside the zone, it is lost); Soldiers within 60 units with
   the mission open join at the start, others by activating the beacon.
   WhackAMole, StopTheThieves and TowerDefense run as kill waves. Defaults
   10 s first wave and 30 s between waves when the row has 0. A non-timed
