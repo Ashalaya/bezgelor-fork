@@ -148,9 +148,11 @@ defmodule BezgelorWorld.Scripts.FallenStars do
              do: {unit, {quest, line}}
 
   # `leads`: the lead each player chose, until their hand-in. `watching`: who sits in the closing scene of which quest.
-  # `concerts`: the lead on each stage. `hearing`: the music each player has.
+  # `concerts`: the lead on each stage. `hearing`: the music each player has;
+  # `spent`: the pieces taken off since the last look by the timer.
   @impl true
-  def on_load(_ctx), do: {[], %{leads: %{}, watching: %{}, concerts: %{}, hearing: %{}}}
+  def on_load(_ctx),
+    do: {[], %{leads: %{}, watching: %{}, concerts: %{}, hearing: %{}, spent: []}}
 
   @impl true
   def on_objective_update(%{guid: player}, quest, step, progress, ctx)
@@ -269,7 +271,19 @@ defmodule BezgelorWorld.Scripts.FallenStars do
     {[{:despawn, {:spawned, {:concert, quest}}}], %{s | concerts: Map.delete(s.concerts, quest)}}
   end
 
-  def on_timer(:music, _data, ctx), do: music({[], state(ctx)}, ctx)
+  # (A piece put on lands a moment later, and taken off before that it would land all the same and stay: what was taken
+  # off is taken off once more here, a second after the last look.)
+  def on_timer(:music, _data, ctx) do
+    s = state(ctx)
+    {actions, new} = music({[], %{s | spent: []}}, ctx)
+
+    late =
+      for {player, old} <- Enum.uniq(s.spent),
+          new.hearing[player] != old,
+          do: {:remove_aura, player, old}
+
+    {late ++ actions, new}
+  end
 
   def on_timer(_name, _data, _ctx), do: :ok
 
@@ -390,14 +404,17 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   defp music({actions, s}, ctx) do
     heard = for p <- Context.players(ctx), piece = piece(s, p), into: %{}, do: {p.guid, piece}
 
-    changes =
-      for({player, old} <- s.hearing, heard[player] != old, do: {:remove_aura, player, old}) ++
-        for {player, new} <- heard, s.hearing[player] != new, do: {:apply_aura, player, new}
+    off = for {player, old} <- s.hearing, heard[player] != old, do: {player, old}
+    on = for {player, new} <- heard, s.hearing[player] != new, do: {:apply_aura, player, new}
+    changes = for({player, old} <- off, do: {:remove_aura, player, old}) ++ on
+    spent = off ++ s.spent
 
     again =
-      if heard == %{} and s.concerts == %{}, do: [], else: [{:timer, :music, @music_check_ms}]
+      if heard == %{} and s.concerts == %{} and spent == [],
+        do: [],
+        else: [{:timer, :music, @music_check_ms}]
 
-    {actions ++ changes ++ again, %{s | hearing: heard}}
+    {actions ++ changes ++ again, %{s | hearing: heard, spent: spent}}
   end
 
   defp piece(%{watching: watching}, %{guid: guid}) when is_map_key(watching, guid) do

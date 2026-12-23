@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
 
   @moduletag timeout: 180_000
 
+  alias BezgelorCore.Spline
   alias BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.FallenStars, as: Scene
   alias BezgelorWorld.CreatureViewers
@@ -125,12 +126,30 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         assert %{spline_id: 20_835, mode: 2} = unit.ai.patrol_spline
         guid = unit.entity.guid
         CreatureViewers.add(guid, c.client)
+
+        # (A zone that has just loaded has not sent her on her round yet: then she has no way she was walking.)
+        assert eventually(fn -> unit(c, desynced).ai.state == :patrol end, @patience)
         use_unit(c, desynced)
         assert eventually(fn -> objectives(c) |> Enum.at(3) == 1 end, @patience)
         assert_action(c.zone, {:say, ^guid, {:line, ^line}}, @patience)
 
         # She stands where she was spoken with, and walks on after it.
-        there = unit(c, desynced).entity.position
+        paused = unit(c, desynced)
+        there = paused.entity.position
+        assert paused.ai.state == :idle
+
+        # Who comes near meanwhile sees her look the way she was walking.
+        {x, _, z} = there
+
+        {ax, _, az} =
+          Spline.position_at(paused.ai.patrol_spline, paused.ai.patrol_spline_elapsed + 200)
+
+        {yaw, _, _} = paused.entity.rotation
+        far = :math.sqrt((ax - x) * (ax - x) + (az - z) * (az - z))
+        assert far > 0.3
+        assert_in_delta -:math.sin(yaw), (ax - x) / far, 0.05
+        assert_in_delta -:math.cos(yaw), (az - z) / far, 0.05
+
         Process.sleep(1_500)
         assert unit(c, desynced).entity.position == there
         assert eventually(fn -> unit(c, desynced).entity.position != there end, @patience)
@@ -164,9 +183,12 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
           assert eventually(fn -> giver in Instance.hidden_units(c.zone, player) end, @patience)
 
           # The lead's music plays from the scene's start on, into the concert.
-          assert eventually(fn -> music(c) != [] end, @patience)
-          [music] = music(c)
+          # (The giver stands by the stage: until then they may have the piece of the band before.)
+          put_on = fn -> for {:apply_aura, piece} <- music_changes(c, module), do: piece end
+          assert eventually(fn -> put_on.() != [] end, @patience)
+          [music] = put_on.()
           assert music == Map.get(@recorded, lead, music)
+          assert eventually(fn -> music(c) == [music] end, @patience)
           # (The stage is the last show's until this player's scene is over.)
           Instance.cinematic_state(c.zone, player, @cinematic_ended)
           assert eventually(fn -> length(near(c, on_stage)) == 1 end, @patience)
@@ -179,9 +201,14 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
           refute giver in Instance.hidden_units(c.zone, player)
           # (The music is looked at every second.)
           Process.sleep(1_500)
-          # (Before it the piece of the band before, if the player had it, comes off.)
+          # (The piece of the band before, if the player had it, comes off, twice.)
           changes = music_changes(c, module)
-          assert Enum.drop_while(changes, &match?({:remove_aura, _}, &1)) == [apply_aura: music]
+
+          assert Enum.reject(
+                   changes,
+                   &(match?({:remove_aura, _}, &1) and &1 != {:remove_aura, music})
+                 ) == [apply_aura: music]
+
           assert music(c) == [music]
 
           # A passer-by hears the band by its stage, until they walk away.
@@ -197,6 +224,29 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         end
 
         assert script_errors(c.zone) == []
+      end
+
+      test "music taken off before it has landed does not stay", c do
+        lead = hd(Map.keys(c.side.leads))
+        end_scene(handed_in(c, lead))
+        [one, two] = for n <- 1..2, do: ready(player(c, n), lead)
+
+        passer = player(c, 4)
+        MemoryStore.reset(passer.id)
+        passer = come(passer, c.side.dead)
+        stage = unit(c, c.side.giver).entity.position
+
+        # Each hand-in is a look at who hears the band: one while they stand by the stage, one after they left.
+        Instance.player_moved(c.zone, passer.guid, stage, nil)
+        hand_in(one)
+        Instance.player_moved(c.zone, passer.guid, passer.at, nil)
+        hand_in(two)
+
+        assert eventually(fn -> length(music_actions(passer)) >= 2 end, @patience)
+        assert [{:apply_aura, piece}, {:remove_aura, piece} | _] = music_actions(passer)
+        # (The music is looked at every second.)
+        Process.sleep(2_500)
+        assert music(passer) == []
       end
 
       test "a band that plays already is out of view during a player's own scene, and back after it",
@@ -334,13 +384,21 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
 
   # The player chooses the lead and hands the quest in, without leaving the zone.
   defp handed_in(c, lead) do
-    c = at_step(c, 5, lead)
-    Instance.entity_interact(c.zone, c.guid, unit(c, lead).entity.guid)
-    assert eventually(fn -> state(c) == 2 end, @patience)
-    Instance.quest_complete(c.zone, c.guid, c.side.quest, 0, false)
+    c = ready(c, lead)
+    hand_in(c)
     assert eventually(fn -> state(c) == 3 end, @patience)
     %{c | at: unit(c, c.side.giver).entity.position}
   end
+
+  # The lead is chosen, and the quest not handed in yet.
+  defp ready(c, lead) do
+    c = at_step(c, 5, lead)
+    Instance.entity_interact(c.zone, c.guid, unit(c, lead).entity.guid)
+    assert eventually(fn -> state(c) == 2 end, @patience)
+    c
+  end
+
+  defp hand_in(c), do: Instance.quest_complete(c.zone, c.guid, c.side.quest, 0, false)
 
   # One more player on the same quest.
   defp player(c, n) do
@@ -354,6 +412,12 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
     for %{spell4_id: spell} <- Instance.spell_state(c.zone, c.guid).auras,
         spell in @music,
         do: spell
+  end
+
+  defp music_actions(%{zone: zone, guid: player}) do
+    for {_script, {kind, ^player, spell}} when kind in [:apply_aura, :remove_aura] <-
+          actions(zone),
+        do: {kind, spell}
   end
 
   # Since the scene `module` began.

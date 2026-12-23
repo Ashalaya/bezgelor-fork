@@ -2174,11 +2174,21 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def script_pause_patrol(%{ai: %{state: state, patrol_enabled: true}} = c, now, ms) when state in [:idle, :patrol] do
     position = current_position(c, now)
     send_commands(c, CreatureMovement.stop_commands(position))
-    c = Map.put(c, :move, nil)
-    %{c | ai: AI.pause_patrol(c.ai, now, ms), entity: %{c.entity | position: position}}
+    entity = %{c.entity | position: position, rotation: way_ahead(c, position, now)}
+    %{Map.put(c, :move, nil) | ai: AI.pause_patrol(c.ai, now, ms), entity: entity}
   end
 
   def script_pause_patrol(c, _now, _ms), do: c
+
+  # The way it walks at `now`, for who comes into view while it stands: the clients that saw it walk keep that facing by
+  # themselves, and a patrol leaves the entity's rotation as it was spawned.
+  defp way_ahead(c, {x, _, z}, now) do
+    {ax, _, az} = current_position(c, now + 100)
+
+    if abs(ax - x) > 0.001 or abs(az - z) > 0.001,
+      do: {:math.atan2(-(ax - x), -(az - z)), 0.0, 0.0},
+      else: c.entity.rotation
+  end
 
   # A tethered creature (CCState 20, Spell.Tether) goes no farther than its tether's length from
   # the anchor: the leg ends at the circle, and a leg that would not move it is no leg.
