@@ -22,7 +22,8 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   @capitals [51, 22]
   @thayd {51, 4408, {3717.6, -837.912, -1638.79}}
   @illium "!teleport coordinates -3485 -884 -991 22"
-  @back "!teleport coordinates 3717 -837 -1638 51"
+  # On the ground: who is in the air as the event ends is moved.
+  @back "!teleport coordinates 3717.6 -837.912 -1638.79 51"
 
   # The place a snow bed takes, and the free one beside the road (docs/design/live-events.md).
   @bed {3700.5, -843.0, -1690.5}
@@ -408,9 +409,9 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     {a, _} = await_plugs(a, guids(with_entry), length(rows), 0)
     {a, change} = TestClient.expect(a, :server_change_world, 60_000)
     assert near?(change_position(change), free)
-    {a, []} = a |> TestClient.clear() |> map_entry()
+    {a, []} = map_entry(a)
     :ok = LiveEvents.override("winterfest", :on)
-    a = TestClient.send_packet(a, :client_entered_world, <<0::little-16>>)
+    a = a |> TestClient.clear() |> TestClient.send_packet(:client_entered_world, <<0::little-16>>)
     {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
     {a, inbox} = await_plugs(a, [], length(rows), 4_500)
     assert ups(plugs(inbox)) == rows
