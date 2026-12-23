@@ -10557,6 +10557,19 @@ stated.
   Pryzraka and Lyratha Pricklethorn were, #1058). Where: `designed_live_event_spawns.json`,
   `designed_spawn_moves.json`. Status: derived (the terrain's height), guess that the markers' height
   is wrong for a unit's feet.
+- **A finished quest of a live event is handed in after the event's end** (2026-12-22). When an event is off, its
+  open-world units whose creature takes in a quest (Creature2 `questIdReceive`) stay at their places, for a player who has
+  such a quest Achieved and for nobody else; they go for that player with the hand-in. A quest in progress does not show
+  them. There is no time limit, and nothing new is offered or accepted while the event is off. Before, every unit left with
+  the event, so a quest finished on the last day waited for the next year. Reaches 9758, 9759, 10034, 10035, 10414 to
+  10418, 10432, 10447, 10448, 10459 and 10460 (Winterfest) and 9829 and 9830 (the SuperMall, whose receiver markers,
+  WorldLocation2 49200 in Illium and 49202 in Thayd, both radius 1, are Papa Phineas' places in the cities). A unit that
+  takes in a quest and has no respawn time of its own comes back 30 s after it is killed, during the event too: 387 of the
+  440 units placed for the live events have that time, and the other faction can attack 68648, 68652, 72416 and 72518. Basis: ours; no
+  source says how retail treated a finished holiday quest after the holiday. Which characters take in which quest is
+  the client's. Where: `BezgelorWorld.Zone.LiveEventHooks.hand_in_defs/1`,
+  `BezgelorWorld.Zone.VisibilityGates.hand_in_hidden/2`; `test/live_events/event_hand_ins_test.exs`. Status: designed;
+  not seen in a real client.
 - **Winterfest trial decorations: our own placement of the trees, garlands, snowmen, presents and a snow emitter in both capitals**
   (2026-12-20). Retail decorated the capitals (Parade Grounds in Illium, Shindig Hollow in Thayd); the positions are not known to
   us, so the set is our own. Per capital: 3 Winterfest Trees (Creature2 68477, decorated), 2 Winterfest Garlands (68538, 68643),
