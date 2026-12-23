@@ -8878,6 +8878,19 @@ See `docs/research/2026-10-14-soldier-beacons-swat.md`.
   change (`0x1403ba4a0`, called from the world reset `0x1403b6de0`). Where:
   `zone/player_paths.ex` `reset_mission/2`, `sync_shortcuts/2`,
   `clear_shortcuts/1`. Status: derived (client).
+- **The Lopps of "RESCUE OP: Buried Treasure Seekers"** (2303, Wilderrun; 2026-12-23, #3057). Digging up a Lopp Burrow
+  (39625) for the mission brings out a Rescued Treasure Seeker (39630, the yellow one: all six of the recording are; its grey twin 39631 is not used): it springs from the
+  burrow over the digger and lands **2 m** behind them (at **10 m/s**), says one of its four lines (LocalizedText 368846,
+  368848, 368850, 368854, drawn at random) as an NPC's say, and runs off **2.5 s** after the dig at **6 m/s**. The burrow
+  goes from the digger's view **1 s** after the dig and is back after its respawn time (**300 s**), when it counts again.
+  A use that counts nothing brings nobody out. Basis: a recording of the live game shows all six digs
+  (youtube.com/watch?v=PQ_c7IiRzyk, 2015-03-20, 1:09:24 to 1:13:12; timed at four frames a second): reference for the
+  Lopp, its lines, the landing, the burrow's fading and the stand; the speeds are estimated from it (the run is about
+  5.5 m/s there, and 6 is our choice). It runs to the cavern's mouth and is gone there: the archive saw Rescued Treasure
+  Seekers (Datacube creatures 18908 and 30768) in 15 places: 14 lie within 10 m of the shortest ways from the burrows to
+  the mouth, and the nearest is 18 m from the mouth (derived). That it vanishes there and not before is a guess, and so
+  are the even odds of the lines. Everyone near sees the Lopp (guess). Where:
+  `Scripts.RescuedTreasureSeekers`; the ways were worked out on the floor of the client's map.
 - **A SWAT mission's tool spell:** the Spell4 tagged `M<mission>` in its
   designer description that no other tagged spell casts by proxy, skipping
   NOT USED/DEPRECATED/TEST rows; of several, a Path - Soldier spell
@@ -20865,7 +20878,7 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
   creature, the Winterfest Snowblower 70903. Six different ones can be used from the ground (above); a player
   who does not find six can use the same one again, so each Snowblower's spawn carries `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
-  (`QuestLog.used_units`, `Zone.Instance.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
+  (`QuestLog.used_units`, `Zone.Creatures.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
   30 s is our choice: the client says nothing about how long a stalled Snowblower stays jumpstarted, and retail's
   own timer is unknown. The reach of the Static Charge press (35 m; the spell has no range of
   its own) is a value of ours too, see above. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the

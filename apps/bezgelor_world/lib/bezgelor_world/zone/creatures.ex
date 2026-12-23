@@ -85,6 +85,45 @@ defmodule BezgelorWorld.Zone.Creatures do
   # enormous one): filed cell by cell that was 100,000 cells and a stalled zone, with the index off too.
   @grid_max_box_cells 64
 
+  # How long a unit's used record holds, when it is not killed: a unit that is used up
+  # comes back for the player after its respawn time (retail: it is gone for everyone and
+  # returns), designed default 5 minutes when the spawn has none.
+  @unit_life_ms 300_000
+
+  @doc "How long (ms) a use of the unit holds for the player who used it: its respawn time, else five minutes."
+  @spec life_ms(map()) :: non_neg_integer()
+  def life_ms(creature) do
+    ms =
+      get_in(creature, [:spawn_def, :respawn_time_ms]) ||
+        Map.get(Map.get(creature, :template, %{}), :respawn_time)
+
+    if is_integer(ms) and ms > 0,
+      do: BezgelorCore.TimeScale.scale_ms(:respawn, ms),
+      else: BezgelorCore.TimeScale.scale_ms(:respawn, @unit_life_ms)
+  end
+
+  @doc """
+  What identifies a unit for the quest log's used-unit record (`quest.used_units`) and
+  the path missions' checked units: its Creature2, where it spawns, which life of it this
+  is (`incarnation`, new at every spawn and respawn): `{key, period_ms}`. A killed unit
+  counts again at once; a used-up one when its respawn period has passed since the use
+  (the record's own time, `QuestLog`), as in retail where it is gone and comes back.
+  Guids are minted per zone instance and a respawn keeps the guid, so the guid is no
+  key. A server restart gives new incarnations (records no longer match: the units
+  count again).
+  """
+  @spec unit_ref(map(), non_neg_integer()) :: {term(), non_neg_integer()} | nil
+  def unit_ref(creature, creature_id) do
+    case Map.get(creature, :spawn_position) || get_in(creature, [:entity, :position]) do
+      {x, y, z} ->
+        place = Enum.map([x, y, z], &Float.round(&1 / 1, 1))
+        {{creature_id, place ++ [Map.get(creature, :incarnation, 0)]}, life_ms(creature)}
+
+      _ ->
+        nil
+    end
+  end
+
   @doc "No creatures yet, for `world_id`."
   @spec new(non_neg_integer() | nil) :: t()
   def new(world_id),

@@ -228,6 +228,21 @@ unit the player already used (a taken flag) checks this before acting on the pla
   @doc "A player's quest log (`BezgelorWorld.Quest.QuestLog`), or nil."
   def quest_log(%__MODULE__{z: z}, guid), do: get_in(z.player_info, [guid, :quests])
 
+  @doc """
+  Has the player's use of creature unit `unit_guid` counted for path mission `mission_id`, in the unit's present life
+  (`BezgelorWorld.Zone.PlayerPaths.unit_counted?/3`)? An `on_activate` hook of kind `:activate` or `:plain` runs after
+  the mission's count, so it sees its own use.
+  """
+  def path_unit_counted?(%__MODULE__{z: z, now: now}, guid, mission_id, unit_guid) do
+    with %{} = info <- z.player_info[guid],
+         %{entity: %{creature_id: creature_id}} = creature <- Creatures.get(z.zone_creatures, unit_guid, now),
+         {_key, _period} = ref <- Creatures.unit_ref(creature, creature_id) do
+      BezgelorWorld.Zone.PlayerPaths.unit_counted?(info, mission_id, ref)
+    else
+      _ -> false
+    end
+  end
+
   # -- creatures -------------------------------------------------------------------
 
   @doc "A creature's entity view, or nil."
