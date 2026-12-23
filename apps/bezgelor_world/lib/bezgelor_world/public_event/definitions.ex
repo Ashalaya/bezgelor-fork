@@ -58,7 +58,8 @@ defmodule BezgelorWorld.PublicEvent.Definitions do
       whose creatures weigh differently).
     * `may_fail` - Main objectives whose failure doesn't fail the event.
     * `live_event` - the live event (docs/design/live-events.md) the event runs with
-      (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`. The
+      (`BezgelorWorld.LiveEvents`): while it is off the event never starts, whatever its `start`, and
+      one that runs as it goes off is reset (not one of a whole instance, `scope`: the SuperMall). The
       client tables carry the link for a holiday's event only as `liveEventIdLifetime`, which is 0 on
       every open-world event the server runs, so a holiday event names its live event here by hand
       (Winterfest's Snowtron Smash, 733 and 776).

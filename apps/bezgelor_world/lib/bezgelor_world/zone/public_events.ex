@@ -350,10 +350,34 @@ defmodule BezgelorWorld.Zone.PublicEvents do
 
     Enum.reduce(Map.keys(get(state).events), state, fn id, state ->
       state
+      |> end_with_live_event(id, effect)
       |> tag_static_units(id, effect)
       |> update_members(id, effect)
       |> tick_event(id, now, effect)
     end)
+  end
+
+  # A running event ends with the live event it names (a holiday switched off, or its last day over): quietly, with
+  # no result and no pay, as `stop/4`'s `:reset`; its members' buttons go, and its scripts hear the end. An event of a
+  # whole instance (`scope: :instance`, the SuperMall) is left alone: a mall that shuts sends its players home itself.
+  defp end_with_live_event(state, id, effect) do
+    case get(state).events[id] do
+      %PublicEvent{status: :active, definition: %{live_event: live_event} = d}
+      when is_binary(live_event) ->
+        if Map.get(d, :scope) == :instance or live_event_on?(d) do
+          state
+        else
+          Logger.info("[PublicEvent] #{name(id)} (#{id}) reset: #{live_event} is over",
+            zone_id: state.zone_id,
+            public_event_id: id
+          )
+
+          elem(stop(state, id, :reset, effect), 0)
+        end
+
+      _ ->
+        state
+    end
   end
 
   defp maybe_start(state, %{id: id} = d, now, effect) do

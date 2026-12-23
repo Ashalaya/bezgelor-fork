@@ -438,6 +438,29 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "a run ends with Winterfest: no result and no pay, and the button goes" do
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      assert await_button_change() == {80_191, 4809, 1}
+      unit = snowtron(zone, d)
+      throw_snowball(zone, player, unit)
+
+      LiveEvents.override("winterfest", :off)
+      assert await_button_change() == {80_191, 4809, 0}
+      await_packet(:server_public_event_leave, 3_000)
+
+      assert eventually(
+               fn -> not match?(%{733 => %{status: :active}}, public_events(zone)) end,
+               3_000
+             )
+
+      refute_receive {:sent, :server_public_event_end, _, _}, 1_500
+      refute_received {:sent, :server_experience_gained, _, _}
+      assert script_errors(zone) == []
+    end
+
     test "a won run ends and pays once, whatever is thrown after it" do
       zone = event_zone()
       d = Definitions.get(733)
