@@ -330,6 +330,7 @@
       "units": [{"objective": 4868, "creature_ids": [70852]}],
       "spawns": [{"creature_id": 70852, "count": 1, "radius": 0, "offset": [-14.0, 0.0, 0.0]}],
       "sequence": [[4871, 4809, 4868]],
+      "abilities": {"4809": {"spell4_id": 80191}},
       "no_complete": [4809]
     },
     {
@@ -345,6 +346,7 @@
       "units": [{"objective": 4870, "creature_ids": [70853]}],
       "spawns": [{"creature_id": 70853, "count": 1, "radius": 0, "offset": [0.0, 0.0, 0.0]}],
       "sequence": [[4872, 4869, 4870]],
+      "abilities": {"4869": {"spell4_id": 80191}},
       "no_complete": [4869]
     }
   ]

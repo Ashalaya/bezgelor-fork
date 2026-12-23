@@ -129,6 +129,10 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
         # the pilot objective is the Snowtron's meter (a ResourcePool, type 21)
         assert d.resource_pool == [pilot]
 
+        # the throwing objective has the snowball's button; the hit is the script's, so a cast credits nothing here
+        assert %{^throwing => %{spell4_id: 80_191, creatures: []}} = d.abilities
+        assert map_size(d.abilities) == 1
+
         # the Snowtron is the pilot objective's unit and the event spawns it
         assert [%{objective: ^pilot, creature_ids: [^snowtron]}] = d.units
         assert [%{creature_id: ^snowtron, count: 1}] = d.spawns
