@@ -366,6 +366,30 @@ defmodule BezgelorCore.AITest do
       assert route_after(walking(:cyclic, pause_ms: 2_000), 0.5) == [@b]
     end
 
+    test "a patrol that follows a slope: the waypoints lie as far along as the ground is long" do
+      # A to B and C to D climb and fall one for one; B to C and D to A are level.
+      points = for {x, _, z} <- [@a, @b, @c, @d], do: %{position: {x, x, z}, pause_ms: 0}
+
+      ai =
+        AI.new(@a,
+          wander_enabled: false,
+          patrol_waypoints: points,
+          patrol_speed: 10.0,
+          patrol_mode: :one_shot,
+          patrol_ground: fn x, _z -> x end
+        )
+
+      {:start_patrol, ai} = AI.tick(ai, %{position: @a})
+      length = BezgelorCore.Movement.path_length(ai.movement_path)
+      assert_in_delta length, 30 * :math.sqrt(2) * 2 + 30, 1.0
+
+      # 36 along: more than the 30 to B on the map, less than the 42 on the ground.
+      at = ai.movement_start_time + round(ai.movement_duration * 36 / length)
+      assert AI.stop_patrol_leg(ai, at).patrol_current_index == 0
+      at = ai.movement_start_time + round(ai.movement_duration * 46 / length)
+      assert AI.stop_patrol_leg(ai, at).patrol_current_index == 1
+    end
+
     test "with no leg under way the patrol keeps its waypoint" do
       ai = %{walking(:cyclic) | movement_start_time: nil, movement_path: [], patrol_current_index: 2}
       assert %{patrol_current_index: 2, patrol_direction: :forward} = AI.stop_patrol_leg(ai, 0)
