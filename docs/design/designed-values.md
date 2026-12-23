@@ -49,7 +49,10 @@ Within each area the most gameplay-relevant entries come first.
     says. Basis: it is the level the server already sends with the instance; for a group below the instance's level
     nobody is scaled either way.
   * The Group Finder rallies every normal dungeon and adventure, with no option, as retail is remembered
-    to have done (no patch note says so); expeditions (shiphands) are never rallied: their portals (InstancePortal type 1) open no dialog.
+    to have done (no patch note says so).
+  * Every normal expedition (shiphand) is rallied, from its portal, the Group Finder or a GM command, with no option:
+    its portal (InstancePortal type 1) opens no dialog. Basis: "Shiphand instances will now use the rallying system"
+    (patch notes 2014-07-01, `docs/research/2026-10-13-shiphands.md`); that it is not a choice is our reading.
   * Item power is capped at the effective level (retail clamped rallied gear in PvP, patch notes 2015-09-29; the exact retail formula is not known).
   * Kill experience uses the real level (open question, `LevelScaling` moduledoc).
   * Mentoring lasts across distance and zones until cancelled, the group is left or a member logs out; the
