@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Housing.Plugs do
 
   Some plugs draw a prop in their plug world's cell that the player uses, and
   the client looks for a unit there. A finished plug of these stands that unit
-  on the prop (`prop_unit/2`, `prop_unit_spawns/5`), drawn with a display of
+  on the prop (`prop_units/2`, `prop_unit_spawns/6`), drawn with a display of
   its own, as the cell already draws the prop:
 
     * **Crafting stations.** The Crafting Kiosk (92) and the BBQ Pit (93, and
@@ -40,6 +40,22 @@ defmodule BezgelorWorld.Housing.Plugs do
       with nothing between them, within the use's 5 m (Spell4 116) (designed).
       A single unit in the middle was used from part of the rim only in the
       client.
+    * **The Vending Machine** (206): the Snack-O-Matic 3000 39021 in front of
+      the machine, a vendor with its own stock (`vendor_stock.json`).
+    * **The Storage Unit** (351): the Private Storage 42328 beside the
+      vault's door, a banker (`BezgelorWorld.Bank.banker?/1`), and the Antsy
+      Insecurity Turret 42351 on the tripod gun beside it, whose lines are its
+      Creature2 gossip set.
+    * **The Training Grounds** (91): the Target Dummy 50715, drawn with its own
+      model, on the boards behind the sandbags. It is a training dummy
+      (`Zone.CreatureCombat.training_dummy?/1`) of the home owner's level
+      (designed).
+
+  The turret and the dummy stand where an archived fan database recorded them
+  in the original game, to the metre. It recorded the vendor and the bank
+  inside the machine and the vault, where the client does not see them; they
+  stand in front instead (designed;
+  `docs/research/2026-12-23-housing-useful-plugs.md`).
 
   ## Prices (HousingContributionInfo)
 
@@ -62,6 +78,7 @@ defmodule BezgelorWorld.Housing.Plugs do
   import Bitwise
 
   alias BezgelorData.Housing, as: Data
+  alias BezgelorData.Store
   alias BezgelorWorld.CreatureProperties
 
   # plug id => {kind, tier}. HousingPlugItem names: "Mineral Deposit Tier 1..4",
@@ -121,42 +138,102 @@ defmodule BezgelorWorld.Housing.Plugs do
                     Float.round(cz + 5.5 * :math.cos(a), 3)}, Float.round(a, 3)}
                 end)
 
-  # Plug world (HousingPlugItem worldIdPlug00..03) => the unit it stands on its cell's prop: its
+  # A destroyed training dummy is back after this long (designed).
+  @dummy_respawn_ms 10_000
+
+  # Plug world (HousingPlugItem worldIdPlug00..03) => the units it stands on its cell's props, each: its
   # Creature2, its offset {dx, dy, dz} from the cell's centre and ground and its yaw (the prop's position
   # and yaw in the world's area props; the cell is not turned for the plug's facing, so the offset is
   # not either), or `places: [{offset, yaw}]` for a unit stood at several places, the EntityType it is
   # sent as (its Creature2 CreationTypeEnum) and the display it is drawn with (the cell already draws
-  # the prop).
+  # the prop). `spawn` adds to its spawn definition (`prop_unit_spawns/6`), and `level: :owner` gives it
+  # the home owner's level within its Creature2's range.
   @prop_units %{
     # Crafting Kiosk: "Crafting Station - Non-Hub - PHC" (tradeSkillIdStation any) on
     # PRP_Tradeskill_GenericTable_000 (prop 1222399).
-    1366 => %{
-      kind: :station,
-      creature_id: 23_172,
-      offset: {2.09, 0.0, 2.71},
-      yaw: 0.491,
-      entity_type: 10,
-      display_info: @invisible_display
-    },
+    1366 => [
+      %{
+        kind: :station,
+        creature_id: 23_172,
+        offset: {2.09, 0.0, 2.71},
+        yaw: 0.491,
+        entity_type: 10,
+        display_info: @invisible_display
+      }
+    ],
     # BBQ Pit and BBQ Pit Tier One: the Cooking Grill, described "crafting hobby TSCooking Workbench
     # (Housing) BBQ Pit" (tradeSkillIdStation 2, Cooking), on PRP_Marauder_BBQ_000 (prop 1100826).
-    589 => %{
-      kind: :station,
-      creature_id: 6_999,
-      offset: {0.89, 0.0, 2.73},
-      yaw: 1.842,
-      entity_type: 10,
-      display_info: @invisible_display
-    },
+    589 => [
+      %{
+        kind: :station,
+        creature_id: 6_999,
+        offset: {0.89, 0.0, 2.73},
+        yaw: 1.842,
+        entity_type: 10,
+        display_info: @invisible_display
+      }
+    ],
     # Wishing Well: "Housing - 1x1 Wishing Well - The Wishing Well - JAP" (Activate 116, 10 m) on
     # PRP_Well_WishingWell_000 (prop 2342389, at -0.26, 0, 0.05), at eight places inside its rim.
-    1787 => %{
-      kind: :wishing_well,
-      creature_id: 39_042,
-      places: @well_places,
-      entity_type: 0,
-      display_info: @invisible_display
-    }
+    1787 => [
+      %{
+        kind: :wishing_well,
+        creature_id: 39_042,
+        places: @well_places,
+        entity_type: 0,
+        display_info: @invisible_display
+      }
+    ],
+    # Vending Machine: the Snack-O-Matic 3000 half a metre in front of prp_vending_granokbeer_000. Recorded at
+    # 0..1, 4..5, inside the machine, where the client offered it only from low camera angles. Its own
+    # display (21555) is the invisible man.
+    1780 => [
+      %{
+        kind: :vendor,
+        creature_id: 39_021,
+        offset: {0.4, 0.2, 2.6},
+        yaw: 0.0,
+        entity_type: 0,
+        display_info: 21_555
+      }
+    ],
+    # Storage Unit: the Private Storage at the right edge of the closed round vault's door (recorded at
+    # -5..-4, -1..0, the middle of the vault, where the client never offered it) and the Antsy Insecurity
+    # Turret on prp_marauder_tripodgun_000 (recorded at 10..11, 1..2), 1 m up so that it shows over the gun's
+    # foot. Both their own displays (21526, 21529) are the invisible man; the bank's is twice the size, which
+    # hung its bank icon over the vault's roof, so it is sent the plain one.
+    1975 => [
+      %{
+        kind: :bank,
+        creature_id: 42_328,
+        offset: {1.7, 0.3, 1.0},
+        yaw: 0.0,
+        entity_type: 10,
+        display_info: @invisible_display
+      },
+      %{
+        kind: :turret,
+        creature_id: 42_351,
+        offset: {10.6, 1.0, 1.8},
+        yaw: 0.0,
+        entity_type: 0,
+        display_info: 21_529
+      }
+    ],
+    # Training Grounds: the Target Dummy (recorded at -7..-6, 6..7) on the boards, 0.81 m up, facing the
+    # middle of the plot.
+    1359 => [
+      %{
+        kind: :training_dummy,
+        creature_id: 50_715,
+        offset: {-6.5, 0.81, 6.5},
+        yaw: -:math.pi() / 4,
+        entity_type: 0,
+        display_info: 23_017,
+        level: :owner,
+        spawn: %{plain: false, training_dummy: true, respawn_time_ms: @dummy_respawn_ms, keep_height: true}
+      }
+    ]
   }
 
   @ring_radius 6.0
@@ -270,72 +347,78 @@ defmodule BezgelorWorld.Housing.Plugs do
   # -- units on the cell's props ------------------------------------------------------
 
   @doc """
-  The unit a plug at `facing` (0..3) stands on its cell's prop: `%{kind, creature_id, offset: {dx,
+  The units a plug at `facing` (0..3) stands on its cell's props, each `%{kind, creature_id, offset: {dx,
   dy, dz}, yaw, entity_type, display_info}` (or `places: [{offset, yaw}]` instead of `offset` and
-  `yaw` for a unit stood at several places) when the plug's world at that facing
-  (`worldIdPlug00..03`) holds one, else nil.
+  `yaw` for a unit stood at several places; optionally `level: :owner` and `spawn`, what it adds to its spawn
+  definition). `[]` when the plug's world at that facing (`worldIdPlug00..03`) holds none.
   """
-  @spec prop_unit(map() | non_neg_integer() | nil, integer()) :: map() | nil
-  def prop_unit(plug_id, facing) when is_integer(plug_id),
-    do: prop_unit(Data.plug(plug_id), facing)
+  @spec prop_units(map() | non_neg_integer() | nil, integer()) :: [map()]
+  def prop_units(plug_id, facing) when is_integer(plug_id),
+    do: prop_units(Data.plug(plug_id), facing)
 
-  def prop_unit(%{} = plug, facing) when facing in 0..3 do
-    with world when is_integer(world) <- Map.get(plug, :"worldIdPlug0#{facing}"),
-         %{} = unit <- Map.get(@prop_units, world) do
-      unit
-    else
-      _ -> nil
-    end
-  end
+  def prop_units(%{} = plug, facing) when facing in 0..3,
+    do: Map.get(@prop_units, Map.get(plug, :"worldIdPlug0#{facing}"), [])
 
-  def prop_unit(_plug, _facing), do: nil
+  def prop_units(_plug, _facing), do: []
 
   @doc "The plug worlds that hold a unit on a prop."
   def prop_unit_worlds, do: Map.keys(@prop_units)
 
   @doc """
-  The prop unit of a plug on plot `plot_index` (`prop_unit/2`) as spawn definitions, one for each of
-  its places: at `anchor` (the plot's centre and ground, `anchor/3`) plus the place's offset, sent
-  as its entity type and drawn with its display, with no AI (`plain`), carrying `housing:
-  %{residence_id, plot, plug_id, kind}`. `[]` for a plug without one.
+  The prop units of a plug on plot `plot_index` (`prop_units/2`) as spawn definitions, one for each of
+  their places: at `anchor` (the plot's centre and ground, `anchor/3`) plus the place's offset, sent
+  as its entity type and drawn with its display, with no AI (`plain`) unless its `spawn` says otherwise,
+  carrying `housing: %{residence_id, plot, plug_id, kind}`. `owner_level` is the level of the home's owner,
+  nil when there is none (a unit with `level: :owner` then has its Creature2's own). `[]` for a plug
+  without one.
   """
   @spec prop_unit_spawns(
           non_neg_integer(),
           non_neg_integer(),
           non_neg_integer(),
           integer(),
-          {number(), number(), number()}
+          {number(), number(), number()},
+          pos_integer() | nil
         ) :: [map()]
-  def prop_unit_spawns(residence_id, plot_index, plug_id, facing, {ax, ay, az}) do
-    case prop_unit(plug_id, facing) do
-      %{} = unit ->
-        for {{dx, dy, dz}, yaw} <- places(unit) do
-          %{
-            entity_type: unit.entity_type,
-            creature_id: unit.creature_id,
-            quest_checklist_idx: 0,
-            position: [ax + dx, ay + dy, az + dz],
-            rotation: {yaw, 0.0, 0.0},
-            area_id: 0,
-            display_info: unit.display_info,
-            outfit_info: 0,
-            respawn_time_ms: 0,
-            patrol_path_id: nil,
-            designed: true,
-            plain: true,
-            housing: %{
-              residence_id: residence_id,
-              plot: plot_index,
-              plug_id: plug_id,
-              kind: unit.kind
-            }
-          }
-        end
-
-      nil ->
-        []
+  def prop_unit_spawns(residence_id, plot_index, plug_id, facing, {ax, ay, az}, owner_level \\ nil) do
+    for unit <- prop_units(plug_id, facing), {{dx, dy, dz}, yaw} <- places(unit) do
+      %{
+        entity_type: unit.entity_type,
+        creature_id: unit.creature_id,
+        quest_checklist_idx: 0,
+        position: [ax + dx, ay + dy, az + dz],
+        rotation: {yaw, 0.0, 0.0},
+        area_id: 0,
+        display_info: unit.display_info,
+        outfit_info: 0,
+        respawn_time_ms: 0,
+        patrol_path_id: nil,
+        designed: true,
+        plain: true,
+        housing: %{
+          residence_id: residence_id,
+          plot: plot_index,
+          plug_id: plug_id,
+          kind: unit.kind
+        }
+      }
+      |> Map.merge(Map.get(unit, :spawn, %{}))
+      |> Map.merge(unit_level(unit, owner_level))
     end
   end
+
+  # `level: :owner`: the owner's level, within the levels the unit's Creature2 has.
+  defp unit_level(%{level: :owner, creature_id: id}, level) when is_integer(level) do
+    case Store.get_creature_full(id) do
+      {:ok, %{minLevel: lo, maxLevel: hi}} when is_integer(lo) and is_integer(hi) and lo > 0 and hi >= lo ->
+        %{stat_overrides: [%{stat_id: 10, value: level |> max(lo) |> min(hi) |> Kernel./(1)}]}
+
+      _ ->
+        %{}
+    end
+  end
+
+  defp unit_level(_unit, _owner_level), do: %{}
 
   # Where a prop unit stands: its one place, or each of its places.
   defp places(%{places: places}), do: places

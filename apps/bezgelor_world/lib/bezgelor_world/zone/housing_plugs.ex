@@ -21,11 +21,12 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
 
   ## Units on the cell's props
 
-  A finished plug whose cell draws a prop the player uses stands its unit on
-  it (`Housing.Plugs.prop_unit_spawns/5`), spawned and removed with the plot's
+  A finished plug whose cell draws a prop the player uses stands its units on
+  them (`Housing.Plugs.prop_unit_spawns/6`), spawned and removed with the plot's
   nodes by `sync/1`: the Crafting Kiosk's and the BBQ Pit's crafting stations,
   near which the client offers its crafting windows and the server's craft
-  check (`BezgelorWorld.Crafting`) accepts them.
+  check (`BezgelorWorld.Crafting`) accepts them, the Wishing Well, the Vending
+  Machine's vendor, the Storage Unit's bank and the Training Grounds' dummy.
 
   ## Decay
 
@@ -128,7 +129,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   # plot index => plug id of the plots that should have nodes (or a prop unit) now.
   defp wanted(r, now) do
     for {index, %{plug_item_id: plug, build_state: @build_complete} = plot} <- r.plots,
-        Plugs.harvest(plug) != nil or Plugs.prop_unit(plug, facing(plot)) != nil,
+        Plugs.harvest(plug) != nil or Plugs.prop_units(plug, facing(plot)) != [],
         not decayed?(plot, now),
         into: %{},
         do: {index, plug}
@@ -184,7 +185,7 @@ defmodule BezgelorWorld.Zone.HousingPlugs do
   defp node_spawns(r, index, plug, gen, anchor) do
     socket_id = Plugs.plot_socket_id(r.property_info_id, index)
     nodes = Plugs.node_spawns(r.id, index, plug, anchor, socket_id)
-    units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor)
+    units = Plugs.prop_unit_spawns(r.id, index, plug, facing(r.plots[index]), anchor, Map.get(r, :owner_level))
     for spawn_def <- nodes ++ units, do: put_in(spawn_def.housing[:gen], gen)
   end
 
