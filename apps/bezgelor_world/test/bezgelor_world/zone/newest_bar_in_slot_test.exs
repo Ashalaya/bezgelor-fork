@@ -224,8 +224,11 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   test "an Exile takes off either power suit with the bar's last button" do
     # Thayd has both suits (70902 and 72523), and both show an Exile set 1646, whose third button is "Remove
     # Power Suit" (83760). The action bar is away until the suit is off.
+    # (the zone runs only the scripts it is given)
+    button = {:spell, [80_398, 83_760], BezgelorWorld.Scripts.SnowblowerSuit, nil}
+
     for suit <- [@suit, @thayd_suit] do
-      zone = start_zone()
+      zone = start_zone(scripts: [button])
       guid = enter(zone, connection())
       collect_packets(300)
       assert {@vehicle_slot, @suit_bar} = put_on(zone, guid, suit)
