@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
 
@@ -16,6 +17,8 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
   @event 365
   @mound 36_126
   @banner 8418
+  @dead 58_758
+  @bridge {2293.9, -803.8, 3059.3}
   @at_mound {2205.55, -780.84, 3069.78}
   @beside {2207.0, -780.8, 3068.5}
   @outside {2250.0, -790.0, 3060.0}
@@ -155,6 +158,37 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
       assert script_errors(zone) == []
     end
 
+    test "five dead Falkrin lie round Marshal Yatish once the banner step is done, on their backs",
+         %{id: id, zone: zone} do
+      dead = creatures_of(zone, @dead, @bridge, 25.0)
+      assert length(dead) == 5
+
+      # (the client lays them so in the hover mode, and with the sword on their side in the walk mode)
+      for c <- dead, do: assert(ServerEntityCreate.from_creature(c).mode == 2)
+
+      for {objectives, who, seen?} <- [{[0, 0], id, false}, {[1, 0], id + 1, true}] do
+        MemoryStore.save_quest(who, %{
+          id: @quest,
+          state: 1,
+          flags: 2,
+          objectives: objectives,
+          checklist: %{},
+          reset: nil
+        })
+
+        on_exit(fn -> MemoryStore.reset(who) end)
+        guid = enter(zone, connection(), id: who, position: @bridge, character: [level: 45])
+
+        assert eventually(
+                 fn ->
+                   hidden = Instance.hidden_units(zone, guid)
+                   Enum.all?(dead, &(&1.entity.guid in hidden != seen?))
+                 end,
+                 @patience
+               )
+      end
+    end
+
     test "the banner goes at once when it is lost, and it can be planted again", %{
       id: id,
       zone: zone
@@ -242,14 +276,9 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
              )
 
       # (nothing twice: a hit of who has the window opens no other)
-      waves = fn from ->
-        Enum.flat_map(from..4, &[{:status, @event, 3, &1}, {:wave, @event, &1}])
-      end
-
-      won = [{:end, @event, @success}]
-      assert packets(:helper) == [{:status, @event, 3, 0}] ++ waves.(1) ++ won
+      assert packets(:helper) == [{:status, @event, 3, 0} | won_from(1)]
       assert [{:status, @event, _, _} | rest] = packets(:owner)
-      assert rest == waves.(0) ++ won
+      assert rest == won_from(0)
 
       assert eventually(fn -> hd(objectives(id)) == 1 end, @patience)
       assert [%{state: 3, objectives: []}] = MemoryStore.load(other)
@@ -290,7 +319,7 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
                @patience
              )
 
-      # (the run goes on without them, and a hit from there opens nothing: the attackers follow that far)
+      # (the run goes on without them, and a hit from there opens nothing: 170 m off is too far)
       [first] = living(zone, elem(hd(@waves), 0))
       damage(zone, first.entity.guid, helper, 1)
       assert MapSet.size(script_state(zone, "PathHoldout").helpers) == 0
@@ -357,6 +386,10 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
               )
             )
 
+      # (each has the window once: the helper's hit that brings them onto the step opens no second one)
+      for name <- [:helper, :late],
+          do: assert(packets(name) == [{:status, @event, 3, 0} | won_from(1)], "#{name}")
+
       for id <- [other, third],
           do: assert(eventually(fn -> hd(objectives(id)) == 1 end, @patience), "#{id}")
 
@@ -380,8 +413,18 @@ defmodule BezgelorWorld.Quest.YatishsUltimatumTest do
                @patience
              )
 
-      assert packets(:helper) == before
+      # (the next wave comes after whatever coming in sent them: nothing did)
+      wave(zone)
+      sent = before ++ [{:status, @event, 3, 1}, {:wave, @event, 1}]
+      assert eventually(fn -> List.last(packets(:helper)) == List.last(sent) end, @patience)
+      assert packets(:helper) == sent
     end
+
+    # What a player who has the window is sent from a wave on, to the victory.
+    defp won_from(wave),
+      do:
+        Enum.flat_map(wave..4, &[{:status, @event, 3, &1}, {:wave, @event, &1}]) ++
+          [{:end, @event, @success}]
 
     # (the clock is held: each wave is sent by hand)
     defp wave(zone), do: trigger(zone, "PathHoldout", :on_timer, [:wave, nil])

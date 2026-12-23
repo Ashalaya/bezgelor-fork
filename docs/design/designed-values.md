@@ -6138,8 +6138,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     goes at once when the holdout is lost or won; that a lost one waits for the banner to be planted again; that its
     attackers turn back 116.5 m from where their fight began (the 80 m of the holdouts above and the 36.5 m from the
     marker to its farthest point), not at 80 m.
-  Where: `designed_quest_holdouts.json`, the rest as above. Status: designed (the last point), the rest from the client and
-  the recording.
+  - The dead at the hand-in: the recording (10:24 to 10:36) shows five dead red Falkrin round Marshal Yatish at the bridge.
+    They are the client's own row, Creature2 58758 ("DEAD - Scourwind Challenger", a corpse by its uiFlags), in view
+    once the banner step is done (prerequisite 28125): reference. No capture has them; their places and facings are
+    measured on a frame, whose camera was computed from Yatish, the relic node and the bones, and compared in the client,
+    to about a metre: derived. They are created in the hover mode (`"mode": 2`), in which the client lays the body on its
+    back, wings spread and without the sword, as on the frame; in the walk mode it lies on its side with it: derived.
+  Where: `designed_quest_holdouts.json`, `designed_scenery.json` (the dead), the rest as above. Status: designed (the
+  point that begins "Designed"), the rest from the client and the recording.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

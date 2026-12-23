@@ -33,8 +33,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout.Attacker do
 
   def on_signal(_name, _data, _ctx), do: :ok
 
-  # The attackers follow farther than a player may go from the place: from there a hit would open the window and the run's
-  # next look close it again.
+  # A player can hit an attacker from farther off than they may go from the place: from there a hit would open the window
+  # and the run's next look close it again.
   defp near?(ctx, player) do
     case Context.player(ctx, player) do
       %{position: position} ->
