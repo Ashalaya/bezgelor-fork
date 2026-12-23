@@ -1503,7 +1503,8 @@
     "creature_id": 35857
    },
    "look": [0, 10, 8000],
-   "clear_pause_ms": 3250,
+   "vigor": true,
+   "clear_pause_ms": 3000,
    "points": {
     "east": [-2158.11, -733.70, -3228.80],
     "north_east": [-2148.30, -733.20, -3239.30],
@@ -1518,37 +1519,44 @@
     [[31930, 1, "north_east"]]
    ],
    "defenders": {
-    "creatures": [35859, 35860, 35861, 35862],
+    "creatures": [35862, 35859, 35861, 35860],
     "at": [
+     [-2189.31, -734.35, -3236.24],
      [-2196.57, -735.41, -3231.93],
-     [-2184.85, -734.22, -3228.2],
      [-2190.63, -735.37, -3224.06],
-     [-2189.31, -734.35, -3236.24]
+     [-2184.85, -734.22, -3228.2]
     ],
     "arrive": {
      "from": [
+      [-2149.76, -737.73, -3273.59],
       [-2161.86, -736.85, -3266.73],
-      [-2155.27, -737.45, -3270.74],
       [-2154.11, -738.64, -3277.64],
-      [-2149.76, -737.73, -3273.59]
+      [-2155.27, -737.45, -3270.74]
      ],
      "speed": 7.5,
      "look": [
+      [-2186.01, -734.35, -3239.99],
       [-2200.02, -735.41, -3228.33],
-      [-2180.15, -734.22, -3226.55],
       [-2185.73, -735.37, -3225.01],
-      [-2186.01, -734.35, -3239.99]
+      [-2180.15, -734.22, -3226.55]
      ],
      "pose": 38185
     },
+    "health": [0.71, 0.76, 0.77, 0.71],
     "attacked": {
      "share": 0.03,
      "every_ms": 2000,
+     "spells": [
+      {"creature_id": 31690, "spell": 34564, "shares": [0, 0, 0, 0], "waves": [2], "of_wave": 1},
+      {"creature_id": 31690, "spell": 34564, "shares": [0, 0.03, 0.03, 0.067], "waves": [4]},
+      {"creature_id": 31691, "spell": 34564, "shares": [0, 0.03, 0.03, 0.067], "waves": [4]},
+      {"creature_id": 31930, "spell": 34565, "shares": [0, 0.285]}
+     ],
      "text_ids": [
+      [492022, 492023, 492024, 492025, 492026],
       [491983, 491985, 491986, 491987, 491988],
-      [491997, 491998, 491999, 492000, 492001],
       [492012, 492013, 492014, 492015, 492016],
-      [492022, 492023, 492024, 492025, 492026]
+      [491997, 491998, 491999, 492000, 492001]
      ]
     },
     "leave": {
@@ -1567,6 +1575,7 @@
     }
    ],
    "field_provenance": {
+    "vigor": "reference",
     "start": "reference",
     "look": "derived",
     "waves": "reference",
@@ -1576,7 +1585,7 @@
     "lines": "guess"
    },
    "provenance": "guess",
-   "basis": "Recording of the released game, Ghost Ravenstorm, \"Ellevar - Lori Nalius\", captured 2018-11-27, https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728 (4:38:48 to 4:40:03): the flare starts it as its cast bar ends, it burns with pink smoke for 8 s (its StandState 10, seen in the client), four Injured Radiant Defenders in the window run in from the north-east, are there 7 to 9 s later (the chua last) and kneel round the flare, none turned to it; five waves (two Darkfang Prowlers 31690, two Prowlers, a Prowler and a Darkfang Hunter 31691, a Hunter and a Prowler, the Darkfang Packleader 31930: the rows described \"Holdout - Dagun - Ellevar Tract 3 Episode 2\"), each next one 3.2 to 3.3 s after the last kill; the attackers go for the defenders and turn on the player who hits them; the defenders cry out as they are attacked; after the victory one speaks, in a bubble and not in the chat, and they run off to the west about 0.9 s after it. No ring is seen on the ground. The defenders are Creature2 35859 to 35862 (\"Injured Radiant Defender - Holdout Def - ... - Q6648\"), their places WorldLocation2 28112 to 28115, in the same order: the recording has the chua (35861) at the third and the mechari (35862) at the fourth. Where they start (28120 to 28123) and where they go (28268) are WorldLocation2 rows no table names, which fit the recording; the order of the start points fits the chua's longer way. The attackers' points are WorldLocation2 23544, 23545, 23546 and 24592, matched to each attacker by the camera's position, worked out from the defenders' places; the Prowler of the third wave is the least sure. Guesses: the pose (Kneel Pose 38185), what a swing costs a defender (3%: in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%), that it swings every 2 s, which defender has which of the four sets of the same lines, and who speaks after the victory."
+   "basis": "Recording of the released game, Ghost Ravenstorm, \"Ellevar - Lori Nalius\", captured 2018-11-27, https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728 (4:38:48 to 4:40:03): the flare starts it as its cast bar ends, it burns with pink smoke for 8 s (its StandState 10, seen in the client), four Injured Radiant Defenders in the window run in from the north-east, are there 7 to 9 s later (the chua last) and kneel round the flare, none turned to it; five waves (two Darkfang Prowlers 31690, two Prowlers, a Prowler and a Darkfang Hunter 31691, a Hunter and a Prowler, the Darkfang Packleader 31930: the rows described \"Holdout - Dagun - Ellevar Tract 3 Episode 2\"), each next one 3.0 to 3.3 s after the last kill (the record has the shortest of them, 3.0 s); the attackers go for the defenders and turn on the player who hits them; the defenders cry out as they are attacked; after the victory one speaks, in a bubble and not in the chat, and they run off to the west about 0.9 s after it. No ring is seen on the ground. The defenders are Creature2 35859 to 35862 (\"Injured Radiant Defender - Holdout Def - ... - Q6648\"), their places WorldLocation2 28112 to 28115, 35859 at the first and so on: the recording has the chua (35861) at the third and the mechari (35862) at the fourth. The record lists them as the window's rings stand on the recording: the north one, the west one, the south one and the east one. Where they start (28120 to 28123) and where they go (28268) are WorldLocation2 rows no table names, which fit the recording; the order of the start points fits the chua's longer way. The attackers' points are WorldLocation2 23544, 23545, 23546 and 24592, matched to each attacker by the camera's position, worked out from the defenders' places; the Prowler of the third wave is the least sure. The defenders come in hurt: their health rings, read at 4 frames a second, stand at 71, 76, 77 and 71% from the start. The first is the north one (it alone falls as the first wave bites that one), the second the west one (it alone falls as the fourth wave first bites that one, and as the cone on it lands), the fourth the east one (the Packleader's strip), so the third is the south one. A hit of a Prowler or a Hunter takes 3%. The two of the fourth wave open with a red cone on their defender (4:39:41.5 to 4:39:44), which costs it 3, 3 and 7% within that time: Spell4 34564 \"Dagun (Packleader) - Gnashing Teeth\", a cone of 5 m whose hits come 0.3, 0.9 and 2.7 s after it begins, their damage as 0.8 to 0.8 to 1.8. One of the second wave opens with the same cone (4:39:17.6 to 4:39:20), on the ground beside its defender, whom it does not hurt. The defenders cry out three times in all, as a cone or the strip lands, and at no bite. The attackers are at their defenders 3 to 4 s after they are announced. The Packleader opens from afar with a red strip on its defender (4:39:50.5 to 4:39:52.3), which costs it 28%. Guesses: that this spell is 34565 \"Dagun (Shared) - Dagun Dash\", the dagun spell of a strip in parts whose hit comes 2.1 s after it begins; the pose (Kneel Pose 38185), that an attacker swings every 2 s, which defender has which of the four sets of the same lines, and who speaks after the victory. The player's buffs show the holdout's Vigor (Spell4 33794, its icon) through it."
   },
   {
    "objective_id": 10289,

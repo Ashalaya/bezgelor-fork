@@ -7098,7 +7098,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     same words, text 491983 to 492026; 324678): reference.
   - From the recording ([Ghost Ravenstorm, 2018](https://www.youtube.com/watch?v=jI__2rhHVUw&t=16728), 4:38:48 to
     4:40:03, read at 1 to 4 frames a second): lighting the flare starts it, and it burns with pink smoke for 8 s; the four defenders run
-    in and kneel round the flare, none turned to it; the attackers of each wave; 3.2 to 3.3 s from a wave's last death to the next wave; that
+    in and kneel round the flare, none turned to it; the attackers of each wave; 3.0 to 3.3 s from a wave's last death to the next wave; that
     the attackers go for the defenders, who cry out; one defender's words at the victory, and that they run off to the
     west about 0.9 s after it; no ring on the ground: reference.
   - The defenders' places (WorldLocation2 28112 to 28115), where they start (28120 to 28123) and where they go (28268),
@@ -7108,13 +7108,22 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     worked out from the four places, to 2 to 7 pixels; the Prowler of the third wave is the least sure: derived. The
     defenders' speed, 7.5 m/s, has them in place 6.6 to 8.7 s after the flare is lit, the recording after 7 to 9 s:
     derived.
+  - Radiant Medic Vacuna (31660) says LocalizedText 324682 as she is talked to and 324688 6 s later, before the flare is
+    lit: reference (4:38:40 and 4:38:46; on the recording the step is done with the second line, here with the talk).
+    That she says them again to who talks to her again before that: designed. `Scripts.MedicVacuna`.
   - The flare burns in StandState 10 and is out in 0; the others up to 9 show nothing in the client: derived.
   - Guess: the spell they kneel with ("Kneel Pose" 38185); that a swing costs a defender 3% of its health, every 2 s
     (in the recording a hit of a Prowler or a Hunter takes 2 to 6% of a defender's health ring, mostly about 3%);
     which defender has which of the four sets of lines, and who speaks at the victory. Their sets also have lines of
     somebody nearly dead ("I'm about to die..."), which are not said.
-  - Not done: in the recording the defenders come in hurt (their rings about three quarters full), and the one hit of the
-    Packleader takes about a quarter of a ring.
+  - What they lose, from their health rings, read at 4 frames a second (full is an arc of 270 degrees): they come in at
+    71, 76, 77 and 71%, the rings being the north, the west, the south and the east one; the two of the fourth wave open with a red cone on the west and the north one, which costs 3, 3
+    and 7% within 2.5 s; the Packleader opens with a red strip on the east one, which costs 28%: reference. The
+    cone is Spell4 34564 "Dagun (Packleader) - Gnashing Teeth", whose hits come 0.3, 0.9 and 2.7 s after it begins and
+    do 0.805, 0.805 and 1.785 of its damage value: derived. Guess: that the strip is 34565 "Dagun (Shared) - Dagun
+    Dash" (a strip in four parts, up to 14 m away, its hit 2.1 s after it begins). One of the second wave's two opens with the cone as well, on the ground beside its defender,
+    who loses nothing by it: reference (which of the two is the first in range: designed). The other attackers of the
+    first three waves only bite. The defenders cry out three times, as a cone or the strip lands, and at no bite.
   Where: `designed_quest_holdouts.json`. Status: guess (the guesses), the rest from the client and the recording.
 - **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
   "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
