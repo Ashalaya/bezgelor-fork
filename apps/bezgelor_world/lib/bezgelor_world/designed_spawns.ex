@@ -115,7 +115,11 @@ defmodule BezgelorWorld.DesignedSpawns do
       faction1: e["faction1"],
       faction2: e["faction2"],
       respawn_time_ms: e["respawn_time_ms"] || 0,
-      patrol_path_id: nil,
+      # None unless the entry gives one: the Spline2 it goes along, with the client's spline mode and its pace (m/s), as
+      # a captured spawn's (`Zone.Creatures`).
+      patrol_path_id: e["patrol_path_id"],
+      patrol_mode: e["patrol_mode"],
+      patrol_speed: e["patrol_speed"],
       stat_overrides:
         [%{stat_id: 10, value: (e["level"] || 1) * 1.0}] ++ health(e["health"]) ++ stand_state(e["stand_state"]),
       designed: true,

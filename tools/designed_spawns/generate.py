@@ -259,7 +259,29 @@ SPIRIT_WALKER = ("on the marker of the step (WorldLocation2 23356), facing as th
                  "examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them")
 PORTABLE_GENERATOR = ("stands on the map's own generator (prop %d, prp_arkship_generatorsmall_000.m3, the model the unit is "
                       "drawn with), lying on its side as that prop does")
+LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the "
+             "client's collision mesh; turned to the camp's stage, a guess")
+MARKER_FACING = "turned as the marker is, as the captured singers of the Exiles' quest are"
 CORRECTED_PLACES = {
+    # "Fallen Stars" (Exile 9621, Dominion 9618; GitHub #3061): the last step's target group holds the leads of both factions,
+    # so the first of the two quests, 9618, places all six, on one ring round its camp's marker. Jabbithole's users saw each of them in the
+    # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
+    # (WorldLocation2 47080 and 46800), a guess.
+    (1061, 65070, 9618): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505, 'reference', {'area': 4158}),
+    (1061, 65072, 9618): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707, 'reference', {'area': 4158}),
+    (1061, 65074, 9618): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868, 'reference', {'area': 4158}),
+    (1061, 63620, 9618): ((4125.0, -935.94, -4391.0), LEAD_SEEN, -0.4441, 'reference'),
+    (1061, 64909, 9618): ((4138.0, -935.01, -4385.0), LEAD_SEEN, -0.2077, 'reference'),
+    # (Ambar was seen at (4141, -4406), on a door of the client's map: she stands 1 m beside it.)
+    (1061, 64914, 9618): ((4142.0, -934.95, -4406.0), "1 m beside " + LEAD_SEEN, -0.2181),
+    # Who is caught at a step's marker faces as the marker does, as the captured two of the Exiles' quest do.
+    (1061, 65054, 9621): ((4615.161, -943.983, -4430.596), MARKER_FACING, 1.2867),
+    # (The rules put these two 3 m beside their twins of 9618, which a player of 9621 does not see.)
+    (1061, 65057, 9621): ((4071.335, -946.419, -4557.526), "its twin of 9618 is out of the player's view", 0.0),
+    (1061, 65056, 9621): ((4326.033, -970.691, -4682.655), "its twin of 9618 is out of the player's view"),
+    (1061, 64870, 9618): ((4615.161, -943.983, -4430.596), MARKER_FACING, 1.2867),
+    (1061, 63555, 9618): ((4331.522, -930.287, -4267.64), MARKER_FACING, 0.4749),
+    (1061, 64847, 9618): ((4355.912, -946.79, -4493.479), MARKER_FACING, 2.5397),
     # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
     # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
     # quest's use of it (an 'activate' unit, 5 m reach) is unchanged.
@@ -504,6 +526,24 @@ SCRIPT_SPAWNED = {
     # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
     (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
 }
+
+# People to speak with who come back when they are killed (NPCs do not otherwise): the six who may lead the band of "Fallen
+# Stars" (9618, 9621). A player of the other faction's quest sees them too, and can kill them.
+RESPAWNING_NPCS = {63620, 64909, 64914, 65070, 65072, 65074}
+
+# Units that walk a spline of the client's (Spline2), as captured spawns do: (world, creature, quest) -> (spline, client
+# spline mode, pace in m/s, why).
+PATROLS = {
+    # "Fallen Stars" (GitHub #3061): the ring of 18 m round the Exanite Resonance Tower that begins at the step's marker
+    # (WorldLocation2 46995). Mode 2 goes round and round; the table's frame times are the distance along it, so the pace
+    # is a guess.
+    (1061, 65056, 9621): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker and on which Jabbithole's "
+                                         "users saw her some 80 times; her pace, 3 m/s, is the most common one of "
+                                         "captured patrols, a guess"),
+    (1061, 64887, 9618): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker, as her twin 65056 of the "
+                                         "Exiles' quest does; her pace, 3 m/s, is the most common one of captured "
+                                         "patrols, a guess"),
+}
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height.
@@ -553,6 +593,11 @@ PLACED_REPEATABLES = {
     # stands there from them and this entry places nothing while it does.
     7488: "Electrical Disturbance, Crimson Badlands level 50 daily: the second Surge Beacon Placement 36373 at objective "
           "13569's marker 28609",
+    # GitHub #3061: only the Webbed and the Devoured Singer of the Exiles' quest are captured; nobody else of the band stood anywhere.
+    9621: "Fallen Stars, The Defile level 50 daily (Exile): the Sticky, Desynced and Lead Singer 65054, 65056, 65057 at their "
+          "steps' markers 46989, 46995, 46789, and the three who may lead the band, 65070, 65072, 65074, in Hope's Dare",
+    9618: "Fallen Stars, The Defile level 50 daily (Dominion): the five singers 63555, 64847, 64870, 64887, 63616 at the same "
+          "markers, and the three who may lead the band, 63620, 64909, 64914, in Final Light",
 }
 
 # Quests whose several units of one creature may stand near each other (the 40 m same-creature spacing, `NEARBY`, is
@@ -3100,13 +3145,15 @@ def main():
         A list of positions stands that many units of the creature, in the order the rules placed them. An optional third
         element is the unit's rotation (a yaw alone, or yaw, pitch, roll in radians), for a unit whose facing was checked in the game, or
         a list of rotations, one for each position of a list.
-        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise).
+        A correction may end with its provenance ('reference' for a retail sighting; derived otherwise), and may name the
+        WorldZone it moves the unit to as {'area': id}.
         A unit named in ACTIVE_PROPS is bound to that prop of the map."""
         if missing := set(ACTIVE_PROPS) - {key[:3] for key in CORRECTED_PLACES}:
             sys.exit('ACTIVE_PROPS: no CORRECTED_PLACES entry for %s' % sorted(missing))
         for key, (target, why, *extra) in sorted(CORRECTED_PLACES.items()):
             how = [x for x in extra if isinstance(x, str)]
-            turn = [x for x in extra if not isinstance(x, str)]
+            area = next((x['area'] for x in extra if isinstance(x, dict)), None)
+            turn = [x for x in extra if not isinstance(x, (str, dict))]
             world, cid, qid = key[:3]
             targets = target if isinstance(target, list) else [target]
             hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == (world, cid, qid)
@@ -3121,6 +3168,8 @@ def main():
                 to_world, pos = t if len(t) == 2 else (world, t)
                 e['world_id'] = to_world
                 e['position'] = [round(v, 4) for v in pos]
+                if area:
+                    e['area_id'] = area
                 if rotation:
                     e['rotation'] = [round(v, 6) for v in rotation]
                 if (world, cid, qid) in ACTIVE_PROPS:
@@ -3148,6 +3197,21 @@ def main():
             mark_unplaced(cid, role, qid, SCRIPT_SPAWNED[cid, qid])
 
     leave_to_scripts()
+
+    for e in out:
+        if e['creature_id'] in RESPAWNING_NPCS:
+            e['respawn_time_ms'] = RESPAWN_MS
+
+    def set_patrols():
+        for key, (spline, mode, speed, why) in sorted(PATROLS.items()):
+            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == key]
+            if len(hits) != 1:
+                sys.exit('PATROLS: creature %d of quest %d in world %d matches %d placed units, not 1'
+                         % (key[1], key[2], key[0], len(hits)))
+            hits[0].update(patrol_path_id=spline, patrol_mode=mode, patrol_speed=speed)
+            hits[0]['basis'] += '; ' + why
+
+    set_patrols()
 
     # Units that stand on captured checklist units (#1261). An ActivateTargetGroupChecklist objective (type 14) whose
     # units the capture never saw, whose QuestDirection lists one entry per unit of its count, each within

@@ -1656,6 +1656,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   defp apply_action(state, key, {:stop, who}, _e),
     do: update_creatures(state, units(state, key, who), &CreatureCombat.script_stop(&1, now()))
 
+  # Whoever walks a patrol stands still for `ms`, then walks on from there (a singer spoken with).
+  defp apply_action(state, key, {:pause_patrol, who, ms}, _e),
+    do: update_creatures(state, units(state, key, who), &CreatureCombat.script_pause_patrol(&1, now(), ms))
+
   # The casts the creatures have under way stop (a boss's channel as he leaps away: Wrathbone's transitions).
   defp apply_action(state, key, {:stop_casting, who}, effect),
     do: Enum.reduce(units(state, key, who), state, &effect.(&2, {:stop_casting, &1}))
