@@ -3970,8 +3970,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   back when it does (`Zone.VisibilityGates`, `Zone.Instance` `refresh_gates/2`, `CreatureView.enter_world/3`).
   Gates of quest conditions are applied (QuestState 6, QuestObjective 68, IsObjectiveActive 43, the
   objective progress types 22, 23, 33-36, and nested prerequisites of those); a gate with any other condition
-  (a level, a faction, a public event) is not, and its unit stays in view as before unless `Zone.VisibilityGates`
-  has a gate of its own for it. In the levelling worlds
+  (a level, a faction, a public event) is generally not, and its unit stays in view as before unless
+  `Zone.VisibilityGates` has a gate of its own for it. In the levelling worlds
   that is 2,186 captured spawns of 473 creatures and 180 designed spawns of 148. Units spawned after the zone
   loads (scripts) are not gated unless their creature has a spawn at load; a unit spawned for one player alone
   (`only_for`) is not hidden from them by these gates (2026-12-22, #1441). Basis: the client table (derived);
