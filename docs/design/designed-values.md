@@ -5058,19 +5058,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   what one player saw of another's), or the client's handling of the node
   events. Where: `tools/escort_routes/generate.py`, `priv/data/escort_routes.json`,
   `escorts.ex`, `scripts/escorts.ex` (`@tick_ms`, `@wait_ms`), `zone/instance.ex`
-  `ride_over/3`, `hide_unit_for/3`. (8) **Jumps** (4526, player reports
-  1192, 1208): Spline2 3377 leaves the ground upward after travelled nodes
-  **11** and **17**, about 15 m each time. A follower within **15 m** of the
-  foot (sideways), once the Anomaly has gone up, is given Spell4 **24881**
-  ("Anomaly Chaser - Q3827 - Jump and Speed boost": JumpHeight x5, gravity
-  x0.3, speed x2, 10 s) and **79423** ("Northern Wilds - Q4526", a slow fall,
-  10 s; it does not raise the jump), again every **5 s** while they stay.
-  Basis: the spline against the terrain heights; the quest's closing text (the
-  player leaps to great heights under the anomaly's influence). Which spells
-  and nodes retail used is not known (24881 names quest 3827, which is not in
-  the client's quest table). Whether 24881 clears both rises is untested in
-  the client. Where: `escort_routes.json` `jumps`, `escorts.ex` (`@jump_range`,
-  `@jump_again_ms`), `scripts/escorts.ex`. (9) A **protect** escort (a quest's
+  `ride_over/3`, `hide_unit_for/3`. (8) The Spatial Anomaly's
+  way (4526) is one of these routes, but its unit is no escort: it is flown as an **anomaly chase**
+  ("Anomaly chases", in the section "Travel: Eldan Teleporters and the Exo-Lab doors"). (9) A **protect** escort (a quest's
   "Protect <unit> as he digs ...", 5064, player report 2869) brings the quest's
   own units with it. Its walker, at points along the route, spawns the quest's
   **attackers**: the Creature2 rows whose description names the quest and that
@@ -10326,20 +10316,48 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is kept inside. Provenance derived (the markers and units are the client's and the capture's; no table names
   the trip). Where: `objective_teleports.json` (hand-written entries), `ObjectiveTeleports.exit_unit/2`. Status:
   designed.
-- **Spatial Anomaly (5684): finished on the ground** (2026-11-30, production reports 26, 114, 126, 182, bez-012g):
-  the only step, "Follow the Spatial Anomaly and Try to Catch It" (8476), completes at a marker beside Researcher Zum
-  (creature 25378, captured at y -864.3) 75 m above the terrain; no ramp, creature or anomaly in the client data
-  leads there (the quest's own buffs, Spell4 51694 and 31091, have no caster). The first design lifted the player
-  to that marker; a client test on a test server found no platform and no Zum to hand in to ("the client shows no
-  floor"). Designed now, all on the ground: standing within 15 m of WorldLocation2 24644 (the Tier 1 discovery spot
-  at the foot of the plateau, where the reporters stood) completes the step (`designed_quest_areas.json`,
-  `"also": true`). Since 2026-12-05 (player reports 683, 951) the ground under the marker the map shows completes it
-  too: within **40 m** of WorldLocation2 18214 sideways and up to **90 m** below it (`columns`). A player who goes to
-  the marker's x and z stands 26 m from 24644, outside its 15 m. Guess: 40 m takes in that spot and a captured
-  guard's ground 18 m south; what stands under the marker in the client is not known. Zum has a second spawn 3 m east of that spot, on the ground (`GROUND_RECEIVERS` in
-  `tools/designed_spawns/generate.py`; the captured spawn stays); `/c tp next` goes to the ground spot
-  (`travel_locations`), never to the marker in the air. No lift. Provenance guess. Where: `designed_quest_areas.json`,
-  `designed_spawns.json`, `Quest.DesignedAreas`, `Quest.Info`, `TeleportShortcuts`. Status: designed.
+- **Anomaly chases (5684, GitHub #977, 2026-12-23).** "Follow the Spatial Anomaly and Try to Catch It" (8476): the
+  anomaly appears over the pile as the quest is accepted, waits **1.5 s**, flies the client's Spline2 6898 at **9
+  m/s** without waiting for anybody, and is gone **1 s** after its end. At the nodes the spline marks with event 2 or
+  3 (Spline2Node `eventId`: nodes 2, 3 and 10) it leaves a residue. Who comes within **6 m** of one casts Spell4 31091
+  on themselves (JumpHeight x10, speed x1.5, 26 s), once each time they come to it. The lines (LocalizedText 123191,
+  685893, 123231, 123232, 152148) and Researcher Zum's 215751 as the player comes within **8 m** go with it. Whoever
+  crosses the plateau's circle, in or out, or has been in it and drops from its height, casts 51694 (no falling
+  damage, 4 s) **0.4 s** later (0.6 s in the recording, with our look every 0.25 s). Seen in a retail recording of
+  2016-09-23 (https://www.youtube.com/watch?v=nZxxI5pXuns) and one of 2016-11-21
+  (https://www.youtube.com/watch?v=uu4avnomefU, from 4:29, partly at double speed): the lines, the wait, the speed,
+  the spells, that the step is done by the player's arrival and not the anomaly's. Guesses: the units (Creature2
+  12535, the anomaly of the twin quest 4526, and 14014, the green residual effect; no row names Crimson Isle's); the
+  residue's radius (taken from 5 to 6 m); that it works again each time; when Zum's second line, 361125, follows the
+  first (**6 s**; seen in the recording of 2016-11-21 after a cut, not within 4 s in the other), if the quest is not
+  handed in yet; the 8 m of Zum's line; how long the panels of 123231 (**8 s**) and 123232 (**5 s**) stay; the 1 s at
+  the end, inferred from the speed; the edge as a circle of **12 m** about the step's marker, down to **6 m** below
+  it; one anomaly per player, seen by them alone; that the residues outlast the anomaly, at most until the quest is
+  handed in; that a player who has not handed the quest in, back within `escort_start_range` of the pile, gets a new
+  anomaly once the last one is gone, without the lines of its start unless they left the zone or dropped the quest in
+  between. Where: `anomaly_chases.json`, `anomaly_chases.ex`, `scripts/anomaly_chases.ex`. Status: designed.
+- **Anomaly chases: the Exile twin (4526, GitHub #1316, 2026-12-23).** "Follow the Spatial Anomaly" (6165) is flown
+  the same way: Spline2 3377 at 9 m/s, off **at once** when the wreckage is found, residues at nodes 10 and 16, each
+  giving Spell4 25466 (JumpHeight x10, 16 s), and 79423 (a slow fall, 10 s) for a player who crosses the top's circle
+  outwards, or has been in it and drops from its height; none on the way in. The step is done once the anomaly has got
+  to the top (the first node with event 4, 12.8 s after it set off), where it circles until its spline ends. Seen in a
+  retail recording of 2016-09-18 (https://www.youtube.com/watch?v=2aACq9Zg0KE, from 7:37), partly at double speed; the
+  9 m/s are measured in 5684's recording of 2016-09-23. Timed at double speed, 4526's own recording gives 9.2 m/s to
+  the first residue and 7.7 m/s after it. Guesses: that the player must be within **40 m** of the anomaly and at most
+  **25 m** below it, at that moment or while it circles, the top's edge as a circle of **14 m** about the middle of
+  the circling nodes, and the units, the residue's radius, the 0.4 s, the 6 m down and the panels' times of 5684's
+  entry, with **5 s** for 123191. It also starts for a player within `escort_start_range` of the end of the way (rule
+  1 of "Escorts and tours"). It replaces the walk at 3 m/s and the spells 24881 and 79423 that the escort script gave
+  a follower at the foot of its two rises (2026-12-05). Where: as above. Status: designed.
+- **Spatial Anomaly (5684): finished on the plateau again** (2026-12-23, GitHub #977): from 2026-11-30 the step also
+  completed on the ground (within 15 m of WorldLocation2 24644, and from 2026-12-05 in a column of 40 m under the
+  marker 18214) and Researcher Zum had a second spawn there, since nothing led up to the plateau (production reports
+  26, 114, 126, 182, 683, 951) and a client test, before the anomaly was there, found no floor on it. The recordings
+  show the player reach it with the residues' jump and hand in there, and the client's own geometry has the floor: the
+  prop `prp_rock_deradune_craggypillars_001.m3`, 0.01 m under Zum's captured spawn and some 8 m or more about the
+  marker (`tools/placement_check`). The stand-ins are gone: the step completes at its marker (18214, 15 m), the
+  hand-in is the captured Zum's. Where: `Quest.ObjectiveRules.at_location?/3`. Status: reference (recordings: the step
+  and the hand-in on the plateau); designed (the 15 m, a general rule).
 - **Objective teleports, generated (2026-11-30, bez-8ta3).** `tools/objective_teleports/generate.py` reads every
   teleporter step (an objective whose text, creature links spelled out, says to use, take, enter, ride, launch, go
   through or activate a teleporter, transporter, portal, teleport pad or transport ship) and keeps the hand-written

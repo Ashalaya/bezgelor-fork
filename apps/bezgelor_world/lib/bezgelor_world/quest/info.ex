@@ -233,14 +233,13 @@ defmodule BezgelorWorld.Quest.Info do
   # A designed place added to an objective that has markers of its own (`"also": true`).
   defp put_designed_area(%{type: @enter_area, locations: locations} = o) do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
-      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers that
-      # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player. A record
+      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers the
+      # player cannot reach, whichever is nearer to the player. A record
       # that adds only zones (Metal Maw Prime 5827, #1609) leaves it to the objective's own markers.
       %{also: true} = area ->
         o
         |> Map.put(:locations, area.world_locations ++ locations)
         |> put_travel_locations(area.world_locations)
-        |> Map.put(:columns, area.columns)
         |> Map.put(:zones, Map.get(o, :zones, []) ++ area.zones)
 
       # `"replace": true`: the designed places instead of the objective's own markers.

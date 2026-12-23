@@ -1685,7 +1685,7 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   """
   def location_objective?(objective) do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
-    # it goes) is done when its unit arrives, not when the player is there (BezgelorWorld.Escorts).
+    # it goes) is done by its unit, not by the player being at the marker (BezgelorWorld.Escorts).
     # An EnterArea that a ride also does ("Travel to Sylvan Glade", 16393: the Caravan Kurg) stays a
     # place: getting there some other way is travelling there (reports 1660, 1936, 1977). So does a
     # marker step a ride also does ("Escape the blast", 12933: Lukov's Speeder).
@@ -2716,27 +2716,24 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   markers: within the WorldLocation2 radius (at least #{@min_radius}, since most
   markers are points with radius 1; for an EnterArea that says to move through its
   target, the radius plus the pass-through reach and no floor) horizontally, and within its
-  maxVerticalDistance (or the radius, at least #{@min_height}) vertically; or
-  inside one of its designed columns (`Quest.DesignedAreas`: the ground under a
-  marker in the air).
+  maxVerticalDistance (or the radius, at least #{@min_height}) vertically.
   """
-  def at_location?(objective, world_id, {x, y, z} = position) do
-    in_column?(objective, world_id, position) or
-      Enum.any?(Map.get(objective, :locations, []), fn id ->
-        case Store.get_world_location(id) do
-          {:ok, %{worldId: ^world_id} = l} ->
-            radius = marker_radius(objective, l.radius || 0.0)
-            vertical = Map.get(l, :maxVerticalDistance) || 0.0
-            height = if vertical > 0, do: vertical, else: max(radius, @min_height)
+  def at_location?(objective, world_id, {x, y, z}) do
+    Enum.any?(Map.get(objective, :locations, []), fn id ->
+      case Store.get_world_location(id) do
+        {:ok, %{worldId: ^world_id} = l} ->
+          radius = marker_radius(objective, l.radius || 0.0)
+          vertical = Map.get(l, :maxVerticalDistance) || 0.0
+          height = if vertical > 0, do: vertical, else: max(radius, @min_height)
 
-            dx = x - l.position0
-            dz = z - l.position2
-            dx * dx + dz * dz <= radius * radius and abs(y - l.position1) <= height
+          dx = x - l.position0
+          dz = z - l.position2
+          dx * dx + dz * dz <= radius * radius and abs(y - l.position1) <= height
 
-          _ ->
-            false
-        end
-      end)
+        _ ->
+          false
+      end
+    end)
   end
 
   # An EnterArea step that says to move through its target (`pass_through_text?/1`) is the target's
@@ -2753,20 +2750,4 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   defp marker_radius(_objective, radius), do: max(radius, @min_radius)
-
-  defp in_column?(objective, world_id, {x, y, z}) do
-    Enum.any?(Map.get(objective, :columns, []), fn column ->
-      case Store.get_world_location(column.world_location) do
-        {:ok, %{worldId: ^world_id} = l} ->
-          dx = x - l.position0
-          dz = z - l.position2
-
-          dx * dx + dz * dz <= column.radius * column.radius and y <= l.position1 and
-            l.position1 - y <= column.depth
-
-        _ ->
-          false
-      end
-    end)
-  end
 end
