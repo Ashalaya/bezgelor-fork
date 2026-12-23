@@ -5032,19 +5032,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   what one player saw of another's), or the client's handling of the node
   events. Where: `tools/escort_routes/generate.py`, `priv/data/escort_routes.json`,
   `escorts.ex`, `scripts/escorts.ex` (`@tick_ms`, `@wait_ms`), `zone/instance.ex`
-  `ride_over/3`, `hide_unit_for/3`. (8) **Jumps** (4526, player reports
-  1192, 1208): Spline2 3377 leaves the ground upward after travelled nodes
-  **11** and **17**, about 15 m each time. A follower within **15 m** of the
-  foot (sideways), once the Anomaly has gone up, is given Spell4 **24881**
-  ("Anomaly Chaser - Q3827 - Jump and Speed boost": JumpHeight x5, gravity
-  x0.3, speed x2, 10 s) and **79423** ("Northern Wilds - Q4526", a slow fall,
-  10 s; it does not raise the jump), again every **5 s** while they stay.
-  Basis: the spline against the terrain heights; the quest's closing text (the
-  player leaps to great heights under the anomaly's influence). Which spells
-  and nodes retail used is not known (24881 names quest 3827, which is not in
-  the client's quest table). Whether 24881 clears both rises is untested in
-  the client. Where: `escort_routes.json` `jumps`, `escorts.ex` (`@jump_range`,
-  `@jump_again_ms`), `scripts/escorts.ex`. (9) A **protect** escort (a quest's
+  `ride_over/3`, `hide_unit_for/3`. (8) The Spatial Anomaly's
+  way (4526) is one of these routes, but its unit is no escort: it is flown as an **anomaly chase**
+  ("Anomaly chases", in the section "Travel: Eldan Teleporters and the Exo-Lab doors"). (9) A **protect** escort (a quest's
   "Protect <unit> as he digs ...", 5064, player report 2869) brings the quest's
   own units with it. Its walker, at points along the route, spawns the quest's
   **attackers**: the Creature2 rows whose description names the quest and that
@@ -9518,6 +9508,19 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   handed in; that a player who has not handed the quest in, back within `escort_start_range` of the pile, gets a new
   anomaly once the last one is gone, without the lines of its start unless they left the zone or dropped the quest in
   between. Where: `anomaly_chases.json`, `anomaly_chases.ex`, `scripts/anomaly_chases.ex`. Status: designed.
+- **Anomaly chases: the Exile twin (4526, GitHub #1316, 2026-12-23).** "Follow the Spatial Anomaly" (6165) is flown
+  the same way: Spline2 3377 at 9 m/s, off **at once** when the wreckage is found, residues at nodes 10 and 16, each
+  giving Spell4 25466 (JumpHeight x10, 16 s), and 79423 (a slow fall, 10 s) for a player who crosses the top's circle
+  outwards, or has been in it and drops from its height; none on the way in. The step is done once the anomaly has got
+  to the top (the first node with event 4, 12.8 s after it set off), where it circles until its spline ends. Seen in a
+  retail recording of 2016-09-18 (https://www.youtube.com/watch?v=2aACq9Zg0KE, from 7:37), partly at double speed; the
+  9 m/s are measured in 5684's recording of 2016-09-23. Timed at double speed, 4526's own recording gives 9.2 m/s to
+  the first residue and 7.7 m/s after it. Guesses: that the player must be within **40 m** of the anomaly and at most
+  **25 m** below it, at that moment or while it circles, the top's edge as a circle of **14 m** about the middle of
+  the circling nodes, and the units, the residue's radius, the 0.4 s, the 6 m down and the panels' times of 5684's
+  entry, with **5 s** for 123191. It also starts for a player within `escort_start_range` of the end of the way (rule
+  1 of "Escorts and tours"). It replaces the walk at 3 m/s and the spells 24881 and 79423 that the escort script gave
+  a follower at the foot of its two rises (2026-12-05). Where: as above. Status: designed.
 - **Spatial Anomaly (5684): finished on the ground** (2026-11-30, production reports 26, 114, 126, 182, bez-012g):
   the only step, "Follow the Spatial Anomaly and Try to Catch It" (8476), completes at a marker beside Researcher Zum
   (creature 25378, captured at y -864.3) 75 m above the terrain; no ramp, creature or anomaly in the client data
