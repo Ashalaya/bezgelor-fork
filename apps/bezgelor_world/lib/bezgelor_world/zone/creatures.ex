@@ -1530,7 +1530,12 @@ defmodule BezgelorWorld.Zone.Creatures do
     end_auras_on_death(creature_state)
 
     position =
-      case CorpseFall.landing(world_id, creature_state.entity.creature_id, died_at) do
+      case CorpseFall.landing(
+             world_id,
+             creature_state.entity.creature_id,
+             died_at,
+             own_floor(creature_state)
+           ) do
         {:fall, landing, fall_ms} ->
           fall_corpse(creature_state, world_id, died_at, landing, fall_ms)
 
@@ -1613,6 +1618,10 @@ defmodule BezgelorWorld.Zone.Creatures do
         :ok
     end
   end
+
+  # The floor its script spawned it on (`floor`), where the terrain lies under a building.
+  defp own_floor(%{spawn_def: %{floor: y}}) when is_number(y), do: fn _x, _z -> y end
+  defp own_floor(_creature_state), do: nil
 
   # A flyer's corpse comes down to the terrain (Zone.CorpseFall); returns where it lands.
   defp fall_corpse(%{entity: entity} = creature_state, world_id, died_at, landing, fall_ms) do

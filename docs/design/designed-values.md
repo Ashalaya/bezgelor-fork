@@ -3037,7 +3037,8 @@ Within each area the most gameplay-relevant entries come first.
 - **A dead flyer falls to the terrain straight below it** (#405; retail: dying
   flyers came down; the client never lowers a dead unit itself, and
   NexusForever's OnDeath sends nothing about movement). The landing height is
-  the client's own terrain (`BezgelorData.Terrain`, from the map files).
+  the client's own terrain (`BezgelorData.Terrain`, from the map files), or the
+  floor of a building where its spawn names one (`floor`).
   Where: `zone/corpse_fall.ex`. Status: designed (behaviour reference, the
   rest below guess).
 - **Who is a flyer: Creature2 flags 0x20 or 0x1000, not 0x200 (swimmers), not
@@ -6947,14 +6948,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   they are there); a spell the record names is cast by each at the unit that started it from the record's `after_ms`
   on and again as each cast ends (its Spell4 cast time, or 1 s for a spell without one); they go as it ends, won or
   lost, at once, or, where the record says so, after they ran to a point or a distance straight out from the place at
-  its speed, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
+  its speed, all at one time or each at its own, the run kept open until they are gone (no new run of it starts meanwhile; a script reload takes them at
   once). A Soldier's defenders keep their place beside the beacon. A player can't hurt them, nor they a player ("Units
-  a holdout defends can't be hurt by players"). Not done, where the record does not ask for it (`attacked`, the next
-  entry): the attackers do not go for the defenders, only for the players who take part. The recordings show them hurt (BezScemy, WildStar F2P PVE - Medic Gameplay Walkthrough Part
-  26 - Western Grimvault Questing (2017), https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=852, 14:12 to 14:15: an Eldan
-  Repair Construct's plate at 18k, then 17.9k, of 21k in the first wave of "We Built This Sentry"), but here the
-  attackers are sent only at the players (`engage`) and their attacks hit only their target, so in play the defenders
-  are not hurt.
+  a holdout defends can't be hurt by players"). Without `attacked` (the next entry) the attackers go only for the
+  players who take part.
   Where: `BezgelorData.QuestHoldouts` (`defenders`, `defenders/0`), `Scripts.PathHoldout` (`defenders/3`, `look_at/3`,
   `defenders_go/2`, `on_unload/1`), `Faction.protected_defender?/1`. Status: designed.
 - **Quest holdout "Brawn and Brains" (2026-12-21, #1470):** the two steps of 9183, the fourth pillar (17859, event 581)
@@ -7044,17 +7041,24 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
 - **Defenders who run in, and attackers who go for them (2026-12-22):** two options of a record's `defenders`.
   With `arrive` they appear at points of their own as it starts and run to their places at its speed, turn there to
   their `look` and keep the spell `pose` until it ends. With `attacked` the attackers go for the defenders and not for
-  the players: each picks one at random, first of those no other attacker is after, runs to 2.5 m from it (within 3.5
-  m it stays where it is) and swings at it with its model's auto-attacks every `every_ms`; each swing takes that
-  `share` of the defender's maximum health, and the first one makes the defender say one of its `text_ids`, picked at
-  random. An attacker a player hurts turns on that player, and goes for a defender again when that fight is over; it
+  the players: each picks one at random, first of those no other attacker is after (or all go for the one at the place
+  `target` while it lives, where the record names it), runs to 2 m from it (within 3.5
+  m it stays where it is) and swings at it with the auto-attacks of its model and what it holds every `every_ms`; one
+  whose attack reaches farther than 5 m (a rifle) attacks from anywhere within that reach, and one farther off is sent
+  to 1 m inside it. One that has its defender in reach as it appears attacks 0.75 s later. Each swing takes that `share` of
+  the defender's maximum health, and the first one makes the defender say one of its `text_ids`, picked at random. As
+  it sets out its viewers see it enter a fight, so that its client can say its own cry
+  (Creature2ActionText, OnEnterCombat: reference, and heard as the attackers arrive in the recording of "Brawn and Brains"). An attacker a player hurts turns on that player, and goes for a defender again when that fight is over; it
   starts no fight with a player itself. A creature's own AI fights players only (`Zone.CreatureCombat`), so the script
   does this: the swings are casts the defender takes no damage from (`invulnerable`), and the health is taken beside
-  them, so no defender enters a fight; nor does one start a fight (`passive`) with an Exile who comes near. It looks
-  at the attackers every 0.5 s, and sends one that is out of reach again when it has not come 0.5 m nearer since the
+  them, so no defender's own AI enters a fight; nor does one start a fight (`passive`) with an Exile who comes near. It looks
+  at the attackers as they appear and every 0.25 s, and sends one that is out of reach again when it has not come 0.5 m nearer since the
   last look or its defender has moved 1 m since it was last sent, but not while it is rooted or incapacitated.
-  Designed: all of these numbers and the choice of the defender; the recording of "A Vigilant Defense" (next entry)
-  shows the attackers of one wave at two defenders, not always the nearest.
+  Designed: all of these numbers and the choice of the defender; the recording of "A Vigilant Defense" (its own entry)
+  shows the attackers of one wave at two defenders, not always the nearest; that of "We Built This Sentry" both
+  attackers of each wave at one, which is not the nearest either. The defenders are seen in the fight too, all of them,
+  from 1 s after the first attackers set out: the recording of "We Built This Sentry" shows the glow of that on its three
+  constructs 1.1 s after the first wave is announced (not those who hold a pose or work, nor the unit a run starts with).
   Where: `BezgelorData.QuestHoldouts` (`arrive`, `attacked`), `Scripts.PathHoldout` (`defenders_come/2`,
   `attack_defenders/2`). Status: designed.
 - **Quest holdout "A Vigilant Defense" (2026-12-22, #2764):** the defence of 6648 (step 10318, event 293, Ellevar) runs
@@ -7083,6 +7087,53 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Not done: in the recording the defenders come in hurt (their rings about three quarters full), and the one hit of the
     Packleader takes about a quarter of a ring.
   Where: `designed_quest_holdouts.json`. Status: guess (the guesses), the rest from the client and the recording.
+- **Who takes part in a quest holdout has "Vigor" where its record says so (`vigor`, 2026-12-23):** Spell4 33794
+  "[Holdout Buff] Vigor - Heal over time", 50 health every 2 s with no end of its own, from the start (or their joining)
+  to the end or their leaving. Two recordings show it: its icon (UI_ss_knckdwnsgl) comes to the player's buffs with
+  "Holdout starting!" and is gone after the victory in "Brawn and Brains"
+  (https://www.youtube.com/watch?v=s-BcN7FxYtI&t=517, with heals of 50 and 52) and stands there through "A Vigilant
+  Defense" (https://www.youtube.com/watch?v=jI__2rhHVUw&t=16792). Two show the player's buffs without it: "We Built This
+  Sentry" (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=835) and "Hazard Pay"
+  (https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2371). What tells them apart is not known, so each record says it: reference
+  in 6648 and at the fourth pillar of 9183; at its fifth derived from that; in 9177, which no recording shows, mirrored
+  from it (guess); the other holdouts do not give it. A death that does not end the run does not take it ("Auras at death").
+  Where: `designed_quest_holdouts.json` (`vigor`), `Scripts.PathHoldout` (`vigor/3`). Status: reference, derived and guess (as listed).
+- **What the attackers of a quest holdout cost its defenders (2026-12-23):** more options of a record's `defenders`,
+  set from a recording or, for a step that no recording shows, from the recorded step its record follows (guess);
+  each quest's entry says what is chosen in them. `attacked` can give an attacker a share of its own (`shares`) and a Spell4
+  it opens with, once, when its defender is in the spell's range (`spells`; one of 5 m or less from where it swings):
+  each execution of the cast costs its own share at the cast's own time (`Spell.CastMethod.schedule/2`), unless the cast
+  was stopped or its caster is dead; a player who hits the caster meanwhile does not stop it. `of_wave` is how many of a
+  wave open with it at most, the first in range. Where a record names spells, its defenders cry out at the last
+  execution that hurts, not at a swing (in "A Vigilant Defense" they cry out as the cone and the strip land, and at no
+  bite). `works` has the defenders work in the pose of an Emotes row; one that is hit stands up, weapon in hand, and
+  works again `back_ms` after the last hit, and after the victory until it runs off (recorded in "Brawn and Brains"; the time designed). `health` is the share of
+  their health they come in with; `mends_ms` how long after every attacker come so far is dead, with a wave still to
+  come, they have that much again, at once. With `starter` the one attacked is the unit it was started with.
+  - Measured on the health rings of the holdout window, 4 frames a second (a full ring is an arc of 270 degrees):
+    "We Built This Sentry" 2 to 4% a hit, the worst construct at 83%, all three full 1.75 s after the first wave
+    (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=844); "Brawn and Brains" 4 to 7% a hit, once 11%, the worst
+    scientist at 73%, nothing back between the waves (https://www.youtube.com/watch?v=s-BcN7FxYtI&t=523); "A Vigilant
+    Defense" 3%, a bite of three hits of 3, 3 and 7%, one hit of 28%, they come in at 71 to 77%
+    (https://www.youtube.com/watch?v=jI__2rhHVUw&t=16740). Read from the assistant's target frame, as he is not in the
+    window: "Hazard Pay" 1 to 5%, he is at 89% at the worst and full within 5 s after the wave
+    (https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2380).
+  - Several attackers of one defender stand round it 1.5 m apart and 2 m from it, each at the free place nearest to the
+    side it comes from: measured on "Hazard Pay" (https://www.youtube.com/watch?v=VFYgmq99D4Y&t=2421), where they stand
+    round the player: five Runts 1.3 to 1.7 m apart and 1.2 to 2.5 m from him, in an arc of 160 to 200 degrees on the side
+    they came from, three Runts 1.7 to 2.0 m apart (to about 0.3 m, the scale to 10%). That it is the same round a
+    defender: guess, no frame shows a pack at one.
+  - Designed: defenders who run off keep to the terrain where the straight line is more than 1.5 m from it.
+  - A flyer among the attackers that came in on a building's floor (its point has a height of its own, more than 2 m from
+    the terrain there) comes to rest at that height when it dies (`floor`): the dead Wired Buzzard lies on the station's floor in "We Built This Sentry"
+    (https://www.youtube.com/watch?v=Bfzosh-Ny0w&t=855). A flyer of any other spawn still falls to the terrain
+    (`Zone.CorpseFall`).
+  - Guess: that a defender can die, and that the run goes on while one lives (no recording shows a death; the client
+    has a loss by the defenders' death, `FailDefenceDeath`); that the unit a holdout was started with cannot (it is
+    left with 1 health: its event is not of the Defend kind, and the client has no loss for it), and that it has all
+    its health again as the run ends.
+  Where: `BezgelorData.QuestHoldouts` (`attacked`, `health`, `mends_ms`, `starter`), `Scripts.PathHoldout` (`hunt/5`,
+  `opening/3`, `blow/3`, `made_whole/2`). Status: guess (the guesses), the rest designed, from the recordings.
 - **A quest step's unit gives the spell the next step's units ask for.** Two
   quests ask, on a step's units, for UnderSpell(S) with a condition on the
   quest, while the step before has only the generic activate spell 1817:
