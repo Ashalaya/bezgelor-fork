@@ -18,7 +18,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   alias BezgelorData.Store
   alias BezgelorWorld.{DesignedSpawns, Instances, LiveEvents}
   alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
-  alias BezgelorWorld.Zone.{FallDamage, LiveEventPlugs}
+  alias BezgelorWorld.Zone.{FallDamage, LiveEventHooks, LiveEventPlugs}
 
   @event "winterfest"
   @deg0 {0.0, 0.0, 0.0}
@@ -237,6 +237,25 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
 
     for {socket, place, _why} <- lost(),
         do: assert(login(saved(row!(socket).world_id, place)) == place)
+  end
+
+  # They stay after the event for a player with a finished quest (docs/design/live-events.md, "After the end"), while the
+  # decoration goes: on a place that only a plug makes, one would hang in the air, and who came to it would be taken away.
+  test "who takes in a quest after the event stands on the city's floor" do
+    :ok = LiveEvents.override(@event, :off)
+
+    for world <- rows() |> Enum.map(& &1.world_id) |> Enum.uniq() do
+      down = LiveEvents.plugs_down(world)
+      staying = LiveEventHooks.hand_in_defs(world)
+      assert staying != []
+
+      for %{creature_id: creature, position: [x, y, z]} <- staying,
+          do:
+            assert(
+              SafeSpots.after_plugs(down, {x, y, z}) == nil,
+              "#{world}: #{creature} at #{inspect({x, y, z})} stands on the decoration"
+            )
+    end
   end
 
   test "who stands there when the event begins is taken off before the ground comes; who stands on it when it ends is taken to the city's" do

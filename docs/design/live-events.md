@@ -89,6 +89,9 @@ event go.
 A character that takes in a quest comes back 30 seconds after it is killed, during the event and after it: four of them
 (68648, 68652, 72416, 72518) can be attacked by the other faction.
 
+They stand on the city's floor, at their own places: the decoration goes with the event, and none of them stands on a place
+that only a plug makes ("The city plugs").
+
 They give nothing new: a quest of an event that is off is refused (`BezgelorWorld.Quest.LiveEventGivers`), also when the
 same character gives another quest than the finished one. When the event returns the same units stand on, seen by all.
 
