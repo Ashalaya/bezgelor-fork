@@ -18,7 +18,7 @@ import numpy as np  # noqa: E402
 
 import placement_check as pc  # noqa: E402
 import units  # noqa: E402
-from geometry import Patch, Scene, look, spots  # noqa: E402
+from geometry import Geometry, Patch, Scene, Unread, look, plug_shift, spots  # noqa: E402
 
 
 def square(y, size=10.0, src=0, flip=False):
@@ -118,10 +118,77 @@ class Verdicts(unittest.TestCase):
         unit = {'creature': 1, 'pos': [0.0, 1.5, 0.0]}
         geo = Geo()
         self.assertEqual(pc.check_world(geo, 1, [unit], {})[0]['verdict'], 'fine')
-        geo.bad = [('Art/house.m3', 'unreadable')]
+        geo.bad = [Unread('Art/house.m3', 'unreadable')]
         got = pc.check_world(geo, 1, [unit], {})[0]
         self.assertEqual((got['verdict'], got['judged']), ('unknown', False), 'the floor may be the missing piece')
         self.assertIn('house.m3', got['why'])
+
+    def test_a_piece_that_cannot_reach_the_unit_leaves_it_judged(self):
+        faces, ids = square(0.0)
+        scene = Scene(np.array(faces, float), np.array(ids, np.int64), [-10] * 3, [10] * 3)
+        geo = mock.Mock()
+        unit = {'creature': 1, 'pos': [0.0, 3.0, 0.0]}
+        for x, want in ((60.0, 'floating'), (11.0, 'unknown')):
+            # (5 m round its centre, and the unit's own 7 m)
+            geo.scene.return_value = scene, {}, [Unread('Art/beam.m3', 'uncertain rotation', (x, 0.0, 0.0), 5.0)]
+            self.assertEqual(pc.check_world(geo, 1, [unit], {})[0]['verdict'], want, x)
+
+
+class Decoration(unittest.TestCase):
+    """A rectangle of the plug map laid on a city: `Geometry.scene` with the maps and tables replaced."""
+    ROW = {'world_id': 1, 'socket_id': 5, 'plug_id': 9, 'flags': 63, 'area': [-32, -32, 32, 32]}
+
+    def scene(self, flags):
+        geo = Geometry.__new__(Geometry)
+        tables = {'world': {9: {'chunkBounds00': 100, 'chunkBounds01': 200, 'plugAverageHeight': 8000}},
+                  'worldsocket': {5: {'bounds0': 1023, 'bounds1': 1023, 'averageHeight': 8080}}}
+        shift = np.array([(1023 - 100) * 32.0, 10.0, (1023 - 200) * 32.0])
+        boxes = {}
+
+        def pieces(world, lower, upper, area=None):
+            boxes[world] = (lower, area)
+            if world == 1:
+                near, far = np.array(square(0.0)[0], float), np.array(square(0.0)[0], float) + [50.0, 0, 0]
+                return [np.concatenate([near, far])], [np.zeros(4, np.int64)], {}, []
+            snow = np.array(square(3.0)[0], float) - shift
+            tree = np.array(box((4, 3, 4), (6, 9, 6), 7)[0], float) - shift
+            return ([snow, tree], [np.zeros(2, np.int64), np.full(12, 7, np.int64)], {7: 'tree.m3'},
+                    [Unread('bow.m3', 'x', np.array([1.0, 2.0, 3.0]) - shift, 1.0)])
+        with mock.patch.object(geo, '_pieces', pieces), mock.patch.object(geo, 'rows', tables.get):
+            got = geo.scene(1, [-60, -50, -60], [60, 50, 60], [dict(self.ROW, flags=flags)])
+        return got, boxes, shift
+
+    def judge(self, flags, pos):
+        (scene, names, _), _, _ = self.scene(flags)
+        return judge(Patch(scene.faces, scene.ids, names), pos)[0]
+
+    def test_the_shift_is_the_rule_of_the_two_rows(self):
+        plug = {'chunkBounds00': 67, 'chunkBounds01': 52, 'plugAverageHeight': 8188}
+        socket = {'bounds0': 1142, 'bounds1': 958, 'averageHeight': 9831}
+        self.assertEqual(list(plug_shift(plug, socket)), [34400.0, 205.375, 28992.0])
+
+    def test_its_ground_takes_the_place_of_the_citys_in_the_rectangle_only(self):
+        self.assertEqual(self.judge(63, (0.0, 3.0, 0.0)), 'fine')
+        self.assertEqual(self.judge(63, (0.0, 0.0, 0.0)), 'sunk')
+        self.assertEqual(self.judge(63, (50.0, 0.0, 0.0)), 'fine')
+
+    def test_without_the_ground_flag_the_citys_ground_stays(self):
+        self.assertEqual(self.judge(62, (0.0, 0.0, 0.0)), 'fine')
+        self.assertEqual(self.judge(62, (0.0, 3.0, 0.0)), 'floating')
+
+    def test_its_props_are_there_with_their_names_and_only_with_the_prop_flag(self):
+        self.assertEqual(self.judge(62, (5.0, 4.0, 5.0)), 'inside a prop')
+        self.assertNotEqual(self.judge(62 - 16, (5.0, 4.0, 5.0)), 'inside a prop')
+        (scene, names, _), _, _ = self.scene(62)
+        src, = set(scene.ids.tolist()) - {0}
+        self.assertEqual(names[src], 'tree.m3')
+        self.assertNotEqual(src, 7, 'a prop of the city may have that number')
+
+    def test_the_plug_map_is_read_in_its_own_place_and_an_unread_piece_is_laid_too(self):
+        (_, _, bad), boxes, shift = self.scene(63)
+        self.assertEqual(list(boxes[9][0]), list(np.array([-60, -50, -60]) - shift))
+        self.assertEqual(boxes[9][1], (-32 - shift[0], -32 - shift[2], 32 - shift[0], 32 - shift[2]))
+        self.assertEqual([round(c, 6) for c in bad[0].center], [1.0, 2.0, 3.0])
 
     def test_hovering_and_swimming_creatures_are_known_from_their_flags(self):
         with tempfile.TemporaryDirectory() as data, mock.patch.dict(os.environ, {'BEZGELOR_DATA_DIR': data}):
@@ -217,6 +284,22 @@ class Units(unittest.TestCase):
         self.assertTrue(pc.not_judged(got[3]))
         self.assertFalse(pc.not_judged(got[0]))
 
+    def test_an_events_units_stand_as_they_do_with_its_decoration(self):
+        plug = {'world_id': 22, 'socket_id': 5, 'plug_id': 9, 'flags': 63, 'area': [0, 0, 32, 32], 'units': [
+            {'creature_id': 1, 'at': [1, 2, 3], 'gone': True}, {'creature_id': 2, 'at': [1, 2, 3], 'to': [1, 5, 3]}]}
+        rows = [{'world_id': w, 'creature_id': c, 'position': p}
+                for w, c, p in ((22, 1, [1, 2, 3]), (22, 2, [1.04, 2, 3]), (22, 1, [9, 2, 3]), (51, 1, [1, 2, 3]))]
+        with tempfile.TemporaryDirectory() as root:
+            self.write(root, units.DATA + 'designed_live_event_spawns.json', {'events': {'a': {'spawns': rows}}})
+            before = units.collect(units.working_tree(root))
+            self.write(root, units.DATA + 'designed_live_event_plugs.json', {'events': {'a': {'plugs': [plug]}}})
+            got = units.collect(units.working_tree(root))
+        self.assertEqual([(u['world'], u['creature'], u['pos'], bool(u.get('plugs'))) for u in got], [
+            (22, 2, [1.0, 5.0, 3.0], True), (22, 1, [9.0, 2.0, 3.0], True), (51, 1, [1.0, 2.0, 3.0], False)])
+        known = {units.key(u) for u in before}
+        self.assertEqual([units.key(u) in known for u in got], [False, False, True],
+                         'a unit under a new decoration is checked again')
+
     def test_a_unit_counts_as_changed_only_when_it_moves(self):
         a = {'world': 51, 'creature': 1, 'pos': [1.0, 2.0, 3.0]}
         self.assertEqual(units.key(a), units.key(dict(a, pos=[1.001, 2.0, 3.0])))
@@ -268,13 +351,13 @@ class Controls(unittest.TestCase):
     def test_the_control_file_holds_only_our_positions_and_verdicts(self):
         doc = json.load(open(os.path.join(HERE, 'controls.json')))
         for c in doc['controls']:
-            self.assertEqual(set(c) - {'world', 'creature', 'label', 'position', 'expect'}, set(), c['label'])
+            self.assertEqual(set(c) - {'world', 'creature', 'label', 'position', 'expect', 'event'}, set(), c['label'])
             self.assertIn(c['expect'], pc.VERDICTS, c['label'])
 
     @unittest.skipUnless(os.environ.get('WILDSTAR_CLIENT_INDEX'), 'needs build 16042 (WILDSTAR_CLIENT_INDEX)')
     def test_every_control_point_comes_out_as_listed(self):
-        from geometry import Geometry
-        controls = json.load(open(os.path.join(HERE, 'controls.json')))['controls']
+        controls = pc.with_plugs(json.load(open(os.path.join(HERE, 'controls.json')))['controls'],
+                                 units.working_tree())
         with Geometry(os.environ['WILDSTAR_CLIENT_INDEX']) as geo:
             runs = pc.run_controls(geo, controls, {c['world'] for c in controls}, {})
         wrong = ['%s: expected %s, got %s (%s)' % (c['label'], c['expect'], c['verdict'], c['why'])

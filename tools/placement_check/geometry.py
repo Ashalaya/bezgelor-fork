@@ -4,19 +4,26 @@ and the nearest spot a player can stand on.
 The scene of a box is read from the client archive with the readers of tools/traversal (terrain, every placed
 prop's collision mesh, every sector of every placed building layout with its props). Nothing is extracted or
 written. Triangle source ids: 0 terrain, below 0 a layout's sector (-uid), above 0 a prop.
+
+A live event's decoration of a capital (docs/design/live-events.md, "The city plugs") is a rectangle of a separate
+map, laid on a socket of the city: `Geometry.scene` adds it for the plug rows it is given.
 """
 
 import collections
+import functools
 import math
 import os
 import sys
+import tempfile
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'traversal'))
+TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path[:0] = [os.path.join(TOOLS, 'traversal'), os.path.join(TOOLS, 'tbl_extractor')]
 
 import ground  # noqa: E402
 from placements import nearby  # noqa: E402
+from tbl_extractor import TblExtractor  # noqa: E402
 from walk import Scene  # noqa: E402
 from world_geometry import WorldGeometry, _BAD_DATA, _nearby_mesh  # noqa: E402
 
@@ -27,6 +34,33 @@ BURIED = 1.5      # a floor this close over a unit that has none under it: the u
 HEAD = 1.8
 TREAD = 45.0
 R = 7.0
+CELL = 32.0       # the client's map cell, which chunkBounds and the sockets' bounds count
+GROUND, PROPS = 1, 16  # what a plug's flags take from it
+PLUG_IDS = 1 << 62     # source ids of a plug's props and layouts, apart from the city's
+
+
+class Unread:
+    """A piece of a scene that could not be read, and the sphere it lies in (`radius` None: it may be anywhere)."""
+
+    def __init__(self, name, why, center=None, radius=None):
+        self.name, self.why, self.center, self.radius = name, why, center, radius
+
+    def near(self, x, z, reach=R):
+        """Whether it may be over, under or beside a unit at (x, z)."""
+        return self.radius is None or math.hypot(x - self.center[0], z - self.center[2]) <= self.radius + reach
+
+
+def plug_shift(plug, socket):
+    """What to add to a place in the plug's map to get its place in the city, from the plug's World row and the
+    city's WorldSocket row."""
+    return np.array([(socket['bounds0'] - plug['chunkBounds00']) * CELL,
+                     (socket['averageHeight'] - plug['plugAverageHeight']) / 8.0,
+                     (socket['bounds1'] - plug['chunkBounds01']) * CELL])
+
+
+def within(area, x, z):
+    x0, z0, x1, z1 = area
+    return (x0 <= x) & (x < x1) & (z0 <= z) & (z < z1)
 
 
 class Geometry(WorldGeometry):
@@ -35,11 +69,56 @@ class Geometry(WorldGeometry):
     def mapped(self, world_id):
         return bool(self.maps.tiles(world_id))
 
-    def scene(self, world_id, lower, upper):
-        """The triangles of the box `lower`..`upper` of world `world_id`, and the names of their sources.
-        Doors (several collision states, open and shut) are left out; any other model uses its first state."""
+    @functools.lru_cache(maxsize=None)
+    def rows(self, table):
+        """{ID: row} of a client table, read from the archive."""
+        with tempfile.NamedTemporaryFile(suffix='.tbl') as f:
+            f.write(self._read('db/%s.tbl' % table))
+            f.flush()
+            return {r['ID']: r for r in TblExtractor(f.name).extract()}
+
+    def scene(self, world_id, lower, upper, plugs=()):
+        """The triangles of the box `lower`..`upper` of world `world_id`, the names of their sources, and what could
+        not be read ([Unread]). Doors (several collision states, open and shut) are left out; any other model uses
+        its first state. `plugs`: rows of designed_live_event_plugs.json whose decoration is up."""
         lower = np.asarray(lower, float)
         upper = np.asarray(upper, float)
+        meshes, ids, names, bad = self._pieces(world_id, lower, upper)
+        for n, plug in enumerate(plugs):
+            x0, z0, x1, z1 = plug['area']
+            if x0 > upper[0] or x1 < lower[0] or z0 > upper[2] or z1 < lower[2]:
+                continue
+            shift = plug_shift(self.rows('world')[plug['plug_id']], self.rows('worldsocket')[plug['socket_id']])
+            area = (x0 - shift[0], z0 - shift[2], x1 - shift[0], z1 - shift[2])
+            more, more_ids, more_names, more_bad = self._pieces(plug['plug_id'], lower - shift, upper - shift, area)
+            if plug['flags'] & GROUND:
+                # its ground in place of the city's
+                for i, mesh in enumerate(meshes):
+                    if ids[i][0] == 0:
+                        mid = mesh.mean(axis=1)
+                        meshes[i] = mesh[~within(plug['area'], mid[:, 0], mid[:, 2])]
+                        ids[i] = ids[i][:len(meshes[i])]
+                meshes, ids = [m for m in meshes if len(m)], [i for i in ids if len(i)]
+            fresh = {}
+            for mesh, src in zip(more, more_ids):
+                uid = int(src[0])
+                if uid == 0 and not plug['flags'] & GROUND or uid != 0 and not plug['flags'] & PROPS:
+                    continue
+                if uid != 0:
+                    # (The two maps number their props apart.)
+                    known = fresh.setdefault(uid, (PLUG_IDS + (n << 40) + len(fresh)) * (1 if uid > 0 else -1))
+                    names[known], uid = more_names.get(uid, '?'), known
+                meshes.append(mesh + shift)
+                ids.append(np.full(len(mesh), uid, dtype=np.int64))
+            for u in more_bad:
+                bad.append(Unread(u.name, u.why, None if u.center is None else u.center + shift, u.radius))
+        if not meshes:
+            return None, names, bad
+        return Scene(np.concatenate(meshes), np.concatenate(ids), lower, upper), names, bad
+
+    def _pieces(self, world_id, lower, upper, area=None):
+        """([mesh], [source ids], {source id: name}, [Unread]) of a box of one map. `area`: only what stands in that
+        rectangle (the map of the plugs holds many, side by side)."""
         meshes, ids, names, bad = [], [], {}, []
 
         def add(mesh, src):
@@ -47,30 +126,34 @@ class Geometry(WorldGeometry):
                 meshes.append(mesh)
                 ids.append(np.full(len(mesh), src, dtype=np.int64))
 
+        def unread(name, error):
+            bad.append(Unread(name, str(error), getattr(error, 'center', None), getattr(error, 'radius', None)))
+
         props = set()
         for (x, z), path in self.maps.tiles(world_id).items():
             x0, z0 = (x - 64) * 512, (z - 64) * 512
             if x0 > upper[0] or x0 + 512 < lower[0] or z0 > upper[2] or z0 + 512 < lower[2]:
                 continue
             data = self._asset(path)
-            add(ground.faces(data, x, z, lower, upper), 0)
+            ground_faces = ground.faces(data, x, z, lower, upper)
+            if area is not None and len(ground_faces):
+                mid = ground_faces.mean(axis=1)
+                ground_faces = ground_faces[within(area, mid[:, 0], mid[:, 2])]
+            add(ground_faces, 0)
             try:
-                props.update(nearby(data, lower, upper))
+                props.update(p for p in nearby(data, lower, upper)
+                             if area is None or within(area, p.transforms[-1][1][0], p.transforms[-1][1][2]))
             except _BAD_DATA as e:
-                bad.append((path, str(e)))
+                unread(path, e)
 
         def model(uid, name, transforms):
             names[uid] = name
             try:
                 states = self._asset(name)
-            except _BAD_DATA as e:
-                bad.append((name, str(e)))
-                return
-            try:
                 if len(states) == 1 or 'door' not in name:
                     add(_nearby_mesh(states[0], transforms, lower, upper), uid)
             except _BAD_DATA as e:
-                bad.append((name, str(e)))
+                unread(name, e)
 
         for p in sorted(props, key=lambda p: (p.uid, p.path, p.transforms)):
             try:
@@ -85,10 +168,8 @@ class Geometry(WorldGeometry):
                 for uid, name, scale, pos, quat in dressing:
                     model((uid << 32) | p.uid, name, ((scale, pos, quat), *p.transforms))
             except _BAD_DATA as e:
-                bad.append((p.path, str(e)))
-        if not meshes:
-            return None, names, bad
-        return Scene(np.concatenate(meshes), np.concatenate(ids), lower, upper), names, bad
+                unread(p.path, e)
+        return meshes, ids, names, bad
 
 
 def _bary(F, x, z):
