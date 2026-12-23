@@ -15,7 +15,8 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   in the floating slot (7).
 
   Two that a player can meet: the uniform of Dicey Deliveries (76240, set 1574) and the Snowblower Power Suit
-  of Snowblower Stoppage (80397, set 1646 for an Exile), both Winterfest dailies of Thayd.
+  of Snowblower Stoppage (80397, set 1646 for an Exile), both Winterfest dailies of Thayd, whose bars stand in
+  the action bar's place (slot 0).
   """
   use BezgelorWorld.ScriptCase, async: false
 
@@ -42,7 +43,7 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
   @artillerybot 42_814
   @bot_bar 299
   @pet_slot 1
-  # The suit's slot, the VehicleBar: its row's slot word is 1. The uniform's bar floats (7) all the same.
+  # The slot of the suit and of the uniform, the VehicleBar: their rows' slot word is 1.
   @vehicle_slot 0
   # Thayd's own Snowblower Power Suit (72523), and "Storm the Gates"' rocket bike with its one button.
   @thayd_suit 83_529
@@ -173,34 +174,25 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
       guid = enter(zone, connection())
       collect_packets(300)
 
-      # The slot is the one each bar is sent in: a press comes from there.
-      {older_slot, older_set} = older = put_on(zone, guid, unquote(older))
-      assert answer(zone, guid, older_slot) == answer_of(older_set)
-      {newer_slot, _newer_set} = newer = put_on(zone, guid, unquote(newer))
+      # Both bars are sent in the action bar's place: a press comes from there.
+      assert {@vehicle_slot, older_set} = put_on(zone, guid, unquote(older))
+      assert answer(zone, guid, @vehicle_slot) == answer_of(older_set)
+      assert {@vehicle_slot, newer_set} = put_on(zone, guid, unquote(newer))
 
       # Neither takes the other off (Spell4Aura gives them no stack group in common).
       assert worn(zone, guid) == Enum.sort([@uniform, @suit])
 
-      # The bar shown last in a slot answers there; a bar alone in its slot answers for itself.
-      for {slot, set} <- Map.new([older, newer]),
-          do: assert(answer(zone, guid, slot) == answer_of(set))
-
+      # The bar shown last answers.
+      assert answer(zone, guid, @vehicle_slot) == answer_of(newer_set)
       collect_packets(500)
 
       :ok = trigger(zone, "TakeOff", :on_signal, [:take_off, {guid, unquote(newer)}])
       assert eventually(fn -> worn(zone, guid) == [unquote(older)] end, 3_000), "taken off"
 
-      # The older bar is on show again where the newer one covered it, and answers.
-      left = if newer_slot == older_slot, do: older_set, else: 0
-      shown = for {^newer_slot, set} <- shown(collect_packets(500)), do: set
-      assert List.last(shown) == left
-
-      # (With no bar in the vehicle slot, a press numbered 0 is read from the floating bar: `Zone.Instance.bar_button/3`.)
-      if newer_slot == @vehicle_slot,
-        do: assert(answer(zone, guid, newer_slot) == {nil, :cast}),
-        else: assert(answer(zone, guid, newer_slot) == answer_of(left))
-
-      assert answer(zone, guid, older_slot) == answer_of(older_set)
+      # The older bar is on show again, and answers.
+      shown = for {@vehicle_slot, set} <- shown(collect_packets(500)), do: set
+      assert List.last(shown) == older_set
+      assert answer(zone, guid, @vehicle_slot) == answer_of(older_set)
       assert script_errors(zone) == []
     end
   end
@@ -308,7 +300,6 @@ defmodule BezgelorWorld.Zone.NewestBarInSlotTest do
 
   defp answer_of(@uniform_bar), do: {@uniform_bar, :cast}
   defp answer_of(@suit_bar), do: {@suit_bar, :none}
-  defp answer_of(0), do: {nil, :none}
 
   defp press(zone, guid, slot, index) do
     button = %{set: slot, index: index, target: guid, position: nil, client_cast_id: 1}

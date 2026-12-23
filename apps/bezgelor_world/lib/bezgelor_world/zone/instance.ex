@@ -4406,7 +4406,7 @@ defmodule BezgelorWorld.Zone.Instance do
     state = BezgelorWorld.Zone.HousingHooks.left(state, guid)
     state = PathHooks.left(state, guid)
     state = Loot.left(state, guid)
-    state = step_bars_left(state, guid)
+    state = bars_left(state, guid)
 
     case Map.pop(state.player_info, guid) do
       {nil, _} ->
@@ -9780,18 +9780,20 @@ defmodule BezgelorWorld.Zone.Instance do
     end)
   end
 
-  # A player leaving the zone: their step bar goes, unless another source holds its slot now.
-  defp step_bars_left(state, guid) do
-    case Map.get(state.player_info, guid) do
-      %{step_bar: %{shortcut_set: slot}} = info ->
-        if not bar_occupied?(info, slot),
-          do: deliver(state, guid, [PlayerAuras.action_bar(guid, slot, 0)])
+  # A player leaving the zone: the bars their auras show go (an aura is not carried from a zone, and a suit's bar
+  # stands in the action bar's place), and their step bar, unless another source holds its slot now.
+  defp bars_left(state, guid) do
+    info = Map.get(state.player_info, guid) || %{}
 
-        state
+    step =
+      case info do
+        %{step_bar: %{shortcut_set: slot}} -> if bar_occupied?(info, slot), do: [], else: [slot]
+        _ -> []
+      end
 
-      _ ->
-        state
-    end
+    slots = Enum.uniq(PlayerAuras.bar_slots(info) ++ step)
+    deliver(state, guid, Enum.map(slots, &PlayerAuras.action_bar(guid, &1, 0)))
+    state
   end
 
   # The bar shown in `slot`, whichever source shows it (the slot is nil for none). A ride's goes before an aura's

@@ -20443,12 +20443,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
   Status: designed.
 - **Dicey Deliveries' bar** (2026-12-22, GitHub #2937; 9758, 9759). The uniform's spells 76240 and 76588 show
-  ActionBarShortcutSet 1574 and 1575 with the slot word 1. In the client's slots 1 is the engineer's pet bar, and the
-  stock add-ons draw it for no other class (ActionBarShortcut.lua:11 skips slots 1 to 3, ClassResources.lua:79 makes the
-  pet bar for an engineer). These two sets go to the FloatingSpellBar (7), as the rows with word 0 do. The other 94 rows
-  with word 1 go to the VehicleBar (0), in the action bar's place, as retail recordings of two of them show (Tower
-  Defender, Making It Snow). No recording of these two was read: 7 is chosen because every class sees it and the action
-  bar stays. Where: `Spell.AuraEffects`. Status: designed.
+  ActionBarShortcutSet 1574 and 1575 with the slot word 1. As all 96 rows with that word, they go to the VehicleBar (0):
+  the bar stands in the action bar's place while the uniform is on. Basis: the client's rows, and retail recordings of
+  other suits (Tower Defender, Making It Snow); no recording shows Dicey Deliveries itself. Until 2026-12-22 these two
+  floated (7) beside the action bar, the only exception. Where: `Spell.AuraEffects`. Status: derived (the slot), user
+  decision (no exception for these two).
+  **The player's own bar comes back when the uniform goes off:** by "Remove the Outfit", and by itself when the quest is
+  handed in, dropped or failed (before, the uniform stayed on). A player who leaves the zone or logs out
+  is told that the slot is empty, as for the bar of any suit, since an aura is not carried from a zone. Death does not
+  take the uniform off ("Auras at death"), so its bar stays with it. Basis: a player without their own abilities has to
+  get them back; the client has no row that ends the uniform with the quest. Where:
+  `Scripts.DiceyDeliveriesUniformOff`, `Zone.Instance` `bars_left/2`. Status: guess.
   A gift given to its recipient counts one delivery; the same recipient counts again after its spawn's respawn time
   (30 s), though it never leaves; a wrong gift counts nothing. Which gift is whose is derived (the prerequisite of the
   gift's SetBusy row names one creature). "Remove the Outfit" (76759)
