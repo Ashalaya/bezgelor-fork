@@ -241,6 +241,8 @@ defmodule BezgelorWorld.Script.Actions do
       a battleground's victory points), `{:public_event, :drain, event_id,
       {objective_id, amount}}` (points off a ResourcePool (type 21) objective,
       with an optional attacker credited for them: `{objective_id, amount, attacker}`),
+      `{:public_event, :raise, event_id, {objective_id, amount}}` (a running
+      ResourcePool grows, what is left of it by the same amount),
       `{:public_event, :owner, event_id,
       {objective_id, team}}` (the owning team, 6 Red, 7 Blue: a round's winner),
       `{:public_event, :vote, event_id, {vote_id, default_choice}}`,
