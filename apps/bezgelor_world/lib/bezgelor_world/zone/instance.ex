@@ -485,6 +485,15 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   @doc """
+  A player saved the flair of a mount (`pet`, `BezgelorDb.PetCustomisations`): if it is riding that
+  mount, everyone who sees it sees the flair now.
+  """
+  @spec mount_flair({non_neg_integer(), instance_id()}, non_neg_integer(), map()) :: :ok
+  def mount_flair({zone_id, instance_id}, guid, pet) do
+    GenServer.cast(via_tuple(zone_id, instance_id), {:mount_flair, guid, pet})
+  end
+
+  @doc """
   A player's look changed without its equipment changing (a costume was saved,
   worn or taken off): show its visuals to everyone (`BezgelorWorld.EquipmentRefresh`).
   """
@@ -2211,6 +2220,10 @@ defmodule BezgelorWorld.Zone.Instance do
   @impl true
   def handle_cast({:dismiss_vanity_pet, guid}, state),
     do: {:noreply, AppearanceHooks.dismiss(state, guid)}
+
+  @impl true
+  def handle_cast({:mount_flair, guid, pet}, state),
+    do: {:noreply, change_mount_flair(state, guid, pet)}
 
   @impl true
   def handle_cast({:refresh_visuals, guid}, state),
@@ -4618,7 +4631,7 @@ defmodule BezgelorWorld.Zone.Instance do
   # A dead one is created dead (health 0), so a player who arrives later sees the
   # corpse lying, not standing. A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
   # The player's create for a viewer, with the visuals it has in the zone now: a rider's hoverboard is its item
-  # visual in ItemSlot.Mount (`Mounts.pilot_visual/1`), kept in the player's visual set while it rides (NexusForever
+  # visual in ItemSlot.Mount, its flair in the slots after it (`Mounts.pilot_visuals/1`), kept in the player's visual set while it rides (NexusForever
   # MountEntity.OnPassengerAdd, AddVisual; WorldEntity.BuildEntityCreatePacket sends the set), so a player who
   # comes into view of a rider sees the board under them (issue 1817).
   # A DisguiseOutfit it wears is worn in the create too (Zone.OutfitAuras).
@@ -4635,11 +4648,7 @@ defmodule BezgelorWorld.Zone.Instance do
       |> Map.put(:group_id, GroupHooks.group_id(character))
       |> Map.update!(:visible_items, &BezgelorWorld.Zone.OutfitAuras.overlay(&1, info))
 
-    packet =
-      case Mounts.pilot_visual(Map.get(info, :mount)) do
-        nil -> packet
-        visual -> %{packet | visible_items: packet.visible_items ++ [visual]}
-      end
+    packet = %{packet | visible_items: packet.visible_items ++ Mounts.pilot_visuals(Map.get(info, :mount))}
 
     {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
     {:ok, PacketWriter.to_binary(writer)}
@@ -5686,7 +5695,9 @@ defmodule BezgelorWorld.Zone.Instance do
       state = PathHooks.killed(state, guid, creature.guid, creature_id, &script_effect/2)
 
       # (a kit unit with `"loot": "none"` gives no experience, and so no OmniBits: `Loot.rewardless?/2`)
-      if node? or guid not in credited or Loot.rewardless?(state, creature_id) or experienceless?(state, creature.guid),
+      # (nor does one its script flags `no_experience`: `Loot.no_experience?/2`)
+      if node? or guid not in credited or Loot.rewardless?(state, creature_id) or
+           experienceless?(state, creature.guid) or Loot.no_experience?(state, creature.guid),
         do: state,
         else: grant_kill_experience(state, guid, creature)
     end)
@@ -9668,12 +9679,12 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
-  # The bar shown in `slot`, whichever source shows it (the slot is nil for none).
+  # The bar shown in `slot`, whichever source shows it (the slot is nil for none). A ride's goes before an aura's
+  # (a suit's), as `PlayerAuras` shows them in the VehicleBar.
   defp shown_bar_set(_info, nil), do: nil
 
   defp shown_bar_set(info, slot) do
-    Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
-      Mounts.shown_bar(info[:mount], slot) || Mounts.shown_bar(info[:taxi], slot) ||
+    Mounts.ride_bar(info, slot) || Pets.shown_bar(info, slot) || PlayerAuras.shown_bar(info, slot) ||
       StepBars.shown_bar(info, slot)
   end
 
@@ -12462,7 +12473,8 @@ defmodule BezgelorWorld.Zone.Instance do
         guid: guid,
         position: entity.position,
         rotation: entity.rotation,
-        faction: Map.get(character, :faction_id) || 166
+        faction: Map.get(character, :faction_id) || 166,
+        character_id: Map.get(character, :id)
       }
 
       {mount, outbound} = Mounts.summon(player, effect, WorldManager.generate_guid(:vehicle))
@@ -12532,7 +12544,7 @@ defmodule BezgelorWorld.Zone.Instance do
     case state.player_info[guid] do
       %{mount: %{} = mount, connection: connection} ->
         send_mount_outbound(state, guid, Mounts.dismount(mount, opts))
-        deliver(state, guid, Mounts.bar_packets(mount, guid, :dismount))
+        deliver(state, guid, Mounts.bar_packets(mount, guid, :dismount, PlayerAuras.shown_bar(state.player_info[guid], 0)))
         send(connection, {:control_unit, nil})
         state = put_in(state.player_info[guid].mount, nil)
 
@@ -12766,7 +12778,7 @@ defmodule BezgelorWorld.Zone.Instance do
         send_mount_outbound(state, guid, TaxiVehicle.land(taxi))
         Process.send_after(self(), {:taxi_vanish, taxi_guid}, TaxiVehicle.vanish_ms(taxi))
         state = put_in(state.player_info[guid].taxi, nil)
-        deliver(state, guid, Mounts.bar_packets(taxi, guid, :dismount))
+        deliver(state, guid, Mounts.bar_packets(taxi, guid, :dismount, PlayerAuras.shown_bar(state.player_info[guid], 0)))
         spell4_id = taxi.passenger_spell4_id
 
         state =
@@ -12975,15 +12987,33 @@ defmodule BezgelorWorld.Zone.Instance do
     end
   end
 
+  # The rider `guid` changed the flair of the mount it is on: a ground mount's is shown on the mount, a
+  # hoverboard's on its pilot. A change to a mount that is not out shows when it is next summoned.
+  defp change_mount_flair(state, guid, pet) do
+    with %{mount: %{} = mount} <- state.player_info[guid],
+         {:ok, mount} <- Mounts.put_flairs(mount, pet) do
+      state = put_in(state.player_info[guid].mount, mount)
+
+      if Mounts.trail?(mount) do
+        BezgelorWorld.EquipmentRefresh.refresh_visuals(state, guid)
+      else
+        send_mount_outbound(state, guid, [{:all, Mounts.visual_update(mount)}])
+        state
+      end
+    else
+      _ -> state
+    end
+  end
+
   # A hoverboard's board is the pilot's item visual while it rides
   # (NexusForever MountEntity.OnPassengerAdd/Remove).
   defp send_pilot_visuals(state, guid, mount, riding?) do
-    with visual when not is_nil(visual) <- Mounts.pilot_visual(mount),
+    with [_ | _] = visuals <- Mounts.pilot_visuals(mount),
          %{character: character} <- state.player_info[guid] do
       update = BezgelorWorld.EquipmentRefresh.visual_update(guid, character)
 
       update =
-        if riding?, do: %{update | item_visuals: update.item_visuals ++ [visual]}, else: update
+        if riding?, do: %{update | item_visuals: update.item_visuals ++ visuals}, else: update
 
       send_packet_to_players(state, update)
     end
