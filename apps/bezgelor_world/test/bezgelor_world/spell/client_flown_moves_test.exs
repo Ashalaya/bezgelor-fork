@@ -37,6 +37,8 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   @vent 69_530
   @trampoline 73_051
   @meteorite 34_060
+  # Throws that begin some time after the cast (delayTime).
+  @delayed %{53_398 => {11, 1_500}, 86_763 => {6, 2_500}, 80_165 => {11, 10_000}}
 
   defp moves(spell),
     do: Enum.filter(Store.get_spell4_effects(spell), &(&1.effectType == @forced_move))
@@ -138,8 +140,10 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   # -- the landing -------------------------------------------------------------------------------
 
   # Whom a cast throws (`SupportEffects.thrown/2`): the unit and the flight's time.
-  defp thrown(spell, caster, unit, flags) do
-    row = move(spell)
+  defp thrown(spell, caster, unit, flags) when is_integer(spell),
+    do: thrown(move(spell), caster, unit, flags)
+
+  defp thrown(%{spellId: spell} = row, caster, unit, flags) do
     t = %{unit: unit, flags: flags, effects: []}
 
     {targets, _actions, _proxies} =
@@ -150,19 +154,26 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
 
   test "a cast throws the player whose move it lists, for the flight's time; a foe's throw is a plain fall" do
     # (300 ms before the move begins, 4 s of flight)
-    assert thrown(@vent, player(), player(), @hit + @primary) == [{:thrown, 7, 4_300}]
-    assert thrown(@thrust, player(), player(), @hit + @primary) == [{:thrown, 7, 500}]
+    assert thrown(@vent, player(), player(), @hit + @primary) == [{:thrown, 7, 300, 4_000}]
+    assert thrown(@thrust, player(), player(), @hit + @primary) == [{:thrown, 7, 0, 500}]
+    # (Three rows whose move begins later still.)
+    for {spell, {kind, delay}} <- @delayed do
+      row = Enum.find(moves(spell), &(&1.dataBits00 == kind))
+
+      assert [{:thrown, 7, ^delay, _ms}] = thrown(row, player(), player(), @hit + @primary)
+    end
+
     assert thrown(@thrust, player(8), player(), @primary) == []
 
     friendly = unit(9, :creature, 167)
     refute Faction.units_hostile?(friendly, player())
-    assert [{:thrown, 7, _ms}] = thrown(@float, friendly, player(), @primary)
+    assert [{:thrown, 7, _delay, _ms}] = thrown(@float, friendly, player(), @primary)
 
     # Friendly To All: no foe, though the casts of such a unit can reach a player.
     to_all = unit(9, :creature, 219)
     assert Faction.units_hostile?(to_all, player())
     assert {%{7 => [14]}, []} = land(@float, to_all, [{player(), @primary}])
-    assert [{:thrown, 7, _ms}] = thrown(@float, to_all, player(), @primary)
+    assert [{:thrown, 7, _delay, _ms}] = thrown(@float, to_all, player(), @primary)
 
     # 170 is hostile in the player's view. 1171, Megalith's and Aileron's, is neutral there and hates players.
     for {faction, view} <- [{170, :hostile}, {1_171, :neutral}] do

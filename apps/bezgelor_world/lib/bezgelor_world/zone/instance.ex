@@ -4851,7 +4851,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp state_action?({:heal_threat, _, _, _}), do: true
   defp state_action?({:consume_absorb, _, _}), do: true
   defp state_action?({:forced_move, _, _}), do: true
-  defp state_action?({:thrown, _, _}), do: true
+  defp state_action?({:thrown, _, _, _}), do: true
   defp state_action?({:carry_unit, _, _, _}), do: true
   defp state_action?({:teleport_unit, _, _}), do: true
   defp state_action?({:unit_activated, _, _}), do: true
@@ -5395,8 +5395,8 @@ defmodule BezgelorWorld.Zone.Instance do
     do: state |> forced_move(target, position) |> BezgelorWorld.Zone.OreWurms.surfaced(target)
 
   # A move the player's own client flies (`Spell.SupportEffects.thrown/2`): its landing costs nothing.
-  defp apply_state_action(state, _guid, {:thrown, target, ms}),
-    do: BezgelorWorld.Zone.FallDamage.thrown(state, target, ms)
+  defp apply_state_action(state, _guid, {:thrown, target, delay_ms, ms}),
+    do: BezgelorWorld.Zone.FallDamage.thrown(state, target, delay_ms, ms)
 
   # The launch of a player held by its own spell (the XAS cannon, `Spell.SupportEffects`): the zone
   # carries it, its client included, as it does a script's push. A player who left or died
@@ -6484,7 +6484,7 @@ defmodule BezgelorWorld.Zone.Instance do
         apply_state_action(state, guid, action)
 
       # A trampoline's launch: the thrown player's landing costs nothing.
-      {:thrown, _, _} = action, state ->
+      {:thrown, _, _, _} = action, state ->
         apply_state_action(state, guid, action)
 
       # A cooldown change its cast puts on another unit (CooldownReset, ModifySpellCooldown on a target: the

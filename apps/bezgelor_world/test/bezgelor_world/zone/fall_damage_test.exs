@@ -181,7 +181,7 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
         assert health(go(standing(), steps, 0, ground)) < 1000,
                "the fall to #{to} counts without the throw"
 
-        landed = standing() |> FallDamage.thrown(@guid, 4_000, 0) |> go(steps, 0, ground)
+        landed = standing() |> FallDamage.thrown(@guid, 0, 4_000, 0) |> go(steps, 0, ground)
         assert health(landed) == 1000, "to #{to}"
       end
     end
@@ -193,7 +193,7 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
 
       landed =
         standing()
-        |> FallDamage.thrown(@guid, 4_000, 0)
+        |> FallDamage.thrown(@guid, 0, 4_000, 0)
         |> go(arc(0.0, 0.0, 28.0, -20.0), 0, &ledges/1)
         |> go(walk(17, 39, -20.0), 3_500, &ledges/1)
 
@@ -211,7 +211,7 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
 
       landed =
         standing()
-        |> FallDamage.thrown(@guid, 4_000, 0)
+        |> FallDamage.thrown(@guid, 0, 4_000, 0)
         |> go(arc(0.0, 0.0, 28.0, 0.0), 0, ground)
         |> go(walk(16, 19, 0.0), 3_500, ground)
 
@@ -224,7 +224,7 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
       steps = arc(0.0, 0.0, 28.0, 0.0)
       assert Enum.any?(steps, fn {x, y, _} -> x == 8.0 and abs(y - 26.0) <= 2.0 end)
 
-      flown = standing() |> FallDamage.thrown(@guid, 4_000, 0) |> go(steps, 0, hill)
+      flown = standing() |> FallDamage.thrown(@guid, 0, 4_000, 0) |> go(steps, 0, hill)
       assert health(flown) == 1000
     end
 
@@ -235,9 +235,9 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
 
       landed =
         standing()
-        |> FallDamage.thrown(@guid, 1_000, 0)
+        |> FallDamage.thrown(@guid, 0, 1_000, 0)
         |> go(up, 0, flat)
-        |> FallDamage.thrown(@guid, 1_000, 1_800)
+        |> FallDamage.thrown(@guid, 0, 1_000, 1_800)
         |> go(arc(x, y, y + 25.0, 0.0), 1_800, flat)
         |> go(walk(40, 43, 0.0), 5_500, flat)
 
@@ -245,8 +245,71 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
       refute thrown?(landed)
     end
 
+    # (Spell4 53398 throws 1.5 s after its cast, 86763 2.5 s, 80165 10 s.)
+    test "with a delay: the way walked until then is no flight, and the throw starts where it ends" do
+      # 2.5 m down a slope in 1 s, and 0.4 s along its foot, before the throw. A walk's steps on the terrain would be a
+      # landing.
+      slope = fn x -> max(0.0, 2.5 - x * 0.5) end
+      downhill = for i <- 1..10, do: {i * 0.5, slope.(i * 0.5), 0.0}
+      foot = for i <- 1..4, do: {5.0 + i * 0.5, 0.0, 0.0}
+      flight = arc(7.0, 0.0, 28.0, 0.0)
+
+      walked =
+        standing(2.5)
+        |> FallDamage.thrown(@guid, 1_500, 500, 0)
+        |> go(downhill ++ foot, 100, slope)
+
+      assert thrown?(walked), "the walk ended the throw"
+      assert walked.player_info[@guid].fall_thrown.from == 0.0
+      refute walked.player_info[@guid].fall_thrown.left?
+
+      control = update_in(walked.player_info[@guid], &Map.delete(&1, :fall_thrown))
+      assert health(go(control, flight, 1_500, slope)) < 1000
+      landed = go(walked, flight, 1_500, slope)
+      assert health(landed) == 1000
+
+      landed = go(landed, for(i <- 25..28, do: {i / 1, 0.0, 0.0}), 5_000, slope)
+      refute thrown?(landed), "the landing did not end it"
+    end
+
+    test "with a delay: a fall before the throw costs what it costs, one the throw catches costs nothing" do
+      control = fall(standing(40.0))
+      assert health(control) < 1000
+      early = fall(FallDamage.thrown(standing(40.0), @guid, 10_000, 500, 0))
+      assert health(early) == health(control)
+      assert thrown?(early)
+
+      # Over an edge at 60 m, caught in the air 1.5 s later.
+      flat = fn _ -> 0.0 end
+      {falling, _} = Enum.split(arc(0.0, 60.0, 60.0, 0.0), 14)
+      {x, y, _} = List.last(falling)
+
+      caught =
+        standing(60.0)
+        |> FallDamage.thrown(@guid, 1_500, 500, 0)
+        |> go(falling, 0, flat)
+        |> go(arc(x, y, y + 10.0, 0.0), 1_500, flat)
+
+      assert health(caught) == 1000
+    end
+
+    test "with a delay: an earlier throw lands free until it is over" do
+      flat = fn _ -> 0.0 end
+
+      landed =
+        standing()
+        |> FallDamage.thrown(@guid, 0, 4_000, 0)
+        |> FallDamage.thrown(@guid, 10_000, 500, 100)
+        |> go(arc(0.0, 0.0, 28.0, 0.0), 100, flat)
+        |> go(walk(16, 19, 0.0), 3_500, flat)
+
+      assert health(landed) == 1000
+      assert thrown?(landed)
+      assert landed.player_info[@guid].fall_thrown.before == nil
+    end
+
     test "nothing of it is left when its time is over, landed or not" do
-      thrown = FallDamage.thrown(standing(40.0), @guid, 1_000, 0)
+      thrown = FallDamage.thrown(standing(40.0), @guid, 0, 1_000, 0)
       assert health(fall(thrown, fn state, _ -> state end, 1_000)) == 1000
 
       later = fall(thrown, fn state, _ -> state end, 6_000)
@@ -256,7 +319,7 @@ defmodule BezgelorWorld.Zone.FallDamageTest do
     end
 
     test "a player the zone does not know is not thrown" do
-      assert FallDamage.thrown(standing(), 99, 1_000, 0) == standing()
+      assert FallDamage.thrown(standing(), 99, 0, 1_000, 0) == standing()
     end
   end
 

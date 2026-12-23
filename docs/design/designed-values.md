@@ -19565,9 +19565,10 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
   (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
   all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
-  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (delayTime
-  and dataBits03) and the 5 s of grace; a second throw in the air starts anew. What a spell's own aura protects, and the
-  grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/4`.
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03)
+  and the 5 s of grace; a second throw in the air starts anew. A row with a delay (delayTime: 53398 1.5 s, 86763 2.5 s,
+  80165 10 s) throws from where the player is when the delay is over; until then its steps are a walk's or a fall's.
+  What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/5`.
   Status: designed, not checked in a client.
 
 - **The spell of a pad record lists its jump when the player who crossed the pad casts it on itself** (GitHub #1186,

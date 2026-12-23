@@ -542,18 +542,18 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   end
 
   @doc """
-  The players a cast throws, from the rows listed for its targets: `{:thrown, guid, ms}`, the time until the arc is
-  over. The first landing after such a throw costs no health (`BezgelorWorld.Zone.FallDamage.thrown/4`). A foe's throw
-  is not among them, that of a unit which is neutral in the player's view and hates players included: whoever it throws
-  lands as after any fall, unless the spell itself protects.
+  The players a cast throws, from the rows listed for its targets: `{:thrown, guid, delay_ms, ms}`, the row's delay
+  before the arc begins (`delayTime`) and the arc's time. The first landing after such a throw costs no health
+  (`BezgelorWorld.Zone.FallDamage.thrown/5`). A foe's throw is not among them, that of a unit which is neutral in the
+  player's view and hates players included: whoever it throws lands as after any fall, unless the spell itself protects.
   """
-  @spec thrown([map()], map()) :: [{:thrown, non_neg_integer(), non_neg_integer()}]
+  @spec thrown([map()], map()) ::
+          [{:thrown, non_neg_integer(), non_neg_integer(), non_neg_integer()}]
   def thrown(targets, caster_unit) do
     for %{unit: %{type: :player} = unit, effects: effects} <- targets,
         %{entry: row} <- [Enum.find(effects, &client_flown?/1)],
         unit.guid == caster_unit.guid or not foe?(unit, caster_unit),
-        do:
-          {:thrown, unit.guid, (Map.get(row, :delayTime) || 0) + (Map.get(row, :dataBits03) || 0)}
+        do: {:thrown, unit.guid, Map.get(row, :delayTime) || 0, Map.get(row, :dataBits03) || 0}
   end
 
   # Whom the unit's casts can hurt, by the rule combat uses, but not a Friendly To All unit's: there the rule reaches
