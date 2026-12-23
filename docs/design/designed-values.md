@@ -6124,12 +6124,18 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Handing the quest in to Tresayne (40958) plays "GC083 - Tresayne Intro" (Cinematic 83) to that player (49:11 to 50:00
     there). From the client: the six actors (50517, 50519, 50521, 50523, 50525, 51609), the six sequences of their models
     (48.167 s in all) and a camera for each, the lines (580716 to 580722), the voice and the effects (VisualEffects 35598
-    to 35602 and 42184): reference. From the recording: when each line shows, and the fades: reference. The cuts of the
+    to 35602 and 42184): reference. From the recording: when each line shows, and the fades (the whole
+    screen to black, and 2.1 s after it began to the first sequence out of it, in 1.5 s): reference. The cuts of the
     recording fall on the sequences' starts to within 0.1 s.
   - The scene's origin is WorldLocation2 40038, {2184.934, -716.094, -3379.277}: with it Artemis and Dorian stand at the
     height of the hall's floor: derived. When each of the five voice clips starts is set by the lines and the sound of
     the recording, to a quarter of a second: derived. A copy of the player stands beside Dorian, as both recordings
     show; its place, {2190.584, -716.554, -3405.977}, is measured in the picture, to about 0.3 m: derived.
+  - The units within 200 m of the hall are out of that player's view while the scene plays: the recordings show none of
+    them in it (an empty throne behind the Tresayne of the scene, no guards), and the client leaves the world's units in
+    the picture. They go when the screen is black and are sent again 46.3 s after the hand-in, or when the client reports
+    that the scene was closed; a player's own pet stays: derived from the recordings, the range and the time by what
+    the client showed.
   - Designed: that the scene does not come back for who leaves the game while it plays.
   Where: `scripts/blademothers_refuge.ex`, `cinematic/tresayne_intro.ex`. Test: `test/quest/blademothers_refuge_test.exs`.
   Status: designed (the last point), the rest from the client and the recordings.

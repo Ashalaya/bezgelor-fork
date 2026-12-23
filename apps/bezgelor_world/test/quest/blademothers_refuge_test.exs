@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   alias BezgelorWorld.Cinematic.TresayneIntro
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Zone.Pets
 
   @quest 6371
   @step 14_704
@@ -23,6 +24,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   @stone 40_981
   @sybil 58_572
   @tresayne 40_958
+  @guard 40_960
   # Before Tresayne's throne in the Everpool Sanctum.
   @throne {2188.7, -706.9, -3437.0}
   # "Helping the Haven", which asks for level 38 or for this one completed
@@ -239,8 +241,11 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
 
       guid = hand_in(zone, id)
 
-      # Cinematic 83, 48.167 s, cancel mode 2 (it can be skipped).
-      assert <<7::little-16, 2::little-16, 48_167::little-32, 83::little-16, _::binary>> =
+      # The screen goes black first, the interface with it.
+      await_packet(:server_cinematic_white_out, @patience)
+
+      # Cinematic 83, 0.6 s of black and 48.167 s, cancel mode 2 (it can be skipped).
+      assert <<7::little-16, 2::little-16, 48_767::little-32, 83::little-16, _::binary>> =
                await_packet(:server_cinematic_notify, @patience)
 
       await_packet(:server_cinematic_complete, @patience)
@@ -251,6 +256,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
       # (the bystander is sent packets, and by now all of them are here)
       assert_received {:bystander, _}
       refute_received {:bystander, :server_cinematic_notify}
+      refute_received {:bystander, :server_cinematic_white_out}
       assert plays(zone) == 1
       assert script_errors(zone) == []
     end
@@ -271,13 +277,99 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
       assert script_errors(zone) == []
     end
 
-    test "skipping it leaves the quest completed and plays nothing again", %{id: id, zone: zone} do
+    test "the hall is out of that player's view while it plays, and back when they close it", %{
+      id: id,
+      zone: zone
+    } do
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      bystander = enter(zone, connection(), id: other, position: @throne, character: [level: 37])
       guid = hand_in(zone, id)
       await_packet(:server_cinematic_complete, @patience)
+      assert eventually(fn -> hidden?(zone, guid) end, @patience), "the hall is still in view"
+      refute any_hidden?(zone, bystander), "the hall is gone for another player"
+
       # ClientCinematicState: Ended
       Instance.cinematic_state(zone, guid, 3)
+
+      assert eventually(fn -> not any_hidden?(zone, guid) end, @patience),
+             "the hall did not come back"
+
+      refute any_hidden?(zone, bystander)
+
       refute_packet(:server_cinematic_notify, 1_000)
       assert state(id) == 3
+      assert script_errors(zone) == []
+    end
+
+    test "who leaves the zone before the scene does not keep the black screen", %{
+      id: id,
+      zone: zone
+    } do
+      guid = hand_in(zone, id)
+      await_packet(:server_cinematic_white_out, @patience)
+      Instance.remove_entity(zone, guid)
+      await_packet(:server_cinematic_end, 1_000)
+      refute_packet(:server_cinematic_notify, 2_000)
+      assert plays(zone) == 0
+      assert script_errors(zone) == []
+    end
+
+    test "the black is ended by the scene alone for who stays", %{id: id, zone: zone} do
+      guid = hand_in(zone, id)
+      await_packet(:server_cinematic_complete, @patience)
+      Instance.remove_entity(zone, guid)
+      refute_packet(:server_cinematic_end, 1_000)
+    end
+
+    test "two players who hand in at the same time each have their own scene", %{
+      id: id,
+      zone: zone
+    } do
+      other = id + 1
+      on_exit(fn -> MemoryStore.reset(other) end)
+      {first, second} = {hand_in(zone, id), hand_in(zone, other)}
+
+      for guid <- [first, second],
+          do:
+            assert(
+              eventually(fn -> hidden?(zone, guid) end, @patience),
+              "the hall is in view of #{guid}"
+            )
+
+      assert eventually(fn -> plays(zone) == 2 end, @patience)
+      Instance.cinematic_state(zone, first, 3)
+      assert eventually(fn -> not any_hidden?(zone, first) end, @patience)
+      assert hidden?(zone, second)
+      Instance.cinematic_state(zone, second, 3)
+      assert eventually(fn -> not any_hidden?(zone, second) end, @patience)
+      assert script_errors(zone) == []
+    end
+
+    test "a player's pet stays with them", %{id: id, zone: {zone_id, instance_id} = zone} do
+      guid = player(zone, id, [1, 1], @throne, 2)
+      # (any creature does for a pet)
+      effect = %{
+        effect: %{dataBits00: 40_973, durationTime: 0, passive: true},
+        spell4_id: 27_002,
+        cast_root: 1
+      }
+
+      :sys.replace_state(Instance.via_tuple(zone_id, instance_id), &Pets.summon(&1, guid, effect))
+      [pet] = creatures_of(zone, 40_973, @throne, 30.0)
+
+      Instance.quest_complete(zone, guid, @quest, @reward, false)
+      assert eventually(fn -> hidden?(zone, guid) end, @patience)
+      refute pet.entity.guid in Instance.hidden_units(zone, guid)
+      assert script_errors(zone) == []
+    end
+
+    test "the hall comes back as it ends, whatever the client reports", %{id: id, zone: zone} do
+      guid = hand_in(zone, id)
+      assert_action(zone, {:timer, {:fill_hall, ^guid}, 46_300, ^guid}, @patience)
+      assert eventually(fn -> hidden?(zone, guid) end, @patience)
+      trigger(zone, "BlademothersRefuge", :on_timer, [{:fill_hall, guid}, guid])
+      assert eventually(fn -> not any_hidden?(zone, guid) end, @patience)
       assert script_errors(zone) == []
     end
 
@@ -288,11 +380,16 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
          } do
       guid = hand_in(zone, id)
       await_packet(:server_cinematic_complete, @patience)
+      assert eventually(fn -> hidden?(zone, guid) end, @patience), "the hall is still in view"
       Instance.remove_entity(zone, guid)
       assert state(id) == 3
 
-      enter(zone, connection(), id: id, position: @throne, character: [level: 37])
+      back = enter(zone, connection(), id: id, position: @throne, character: [level: 37])
       refute_packet(:server_cinematic_notify, 1_000)
+      refute any_hidden?(zone, back), "the hall is not back with them"
+      # The time at which the scene would have ended comes for who is not there any more.
+      trigger(zone, "BlademothersRefuge", :on_timer, [{:fill_hall, guid}, guid])
+      refute any_hidden?(zone, back)
       assert plays(zone) == 1
       assert script_errors(zone) == []
     end
@@ -300,14 +397,46 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
 
   describe "Tresayne's introduction" do
     @viewer %{guid: 0x2000_0042, position: @throne, faction: 166, race: 1}
+    # It holds the black for 0.6 s; the times below are counted from there.
+    @hold 600
+
+    test "comes out of the black in 1.5 s and goes back to it in its last second" do
+      packets = scene()
+
+      assert [
+               %{delay: 0, type: 2, duration_start: 0, duration_mid: @hold, duration_end: 1_500}
+               | _
+             ] =
+               for(%World.ServerCinematicCameraTransition{} = t <- packets, do: t)
+
+      # The first of the two sets how it ends: in the client a start of 0 ms went to black at once.
+      assert [
+               %{
+                 delay: 0,
+                 end_transition: 2,
+                 duration_start: 1_000,
+                 duration_mid: 0,
+                 duration_end: 1_500
+               },
+               %{delay: 47_767, end_transition: 0}
+             ] = for(%World.ServerCinematicCamera{} = t <- packets, do: t)
+    end
 
     test "is the models' six takes, each with its camera, back to back" do
       packets = scene()
 
       cameras =
-        for %World.ServerCinematicCameraAttach{} = a <- packets, do: {a.delay, a.attach_id}
+        for %World.ServerCinematicCameraAttach{} = a <- packets,
+            do: {a.delay - @hold, a.attach_id}
 
-      assert cameras == [{0, 7}, {5_467, 8}, {7_967, 9}, {21_033, 10}, {26_433, 11}, {29_467, 12}]
+      assert cameras == [
+               {-@hold, 7},
+               {5_467, 8},
+               {7_967, 9},
+               {21_033, 10},
+               {26_433, 11},
+               {29_467, 12}
+             ]
 
       # VisualEffect rows whose modelSequenceIdTarget00 is ModelSequence 5645 to 5650 (Cinematic_Misc_01 to 06), on each
       # of the six models.
@@ -323,7 +452,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
       for %World.ServerCinematicActorAdd{creature2_id: id, unit_id: unit} when id != 0 <- packets do
         played =
           for %World.ServerCinematicVisualEffectAdd{unit_id: ^unit} = e <- packets,
-              do: {e.delay, e.visual_effect_id}
+              do: {e.delay - @hold, e.visual_effect_id}
 
         assert played == effects, "creature #{id}"
       end
@@ -332,7 +461,10 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     test "has the lines and the voice at their times" do
       packets = scene()
 
-      assert for(%World.ServerCinematicText{} = t <- packets, do: {t.delay, t.localized_text_id}) ==
+      assert for(
+               %World.ServerCinematicText{} = t <- packets,
+               do: {t.delay - @hold, t.localized_text_id}
+             ) ==
                [
                  {5_450, 580_716},
                  {7_950, 0},
@@ -352,10 +484,10 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
 
       sounds =
         for %World.ServerCinematicVisualEffectAdd{unit_id: 0x2000_0042} = e <- packets,
-            do: {e.delay, e.visual_effect_id}
+            do: {e.delay - @hold, e.visual_effect_id}
 
       assert sounds == [
-               {0, 21_853},
+               {-@hold, 21_853},
                {0, 35_598},
                {5_450, 35_599},
                {8_000, 35_600},
@@ -501,6 +633,26 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     })
 
     :ok
+  end
+
+  # Are Tresayne and the guards by her stairs out of the player's view?
+  defp hidden?(zone, guid) do
+    hidden = Instance.hidden_units(zone, guid)
+    Enum.all?(hall(zone), &(&1 in hidden))
+  end
+
+  # Is one of them?
+  defp any_hidden?(zone, guid) do
+    hidden = Instance.hidden_units(zone, guid)
+    Enum.any?(hall(zone), &(&1 in hidden))
+  end
+
+  defp hall(zone) do
+    units =
+      for id <- [@tresayne, @guard], c <- creatures_of(zone, id, @throne, 60.0), do: c.entity.guid
+
+    assert length(units) > 1
+    units
   end
 
   defp plays(zone),

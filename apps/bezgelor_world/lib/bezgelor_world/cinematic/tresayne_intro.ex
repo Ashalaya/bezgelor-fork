@@ -31,6 +31,12 @@ defmodule BezgelorWorld.Cinematic.TresayneIntro do
   """
   use BezgelorWorld.Cinematic
 
+  # The screen is black when it starts (`BezgelorWorld.Scripts.BlademothersRefuge` sees to it), and the first take comes
+  # out of the black. The client needs up to half a second to go from the game's camera to the scene's, and the game shows
+  # through meanwhile: so the black is held, and every time below is counted from its end.
+  @hold_ms 600
+  @fade_ms 1_500
+
   alias BezgelorCore.Telegraph
 
   @origin {2184.933594, -716.093506, -3379.276611}
@@ -76,36 +82,50 @@ defmodule BezgelorWorld.Cinematic.TresayneIntro do
     actors = [tresayne | for(creature <- @others, do: actor(creature, 0x6, @angle, @origin))]
 
     c =
-      new(id: 83, duration: @duration, flags: 0x7, cancel: 2)
-      |> start_transition(transition(0, 0x1, 2, 1000, 0, 1500))
-      |> end_transition(transition(@duration - 1000, 0x0, 0, 1000, 0, 1000))
+      new(id: 83, duration: @hold_ms + @duration, flags: 0x7, cancel: 2)
+      # (the way out of the scene: to black in the last second, and back to the game; the way in is the first camera's)
+      |> start_transition(transition(0, 0x1, 2, 1000, 0, @fade_ms))
+      |> end_transition(transition(@hold_ms + @duration - 1000, 0x0, 0, 1000, 0, 1000))
 
     c = Enum.reduce(actors, c, &add_actor(&2, &1, sequences()))
     # (creature 0 is a copy of the player)
     c = add_actor(c, actor(0, 0x7, Telegraph.angle_to(@player, @throne), @player))
 
-    c = Enum.reduce(@lines, c, fn {text, from, to}, c -> add_text(c, text, from, to) end)
+    c =
+      Enum.reduce(@lines, c, fn {text, from, to}, c ->
+        add_text(c, text, @hold_ms + from, @hold_ms + to)
+      end)
 
     c
     |> add_camera(camera(tresayne))
     |> add_keyframes(
-      [visual_effect(@mute_game_audio, viewer.guid), visual_effect(@effects_bed, viewer.guid)] ++
-        for({effect, at} <- @voice, do: visual_effect(effect, viewer.guid, delay: at))
+      [
+        visual_effect(@mute_game_audio, viewer.guid),
+        visual_effect(@effects_bed, viewer.guid, delay: @hold_ms)
+      ] ++
+        for({effect, at} <- @voice, do: visual_effect(effect, viewer.guid, delay: @hold_ms + at))
     )
   end
 
   defp sequences,
-    do: for({start, effect, _camera} <- @takes, do: visual_effect(effect, 0, delay: start))
+    do:
+      for(
+        {start, effect, _camera} <- @takes,
+        do: visual_effect(effect, 0, delay: @hold_ms + start)
+      )
 
   # One camera from take to take, on Tresayne's model.
   defp camera(tresayne) do
     [{0, _, first} | rest] = @takes
 
-    Enum.reduce(rest, actor_camera(tresayne, first, 0, true, 0), fn {start, _effect, number},
-                                                                    camera ->
-      camera
-      |> camera_attach(tresayne, start, number)
-      |> camera_transition(start, 0, 1500, 0, 1500)
-    end)
+    Enum.reduce(
+      rest,
+      actor_camera(tresayne, first, 0, true, 2, 0, @hold_ms, @fade_ms),
+      fn {start, _effect, number}, camera ->
+        camera
+        |> camera_attach(tresayne, @hold_ms + start, number)
+        |> camera_transition(@hold_ms + start, 0, 1500, 0, 1500)
+      end
+    )
   end
 end

@@ -280,6 +280,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       in_combat?: ai.state == :combat,
       ai_state: ai.state,
       target: Map.get(ai, :target_guid),
+      # (the player whose pet it is; nil for all others)
+      pet_owner: get_in(Map.get(c, :spawn_def) || %{}, [:pet, :owner]),
       spawn_position: Map.get(c, :spawn_position),
       # (the facing it was spawned with: yaw, pitch, roll)
       spawn_rotation: Creatures.spawn_rotation((Map.get(c, :spawn_def) || %{})[:rotation])
