@@ -6693,6 +6693,20 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the defeat opened (`ObjectiveRules.follow_on_kill?/1`, `PlayerQuests` kill event). Basis: our reading of the two
   steps, not a client row. Where: `quest/objective_rules.ex` `@follow_on_kills`; `zone/player_quests.ex`. Test:
   `test/quest/enemy_at_the_gates_test.exs`. Status: designed, not checked in a client.
+- **The Banner of Trials calls Deathbringer Kala** (2026-12-22, GitHub #2366). "Challenge and Defeat Deathbringer Kala"
+  (6175 Exile, 6373 Dominion, Wilderrun): her flag 58529 did nothing, and a player who came after her defeat waited 5
+  minutes for her. From the client's tables (derived): the flag's activate spell 68534 "Q6175 & Q6373 Custom Activate" is
+  offered while the step is open (Prerequisite 28184); Kala 28167 is neutral; her lines are Creature2ActionText 498 (372285,
+  372286 on entering combat, 372287, 372288 on her defeat). Reference: the patch notes of 20 June 2014 ("She can now be attacked at
+  any time except right after her defeat. She will despawn after she exits combat, after she is defeated, or in a few minutes
+  if she is left alone in the middle of her vignette. Her flag should reset in all cases."). Designed here: using the flag
+  makes the Kala who stands there attack the player; with none alive, one comes to her captured place and attacks, and
+  goes when she leaves combat or after 3 minutes without a fight; while she fights, the flag does nothing. It answers only
+  a player whose own quest is at that step (the server checks what the client offers it by). The Kala it calls gives quest credit
+  but no experience and no loot. No pause after her defeat is kept. The captured Kala stays where she stands and can be attacked without the flag; she can come back
+  (after her 5 minutes) beside a called one. What she says on killing a player (372289, 372290) and her speech after the
+  defeat are not built. Where: `scripts/deathbringer_kala.ex`. Test:
+  `test/bezgelor_world/scripts/deathbringer_kala_test.exs`. Status: designed, not checked in a client.
 - **Friendly To All units a quest asks you to free or use are not kill targets** (2026-12-01, reports 84, 168). A
   Faction2 219 creature with an activate spell that an ActivateEntity (5) objective names is left out of the quest
   kill targets, whatever other objective names it, and is never turned as a quest foe. Its activation still
