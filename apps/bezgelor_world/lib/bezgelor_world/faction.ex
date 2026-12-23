@@ -130,7 +130,11 @@ defmodule BezgelorWorld.Faction do
   (`service_npc?/1`) or one of a local faction the player has no reputation
   with (`at_peace?/3`); both designed, see the module doc. Between two
   creatures: NexusForever's `target.CanAttack(caster)`, `can_attack?(victim,
-  attacker)`. Players against players are the duel and PvP rules' business.
+  attacker)`. Between two player sides (a player or a player's pet on each):
+  never, whatever their factions. A pet counts as its owner there, and players
+  against players are the duel and PvP rules' business (`Zone.Duels.hostile?/2`,
+  `Pvp.Combat.hostile?/2`, which the checks of damage, `Spell.Caster`, and of
+  crowd control, `Spell.AuraEffects`, ask before this).
   """
   @spec units_hostile?(map(), map()) :: boolean()
   def units_hostile?(attacker, victim) do
@@ -141,7 +145,8 @@ defmodule BezgelorWorld.Faction do
     case {player_side?(attacker), player_side?(victim)} do
       {true, false} -> player_may_fight?(a, Map.get(attacker, :reputation) || %{}, victim, :player)
       {false, true} -> player_may_fight?(v, Map.get(victim, :reputation) || %{}, attacker, :creature)
-      _ -> can_attack?(v, a)
+      {true, true} -> false
+      {false, false} -> can_attack?(v, a)
     end
   end
 

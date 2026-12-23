@@ -9261,6 +9261,16 @@
     },
     {
      "ids": [
+      22204,
+      38919
+     ],
+     "issue": "#238",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 22204 and 38919 (any unit but creature 51075; 38919 also asks type 179) are checked: they stand on the damage and Taunt rows of the Bruiser Bot's Blitz (51322, 56367 to 56374), whose area takes the ability's own invisible unit 51075 too. No other spell names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
       43916,
       43918,
       43919,

@@ -85,6 +85,7 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
   alias BezgelorWorld.Crafting.Payment
   alias BezgelorWorld.{EconomyEvents, Inventory}
   alias BezgelorWorld.Path.{Missions, Store}
+  alias BezgelorWorld.SupplySatchel
 
   @type outbound :: [
           {:player | :all, atom(), binary()}
@@ -1132,18 +1133,23 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
     end
   end
 
-  @doc "Give items (`[{item_id, count}]`, settler resources) to the player: `{info, outbound}`."
+  @doc """
+  Give items (`[{item_id, count}]`, settler resources) to the player:
+  `{info, outbound}`. A material goes to the supply satchel first, as a
+  harvested or looted material does (`Zone.Loot` `to_satchel/4`); the rest,
+  or an item that is no material, to the bags.
+  """
   @spec give_items(map(), [{non_neg_integer(), pos_integer()}]) :: {map(), outbound()}
   def give_items(info, items) do
-    out = for {item, count} <- items, packet <- give_item(info, item, count), do: player(packet)
+    out = for {item, count} <- items, packet <- give_satchel_item(info, item, count), do: player(packet)
     {info, out}
   end
 
   @doc """
   Take items (`[{item_id, count}]`, a settler build's costs) from the player's supply satchel and
   bags together (`BezgelorWorld.Crafting.Payment`), all or nothing: `{:ok, info, packets}` or
-  `{:error, :not_enough_resources}`. Looted Settler resources go to the satchel and gathered ones to
-  the bags, and the client counts both before it offers the build (GitHub #993).
+  `{:error, :not_enough_resources}`. Looted and gathered Settler resources go to the satchel
+  while it has room, and the client counts both before it offers the build (GitHub #993).
   """
   @spec take_items(map(), [{non_neg_integer(), pos_integer()}]) :: {:ok, map(), [struct()]} | {:error, atom()}
   def take_items(info, []), do: {:ok, info, []}
@@ -1185,6 +1191,31 @@ defmodule BezgelorWorld.Zone.PlayerPaths do
         Logger.warning("[Path] Taking items failed: #{inspect(reason)}")
         {:error, :inventory}
     end
+  end
+
+  # Put what fits of a material in the supply satchel, the rest (or a non-material item) to the bags.
+  defp give_satchel_item(info, item_id, count) do
+    case character_id(info) do
+      nil ->
+        []
+
+      id ->
+        satchel = if SupplySatchel.material_id(item_id), do: SupplySatchel.load(id), else: %{}
+
+        case SupplySatchel.add(satchel, item_id, count) do
+          {_, 0, _} ->
+            give_item(info, item_id, count)
+
+          {satchel2, added, rest} ->
+            packets = SupplySatchel.save(id, satchel, satchel2, write_behind: true)
+            EconomyEvents.items(id, [{item_id, added}], :path_reward)
+            if rest > 0, do: packets ++ give_item(info, item_id, rest), else: packets
+        end
+    end
+  rescue
+    error ->
+      Logger.warning("[Path] Satchel for reward item #{item_id} failed: #{Exception.message(error)}")
+      give_item(info, item_id, count)
   end
 
   defp give_item(info, item_id, count) do
