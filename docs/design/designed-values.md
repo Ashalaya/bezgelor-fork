@@ -611,6 +611,20 @@ Within each area the most gameplay-relevant entries come first.
   HarvestUnit has no movement in the client data (Creature2 CreationTypeEnum 5, no movement or path); whether retail's
   server refused the cast on it or only ignored the move is not in the data. Where:
   `BezgelorWorld.Spell.SupportEffects`. Status: designed.
+- **Disguise: a disguised player shows the creature's model and none of its own item visuals** (2026-12-21). A
+  Disguise row (Spell4Effects type 31) names a Creature2 in `dataBits02` ("Q6665 - Veggie Disguise", Spell4 34861:
+  the Veggie Carrot Sprout 30453). The client builds no effect object of its own for type 31 (effect factory
+  0x140718120), so the model comes from the server: ServerEntityVisualUpdate and ServerEntityCreate carry the
+  creature's Creature2DisplayInfo (and the update its Creature2), and the client builds the model from it instead of
+  from race and sex (0x140466ec0). Ours: while a Disguise aura lasts, every visual update of the player carries the
+  newest disguise's Creature2 and the first Creature2DisplayInfo of its display group, and no item visuals, because
+  the client attaches each one to whatever model the unit has (0x140466d20) and the creature's display brings its own
+  items; a hoverboard the player rides stays. When the last disguise ends, the player's own look is sent again. Not
+  chosen: keeping the gear on the creature model (no capture says retail did), and the server message 0x08A8
+  (CreatureId and DisplayInfo alone; its handler 0x1403dc010 is read but not captured), because the next visual
+  update would clear the display it set. Where: `Zone.DisguiseAuras`, `EquipmentRefresh.visual_update/3`,
+  `Zone.Instance` (the player's create, pilot visuals). Status: client (the fields and the model), designed (no item
+  visuals; the first group entry), not checked against a retail capture.
 
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
