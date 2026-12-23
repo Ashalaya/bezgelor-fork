@@ -4916,7 +4916,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     WorldLocation2 rows; that their dances, and the fireworks of the unit 65307, are their Creature2ActionSets, which
     the client plays; that a concert is for everybody in the camp: its creatures have no visibility prerequisite, as the
     three to choose from do.
-  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols, and that she stands for **5 s**; the **seven** units of honey on
+  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols, that she stands for **5 s**, and that only the use
+    that counts for a player's quest stops her; the **seven** units of honey on
     the ground round the Sticky Singer (64947, "Honey Stain - Q9618/Q9621 Objective 2 Flavor", `designed_scenery.json`), laid by eye against the
     recording, which shows the honey but not how many units make it; that the Webbed and the
     Devoured Singer run off as the Sticky one does, and the ways they run; that all three run 6 m/s; which way the three leads look; Nicette's and Guyen's answers, by

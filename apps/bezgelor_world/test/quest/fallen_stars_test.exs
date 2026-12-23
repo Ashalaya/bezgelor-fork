@@ -164,6 +164,29 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         assert_stays(c, dead)
       end
 
+      test "only the use that counts stops the Desynced Singer, none before her step and none after it",
+           c do
+        {desynced, _line} = c.side.desynced
+        walking = fn -> unit(c, desynced).ai.state == :patrol end
+
+        early = at_step(c, 1, desynced)
+        assert eventually(walking, @patience)
+        press(early, desynced)
+        assert walking.()
+        Instance.leave(c.zone, early.guid)
+
+        c = at_step(player(c, 1), 3, desynced)
+        assert eventually(walking, @patience)
+        use_unit(c, desynced)
+        assert eventually(fn -> objectives(c) |> Enum.at(3) == 1 end, @patience)
+        assert unit(c, desynced).ai.state == :idle
+        assert eventually(walking, @patience)
+        press(c, desynced)
+        assert walking.()
+        Instance.leave(c.zone, c.guid)
+        assert script_errors(c.zone) == []
+      end
+
       test "the closing scene and the concert have the lead the player chose, also after a relog",
            c do
         for {lead, {answer, on_stage, _text}} <- c.side.leads do
@@ -450,6 +473,15 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
 
   defp use_unit(c, creature),
     do: Instance.activate_unit(c.zone, c.guid, unit(c, creature).entity.guid)
+
+  # One more use of the unit, whether it counts or not. (A press without a cast is over once the zone has taken it: the next
+  # look at the zone comes after it.)
+  defp press(c, creature) do
+    player = c.guid
+    unit = unit(c, creature).entity.guid
+    Instance.activate_unit(c.zone, player, unit, :plain)
+    assert_action(c.zone, {:keep_used, ^player, ^unit})
+  end
 
   defp unit(c, creature) do
     assert [unit] = creatures_of(c.zone, creature, {4200.0, -940.0, -4500.0}, 1_500.0)

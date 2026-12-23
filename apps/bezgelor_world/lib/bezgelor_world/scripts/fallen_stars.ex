@@ -6,8 +6,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
 
     * a freed singer appears where they were caught (the Devoured one 6 m from there), for that player alone, says their
       line, and runs off 5 s later;
-    * the Desynced Singer stops to answer the player who synced her and then goes on round; she stays, as the dead lead
-      does;
+    * the Desynced Singer stops to answer the player who synced her and then goes on round (once for each player's quest:
+      a use that counts for nothing does not stop her); she stays, as the dead lead does;
     * the new lead answers the player who chose them. Who it was is read from the quest's own record of the unit spoken
       with (`used_units`), which is saved with the quest, so it holds over a relog;
     * the hand-in plays the closing scene with that lead (`BezgelorWorld.Cinematic.FallenStars`). Who gave the quest and
@@ -27,6 +27,7 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   @achieved 2
   @completed 3
 
+  @desynced_step 3
   @choice_step 5
 
   @thanks_ms 5_000
@@ -98,13 +99,14 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   @music_check_ms 1_000
 
   # `freed`: by step, who appears and their line.
-  # `stays`: the unit that stays in view once used, and what it says.
+  # `desynced`: who goes round, and what she answers. `stays`: the units that stay in view once used.
   # `leads`: whom the player can choose, and their answer.
   @shows %{
     9621 => %{
       giver: 65_121,
       freed: %{0 => {65_052, 612_677}, 1 => {65_053, 612_678}, 2 => {65_055, 612_680}},
-      stays: %{65_056 => 612_679, 65_057 => nil},
+      desynced: {65_056, 612_679},
+      stays: [65_056, 65_057],
       leads: %{65_070 => 613_008, 65_072 => 613_007, 65_074 => 613_011},
       chorus: 65_063,
       chorus_at: [
@@ -123,7 +125,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
     9618 => %{
       giver: 63_494,
       freed: %{0 => {63_566, 609_767}, 1 => {63_577, 609_904}, 2 => {64_871, 609_909}},
-      stays: %{64_887 => 611_257, 63_616 => nil},
+      desynced: {64_887, 611_257},
+      stays: [64_887, 63_616],
       leads: %{63_620 => 595_836, 64_909 => 611_461, 64_914 => 611_462},
       chorus: 63_629,
       chorus_at: [
@@ -142,10 +145,7 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   }
 
   @quests Map.keys(@shows)
-  @stays for {quest, show} <- @shows,
-             {unit, line} <- show.stays,
-             into: %{},
-             do: {unit, {quest, line}}
+  @stays for {quest, show} <- @shows, unit <- show.stays, into: %{}, do: {unit, quest}
 
   # `leads`: the lead each player chose, until their hand-in. `watching`: who sits in the closing scene of which quest.
   # `concerts`: the lead on each stage. `hearing`: the music each player has;
@@ -164,6 +164,9 @@ defmodule BezgelorWorld.Scripts.FallenStars do
         [at | way] = @ways[step]
         free({player, quest, step}, creature, line, at, way)
 
+      _ when step == @desynced_step ->
+        thank(ctx, show.desynced)
+
       _ when step == @choice_step ->
         answer(ctx, player, quest)
 
@@ -177,13 +180,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   @impl true
   def on_activate(%{guid: player}, %{creature_id: creature, guid: unit}, kind, ctx)
       when is_map_key(@stays, creature) and kind in [:activate, :plain] do
-    {quest, line} = @stays[creature]
-
-    if Context.quest_state(ctx, player, quest) == @accepted,
-      do: [
-        {:keep_used, player, unit}
-        | if(line, do: [{:pause_patrol, unit, @answer_ms}, {:say, unit, {:line, line}}], else: [])
-      ],
+    if Context.quest_state(ctx, player, @stays[creature]) == @accepted,
+      do: [{:keep_used, player, unit}],
       else: :ok
   end
 
@@ -302,6 +300,15 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   end
 
   defp gone(who), do: [{:cancel_timer, {:run, who}}, {:despawn, {:spawned, {:freed, who}}}]
+
+  # -- the Desynced Singer -----------------------------------------------------------------------------
+
+  # Asked by the step that is done, not by the use of her, so no use stops her a second time or before her step.
+  defp thank(ctx, {singer, line}) do
+    for %{guid: unit} <- Context.creatures(ctx, singer),
+        action <- [{:pause_patrol, unit, @answer_ms}, {:say, unit, {:line, line}}],
+        do: action
+  end
 
   # -- the lead ----------------------------------------------------------------------------------------
 

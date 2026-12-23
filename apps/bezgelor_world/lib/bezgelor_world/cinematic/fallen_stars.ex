@@ -44,7 +44,7 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
   @burst 24_222
   @dance 43_356
 
-  # "And now... Introducing..."
+  # The announcement before the first singer.
   @introducing {637_145, 2_000, 4_900}
 
   @lead_in 38_000
