@@ -294,7 +294,13 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
     assert eventually(fn -> match?({2, [_, _, 1]}, steps(id)) end, 8_000), inspect(steps(id))
     assert 315_191 in said(), "the avatar did not say its last line"
     assert eventually(fn -> avatar.() == [] end, 15_000), "the avatar stayed after its shutdown"
-    assert is_nil(public_events(zone)[@event])
+
+    # The use completed the event: a finished one stays listed with its result (`Zone.PublicEvents.summaries/1`), one
+    # that still runs or was started again would be `:active` there.
+    done = public_events(zone)[@event]
+    assert %{status: :success, medals: %{^id => _tier}} = done
+    assert %{status: :succeeded, count: 1} = objective(zone, 980)
+    assert %{rested: %{^id => _until}} = script_state(zone, "ExoLab14Purifiers")
 
     # Dropped and taken again (here: back in the lab with the quest at its start): the panel does not start the event
     # for a player it has just paid.
@@ -313,7 +319,9 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
     _ = collect_packets(500)
     use_panel(zone, guid)
     _ = await_packet(:server_chat, 8_000)
-    assert is_nil(public_events(zone)[@event])
+    # No new run: still the one that was paid.
+    assert %{status: :success} = again = public_events(zone)[@event]
+    assert again.finished_at == done.finished_at
     assert avatar.() == []
     assert eventually(fn -> steps(id) == {1, [0, 0, 0]} end, 5_000), "the panel step stayed done"
   end
