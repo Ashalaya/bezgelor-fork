@@ -36,6 +36,7 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   @start_button 65_900
   @level 50
   @hostile 1322
+  @lobby_m 100.0
   @regroup_ms 15_000
   @boss_gap_ms 4_000
   @fast_wave_ms 30_000
@@ -109,6 +110,40 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
 
   def on_activate(_player, _unit, _kind, _ctx), do: :ok
 
+  # -- coming back -----------------------------------------------------------------------------------
+
+  # An instance puts whoever enters it at its start, the lobby. The rooms are islands that only the script's transfers
+  # reach and the Start Button is gone once the run has begun, so a player who comes back during a run is put where the
+  # group is: at the start of the room under way.
+  @impl true
+  def on_add_to_map(%{type: :player, guid: guid, name: name, position: position}, ctx) do
+    with %{complete: false, room: %{key: key, cfg: %{"start" => [x, y, z]}}} <- state(ctx),
+         true <- in_lobby?(position) do
+      Logger.info("[Dungeon] Ultimate Protogames: #{name} is back in #{key}", zone_id: @world)
+      [{:push, guid, {x / 1, y / 1, z / 1}}]
+    else
+      _ -> :ok
+    end
+  end
+
+  def on_add_to_map(_entity, _ctx), do: :ok
+
+  # (the rooms lie kilometres from the lobby and from each other)
+  defp in_lobby?(position) do
+    case routes()["lobby"]["position"] do
+      [x, y, z] -> Context.distance(position, {x / 1, y / 1, z / 1}) < @lobby_m
+      _ -> false
+    end
+  end
+
+  # What a room that is left half-way takes with it.
+  defp leave_room(%{done: false, cfg: cfg, waves_spawned: waves}) do
+    tags = for(n <- 1..waves//1, do: wave_tag(n - 1)) ++ for %{"phase" => phase} <- cfg["bosses"] || [], do: :"phase_#{phase}"
+    for tag <- tags, do: {:despawn, {:spawned, tag}}
+  end
+
+  defp leave_room(_room), do: []
+
   # -- signals ---------------------------------------------------------------------------------------
 
   @impl true
@@ -119,6 +154,24 @@ defmodule BezgelorWorld.Scripts.UltimateProtogames do
   defp boss(_), do: nil
 
   defp signal("start", _data, %{index: -1, complete: false} = s, ctx), do: begin_run(s, ctx)
+
+  # A tester's way to any room, since a run draws only some of them: `/c script signal room hms_phineas` (GM). The room
+  # takes the place of the one under way, Hut-Hut's that of the last one; without a run, one begins there.
+  defp signal("room", data, %{complete: false} = s, ctx) do
+    key = boss(data)
+
+    if key && room_cfg(key) do
+      rooms = if s.rooms == [], do: plan(), else: s.rooms
+      index = if key == List.last(rooms), do: length(rooms) - 1, else: max(s.index, 0)
+      Logger.info("[Dungeon] Ultimate Protogames: a tester goes to #{key}", zone_id: @world)
+      left = leave_room(s.room)
+      s = %{s | rooms: List.replace_at(rooms, index, key), run_at: s.run_at || now(ctx)}
+      {actions, s} = go_to(s, ctx, index)
+      {[{:cancel_timers} | left] ++ actions, s}
+    else
+      {[], s}
+    end
+  end
 
   defp signal("boss_engaged", data, %{room: %{done: false} = room} = s, ctx) do
     id = boss(data)
