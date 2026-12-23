@@ -318,9 +318,7 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
 
     # The event with its timer brought forward, so a test does not sit out its delay; the Snowtron's
     # script and Toss Snowball bound to their ids (a test zone loads no registry bindings).
-    defp event_zone do
-      d = Definitions.get(733) |> soon()
-
+    defp event_zone(d \\ soon(Definitions.get(733))) do
       start_zone(
         public_events: [d],
         scripts: [
@@ -517,31 +515,23 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
-    test "a member who dies has the music again on standing up, and so has one who came to the ring dead" do
+    test "a member who dies in the ring has the music again on standing up" do
       zone = event_zone()
       d = Definitions.get(733)
       {x, y, z} = d.anchor
-      member = enter(zone, connection(), position: near(stand(d)))
-      late = enter(zone, connection(), id: 7_702, position: {x + 1_700.0, y, z})
-      outside = enter(zone, connection(), id: 7_703, position: {x + 1_700.0, y, z})
+      member = enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+      outside = enter(zone, connection(), id: 7_702, position: {x + 1_700.0, y, z})
       await_packet(:server_public_event_start, 5_000)
       assert eventually(fn -> music_aura?(zone, member) != nil end, 5_000)
 
-      for player <- [member, late, outside], do: Instance.death_admin(zone, player, :kill)
+      for player <- [member, outside],
+          do: assert({:ok, :killed} = Instance.death_admin(zone, player, :kill))
+
       assert eventually(fn -> music_aura?(zone, member) == nil end, 5_000)
-
-      # (the dead are members of an event as the living are)
-      Instance.player_moved(zone, late, near(stand(d)), {0.0, 0.0, 0.0})
-      assert eventually(fn -> match?(%{733 => %{members: 2}}, public_events(zone)) end, 5_000)
-      assert music_aura?(zone, late) == nil
-
-      for player <- [member, late, outside], do: Instance.death_admin(zone, player, :revive)
+      for player <- [member, outside], do: Instance.death_admin(zone, player, :revive)
 
       assert eventually(fn -> music_aura?(zone, member) != nil end, 3_000),
              "the member who died and stood up in the ring has no music"
-
-      assert eventually(fn -> music_aura?(zone, late) != nil end, 3_000),
-             "the player who came dead and stood up in the ring has no music"
 
       # who stands up elsewhere in the zone gets none
       assert {:ok, %{health: health}} = Instance.get_entity(zone, outside)
@@ -551,7 +541,29 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       # and it goes with the run, once and for all
       :ok = trigger(zone, "SnowtronSmash", :on_timer, [:leave, nil])
       assert eventually(fn -> music_aura?(zone, member) == nil end, 5_000)
-      assert eventually(fn -> music_aura?(zone, late) == nil end, 5_000)
+      assert script_errors(zone) == []
+    end
+
+    # The dead become members by where their body lies (a ghost's steps don't move it): in the ring before the run.
+    test "a player who lies dead in the ring as a run begins has the music on standing up" do
+      d = Definitions.get(733)
+      # (its own timer is minutes away: the run begins when this test says so)
+      zone = event_zone(d)
+      player = enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+      assert {:ok, :killed} = Instance.death_admin(zone, player, :kill)
+
+      assert :ok = Instance.activity(zone, {:start, 733, :gm})
+      assert eventually(fn -> match?(%{733 => %{members: 1}}, public_events(zone)) end, 3_000)
+
+      # (longer than two of the event's ticks)
+      refute eventually(fn -> music_aura?(zone, player) != nil end, 2_500),
+             "the event's music plays for a dead player"
+
+      Instance.death_admin(zone, player, :revive)
+
+      assert eventually(fn -> music_aura?(zone, player) != nil end, 3_000),
+             "the player who lay dead as the run began and stood up in the ring has no music"
+
       assert script_errors(zone) == []
     end
 
