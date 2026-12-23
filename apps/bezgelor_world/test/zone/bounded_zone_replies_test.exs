@@ -129,6 +129,8 @@ defmodule BezgelorWorld.Zone.BoundedZoneRepliesTest do
       variants = [
         creature,
         patrolling,
+        Map.put(creature, :held_stand, {4, 0}),
+        Map.put(creature, :mimic, %{race: 1, sex: 0, item_visuals: [], bones: []}),
         %{creature | ai: %{creature.ai | state: :dead}},
         Map.put(creature, :tag, {EntityId.player(1), 0})
       ]
