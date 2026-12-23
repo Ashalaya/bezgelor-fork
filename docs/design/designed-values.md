@@ -3595,8 +3595,8 @@ table or NF data has drop rates) and **to tune**.
   `@class`, `spell/vital.ex` `@regenerating`, `initial/1`. Status: reference
   (a retail player's account; rate), designed (start full).
 - **Class resources refill every 500 ms** (2026-12-13, GitHub #2012, report
-  2571): Focus, Suit Power, Spell Power, Endurance, Dash, a Medic's Actuators and
-  the builder drains are applied every two zone ticks, in half-size steps, so the
+  2571): Focus, Suit Power, Spell Power, Dash, a Medic's Actuators and the
+  builder drains (Endurance has its own 100 ms step, below) are applied every two zone ticks, in half-size steps, so the
   rates per second above are unchanged and a bar moves twice a second (before:
   once a second, one step, so Suit Power looked slow). 500 ms is the shields' own
   step (ShieldTickTime, property 177); the client tables give none for class
@@ -3665,9 +3665,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `spell/vital.ex` `@regenerating`, `protocol/map_entry.ex` `entity_spawn/3`.
   Status: NF-default.
 - **Endurance's base regeneration is a share of the maximum every 100 ms:**
-  NF's seed 0.0225 (property 16) of 500 is 11.25 every 100 ms, 112.5 a second
-  on the zone's 1 s resource tick, a full sprint meter from empty in about
-  4.4 s (five ticks). Basis: retail timing, not client data. Fuzznip timed the
+  NF's seed 0.0225 (property 16) of 500 is 11.25 every 100 ms, 112.5 a second,
+  a full sprint meter from empty in about 4.4 s. Basis: retail timing, not
+  client data. Fuzznip timed the
   server's refill at about 44 s from empty and old retail recordings at about
   4.4 s ([PR 447 comment](https://github.com/jrimmer/bezgelor/pull/447#issuecomment-7369133747)).
   Only the seed is read per 100 ms, before aura modifiers: flat modifiers keep
@@ -3676,9 +3676,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the timing covers the base meter only; percentages scale the whole rate;
   Daze's flat -1.0 still stops it. The refill is faster than a held sprint
   drains a full meter (5 s), as in the recordings. Where: `spell/vital.ex`
-  `regen_base/1`, `zone/player_resources.ex` `regen/5`. Status: reference
+  `regen_base/1`, `zone/player_resources.ex` `regen_endurance/3`. Status: reference
   (the 4.4 s refill, a community timing of retail recordings); designed (the
-  1 s step, and the flat modifiers' per-second reading).
+  flat modifiers' per-second reading).
+- **Endurance is added and sent every 100 ms while it refills** (11.25 of 500 a
+  step; the other resources stay on the 500 ms resource tick). The zone runs a
+  100 ms timer only while a player's Endurance is below its maximum and not
+  blocked (a held sprint, Daze); the 250 ms tick starts it, so a refill begins
+  up to 250 ms after it may. Basis: the client does not regenerate Endurance
+  itself. Its only writer of the stat is the stat-update handler (0x1403d9a60,
+  which fires `SprintEnergyUpdated` through 0x140429cb0), the update carries a
+  value and no rate, and the stock `SprintMeter.lua` slides the bar to each new
+  value at one maximum a second (`SetProgress(nRunCurr, nRunMax)`), so 56.25
+  every 500 ms slides for about 0.1 s and stands for 0.4 s. The period is the one the base
+  rate is a share of; a community report says retail's meter moved about every
+  100 ms. No capture of retail's update interval has been found. Where:
+  `zone/instance.ex` `@endurance_tick_ms`, `regenerate_endurance/1`. Status:
+  derived (the client shows only what it is sent); guess (retail's interval).
 - **Dash regenerates 4.5% of its maximum every half second** (a community
   contribution): 18 per second, one dash back in about 5.5 s, a full bar in
   about 11 s, applied on the zone's 1 s resource tick (18 at once), in and out
