@@ -6442,6 +6442,15 @@
           "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full or the player ends it early, which only its tooltips say (463323, 514962-514976); no row casts it"
         },
         {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@tiered_stealth_bases",
+          "ids": [
+            32921
+          ],
+          "issue": "#2050",
+          "reason": "Preparation keeps the caster's stealth at tiers 1 to 4 and ends it at tiers 5 to 9 (text 515003, \"Breaks Stealth\"); its spellCastStealthChange is 1 and 0 there. Elsewhere 1 is read as ending stealth, and no other player ability has tiers that differ in the column, so one ability does not settle a rule for the value 1"
+        },
+        {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@marker_returns",
           "ids": [
