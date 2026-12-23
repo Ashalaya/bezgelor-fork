@@ -27,8 +27,8 @@ Exit 0 means no new finding. Exit 1 means at least one unit is wrong, or could n
 `--changed-since REF` checks only the units that were added or moved since commit `REF`. One world takes about
 two minutes for 1,400 units. `--jobs N` checks N worlds at once, each in its own process of about 500 MB.
 
-The check needs the client files, so it cannot run on CircleCI. Keep the client files and the reports out of
-Git.
+The check needs the client files, so it cannot run in the checks on GitHub. Keep the client files and the
+reports out of Git.
 
 ### Where the project runs it
 
