@@ -85,7 +85,7 @@ defmodule BezgelorWorld.Spell.TierBuffDrainZoneTest do
   defp info(zone, guid), do: zone_state(zone).player_info[guid]
 
   defp has?(zone, guid, spell4_id),
-    do: Enum.any?(Map.values(info(zone, guid).auras), &(&1.spell4_id == spell4_id))
+    do: Enum.any?(Map.values(Map.get(info(zone, guid), :auras) || %{}), &(&1.spell4_id == spell4_id))
 
   # An Engineer out of combat with Bio Shell at `tier`, at 80 Volatility that no spell gave.
   defp draining(zone, id, tier) do
