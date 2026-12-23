@@ -17,6 +17,8 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
   - A login, and a teleport or the way out of an instance into the city: `arrival/1`
     (`BezgelorWorld.Instances`). A GM's teleport goes where it says.
   - Standing there when the plugs come up: `find/2` (`BezgelorWorld.Zone.LiveEventPlugs`).
+
+  The free places also serve the other way: who stands on a plug's own ground as it goes is taken to one, `down/3`.
   """
 
   require Logger
@@ -32,7 +34,8 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
               flags: 1..63,
               places: %{{integer(), integer()} => [{number(), number(), position()}]}
             }
-          }
+          },
+          free: %{pos_integer() => [position()]}
         }
 
   # A run of cells in the file is a stretch of one district; a longer one is a wrong number.
@@ -43,7 +46,7 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
   a place, a socket, or the whole list where its cells have no size. The rest counts.
   """
   @spec parse(term()) :: spots()
-  def parse(json) when json == %{}, do: %{cell: 2, sockets: %{}}
+  def parse(json) when json == %{}, do: %{cell: 2, sockets: %{}, free: %{}}
 
   def parse(%{"cell" => cell, "sockets" => %{} = sockets}) when is_number(cell) and cell > 0 do
     whole =
@@ -51,12 +54,17 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
         {socket, spots}
       end
 
-    %{cell: cell, sockets: whole}
+    free =
+      for {socket, %{places: places}} <- whole, into: %{} do
+        {socket, Enum.uniq(for {_cell, bands} <- places, {_, _, spot} <- bands, do: spot)}
+      end
+
+    %{cell: cell, sockets: whole, free: free}
   end
 
   def parse(_json) do
     refuse("the list has no size of its cells, or no sockets: nobody is moved")
-    %{cell: 2, sockets: %{}}
+    %{cell: 2, sockets: %{}, free: %{}}
   end
 
   defp socket(id, %{"flags" => flags, "targets" => targets, "places" => places})
@@ -120,6 +128,31 @@ defmodule BezgelorWorld.LiveEvents.SafeSpots do
       end
     end)
   end
+
+  # Who is taken off a plug's ground at once is spread over this many places, none this much farther than the nearest.
+  @spread 5
+  @spread_m 10
+
+  @doc """
+  A free place for a player at `position` as the plug `row` goes, on the city's own floor: every free place of the list is
+  one, with the plug and without it. One of the nearest few, by `guid`; nil without a list for the row.
+  """
+  @spec down(Plugs.row(), position(), non_neg_integer()) :: position() | nil
+  def down(%{socket_id: socket, flags: flags}, position, guid) do
+    with %{sockets: %{^socket => %{flags: ^flags}}, free: %{^socket => [_ | _] = free}} <-
+           LiveEvents.safe_spots() do
+      [{nearest, _} | _] =
+        few = free |> Enum.map(&{distance(&1, position), &1}) |> Enum.sort() |> Enum.take(@spread)
+
+      few = Enum.take_while(few, fn {metres, _} -> metres <= nearest + @spread_m end)
+      few |> Enum.at(rem(guid, length(few))) |> elem(1)
+    else
+      _ -> nil
+    end
+  end
+
+  defp distance({ax, ay, az}, {bx, by, bz}),
+    do: :math.sqrt((ax - bx) ** 2 + (ay - by) ** 2 + (az - bz) ** 2)
 
   @doc "The `location` of somebody arriving in an open world, off a place its live events' plugs take up."
   @spec arrival(map()) :: map()

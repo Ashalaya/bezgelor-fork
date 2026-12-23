@@ -11,11 +11,13 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
 
   Who stands on a place the plug fills or walls in as it comes is taken to the nearest free place first
   (`BezgelorWorld.LiveEvents.SafeSpots`); one who is dead then, once it lives again there. Who stands on a plug's
-  own ground when it goes stays where it is and falls, which costs no health.
+  own ground when it goes is taken to a free place on the city's the same way: a client can leave its
+  player hanging in the air where the ground was. A fall meanwhile costs no health.
   """
 
   require Logger
 
+  alias BezgelorData.Terrain
   alias BezgelorProtocol.Connection
   alias BezgelorWorld.LiveEvents
   alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
@@ -23,6 +25,10 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
 
   # A move that was refused (another teleport was on its way) is asked for again after this.
   @again_ms 3_000
+
+  # A player is on the city's ground when its feet are no farther from the terrain than this, as the list of safe
+  # spots has it (docs/design/designed-values.md).
+  @on_the_ground 0.3
 
   @doc "Player `guid` came into the zone."
   @spec entered(map(), non_neg_integer()) :: map()
@@ -54,7 +60,7 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
       end
 
     if wanted == held do
-      make_way(state, guid, held)
+      state |> make_way(guid, held) |> come_down(guid, held)
     else
       # Off the place before it fills.
       state = state |> stands_in_the_way(guid, wanted -- held) |> make_way(guid, wanted)
@@ -62,25 +68,66 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
       for {opcode, payload} <- Plugs.change(held, wanted),
           do: Connection.send_packet(info.connection, opcode, payload)
 
-      state |> ground_goes(guid, held -- wanted) |> hold(guid, wanted)
+      state |> ground_goes(guid, held -- wanted) |> hold(guid, wanted) |> come_down(guid, wanted)
     end
   end
 
   # A plug's own ground (flag 1) goes with it, from under who stands in its rectangle: up to 19 m of fall that no
   # player chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`). Anywhere else a fall is the player's own.
+  # Who is not on the city's ground then has a move due (`info[:off_the_ground]`: the row, and when it was last asked for).
   defp ground_goes(state, guid, going) do
     with %{^guid => %{position: position}} <- state.entities,
-         true <- Enum.any?(going, &(rem(&1.flags, 2) == 1 and Plugs.on?(&1, position))) do
-      FallDamage.exempt(state, guid)
+         %{} = row <- Enum.find(going, &(rem(&1.flags, 2) == 1 and Plugs.on?(&1, position))) do
+      state |> FallDamage.exempt(guid) |> due(guid, :off_the_ground, {row, nil})
     else
       _ -> state
+    end
+  end
+
+  # That move, for as long as the player hangs there: not once its ground is back, nor when it is on the city's or out
+  # of the district by itself. The dead and a taxi's riders wait, as in `make_way/3`.
+  defp come_down(state, guid, rows) do
+    info = state.player_info[guid]
+
+    with %{off_the_ground: {row, asked_at}} <- info,
+         {_, _, _} = spot <- down(state, guid, row, rows) do
+      if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms) do
+        state
+        |> move(guid, info, spot, "its plug's ground went")
+        |> due(guid, :off_the_ground, {row, now()})
+      else
+        state
+      end
+    else
+      nil -> drop_due(state, guid, info, :off_the_ground)
+      _nothing_due -> state
+    end
+  end
+
+  defp down(state, guid, row, rows) do
+    with %{^guid => %{position: position}} <- state.entities,
+         false <- Enum.any?(rows, &(&1.socket_id == row.socket_id)),
+         true <- Plugs.on?(row, position),
+         false <- on_the_ground?(state.zone_id, position) do
+      SafeSpots.down(row, position, guid)
+    else
+      _ -> nil
+    end
+  end
+
+  # The server has the city's terrain, not the plug's: who is over it or under it may stand on the plug's ground, or on
+  # a floor of the city. Without a terrain file everybody may.
+  defp on_the_ground?(world_id, {x, y, z}) do
+    case Terrain.height_at(world_id, x, z) do
+      nil -> false
+      height -> abs(y - height) <= @on_the_ground
     end
   end
 
   # Looked at once, as the plugs `coming` come: who is on one of their places then has a move due
   # (`info[:off_the_plug]`: when it was last asked for).
   defp stands_in_the_way(state, guid, coming) do
-    if spot(state, guid, coming), do: due(state, guid, nil), else: state
+    if spot(state, guid, coming), do: due(state, guid, :off_the_plug, nil), else: state
   end
 
   # The move, while the player still stands there. The dead and the riders of a taxi cannot be teleported
@@ -91,26 +138,23 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     with %{off_the_plug: asked_at} <- info,
          {_, _, _} = spot <- spot(state, guid, rows) do
       if free?(state, guid, info) and (asked_at == nil or now() - asked_at >= @again_ms),
-        do: move(state, guid, info, spot),
+        do:
+          state
+          |> move(guid, info, spot, "a plug takes that place up")
+          |> due(guid, :off_the_plug, now()),
         else: state
     else
-      nil ->
-        %{state | player_info: Map.put(state.player_info, guid, Map.delete(info, :off_the_plug))}
-
-      _nothing_due ->
-        state
+      nil -> drop_due(state, guid, info, :off_the_plug)
+      _nothing_due -> state
     end
   end
 
   # The full world change, also for the living: the way every login and every arrival from another map takes. The
   # in-place move (`BezgelorProtocol.Teleport.in_world?/2`) crashed the real client right after a wake
   # (`BezgelorWorld.Zone.DeathHooks`), and this one can go out right after a wake or a loading screen.
-  defp move(state, guid, info, spot) do
+  defp move(state, guid, info, spot, why) do
     entity = state.entities[guid]
-
-    Logger.info(
-      "[LiveEvent] #{guid} moved off #{inspect(entity.position)}: a plug takes that place up"
-    )
+    Logger.info("[LiveEvent] #{guid} moved off #{inspect(entity.position)}: #{why}")
 
     location = %{
       world_id: state.zone_id,
@@ -120,7 +164,7 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
     }
 
     send(info.connection, {:teleport_to, location})
-    due(state, guid, now())
+    state
   end
 
   defp spot(state, guid, rows) do
@@ -133,8 +177,11 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   defp free?(state, guid, info),
     do: info[:ghost] == nil and info[:taxi] == nil and state.entities[guid].health != 0
 
-  defp due(state, guid, at),
-    do: put_in(state, [Access.key!(:player_info), guid, :off_the_plug], at)
+  defp due(state, guid, move, at),
+    do: put_in(state, [Access.key!(:player_info), guid, move], at)
+
+  defp drop_due(state, guid, info, move),
+    do: %{state | player_info: Map.put(state.player_info, guid, Map.delete(info, move))}
 
   defp now, do: System.monotonic_time(:millisecond)
 
