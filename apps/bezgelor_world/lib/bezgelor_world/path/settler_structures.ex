@@ -29,30 +29,43 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   nothing.
 
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
-  when that is more than 3 units from the depot; else on a ring of `radius/0` units round the
-  depot, each group of the depot at its own angle (groups in id order); on the terrain where
-  that is at most 6 units above the depot and 0.5 below it, else at the depot's height (a depot in an
-  interior, such as Star-Comm Station's in Levian Bay, stands under the terrain). Each unit of a
-  structure stands at its offset from that place, facing the depot.
+  when that is more than 3 and at most `display_point_reach/0` units from the depot; else on a ring of
+  `radius/0` units round the depot, each group of the depot at its own angle (groups in id order).
+  Groups of one depot that share such a point stand on the same ring round the point. On the terrain
+  where that is at most 6 units above or below the depot's height, 0.5 below for a depot that stands
+  on a floor above its own terrain; else at the depot's height (a depot in an interior, such as
+  Star-Comm Station's in Levian Bay, stands under the terrain). Each unit of a structure stands at its
+  offset from that place, facing the depot.
   """
 
   alias BezgelorData.{Store, Terrain}
 
   @radius 7.0
   @display_point_apart 3.0
+  # A display point further from the depot is not taken. The units Jabbithole's users saw stand at their
+  # point up to 47.5 units from the depot (the taxi of group 1131); from 66.8 units on the client's tables
+  # hold points of another depot (56601 and 56602 name each other's, 165 units apart) or of the depot's
+  # other place (Farside's 28999 to 29003 have two each).
+  @display_point_reach 50.0
   @key {__MODULE__, :index}
   # A sighted structure belongs to the depot spawn it was seen beside (the file names its position).
   @same_depot 5.0
   # The terrain gives a sighting's height only this close to it (a unit on a platform keeps its own).
   @ground_snap 2.0
-  # A structure on the ring round its depot takes the terrain up to this many units above the
-  # depot's height (a slope 7 units away), else the depot's height (`ring_ground/4`).
+  # A structure on the ring round its depot takes the terrain up to this many units above or below the
+  # depot's height (a slope 7 units away), else the depot's height (`ring_ground/5`).
   @ring_snap 6.0
-  # ... and terrain only this far below it (`ring_ground/4`).
+  # ... but terrain only this far below it when the depot stands on a floor (`ring_ground/5`).
   @ring_drop 0.5
+  # A depot stands on a floor, not on the terrain, when it is more than this above its own terrain:
+  # of the depots with a station, 233 are within 0.7 of it and 23 are 1.0 or more above.
+  @on_terrain 0.75
 
   @doc "The ring round the depot the structures stand on (units)."
   def radius, do: @radius
+
+  @doc "How far from the depot a group's display point may be to be taken (units)."
+  def display_point_reach, do: @display_point_reach
 
   @doc """
   Build the tables now: the creature index (every Creature2 row) and the two data files.
@@ -109,11 +122,12 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         ]
   def placed(group, depot_groups, {dx, _dy, dz} = depot, world_id, units) do
     {px, py, pz} = place(group, depot_groups, depot)
+    drop = ring_drop(world_id, near_point(group, depot) || depot)
 
     for {creature, ox, oz} <- units do
       x = px + ox
       z = pz + oz
-      y = ring_ground(world_id, x, py, z)
+      y = ring_ground(world_id, x, py, z, drop)
       {creature, {x * 1.0, y * 1.0, z * 1.0}, :math.atan2(dx - x, dz - z)}
     end
   end
@@ -184,15 +198,24 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     end)
   end
 
-  # A ring unit's height: terrain up to `@ring_snap` above the depot's height (a slope rising
-  # 7 units away), but only up to `@ring_drop` below it. Terrain further below is under a floor
-  # the depot stands on: at Fort Vigilance (48020, Wilderrun) the terrain 4.4 units below the
-  # depot's platform put the Harvest Guide in the ground, and 2 units below it the Travel Speed
-  # Booster under the platform's edge (playtest).
-  defp ring_ground(world_id, x, y, z) do
+  # A ring unit's height: terrain up to `@ring_snap` above `y` (a slope rising 7 units away), and up
+  # to `drop` below it (`ring_drop/2`).
+  defp ring_ground(world_id, x, y, z, drop) do
     case Terrain.height_at(world_id, x, z) do
-      h when is_number(h) and h - y <= @ring_snap and y - h <= @ring_drop -> h
+      h when is_number(h) and h - y <= @ring_snap and y - h <= drop -> h
       _ -> y
+    end
+  end
+
+  # How far below its centre (the depot, or the display point) the ring takes the terrain. A centre on
+  # its own terrain: as far as above it, a slope falls as it rises. A centre on a floor: terrain further
+  # below than `@ring_drop` is under that floor. At Fort Vigilance (48020, Wilderrun) the terrain 4.4
+  # units below the depot's platform put the Harvest Guide in the ground, and 2 units below it the
+  # Travel Speed Booster under the platform's edge (playtest).
+  defp ring_drop(world_id, {x, y, z}) do
+    case Terrain.height_at(world_id, x, z) do
+      h when is_number(h) and abs(y - h) <= @on_terrain -> @ring_snap
+      _ -> @ring_drop
     end
   end
 
@@ -210,28 +233,43 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @spec place(map(), [map()], {number(), number(), number()}) :: {float(), float(), float()}
   def place(group, depot_groups, depot) do
     {x, y, z} =
-      case display_point(group) do
-        {_, _, _} = p ->
-          if distance(p, depot) > @display_point_apart,
-            do: p,
-            else: ring(group, depot_groups, depot)
-
-        _ ->
+      case near_point(group, depot) do
+        nil ->
           ring(group, depot_groups, depot)
+
+        point ->
+          case Enum.filter(depot_groups, &(point_id(&1) == point_id(group))) do
+            [_, _ | _] = sharing -> ring(group, sharing, point)
+            _ -> point
+          end
       end
 
     {x * 1.0, y * 1.0, z * 1.0}
   end
 
-  defp ring(group, depot_groups, {dx, dy, dz}) do
-    ids = depot_groups |> Enum.map(& &1.id) |> Enum.sort()
-    index = Enum.find_index(ids, &(&1 == group.id)) || 0
-    angle = 2 * :math.pi() / max(length(ids), 1) * index
-    {dx + :math.cos(angle) * @radius, dy, dz + :math.sin(angle) * @radius}
+  # The group's display point where it is a place of its own beside this depot, else nil.
+  defp near_point(group, depot) do
+    with {_, _, _} = point <- display_point(group),
+         apart = distance(point, depot),
+         true <- apart > @display_point_apart and apart <= @display_point_reach do
+      point
+    else
+      _ -> nil
+    end
   end
 
+  # Each of `groups` at its own angle round `centre`.
+  defp ring(group, groups, {cx, cy, cz}) do
+    ids = groups |> Enum.map(& &1.id) |> Enum.sort()
+    index = Enum.find_index(ids, &(&1 == group.id)) || 0
+    angle = 2 * :math.pi() / max(length(ids), 1) * index
+    {cx + :math.cos(angle) * @radius, cy, cz + :math.sin(angle) * @radius}
+  end
+
+  defp point_id(group), do: Map.get(group, :worldLocation2IdDisplayPoint)
+
   defp display_point(group) do
-    with id when is_integer(id) and id > 0 <- Map.get(group, :worldLocation2IdDisplayPoint),
+    with id when is_integer(id) and id > 0 <- point_id(group),
          {:ok, wl} <- Store.get_world_location(id) do
       {wl.position0, wl.position1, wl.position2}
     else

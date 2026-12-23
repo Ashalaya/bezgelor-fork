@@ -4,10 +4,24 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
   """
   use ExUnit.Case, async: true
 
-  alias BezgelorData.Paths
+  alias BezgelorData.{Paths, Store, Terrain}
   alias BezgelorWorld.Path.SettlerStructures
 
   defp group(id), do: Paths.row(:improvement_group, id)
+
+  # Every group that has a depot in the world: `{group, the depot's groups, world_id, depot position}`.
+  defp groups_at_depots do
+    by_depot = Enum.group_by(Store.list(:path_settler_improvement_groups), & &1.creature2IdDepot)
+
+    for zone <- Store.get_all_spawn_zones(),
+        spawn <- zone.creature_spawns,
+        groups = Map.get(by_depot, spawn.creature_id, []),
+        [x, y, z] = spawn.position,
+        group <- groups,
+        do: {group, groups, zone.world_id, {x, y, z}}
+  end
+
+  defp apart({ax, _, az}, {bx, _, bz}), do: :math.sqrt((ax - bx) ** 2 + (az - bz) ** 2)
 
   test "the creature whose activation spell is the tier's display spell, the tier's own first" do
     # Attribute Boost Selector (Everstar Grove): "Basic Attribute Enhancement Station".
@@ -67,6 +81,7 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     # So are the plain buffs of a station: Maximum Health Booster, Shield Charging Booster.
     assert SettlerStructures.cast_by_use?(group(733), 0)
     assert SettlerStructures.cast_by_use?(group(12), 0)
+
     # An aura has no station and reaches everyone near the depot: "HP Regen Aura Buff" (27380), "Sanctuary Aura Buff".
     refute SettlerStructures.cast_by_use?(group(1432), 0)
     refute SettlerStructures.cast_by_use?(group(696), 0)
@@ -192,5 +207,74 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
 
     assert [{_booster, {1245.29, -717.23, -1970.2}, _}] =
              SettlerStructures.stand(group(2149), 0, 166, groups, fort, 22)
+  end
+
+  test "every group's structure goes up beside the depot it is built at" do
+    # The client's display point of six groups is another depot's: Technology Resistance Enhancer and its
+    # neighbour at 56601 and 56602 (Grimvault, 165 units, the other side's depot), Wilderrun's 29761 (391) and
+    # 52347 (904). A station's buff goes to who uses it, so its builder has to find it.
+    all = groups_at_depots()
+
+    assert all |> Enum.map(fn {g, _, _, _} -> g.creature2IdDepot end) |> Enum.uniq() |> length() >
+             250
+
+    reach = SettlerStructures.display_point_reach() + SettlerStructures.radius()
+
+    far =
+      for {g, groups, world, depot} <- all,
+          away = apart(SettlerStructures.place(g, groups, depot), depot),
+          away > reach,
+          do: {g.id, g.creature2IdDepot, world, round(away)}
+
+    assert far == [],
+           "structures away from their depot {group, depot, world, units}: #{inspect(far)}"
+  end
+
+  test "a display point beside the depot is still the place" do
+    # The sprinklers of 2522 (depot 34776, 39 units) and 26 (20491, 19 units) were seen within a unit of it.
+    for id <- [2522, 26] do
+      g = group(id)
+      [{_, groups, _, depot} | _] = for {%{id: ^id}, _, _, _} = at <- groups_at_depots(), do: at
+      {:ok, point} = Store.get_world_location(g.worldLocation2IdDisplayPoint)
+
+      assert SettlerStructures.place(g, groups, depot) ==
+               {point.position0 * 1.0, point.position1 * 1.0, point.position2 * 1.0}
+
+      assert apart(SettlerStructures.place(g, groups, depot), depot) > 15.0
+    end
+  end
+
+  test "groups of one depot that share a display point stand apart round it" do
+    # Depot 56593 (Grimvault): all its groups name WorldLocation2 43718, 13 units from it, among them the
+    # stations of 2466 and 2468.
+    at = for {%{creature2IdDepot: 56_593}, _, _, _} = at <- groups_at_depots(), do: at
+
+    places =
+      for {g, groups, _, depot} <- at, do: {g.id, SettlerStructures.place(g, groups, depot)}
+
+    assert length(places) == 8
+
+    for {a, pa} <- places, {b, pb} <- places, a < b do
+      assert apart(pa, pb) > 3.0, "groups #{a} and #{b} stand #{apart(pa, pb)} units apart"
+    end
+  end
+
+  @tag :terrain
+  test "a station beside a depot on a slope stands on the ground" do
+    # 2.0 to 2.3 units over it before: 1208 (depot 34544), 1269 (18803) and 1278 (24808).
+    floating =
+      for {g, groups, world, {x, y, z} = depot} <- groups_at_depots(),
+          ground = Terrain.height_at(world, x, z),
+          is_number(ground) and abs(y - ground) <= 0.7,
+          # Those on the ring round the depot; a display point has its own height.
+          apart(SettlerStructures.place(g, groups, depot), depot) <
+            SettlerStructures.radius() + 0.1,
+          {_creature, {sx, sy, sz}, _yaw} <-
+            SettlerStructures.placed(g, groups, depot, world, [{1, 0, 0}]),
+          under = Terrain.height_at(world, sx, sz),
+          is_number(under) and sy - under > 0.9,
+          do: {g.id, g.creature2IdDepot, Float.round(sy - under, 1)}
+
+    assert floating == [], "stations over the ground {group, depot, units}: #{inspect(floating)}"
   end
 end

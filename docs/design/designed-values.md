@@ -8672,7 +8672,8 @@ messages; everything below is ours.
   are zone memory (lost on restart). BuildResult 0 built, 1 refused; a group
   with pathSettlerImprovementGroupIdOutpostRequired is refused until that
   group stands (Vendbot 9000 after the Invasion Point, 74 groups; client
-  table, retail recording). Status: designed.
+  table, retail recording), with a chat line that names it: the client's window
+  only closes on a result (`BuildMap.lua`). Status: designed.
 - **Settler structures** (2026-12-05): while an improvement stands, its
   structure stands too, and goes when it ends; building another tier replaces
   it. The structure of a tier is the creature whose activation spell is the
@@ -8691,9 +8692,26 @@ messages; everything below is ours.
   40752 "Mailbox - Settler Improvemnt" and Creature2 18829, "Settler Template -
   Improvement - Settler Mailbox", put up as a mailbox by its CreationTypeEnum
   12). It stands at the group's
-  display point when that is more than 3 units from the depot, else on a
-  7-unit ring round the depot, each group at its own angle, on the terrain;
-  each unit faces the depot. Status: designed. `Path.SettlerStructures`.
+  display point when that is more than 3 and at most 50 units from the depot
+  (`display_point_reach/0`), else on a 7-unit ring round the depot, each group
+  at its own angle, on the terrain; each unit faces the depot. Status:
+  designed. `Path.SettlerStructures`.
+  - **The 50 units:** the units Jabbithole's users saw stand at their display
+    point as far as 47.5 units from the depot (a taxi, group 1131; the
+    sprinklers and the healing fields within 2 units of it). From 66.8 units on
+    the table holds points beside another depot (56601 and 56602 name each
+    other's, 165 units; 29761 one 391 units off, 52347 one 904) or beside the
+    other place of the same depot (Farside's 28999 to 29003). Eight groups
+    whose own point is 72 to 192 units away stand beside the depot by this rule:
+    the sprinklers 2516, 2519 and 2556, the healing fields 2366 and 2367, the
+    Sanctuary 1042, the bank box 1460 and the Aurin War Council 1453. Their points may be retail's
+    own: no sighting reaches that far (the search went to 40 units).
+  - **Groups of one depot with the same display point** (56593's eight, 13 units
+    from it) stand on the same 7-unit ring round that point, 5.4 units apart.
+  - **Height on the ring:** the terrain, up to 6 units above or below the depot;
+    only 0.5 below for a depot that stands more than 0.75 above its own terrain,
+    which is on a floor (233 depots with a station are within 0.7 of their
+    terrain, 23 are 1.0 or more above).
 - **Settler depot of Savage Coast** (2026-12-19): the depot (Creature2 24882,
   "Scrap Part Repository") of hub mission 1155 on Crimson Isle, which the
   captured world data lacks, stands at the display point of its three
