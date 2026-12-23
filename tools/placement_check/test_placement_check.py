@@ -18,7 +18,11 @@ import numpy as np  # noqa: E402
 
 import placement_check as pc  # noqa: E402
 import units  # noqa: E402
-from geometry import Geometry, Patch, Scene, Unread, look, plug_shift, spots  # noqa: E402
+import geometry  # noqa: E402
+from geometry import Geometry, Patch, Scene, Unread, look, spots  # noqa: E402
+from ground import blend  # noqa: E402
+from placements import Placement  # noqa: E402
+from world_geometry import UncertainRotation  # noqa: E402
 
 
 def square(y, size=10.0, src=0, flip=False):
@@ -133,63 +137,6 @@ class Verdicts(unittest.TestCase):
             geo.scene.return_value = scene, {}, [Unread('Art/beam.m3', 'uncertain rotation', (x, 0.0, 0.0), 5.0)]
             self.assertEqual(pc.check_world(geo, 1, [unit], {})[0]['verdict'], want, x)
 
-
-class Decoration(unittest.TestCase):
-    """A rectangle of the plug map laid on a city: `Geometry.scene` with the maps and tables replaced."""
-    ROW = {'world_id': 1, 'socket_id': 5, 'plug_id': 9, 'flags': 63, 'area': [-32, -32, 32, 32]}
-
-    def scene(self, flags):
-        geo = Geometry.__new__(Geometry)
-        tables = {'world': {9: {'chunkBounds00': 100, 'chunkBounds01': 200, 'plugAverageHeight': 8000}},
-                  'worldsocket': {5: {'bounds0': 1023, 'bounds1': 1023, 'averageHeight': 8080}}}
-        shift = np.array([(1023 - 100) * 32.0, 10.0, (1023 - 200) * 32.0])
-        boxes = {}
-
-        def pieces(world, lower, upper, area=None):
-            boxes[world] = (lower, area)
-            if world == 1:
-                near, far = np.array(square(0.0)[0], float), np.array(square(0.0)[0], float) + [50.0, 0, 0]
-                return [np.concatenate([near, far])], [np.zeros(4, np.int64)], {}, []
-            snow = np.array(square(3.0)[0], float) - shift
-            tree = np.array(box((4, 3, 4), (6, 9, 6), 7)[0], float) - shift
-            return ([snow, tree], [np.zeros(2, np.int64), np.full(12, 7, np.int64)], {7: 'tree.m3'},
-                    [Unread('bow.m3', 'x', np.array([1.0, 2.0, 3.0]) - shift, 1.0)])
-        with mock.patch.object(geo, '_pieces', pieces), mock.patch.object(geo, 'rows', tables.get):
-            got = geo.scene(1, [-60, -50, -60], [60, 50, 60], [dict(self.ROW, flags=flags)])
-        return got, boxes, shift
-
-    def judge(self, flags, pos):
-        (scene, names, _), _, _ = self.scene(flags)
-        return judge(Patch(scene.faces, scene.ids, names), pos)[0]
-
-    def test_the_shift_is_the_rule_of_the_two_rows(self):
-        plug = {'chunkBounds00': 67, 'chunkBounds01': 52, 'plugAverageHeight': 8188}
-        socket = {'bounds0': 1142, 'bounds1': 958, 'averageHeight': 9831}
-        self.assertEqual(list(plug_shift(plug, socket)), [34400.0, 205.375, 28992.0])
-
-    def test_its_ground_takes_the_place_of_the_citys_in_the_rectangle_only(self):
-        self.assertEqual(self.judge(63, (0.0, 3.0, 0.0)), 'fine')
-        self.assertEqual(self.judge(63, (0.0, 0.0, 0.0)), 'sunk')
-        self.assertEqual(self.judge(63, (50.0, 0.0, 0.0)), 'fine')
-
-    def test_without_the_ground_flag_the_citys_ground_stays(self):
-        self.assertEqual(self.judge(62, (0.0, 0.0, 0.0)), 'fine')
-        self.assertEqual(self.judge(62, (0.0, 3.0, 0.0)), 'floating')
-
-    def test_its_props_are_there_with_their_names_and_only_with_the_prop_flag(self):
-        self.assertEqual(self.judge(62, (5.0, 4.0, 5.0)), 'inside a prop')
-        self.assertNotEqual(self.judge(62 - 16, (5.0, 4.0, 5.0)), 'inside a prop')
-        (scene, names, _), _, _ = self.scene(62)
-        src, = set(scene.ids.tolist()) - {0}
-        self.assertEqual(names[src], 'tree.m3')
-        self.assertNotEqual(src, 7, 'a prop of the city may have that number')
-
-    def test_the_plug_map_is_read_in_its_own_place_and_an_unread_piece_is_laid_too(self):
-        (_, _, bad), boxes, shift = self.scene(63)
-        self.assertEqual(list(boxes[9][0]), list(np.array([-60, -50, -60]) - shift))
-        self.assertEqual(boxes[9][1], (-32 - shift[0], -32 - shift[2], 32 - shift[0], 32 - shift[2]))
-        self.assertEqual([round(c, 6) for c in bad[0].center], [1.0, 2.0, 3.0])
-
     def test_hovering_and_swimming_creatures_are_known_from_their_flags(self):
         with tempfile.TemporaryDirectory() as data, mock.patch.dict(os.environ, {'BEZGELOR_DATA_DIR': data}):
             self.assertIsNone(pc.creatures())
@@ -237,6 +184,84 @@ class Decoration(unittest.TestCase):
 
     def test_a_downward_face_is_no_floor(self):
         self.assertEqual(judge(patch(square(0.0, flip=True)), (0.0, 0.0, 0.0))[0], 'no surface')
+
+
+class Decoration(unittest.TestCase):
+    """A plug of 2 by 1 map cells laid on a city of flat ground: `Geometry` over made-up maps and tables."""
+    ROW = {'world_id': 1, 'socket_id': 5, 'plug_id': 9, 'flags': 63, 'area': [0, 0, 64, 32]}
+    TABLES = {'world': {9: {'chunkBounds00': 100, 'chunkBounds01': 200, 'chunkBounds02': 102, 'chunkBounds03': 201,
+                            'plugAverageHeight': 8000}},
+              'worldsocket': {5: {'bounds0': 1024, 'bounds1': 1024, 'bounds2': 1026, 'bounds3': 1025,
+                                  'averageHeight': 8080}}}
+
+    def scene(self, flags, broken=None):
+        """The city's ground is at 0 m, the plug's at 6 m; its weight is 1 for x under 32 and 0 beyond."""
+        geo = Geometry.__new__(Geometry)
+        geo.maps = mock.Mock()
+        geo.maps.tiles = {1: {(64, 64): 'city'}, 9: {(6, 12): 'plugs'}}.get
+        grid = np.full((17, 17), 16384)
+        cells = {'city': [(0, grid, None), (1, grid, None), (2, grid, None)],
+                 'plugs': [(8 * 16 + 4, grid + 48 - 80, np.ones((17, 17))),
+                           (8 * 16 + 5, grid + 48 - 80, np.zeros((17, 17)))]}
+
+        def prop(uid, name, x, z, cells, flags=0):
+            return Placement(uid, name, 0, ((1.0, (x, 0.0, z), (0.0, 0.0, 0.0, 1.0)),), cells, flags)
+        shift = (-924 * 32.0, -824 * 32.0)
+        props = {'city': [prop(7, 'lamp.m3', 20, 20, (1024, 1024, 1025, 1025), 2),
+                          prop(8, 'bench.m3', 10, 20, (1024, 1024, 1025, 1025)),
+                          prop(9, 'far_lamp.m3', 80, 20, (1026, 1024, 1027, 1025), 2)],
+                 'plugs': [prop(7, 'tree.m3', 5 + shift[0], 5 + shift[1], (100, 200, 101, 201)),
+                           prop(6, 'next_door.m3', 90 + shift[0], 5 + shift[1], (102, 200, 103, 201))]}
+        crate = np.array(box((-1, 0, -1), (1, 9, 1), 0)[0], float)
+
+        def asset(name):
+            if name == broken:
+                raise UncertainRotation(np.array([5.0 + shift[0], 0.0, 5.0 + shift[1]]), 2.0)
+            return [crate] if name.endswith('.m3') else name
+        with mock.patch.object(geometry.ground, 'cells', cells.get), \
+                mock.patch.object(geometry, 'nearby', lambda data, lo, hi: props[data]), \
+                mock.patch.object(geo, '_asset', asset), \
+                mock.patch.object(geo, 'rows', self.TABLES.get):
+            return geo.scene(1, [-10, -50, -10], [100, 50, 40], [dict(self.ROW, flags=flags)] if flags else [])
+
+    def judge(self, flags, pos):
+        scene, names, bad = self.scene(flags)
+        self.assertEqual(bad, [])
+        return judge(Patch(scene.faces, scene.ids, names), pos)[0]
+
+    def names(self, flags):
+        scene, names, _ = self.scene(flags)
+        return sorted(names[i] for i in set(scene.ids.tolist()) - {0})
+
+    def test_the_place_is_the_rule_of_the_two_rows(self):
+        plug = {'chunkBounds00': 67, 'chunkBounds01': 52, 'chunkBounds02': 77, 'chunkBounds03': 59,
+                'plugAverageHeight': 8188}
+        socket = {'bounds0': 1142, 'bounds1': 958, 'bounds2': 1152, 'bounds3': 965, 'averageHeight': 9831}
+        self.assertEqual(list(geometry.Laid(self.ROW, plug, socket).shift), [34400.0, 205.375, 28992.0])
+
+    def test_its_ground_counts_by_its_weight(self):
+        self.assertEqual(self.judge(63, (15.0, 6.0, 15.0)), 'fine')
+        self.assertEqual(self.judge(63, (15.0, 0.0, 15.0)), 'sunk')
+        self.assertEqual(self.judge(63, (45.0, 0.0, 15.0)), 'fine', 'weight 0: the city as it was')
+        self.assertEqual(self.judge(63, (75.0, 0.0, 15.0)), 'fine', 'outside the rectangle')
+
+    def test_a_half_weight_is_half_way_and_a_hole_is_blended_too(self):
+        got = blend(np.array([16384, 16384, 16384]), np.array([16384 + 48, 16384, 0x8000 | 16384]),
+                    np.array([.5, 0, 1]), 8)
+        self.assertEqual(got.tolist(), [16384 + 28, 16384, 0x8000 | 16392])
+
+    def test_without_the_ground_flag_the_citys_ground_stays(self):
+        self.assertEqual(self.judge(62, (15.0, 0.0, 15.0)), 'fine')
+
+    def test_its_props_come_and_the_citys_marked_ones_on_its_cells_go(self):
+        self.assertEqual(self.names(0), ['bench.m3', 'far_lamp.m3', 'lamp.m3'])
+        self.assertEqual(self.names(63), ['bench.m3', 'far_lamp.m3', 'tree.m3'])
+        self.assertEqual(self.names(63 - 16), ['bench.m3', 'far_lamp.m3', 'lamp.m3'])
+        self.assertEqual(self.judge(62, (5.0, 11.0, 5.0)), 'inside a prop', '10 m up with the socket')
+
+    def test_an_unread_piece_of_a_plug_is_told_where_it_is_laid(self):
+        _, _, (bad,) = self.scene(63, broken='tree.m3')
+        self.assertEqual((bad.name, bad.center.tolist(), bad.radius), ('tree.m3', [5.0, 10.0, 5.0], 2.0))
 
 
 class Units(unittest.TestCase):

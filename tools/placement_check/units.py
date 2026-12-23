@@ -1,8 +1,9 @@
 """The units the project places itself, from the data files in apps/bezgelor_data/priv/data.
 
 Read: designed_spawns.json, designed_scenery.json, designed_live_event_spawns.json (every event), the targets of
-designed_spawn_moves.json, the event's decoration of the capitals (designed_live_event_plugs.json), and every unit with a creature and a position in instances/*.json (spawns, doors,
-entrances, totems). Not read: the captured world (creature_spawns.json) and the client's own rows.
+designed_spawn_moves.json, the events' decoration of the capitals (designed_live_event_plugs.json), and every unit
+with a creature and a position in instances/*.json (spawns, doors, entrances, totems). Not read: the captured world
+(creature_spawns.json) and the client's own rows.
 """
 
 import glob

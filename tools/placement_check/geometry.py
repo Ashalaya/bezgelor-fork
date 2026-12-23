@@ -22,7 +22,7 @@ TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [os.path.join(TOOLS, 'traversal'), os.path.join(TOOLS, 'tbl_extractor')]
 
 import ground  # noqa: E402
-from placements import nearby  # noqa: E402
+from placements import HIDDEN_BY_PLUG, nearby  # noqa: E402
 from tbl_extractor import TblExtractor  # noqa: E402
 from walk import Scene  # noqa: E402
 from world_geometry import WorldGeometry, _BAD_DATA, _nearby_mesh  # noqa: E402
@@ -50,17 +50,25 @@ class Unread:
         return self.radius is None or math.hypot(x - self.center[0], z - self.center[2]) <= self.radius + reach
 
 
-def plug_shift(plug, socket):
-    """What to add to a place in the plug's map to get its place in the city, from the plug's World row and the
-    city's WorldSocket row."""
-    return np.array([(socket['bounds0'] - plug['chunkBounds00']) * CELL,
-                     (socket['averageHeight'] - plug['plugAverageHeight']) / 8.0,
-                     (socket['bounds1'] - plug['chunkBounds01']) * CELL])
+class Laid:
+    """A plug on its socket, from its row of designed_live_event_plugs.json, its client World row and the city's
+    WorldSocket row."""
+
+    def __init__(self, row, plug, socket):
+        self.world, self.flags = row['plug_id'], row['flags']
+        self.cells = tuple(socket['bounds%d' % n] for n in range(4))            # its rectangle in the city
+        self.own = tuple(plug['chunkBounds0%d' % n] for n in range(4))          # and in the plug map
+        self.offset = socket['averageHeight'] - plug['plugAverageHeight']       # in raw heights, 1/8 m
+        self.shift = np.array([(self.cells[0] - self.own[0]) * CELL, self.offset / 8.0,
+                               (self.cells[1] - self.own[1]) * CELL])
+
+    def over(self, cx, cz):
+        return self.cells[0] <= cx < self.cells[2] and self.cells[1] <= cz < self.cells[3]
 
 
-def within(area, x, z):
-    x0, z0, x1, z1 = area
-    return (x0 <= x) & (x < x1) & (z0 <= z) & (z < z1)
+def _meet(a, b):
+    """Whether two rectangles of map cells (x, z, end x, end z) share one."""
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
 
 
 class Geometry(WorldGeometry):
@@ -83,42 +91,68 @@ class Geometry(WorldGeometry):
         its first state. `plugs`: rows of designed_live_event_plugs.json whose decoration is up."""
         lower = np.asarray(lower, float)
         upper = np.asarray(upper, float)
-        meshes, ids, names, bad = self._pieces(world_id, lower, upper)
-        for n, plug in enumerate(plugs):
-            x0, z0, x1, z1 = plug['area']
-            if x0 > upper[0] or x1 < lower[0] or z0 > upper[2] or z1 < lower[2]:
+        laid = [Laid(p, self.rows('world')[p['plug_id']], self.rows('worldsocket')[p['socket_id']]) for p in plugs]
+        meshes, ids, names, bad = self._pieces(world_id, lower, upper, laid)
+        fresh = {}
+        for plug in laid:
+            if not plug.flags & PROPS:
                 continue
-            shift = plug_shift(self.rows('world')[plug['plug_id']], self.rows('worldsocket')[plug['socket_id']])
-            area = (x0 - shift[0], z0 - shift[2], x1 - shift[0], z1 - shift[2])
-            more, more_ids, more_names, more_bad = self._pieces(plug['plug_id'], lower - shift, upper - shift, area)
-            if plug['flags'] & GROUND:
-                # its ground in place of the city's
-                for i, mesh in enumerate(meshes):
-                    if ids[i][0] == 0:
-                        mid = mesh.mean(axis=1)
-                        meshes[i] = mesh[~within(plug['area'], mid[:, 0], mid[:, 2])]
-                        ids[i] = ids[i][:len(meshes[i])]
-                meshes, ids = [m for m in meshes if len(m)], [i for i in ids if len(i)]
-            fresh = {}
+            more, more_ids, more_names, more_bad = self._props(plug.world, lower - plug.shift, upper - plug.shift,
+                                                               lambda p: _meet(p.cells, plug.own))
             for mesh, src in zip(more, more_ids):
+                # (The two maps number their props apart.)
                 uid = int(src[0])
-                if uid == 0 and not plug['flags'] & GROUND or uid != 0 and not plug['flags'] & PROPS:
-                    continue
-                if uid != 0:
-                    # (The two maps number their props apart.)
-                    known = fresh.setdefault(uid, (PLUG_IDS + (n << 40) + len(fresh)) * (1 if uid > 0 else -1))
-                    names[known], uid = more_names.get(uid, '?'), known
-                meshes.append(mesh + shift)
-                ids.append(np.full(len(mesh), uid, dtype=np.int64))
+                known = fresh.setdefault((plug.world, uid), (PLUG_IDS + len(fresh)) * (1 if uid > 0 else -1))
+                names[known] = more_names.get(uid, '?')
+                meshes.append(mesh + plug.shift)
+                ids.append(np.full(len(mesh), known, dtype=np.int64))
             for u in more_bad:
-                bad.append(Unread(u.name, u.why, None if u.center is None else u.center + shift, u.radius))
+                bad.append(Unread(u.name, u.why, None if u.center is None else u.center + plug.shift, u.radius))
         if not meshes:
             return None, names, bad
         return Scene(np.concatenate(meshes), np.concatenate(ids), lower, upper), names, bad
 
-    def _pieces(self, world_id, lower, upper, area=None):
-        """([mesh], [source ids], {source id: name}, [Unread]) of a box of one map. `area`: only what stands in that
-        rectangle (the map of the plugs holds many, side by side)."""
+    def _pieces(self, world_id, lower, upper, laid=()):
+        """([mesh], [source ids], {source id: name}, [Unread]) of a box of the world's map, with the ground under the
+        plugs `laid` and without the props they hide."""
+        def stays(p):
+            x, _, z = p.transforms[-1][1]
+            cell = math.floor(x / CELL) + 1024, math.floor(z / CELL) + 1024
+            return not (p.flags & HIDDEN_BY_PLUG and any(q.flags & PROPS and q.over(*cell) for q in laid))
+
+        meshes, ids, names, bad = self._props(world_id, lower, upper, stays)
+        for (x, z), path in self._tiles(world_id, lower, upper):
+            for index, raw, _ in ground.cells(self._asset(path)):
+                cx, cz = x * 16 + index % 16, z * 16 + index // 16
+                for q in laid:
+                    if q.flags & GROUND and q.over(cx, cz):
+                        own = self._plug_cell(q.world, cx - q.cells[0] + q.own[0], cz - q.cells[1] + q.own[1])
+                        if own is not None:
+                            raw = ground.blend(raw, *own, q.offset)
+                faces = ground.cell_faces(raw, (cx - 1024) * CELL, (cz - 1024) * CELL, lower, upper)
+                if len(faces):
+                    meshes.append(faces)
+                    ids.append(np.zeros(len(faces), dtype=np.int64))
+        return meshes, ids, names, bad
+
+    def _tiles(self, world_id, lower, upper):
+        for (x, z), path in self.maps.tiles(world_id).items():
+            x0, z0 = (x - 64) * 512, (z - 64) * 512
+            if not (x0 > upper[0] or x0 + 512 < lower[0] or z0 > upper[2] or z0 + 512 < lower[2]):
+                yield (x, z), path
+
+    @functools.lru_cache(maxsize=64)
+    def _plug_tile(self, path):
+        return {index: (raw, weights) for index, raw, weights in ground.cells(self._asset(path))}
+
+    def _plug_cell(self, world_id, cx, cz):
+        """(raw heights, weights) of a cell of the plug map, or None: the city's ground stays as it is."""
+        path = self.maps.tiles(world_id).get((cx // 16, cz // 16))
+        own = self._plug_tile(path).get(cz % 16 * 16 + cx % 16) if path else None
+        return own if own and own[1] is not None else None
+
+    def _props(self, world_id, lower, upper, wanted):
+        """As `_pieces`, of the placed props and layouts that are `wanted`."""
         meshes, ids, names, bad = [], [], {}, []
 
         def add(mesh, src):
@@ -130,19 +164,9 @@ class Geometry(WorldGeometry):
             bad.append(Unread(name, str(error), getattr(error, 'center', None), getattr(error, 'radius', None)))
 
         props = set()
-        for (x, z), path in self.maps.tiles(world_id).items():
-            x0, z0 = (x - 64) * 512, (z - 64) * 512
-            if x0 > upper[0] or x0 + 512 < lower[0] or z0 > upper[2] or z0 + 512 < lower[2]:
-                continue
-            data = self._asset(path)
-            ground_faces = ground.faces(data, x, z, lower, upper)
-            if area is not None and len(ground_faces):
-                mid = ground_faces.mean(axis=1)
-                ground_faces = ground_faces[within(area, mid[:, 0], mid[:, 2])]
-            add(ground_faces, 0)
+        for _, path in self._tiles(world_id, lower, upper):
             try:
-                props.update(p for p in nearby(data, lower, upper)
-                             if area is None or within(area, p.transforms[-1][1][0], p.transforms[-1][1][2]))
+                props.update(p for p in nearby(self._asset(path), lower, upper) if wanted(p))
             except _BAD_DATA as e:
                 unread(path, e)
 
