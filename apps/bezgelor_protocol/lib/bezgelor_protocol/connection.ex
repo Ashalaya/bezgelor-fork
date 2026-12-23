@@ -1417,6 +1417,7 @@ defmodule BezgelorProtocol.Connection do
         :last_view_sync,
         :taxi_flight,
         :taxi_vendor,
+        :let_off,
         :place_on_leave,
         :position_saved_at,
         :logout

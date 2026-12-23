@@ -69,13 +69,14 @@ defmodule BezgelorProtocol.PositionSave do
 
   @doc """
   The session of a player whose ride has just let them off in the air at `from`, over `to` on the ground: until
-  they are down their place is `to` (`place/3`), which is queued for `character_id` at once.
+  they are down their place is `to` (`place/3`), which is queued for `character_id` at once. It is a place of the
+  session's world: it says nothing about a player who has been taken to another one meanwhile.
   """
   @spec let_off(map(), tuple(), tuple(), integer()) :: map()
   def let_off(session, from, to, now) do
     session =
       Map.merge(session, %{
-        let_off: %{from: from, to: to, until: now + @fall_ms},
+        let_off: %{from: from, to: to, until: now + @fall_ms, world_id: session[:world_id]},
         last_position_save: now
       })
 
@@ -92,12 +93,12 @@ defmodule BezgelorProtocol.PositionSave do
   end
 
   @doc """
-  Is a player of `session` at `position` still in the air after `let_off/4`: within the time a fall takes, or where
-  they were let off (a client that has sent no step since)?
+  Is a player of `session` at `position` still in the air after `let_off/4`: in the same world, and within the time a
+  fall takes, or where they were let off (a client that has sent no step since)?
   """
   @spec falling?(map(), tuple(), integer()) :: boolean()
-  def falling?(%{let_off: %{from: from, until: until}}, position, now),
-    do: now < until or position == from
+  def falling?(%{let_off: %{from: from, until: until, world_id: world_id}} = session, position, now),
+    do: session[:world_id] == world_id and (now < until or position == from)
 
   def falling?(_session, _position, _now), do: false
 
