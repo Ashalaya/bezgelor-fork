@@ -1304,8 +1304,8 @@ defmodule BezgelorWorld.PublicEvent do
   objective succeeds when the pool is empty, as an objective does at its maximum.
 
   The pool opens full (`then_activate/3`), and a definition's `counts` or an `activate` with a maximum sets how big
-  it is (Winterfest's Snowtron Smash opens its pilot objective at the Snowtron's health, which grows with the
-  players in the ring). A script drains it with `{:public_event, :drain, event_id, {objective_id, n, attacker}}`;
+  it is (Winterfest's Snowtron Smash opens its pilot objective at the Snowtron's health); `raise_pool/4` makes a
+  running one bigger. A script drains it with `{:public_event, :drain, event_id, {objective_id, n, attacker}}`;
   `Zone.PublicEvents.script_op/5` reaches it. `attacker` (a member's guid) is credited the contribution of the
   hit, as one objective credit.
   """
@@ -1341,6 +1341,36 @@ defmodule BezgelorWorld.PublicEvent do
   end
 
   def drain(e, _objective_id, _amount, _now, _attacker), do: {e, []}
+
+  @doc """
+  Make a running ResourcePool (type 21) objective `amount` bigger: its maximum and what is left of it grow alike, so
+  the points already taken off stay off (`activate/4` with a maximum would open it full again). Winterfest's Snowtron
+  Smash does it for each player who joins the throwing; its script's action is
+  `{:public_event, :raise, event_id, {objective_id, amount}}`. A pool that isn't active, and any other objective, stays
+  as it is.
+  """
+  @spec raise_pool(t(), non_neg_integer(), integer(), integer()) :: {t(), out()}
+  def raise_pool(%__MODULE__{status: :active} = e, objective_id, amount, _now) when amount > 0 do
+    case e.objectives[objective_id] do
+      %{status: :active, def: %{type: :resource_pool}} = o ->
+        max = required(o) + amount
+        left = o.count + amount
+
+        e =
+          e
+          |> update_objective(objective_id, fn o ->
+            %{o | count: left, dynamic_max: max, ratio: left / max, health: {left, max}}
+          end)
+          |> mark(objective_id)
+
+        {e, []}
+
+      _ ->
+        {e, []}
+    end
+  end
+
+  def raise_pool(e, _objective_id, _amount, _now), do: {e, []}
 
   @doc "A member died: the deaths stat."
   def died(%__MODULE__{} = e, guid), do: add_stat(e, guid, :deaths, 1)

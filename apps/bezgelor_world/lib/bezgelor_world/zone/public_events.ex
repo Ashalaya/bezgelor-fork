@@ -292,6 +292,10 @@ defmodule BezgelorWorld.Zone.PublicEvents do
     end
   end
 
+  # A running ResourcePool grows by `amount`, what is left of it alike (`PublicEvent.raise_pool/4`).
+  def script_op(state, :raise, id, {objective_id, amount}, effect),
+    do: with_event(state, id, effect, &PublicEvent.raise_pool(&1, objective_id, amount, &2))
+
   def script_op(state, op, id, arg, _effect) do
     Logger.warning(
       "[PublicEvent] Unknown script operation #{inspect(op)} on #{id} (#{inspect(arg)})"

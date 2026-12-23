@@ -7,24 +7,39 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       "Toss Snowballs at a piloted Snowtron 9000" (ServerQuestSpellShortcut, reason 3, objective 4809 / 4869);
     * the button's press (ClientCastObjectiveAbility, no target, the point on the ground the player aimed at) takes a
       point off the Snowtron's meter, and the client is told;
-    * a player who comes in while the run is on gets the button too, and their snowball counts.
+    * a player who comes in while the run is on gets the button too, and their snowball counts;
+    * a whole run is won that way, on the spell's own cast and cooldown: by three players, one of them late, in each
+      capital, and by one player alone; each is told once that the event succeeded and is paid once, in the packets
+      and in the database.
+
+  What a win pays is the open-world events' pay (`BezgelorWorld.PublicEvent.Rewards`): the hits are the
+  contribution, 10 points each, and 100 points are gold.
 
   Nothing here calls the spell's or the Snowtron's script: a button that never comes fails the test.
   """
   use BezgelorDb.DataCase
 
   alias BezgelorCore.EntityId
-  alias BezgelorDb.Accounts
+  alias BezgelorDb.{Accounts, Inventory}
   alias BezgelorProtocol.{PacketReader, TcpListener}
   alias BezgelorWorld.{LiveEvents, TestClient, TestHelpers}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.Zone.{Instance, InstanceSupervisor}
 
-  @moduletag timeout: 400_000
+  # A whole run takes minutes, longer than the sandbox leaves a test its database connection.
+  @moduletag timeout: 400_000, ownership_timeout: 400_000
 
   @toss_snowball 80_191
   # ServerQuestSpellShortcut's reason for a public event objective.
   @event_objective 3
+  # A throw's cast (0.25 s) and cooldown (3 s), and a little for the way.
+  @throw_ms 3_400
+  # The gold pay of a player of level 11: twice the experience of a normal quest (Quest2Difficulty 5), 25 x 11^1.93
+  # credits, and a gear item; ExpReason 17 is a public event's. ServerPublicEventEnd's reason 1 is a success.
+  @gold_xp 1_074
+  @gold_credits 2_557
+  @xp_reason_public_event 17
+  @success 1
 
   @illium %{
     world: 22,
@@ -63,7 +78,13 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
   setup do
     before = {LiveEvents.scheduled(), LiveEvents.overrides()}
 
+    # The pay goes through the quest store, which the test helper keeps in memory: here it is the server's own, so
+    # that the database shows what a player really has.
+    store = Application.fetch_env!(:bezgelor_world, :quest_store)
+    Application.put_env(:bezgelor_world, :quest_store, BezgelorWorld.Quest.DbStore)
+
     on_exit(fn ->
+      Application.put_env(:bezgelor_world, :quest_store, store)
       {scheduled, overrides} = before
       Application.put_env(:bezgelor_world, :live_events, scheduled)
       Application.put_env(:bezgelor_world, :live_event_overrides, overrides)
@@ -96,6 +117,146 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       TestClient.close(first)
       TestClient.close(second)
     end
+  end
+
+  for {name, city} <- [{"Illium", @illium}, {"Thayd", @thayd}] do
+    @city city
+    test "#{name}: three players, one of them late, throw the meter down to zero; the event succeeds and pays each once",
+         %{port: port} do
+      city = @city
+      zone = capital(city)
+
+      early = for dz <- [3.0, -3.0], do: player(port, city, {4.0, 0.0, dz})
+      assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+      early = Enum.map(early, &with_button(&1, city, "a player in the ring as the run started"))
+
+      # the meter opens for one player, and the second one's first hit raises it
+      early = early |> throw_round(1, city) |> throw_round(2, city) |> throw_round(3, city)
+      {left, max} = meter(hd(early), city)
+      assert max in 56..60
+      assert left == max - 6
+
+      late = port |> player(city, {-4.0, 0.0, 3.0}) |> with_button(city, "the late player")
+      players = throw_until_won(early ++ [late], 4, city)
+
+      # the late player's share is smaller than a full one, and came on top without filling the meter again
+      {0, last_max} = meter(hd(players), city)
+      assert (last_max - max) in 10..19
+
+      assert Enum.sort(for p <- players, do: p.id) == throwers(zone, city)
+      Enum.each(players, &assert_paid_once(&1, city))
+      Enum.each(players, &TestClient.close(&1.client))
+    end
+  end
+
+  test "Thayd: one player alone wins with 40 snowballs, and is paid once", %{port: port} do
+    city = @thayd
+    zone = capital(city)
+
+    alone = player(port, city, {4.0, 0.0, 3.0})
+    assert :ok = Instance.activity(zone, {:start, city.event, :gm})
+    alone = with_button(alone, city, "the player in the ring as the run started")
+
+    [alone] = throw_until_won([alone], 1, city)
+    assert meter(alone, city) == {0, 40}
+    assert_paid_once(alone, city)
+    TestClient.close(alone.client)
+  end
+
+  defp player(port, city, offset) do
+    {client, id} = enter(port, city, offset)
+
+    %{
+      client: client,
+      id: id,
+      credits: Inventory.get_currency(id, :gold),
+      items: item_count(id)
+    }
+  end
+
+  defp with_button(p, city, who), do: %{p | client: await_button(p.client, city, who)}
+
+  # Everybody throws once, and the cooldown passes.
+  defp throw_round(players, cast_id, city) do
+    players = for p <- players, do: %{p | client: throw_snowball(p.client, cast_id, city)}
+    share = div(@throw_ms, length(players))
+
+    for p <- players do
+      {client, _} = TestClient.collect(p.client, share)
+      %{p | client: client}
+    end
+  end
+
+  # Rounds of throws until the event tells a player it is over; every player hears it. The five minutes the event has
+  # are the limit.
+  defp throw_until_won(players, cast_id, city, deadline \\ now() + 290_000) do
+    cond do
+      Enum.any?(players, &(ends(&1.client, city) != [])) ->
+        for p <- players do
+          client =
+            await(
+              p.client,
+              :server_public_event_end,
+              &(event_end(&1) == {city.event, @success}),
+              fn seen ->
+                "player #{p.id} was not told that event #{city.event} succeeded; ends: " <>
+                  inspect(Enum.map(seen, &event_end/1))
+              end
+            )
+
+          %{p | client: client}
+        end
+
+      now() >= deadline ->
+        flunk(
+          "the event was not won in five minutes: meter #{inspect(meter(hd(players), city))} after #{cast_id - 1} rounds"
+        )
+
+      true ->
+        players |> throw_round(cast_id, city) |> throw_until_won(cast_id + 1, city, deadline)
+    end
+  end
+
+  # One end and one pay, in the packets and in the database, also a while after the win.
+  defp assert_paid_once(p, city) do
+    {client, _} = TestClient.collect(p.client, 2_000)
+
+    assert ends(client, city) == [{city.event, @success}]
+
+    xp =
+      for {:server_experience_gained, data} <- client.inbox,
+          {amount, @xp_reason_public_event} <- [experience(data)],
+          do: amount
+
+    assert xp == [@gold_xp], "player #{p.id}: event experience #{inspect(xp)}"
+
+    assert Inventory.get_currency(p.id, :gold) - p.credits == @gold_credits
+    assert item_count(p.id) - p.items == 1, "player #{p.id}: the gold medal's gear item"
+  end
+
+  defp item_count(character_id), do: length(Inventory.get_items(character_id))
+
+  defp ends(client, city) do
+    for {:server_public_event_end, data} <- client.inbox,
+        {event, _} = told <- [event_end(data)],
+        event == city.event,
+        do: told
+  end
+
+  # What the client was last told of the meter: `{left, maximum}`. The last hit's zero comes with the objective's new
+  # status, whose packet begins as the update's does.
+  defp meter(%{client: client}, city) do
+    updates =
+      for {opcode, data} <- client.inbox,
+          opcode in [
+            :server_public_event_objective_update,
+            :server_public_event_objective_status_update
+          ],
+          {id, left, max} <- [objective_update(data)],
+          id == city.pilot,
+          do: {left, max}
+
+    List.last(updates)
   end
 
   # The capital's open-world instance with its captured spawns, and the festival's Snowtron standing in it.
@@ -224,6 +385,16 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
     {:ok, dynamic_max, _} = PacketReader.read_bits(reader, 32)
     {id, count, dynamic_max}
   end
+
+  defp event_end(data) do
+    {:ok, event, reader} = PacketReader.read_bits(PacketReader.new(data), 14)
+    {:ok, reason, _} = PacketReader.read_bits(reader, 32)
+    {event, reason}
+  end
+
+  # ServerExperienceGained: the total, two parts of it (rest, signature), the ExpReason.
+  defp experience(<<total::little-32, _parts::64, reason::little-32, _::binary>>),
+    do: {total, reason}
 
   # The characters whose snowballs the event has credited.
   defp throwers(zone, city) do
