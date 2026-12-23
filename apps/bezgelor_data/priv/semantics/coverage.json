@@ -2815,12 +2815,12 @@
     },
     "38": {
       "errors": [],
-      "handled": 12,
+      "handled": 16,
       "routes": {
-        "evaluated": 12
+        "evaluated": 16
       },
       "rows": 1182,
-      "unhandled_count": 1170,
+      "unhandled_count": 1166,
       "unhandled_sample": [
         281,
         345,
@@ -5035,15 +5035,16 @@
     },
     "32": {
       "errors": [],
-      "handled": 640,
+      "handled": 644,
       "routes": {
-        "event": 588,
+        "event": 584,
+        "loot": 8,
         "purchase": 1,
         "spell_effect": 22,
         "undriven": 29
       },
       "rows": 709,
-      "unhandled_count": 69,
+      "unhandled_count": 65,
       "unhandled_sample": [
         6807,
         8037,
@@ -5304,13 +5305,13 @@
     },
     "5": {
       "errors": [],
-      "handled": 1072,
+      "handled": 1073,
       "routes": {
         "equip": 12,
         "escort": 10,
-        "event": 506,
+        "event": 510,
         "follows_previous": 6,
-        "location": 313,
+        "location": 310,
         "purchase": 1,
         "quest_ability": 18,
         "quest_script": 19,
@@ -5321,7 +5322,7 @@
         "undriven": 73
       },
       "rows": 1556,
-      "unhandled_count": 484,
+      "unhandled_count": 483,
       "unhandled_sample": [
         1962,
         1978,
