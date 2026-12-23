@@ -6336,6 +6336,16 @@
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@aimed_commands",
+          "ids": [
+            21192,
+            34051
+          ],
+          "issue": "#238",
+          "reason": "The two of `@bot_commands` whose command is cast at the unit the button took, Blitz (21192) and Barrage (34051), as tooltips 281281 and 465895 say; Strobe's stays on the caster"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
           "match": "@bot_commands",
           "ids": [
             34051,

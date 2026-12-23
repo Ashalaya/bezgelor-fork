@@ -1534,10 +1534,13 @@ Within each area the most gameplay-relevant entries come first.
   never on the list: an idle creature ignored the Taunt, and a fighting one forgot them as it ended. A caster not
   on the list joins it with 1 threat, the least there is, since a plain Taunt does not match threat; an idle
   creature enters combat with the caster as a hit would make it (100). Not when the creature takes no damage (it is
-  invulnerable or running home) or does not fight. Where: `zone/creatures.ex` `taunt_aggro/4`. Status: designed.
+  invulnerable or running home) or does not fight. Basis: the client's Taunt text and rows give no amount for a caster
+  who is not on the list, and we have no recording of one. Where: `zone/creatures.ex` `taunt_aggro/4`. Status: guess
+  (that the caster joins, and the 1).
 - **On equal threat a creature keeps its target,** else it takes the lowest guid. An Intimidate leaves the tank and
-  the leader with the same threat, and the creature went to whichever guid came first. Where: `bezgelor_core/ai.ex`
-  `highest_threat_target/1`. Status: designed.
+  the leader with the same threat, and the creature went to whichever guid came first. Basis: no client row says
+  what retail did on a tie, and we have no recording of one; keeping the target is the choice that moves no creature.
+  Where: `bezgelor_core/ai.ex` `highest_threat_target/1`. Status: guess.
 - **Hyper Wave's threat buff raises threat generation, not the Focus cost.** Its nine rows (178272-178280) name
   property 135, FocusCostModifier; the tooltip says "increase Threat generation by N%" and prints the same rows' amount
   (1% at tier 1 to 9% at tier 9), an Engineer has no Focus, and every other threat buff names 132. The rows are read as
@@ -1553,8 +1556,10 @@ Within each area the most gameplay-relevant entries come first.
   ability casts on its player (41602 and its tiers, ThreatTransfer; 34298, ThreatModification) whose rows aim at
   telegraph targets, with no telegraph, only AoE target constraints: 15 m and the 2 closest, 10 m and the 10 closest
   (derived). The cast takes them round the player by the rule below (a player's threat cast at no unit). The siphon
-  counts allied players only, in the group or not: a pet or a friendly creature has no threat to give (guess). Where:
-  `spell/aoe_targets.ex` (`:threat_givers`). Status: designed.
+  counts allied players only, in the group or not: a pet or a friendly creature has no threat to give. Basis of that:
+  the row's constraints name a count and a distance and no group; we have no recording of whose threat it took. Where:
+  `spell/aoe_targets.ex` (`:threat_givers`). Status: derived (15 m and 2, 10 m and 10), guess (the two nearest allied
+  players, grouped or not).
 - **Analyze Weakness on player death:** only unexpired Analyze Weakness death
   listeners (Spell4Effects 231582 through 231590) dispatch on a real player
   death, before timed auras are cleared. The Stalker who applied the mark must
@@ -1766,35 +1771,41 @@ Within each area the most gameplay-relevant entries come first.
   spell casts "Player Cast - Blitz" (base 34410) at the unit it took, which interrupts (83018) and has the bot cast
   its leap; the leap (base 21195) casts "Proxy Damage" (base 55469), whose proxy is the damage and the Taunt (51322,
   56367-56374), taken round the bot by its constraints (5 foes, 5 m). Basis: tooltip 281281, which names the rows of
-  83018 and 51322. Where: `spell/designed_links.ex`, `spell/caster.ex`. Status: designed (link).
+  83018 and 51322. A button that took no unit casts its command on the caster, as every bot command did before (#2765).
+  Where: `spell/designed_links.ex` (`@bot_commands`, `@aimed_commands`, `@blitz_leap`), `spell/caster.ex`. Status:
+  derived (the links, the numbers of the rows), guess (a button that took no unit).
 - **The Artillerybot's Barrage casts what its tooltip says.** Its button's spell (Spell4Base 34051: 51365,
   56267-56274) has only a visual row. It casts "Player Cast - Barrage" (base 20884) of its tier at the unit it took,
   which has the bot channel its target finder (49502, 56283-56290: a pulse every 0.5 s for 3 s), and each pulse casts
   the hit on 10 foes round the target (34589). Basis: tooltip 465895, which names 34589, 49502 and the damage row 71574
   of 35548. The hit area is the spells' 7 m circle (TelegraphDamage 675). Where: `spell/designed_links.ex`. Status:
-  designed (link).
+  derived (the link, the numbers of the rows).
 - **A bot's telegraph with targetTypeFlags 0x4 takes no targets.** The client draws such a row on every unit its
   ServerSpellGo lists as a telegraph target (flags 0x4; WildStar64.exe 1.7.8.16042, 0x140541a83 and 0x140541ab5); the
   server used it as an area round the caster, so the target finder hit only foes within 7 m of the bot. About 40
-  creature spells have such rows and are unchanged. Where: `spell/caster.ex` `telegraphs/3`. Status: client (what is
-  drawn), designed (that it takes nothing).
+  creature spells have such rows and are unchanged. Where: `spell/caster.ex` `telegraphs/3`. Status: derived (what is
+  drawn), guess (that it takes nothing).
 - **The creatures a bot's Taunt holds attack the bot.** For the Taunt's 4 s the bot is their target; it is on no threat
   list, so they then go back to their highest threat, and its damage stays its owner's threat. Basis: the Taunt's
-  caster is the bot (its row reduces damage to everyone else); a player's account of retail. Where:
-  `zone/creatures.ex` `with_taunting_pet/4`. Status: designed.
+  caster is the bot (its row reduces damage to everyone else); a player's account of retail. The 4 s are the row's.
+  Where: `zone/creatures.ex` `with_taunting_pet/4`. Status: guess (that the bot is attacked, and that it is on no threat
+  list).
 - **An Engineer's bot can be attacked, and takes 10% of area damage.** A damage row that does not aim at the cast's
   primary target (targetFlags without 0x2) counts as area damage; a creature's auto-attack aims at it and does its full
   damage. Basis: a player's account of retail: bots were quite tanky to area attacks, so that one lagging behind its
   owner was not killed in one hit, and less so, but serviceable, against auto-attacks. No client row or patch note
-  found gives a share; 10% is a guess. The other class pets take no attack. Where: `spell/damage_calculator.ex`
-  `area_multiplier/2`, `spell/unit.ex` `attackable?/1`. Status: designed (guess).
+  found gives a share. The other class pets take no attack. Where: `spell/damage_calculator.ex` `area_multiplier/2`,
+  `spell/unit.ex` `attackable?/1`. Status: guess (the 10%, what counts as area damage, that a bot can be attacked at any
+  time).
 - **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
   Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of
   2013 and 2014 say that bots scale with the Engineer's stats and describe them as another pool of health; no source
-  gives the share. Where: `zone/pets.ex` `with_owner_health/2`, `recover/4`. Status: designed (guess).
+  gives the share. Where: `zone/pets.ex` `with_owner_health/2`, `recover/4`. Status: guess (all of the owner's health,
+  the refill out of combat).
 - **A bot at 0 health is gone and can be summoned again at once** (its button's 1 s cooldown, from the client). Basis:
   AMP text 531897 ("Taking damage that kills your bot"). A guide from before launch gives a 15 s cooldown on a bot's
-  death; no client row has it, so it is not applied. Where: `zone/pets.ex` `died/3`. Status: designed.
+  death; no client row has it, so it is not applied. Where: `zone/pets.ex` `died/3`. Status: guess (no wait after a
+  bot's death).
 - **A pet attacks only what its owner's own spells could hurt** (the owner's rule C4: "bots attack only
   what the player could attack", until a source turns up): on the attack order and in every stance, the
   target must pass `Spell.Caster.damageable?/2` for the owner (an attackable unit, `Spell.Unit.attackable?/1`,
@@ -15889,6 +15900,11 @@ rules**; everything below is ours.
   report). Where: `Storefront.loyalty_per_premium/0`, config
   `storefront_loyalty_per_premium`. Status: reference (rate), designed (Omnibits,
   free mode).
+- **The Cute & Cuddly Pack (offer 2630) costs 1,350 Omnibits, or 2,700 Protobucks.** Basis: the Omnibit price is the one
+  of an old private server's price list (NexusForever's store SQL of 2019-05-21), whose own source is not known to us.
+  The retail captures the catalog was read from have the offer for Protobucks only, as 20 others, which stay so.
+  It is half of the Protobuck price, as for 450 of the 459 offers that retail sold in both. Where: `store_catalog.json`,
+  offer 2630. Status: guess (the Omnibit price), user decision (2026-12-22), reference (the Protobuck price).
 - **A failed purchase sends only the failed result**; a free purchase still sends
   the currency grant (balance unchanged), because the UI waits for it. Status: designed.
 - **Purchases work at the character list** (no character: nothing is bound).
@@ -17551,7 +17567,8 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   kits (the only "e4342 - Invulnotron - Auto Attack" rows of Spell4 are the two veteran ones; with `true` he swung
   with the attack of the model his appearance draws, his Creature2 rows naming no model info). He casts nothing at
   his target, so he gets no `engage_range`, and he stands still as before (`stationary`). Where:
-  `protogames-academy.json` (`invulnotron`, `script.encounter.auto_attack`). Status: guess.
+  `protogames-academy.json` (`invulnotron`, `script.encounter.auto_attack`). Status: guess (normal, no swings); user
+  decision (2026-12-22: veteran keeps the client's two).
 - **A Protogames Academy boss appears already in combat with the nearest living player** (Wrathbone when his scene
   lets him go; Gromka when Phineas's line ends), **except Iruki Boldbeard and Seek-N-Slaughter, who appear out of combat,
   the first time and after a wipe, and are pulled as any creature is: someone comes within their aggro range or strikes
