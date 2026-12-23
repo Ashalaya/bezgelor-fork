@@ -883,6 +883,16 @@
      "reason": "Designed (docs/design/designed-values.md, the effigy quests' torch): step 0 of the Shade's Eve quests 9588 and 9589 is advanced by the torch spell 72901's own QuestAdvanceObjective rows and also by its unit, so the unit's count is the one that stands (switch effigy_torch, off)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@reaches",
+     "ids": [
+      80406,
+      83522
+     ],
+     "issue": "#3171",
+     "reason": "Designed reach, our choice and not retail evidence (docs/design/designed-values.md, \"Static Charge reaches 35 m\"): Static Charge of Snowblower Stoppage (10034, 10035) counts for a Winterfest Snowblower 70903 within 35 m in place of the default 25 m, because the machines hang 10 to 34 m above the street and the spell has no range of its own. To be looked at again when the suit's Jet Boost lifts players."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@item_objectives",
      "issue": "#1684",
@@ -984,6 +994,16 @@
      ],
      "issue": "#966",
      "reason": "Training the XAS (4621, objective 6342): ActionBarShortcutSet 131 has three demonstration buttons and Demonstrate Loading 26542 and Aiming 26543 count for the researcher step as Demonstrate Cleaning 26541, the button the tracker shows. Only the shortcut set names them; no table links a button to the objective."
+    },
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@last_kill_only",
+     "ids": [
+      6883,
+      21571
+     ],
+     "issue": "#1237",
+     "reason": "Exo-Lab 14's \"Eliminate the Purifiers\" (6883, count 1 of a target group) is done only by Purifier Mark II (21571), which comes when Mark I is dead; Mark I's kill ended the step before Mark II came (client test, docs/design/designed-values.md). The step's group holds units that come one after the other, which no column of the row says."
     },
     {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/content_steps.ex",

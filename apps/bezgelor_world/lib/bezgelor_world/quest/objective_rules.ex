@@ -243,6 +243,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # The same ID names the Savage Coast Radar Dish in Creature2, not a credit unit for this quest.
   @mapjabbit_steps [12_893, 12_863, 12_894, 12_895]
 
+  # Kill steps done only by the last of their group's units (designed, docs/design/designed-values.md, "Exo-Lab
+  # 14's Purifiers come when the Avatar Control Panel is used"): "Eliminate the Purifiers" (6883, Breaching Security
+  # 4828, count 1 of TargetGroup 10963) is done by Purifier Mark II (21571), which comes when Mark I (21009) is dead
+  # (`Scripts.ExoLab14Purifiers`); Mark I's kill ended the step before Mark II came (client test).
+  @last_kill_only %{6883 => 21_571}
+
   @doc """
   Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
   does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here.
@@ -263,6 +269,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   # Watcher's Warning counts the horn's activation of a hypnotized animal.
   defp event_matches?(%{id: 10_304}, {kind, _}, _groups) when kind in [:kill, :interact], do: false
+
+  # A kill step whose group holds units that come one after the other, where only the last ends it
+  # (`@last_kill_only`).
+  defp event_matches?(%{id: id}, {:kill, creature_id}, _groups)
+       when is_map_key(@last_kill_only, id) and creature_id != :erlang.map_get(id, @last_kill_only),
+       do: false
 
   # An escort or a watch is done when its unit arrives, a ride when the vehicle sets its rider down
   # (BezgelorWorld.Escorts, bez-yvb): talking to Calidor, killing the siege tank or using one of the
