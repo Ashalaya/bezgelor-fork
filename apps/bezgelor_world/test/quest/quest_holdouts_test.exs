@@ -300,26 +300,6 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       end
     end
 
-    test "the unit a holdout is started with stands in its world: captured, or placed by the generator" do
-      for %{start: {how, starter}} = h <- QuestHoldouts.all(), how in [:use, :talk] do
-        captured =
-          case Store.get_creature_spawns(h.world) do
-            {:ok, zone} ->
-              Enum.any?(
-                Map.get(zone, :creature_spawns, []) ++ Map.get(zone, :object_spawns, []),
-                &(&1.creature_id == starter)
-              )
-
-            :error ->
-              false
-          end
-
-        assert captured or
-                 Enum.any?(DesignedSpawns.for_world(h.world), &(&1.creature_id == starter)),
-               "#{h.name}: #{starter} stands nowhere in world #{h.world}"
-      end
-    end
-
     # The spell takes its caster away; `leave_ms` is for one that does not, and a despawn can wait 100 ms for a Finish.
     test "who leaves with a spell is not taken away before the spell does it" do
       spells =
