@@ -171,7 +171,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def show_fight(c, fighting?) do
     send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: fighting?})
     combat_stance(c, fighting?)
-    c
+    # The stance replaces a held work pose for later viewers too.
+    Map.delete(c, :held_stand)
   end
 
   @doc """

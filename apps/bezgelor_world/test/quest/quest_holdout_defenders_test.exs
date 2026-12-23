@@ -872,6 +872,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       # (who comes into view now sees it at work)
       [c] = Enum.filter(defenders(zone), &(&1.entity.guid == hit))
       assert c.held_stand == {7, @work}
+      assert Creatures.view_state(c).held_stand == {7, @work}
+
+      standing = BezgelorWorld.Zone.CreatureCombat.show_fight(c, true)
+      refute Map.has_key?(Creatures.view_state(standing), :held_stand)
       assert script_errors(zone) == []
     end
 
