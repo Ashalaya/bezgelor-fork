@@ -1497,7 +1497,12 @@ defmodule BezgelorProtocol.Connection do
          # zone holds the new one's (Zone.Instance.leave_status/3).
          {:ok, entity, airborne} <-
            BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid, self()) do
-      state = put_in(state.session_data[:airborne_on_leave], airborne)
+      # Let off in the air by a ride and not down yet: the place is the ground below, whatever the fall says.
+      now = System.monotonic_time(:millisecond)
+      falling = entity != nil and BezgelorProtocol.PositionSave.falling?(state.session_data, entity.position, now)
+      entity = if falling, do: BezgelorProtocol.PositionSave.place(state.session_data, entity, now), else: entity
+
+      state = put_in(state.session_data[:airborne_on_leave], airborne and not falling)
       put_in(state.session_data[:entity], entity)
     else
       _ -> state

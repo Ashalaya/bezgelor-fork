@@ -905,14 +905,19 @@ defmodule BezgelorWorld.Zone.Pets do
     end
   end
 
-  # The owner as the faction rules see it (its faction and reputation).
+  # The owner as the faction rules see it: its faction, and its reputation as its auras make it (a Marauder
+  # disguise: who is at peace with the owner is with the pet).
   defp owner_unit(info) do
     character = Map.get(info, :character) || %{}
 
     %{
       type: :player,
       faction: Map.get(character, :faction_id) || 166,
-      reputation: BezgelorWorld.Progress.ReputationCache.get(Map.get(character, :id))
+      reputation:
+        character
+        |> Map.get(:id)
+        |> BezgelorWorld.Progress.ReputationCache.get()
+        |> PlayerAuras.with_overrides(info)
     }
   end
 
@@ -978,7 +983,7 @@ defmodule BezgelorWorld.Zone.Pets do
     |> Creatures.fighters()
     |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
     |> Enum.filter(&fighting?(state, &1, owner))
-    |> Enum.map(&unit_target(state, info, &1, now))
+    |> unit_targets(state, info, now)
     |> Enum.filter(&(&1 && distance(&1.position, position) <= @defend_range))
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
@@ -992,13 +997,21 @@ defmodule BezgelorWorld.Zone.Pets do
     |> Enum.map(& &1.entity.guid)
     |> Enum.reject(&(&1 == Map.get(pet, :hold_off)))
     |> Enum.filter(keep?)
-    |> Enum.map(&unit_target(state, info, &1, now))
+    |> unit_targets(state, info, now)
     |> Enum.reject(&is_nil/1)
     |> Enum.min_by(&distance(&1.position, position), fn -> nil end)
   end
 
+  # `unit_target/5` of each: the owner as the rules see it is the same for all, so it is built once.
+  defp unit_targets([], _state, _info, _now), do: []
+
+  defp unit_targets(guids, state, info, now) do
+    owner = owner_unit(info)
+    Enum.map(guids, &unit_target(state, info, &1, now, owner))
+  end
+
   # The creature `guid`, when it is a living creature the owner may fight.
-  defp unit_target(state, info, guid, now) do
+  defp unit_target(state, info, guid, now, owner \\ nil) do
     with guid when is_integer(guid) <- guid,
          %{entity: entity} = c <- Creatures.get(state.zone_creatures, guid, now),
          true <- (entity.health || 0) > 0,
@@ -1006,7 +1019,7 @@ defmodule BezgelorWorld.Zone.Pets do
          unit = BezgelorWorld.Spell.Unit.target_fields(c),
          # A pet leaves gathering nodes alone (Zone.Harvest), whatever its order or stance.
          false <- gathering_node?(unit),
-         true <- owner_may_hurt?(owner_unit(info), unit) do
+         true <- owner_may_hurt?(owner || owner_unit(info), unit) do
       %{guid: guid, position: CreatureCombat.current_position(c, now), hit_radius: 1.0}
     else
       _ -> nil
