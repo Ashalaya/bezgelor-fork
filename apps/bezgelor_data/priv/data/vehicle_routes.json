@@ -989,6 +989,31 @@
    "ground": false,
    "provenance": "guess",
    "basis": "Spline2 22896, which nothing else uses, starts 2.3 m from the vehicle and ends 86.5 m from a marker of objective 21461 (WorldLocation2 53100, which counts within 75 m), 985 m of travel; the rider is let off at its numbered node 1, 27.4 m over the ground (rule `spline`). At its model's speed Creature2ModelInfo 1913 runAir 12 u/s (in the air: its nodes stand a median of 30.9 m above the terrain). That the rider is let off at that numbered node is a guess from the spline's end in the air; a recording of the ride would settle it."
+  },
+  {
+   "creature_id": 75504,
+   "world_id": 51,
+   "quest_id": 10587,
+   "objective_id": 21481,
+   "at": [
+    3761.734,
+    -921.753,
+    -3281.93
+   ],
+   "let_off_event": 1,
+   "spline_ids": [
+    22897
+   ],
+   "destination": [
+    3350.73,
+    -1046.234,
+    -4302.44
+   ],
+   "destination_yaw": -0.2062,
+   "speed": 12.0,
+   "ground": false,
+   "provenance": "guess",
+   "basis": "Spline2 22897, which nothing else uses, starts 4.4 m from the vehicle and ends 87.8 m from a marker of objective 21457 (WorldLocation2 53088, which counts within 75 m), 1367 m of travel; the rider is let off at its numbered node 1, 21.4 m over the ground (rule `spline`). At its model's speed Creature2ModelInfo 1913 runAir 12 u/s (in the air: its nodes stand a median of 38.4 m above the terrain). That the rider is let off at that numbered node is a guess from the spline's end in the air; a recording of the ride would settle it."
   }
  ]
 }
