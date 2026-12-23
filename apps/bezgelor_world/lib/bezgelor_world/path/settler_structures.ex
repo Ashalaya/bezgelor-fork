@@ -29,8 +29,9 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   nothing.
 
   **Designed**: where it stands. At the group's display point (`worldLocation2IdDisplayPoint`)
-  when that is more than 3 and at most `display_point_reach/0` units from the depot; else on a ring of
-  `radius/0` units round the depot, each group of the depot at its own angle (groups in id order).
+  when that is more than 3 units from the depot and no other depot of the world stands nearer to it; else
+  on a ring of `radius/0` units round the depot, each group of the depot at its own angle (groups in id
+  order).
   Groups of one depot that share such a point stand on the same ring round the point. On the terrain
   where that is at most 6 units above or below the depot's height, 0.5 below for a depot that stands
   on a floor above its own terrain; else at the depot's height (a depot in an interior, such as
@@ -42,11 +43,6 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
   @radius 7.0
   @display_point_apart 3.0
-  # A display point further from the depot is not taken. The units Jabbithole's users saw stand at their
-  # point up to 47.5 units from the depot (the taxi of group 1131); from 66.8 units on the client's tables
-  # hold points of another depot (56601 and 56602 name each other's, 165 units apart) or of the depot's
-  # other place (Farside's 28999 to 29003 have two each).
-  @display_point_reach 50.0
   @key {__MODULE__, :index}
   # A sighted structure belongs to the depot spawn it was seen beside (the file names its position).
   @same_depot 5.0
@@ -64,11 +60,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
   @doc "The ring round the depot the structures stand on (units)."
   def radius, do: @radius
 
-  @doc "How far from the depot a group's display point may be to be taken (units)."
-  def display_point_reach, do: @display_point_reach
-
   @doc """
-  Build the tables now: the creature index (every Creature2 row) and the two data files.
+  Build the tables now: the creature index (every Creature2 row), the two data files and the depots' places.
   `BezgelorWorld.Warmup` calls it at start-up, so that the first depot a player builds on after a
   start does not read them inside its zone. An empty table (the client tables not yet loaded) is
   not kept, so the next look builds it again.
@@ -79,6 +72,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     overrides()
     sightings()
     display_spells()
+    depots()
     :ok
   end
 
@@ -121,8 +115,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
           {pos_integer(), {float(), float(), float()}, float()}
         ]
   def placed(group, depot_groups, {dx, _dy, dz} = depot, world_id, units) do
-    {px, py, pz} = place(group, depot_groups, depot)
-    drop = ring_drop(world_id, near_point(group, depot) || depot)
+    {px, py, pz} = place(group, depot_groups, depot, world_id)
+    drop = ring_drop(world_id, own_point(group, depot, world_id) || depot)
 
     for {creature, ox, oz} <- units do
       x = px + ox
@@ -229,11 +223,12 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     end
   end
 
-  @doc "The place of a group's structure (before each unit's offset)."
-  @spec place(map(), [map()], {number(), number(), number()}) :: {float(), float(), float()}
-  def place(group, depot_groups, depot) do
+  @doc "The place of a group's structure in `world_id` (before each unit's offset)."
+  @spec place(map(), [map()], {number(), number(), number()}, non_neg_integer()) ::
+          {float(), float(), float()}
+  def place(group, depot_groups, depot, world_id) do
     {x, y, z} =
-      case near_point(group, depot) do
+      case own_point(group, depot, world_id) do
         nil ->
           ring(group, depot_groups, depot)
 
@@ -247,15 +242,26 @@ defmodule BezgelorWorld.Path.SettlerStructures do
     {x * 1.0, y * 1.0, z * 1.0}
   end
 
-  # The group's display point where it is a place of its own beside this depot, else nil.
-  defp near_point(group, depot) do
+  # The group's display point where it is a place of its own and this depot's, else nil. However far it is,
+  # the client names it. Some groups name a point beside another depot, though: 2488 to 2493 of 56601 and
+  # 56602 each other's, Farside's 28999 to 29003 that of the depot's other place. Players saw the units of
+  # two such groups beside the depot they were built at (1045 and 2465, 6 and 33 units from it; their
+  # points are 167 and 207 away), so the point of another depot is not taken.
+  defp own_point(group, depot, world_id) do
     with {_, _, _} = point <- display_point(group),
-         apart = distance(point, depot),
-         true <- apart > @display_point_apart and apart <= @display_point_reach do
+         apart when apart > @display_point_apart <- distance(point, depot),
+         false <- another_depots?(point, apart, depot, world_id) do
       point
     else
       _ -> nil
     end
+  end
+
+  # Does another depot of the world stand nearer to `point` than this one, `apart` units from it?
+  defp another_depots?(point, apart, depot, world_id) do
+    depots()
+    |> Map.get(world_id, [])
+    |> Enum.any?(&(distance(&1, point) < apart and distance(&1, depot) > @same_depot))
   end
 
   # Each of `groups` at its own angle round `centre`.
@@ -372,6 +378,32 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         "Settler Template Improvement",
         "Settler Improvement"
       ])
+
+  # world_id -> the places of its depots, from the world's spawns
+  defp depots do
+    key = {__MODULE__, :depots}
+
+    case :persistent_term.get(key, nil) do
+      nil ->
+        creatures =
+          MapSet.new(Store.list(:path_settler_improvement_groups), & &1.creature2IdDepot)
+
+        depots =
+          for zone <- Store.get_all_spawn_zones(),
+              spawn <- zone.creature_spawns,
+              MapSet.member?(creatures, spawn.creature_id),
+              [x, y, z] = spawn.position,
+              reduce: %{} do
+            acc -> Map.update(acc, zone.world_id, [{x, y, z}], &[{x, y, z} | &1])
+          end
+
+        if depots != %{}, do: :persistent_term.put(key, depots)
+        depots
+
+      depots ->
+        depots
+    end
+  end
 
   # {group_id, tier} -> [{world_id, depot {x, y, z}, [{creature_id, {x, y, z}}]}]
   defp sightings do

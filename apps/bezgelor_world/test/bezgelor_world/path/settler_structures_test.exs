@@ -113,7 +113,7 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     # Settler's Reach's depot, where its groups' display point (WorldLocation2 17552) is.
     depot = {4253.0, -742.0, -5661.0}
 
-    places = for g <- groups, do: SettlerStructures.place(g, groups, depot)
+    places = for g <- groups, do: SettlerStructures.place(g, groups, depot, 426)
     assert length(Enum.uniq(places)) == length(groups)
 
     for {x, _y, z} <- places do
@@ -209,38 +209,76 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
              SettlerStructures.stand(group(2149), 0, 166, groups, fort, 22)
   end
 
-  test "every group's structure goes up beside the depot it is built at" do
-    # The client's display point of six groups is another depot's: Technology Resistance Enhancer and its
-    # neighbour at 56601 and 56602 (Grimvault, 165 units, the other side's depot), Wilderrun's 29761 (391) and
-    # 52347 (904). A station's buff goes to who uses it, so its builder has to find it.
+  test "no structure goes up beside another depot than the one it is built at" do
+    # Some groups' display point is another depot's: those of 56601 and 56602 (Grimvault, 165 units, the other
+    # side's depot), Wilderrun's 29761 (391) and 52347 (904), and Farside's depots with two places. A
+    # station's buff goes to who uses it, so its builder has to find it.
     all = groups_at_depots()
+    depots = Enum.uniq(for {_, _, world, depot} <- all, do: {world, depot})
+    assert length(depots) > 250
 
-    assert all |> Enum.map(fn {g, _, _, _} -> g.creature2IdDepot end) |> Enum.uniq() |> length() >
-             250
-
-    reach = SettlerStructures.display_point_reach() + SettlerStructures.radius()
-
-    far =
+    astray =
       for {g, groups, world, depot} <- all,
-          away = apart(SettlerStructures.place(g, groups, depot), depot),
-          away > reach,
+          place = SettlerStructures.place(g, groups, depot, world),
+          away = apart(place, depot),
+          # On the ring it is beside its depot whatever else is near.
+          away > 3 * SettlerStructures.radius(),
+          Enum.any?(depots, fn {w, other} ->
+            w == world and apart(other, depot) > 5.0 and apart(other, place) < away
+          end),
           do: {g.id, g.creature2IdDepot, world, round(away)}
 
-    assert far == [],
-           "structures away from their depot {group, depot, world, units}: #{inspect(far)}"
+    assert astray == [],
+           "structures beside another depot {group, depot, world, units}: #{inspect(astray)}"
+  end
+
+  test "groups whose display point is another depot's stand where players saw them: beside their own" do
+    # The mailbox of 1045 (Wilderrun, depot 31775) was seen 6 units from its depot, the unit of 2465 (Grimvault,
+    # 56594) 33 units from it; the client's points are 167 and 207 units away, beside 31777 and 56593.
+    for id <- [1045, 2465] do
+      [{g, groups, world, depot} | _] =
+        for {%{id: ^id}, _, _, _} = at <- groups_at_depots(), do: at
+
+      {:ok, point} = Store.get_world_location(g.worldLocation2IdDisplayPoint)
+      assert apart({point.position0, point.position1, point.position2}, depot) > 160.0
+
+      assert_in_delta apart(SettlerStructures.place(g, groups, depot, world), depot),
+                      SettlerStructures.radius(),
+                      0.01
+    end
+  end
+
+  test "a display point far from the depot is the place while no other depot is nearer to it" do
+    # 72 to 192 units from their depot, 200 and more from any other: sprinklers, healing fields, the Sanctuary, the
+    # bank box of 1460 and the Aurin War Council (1453).
+    for id <- [2516, 2519, 2556, 2366, 2367, 1042, 1460, 1453] do
+      [{g, groups, world, depot} | _] =
+        for {%{id: ^id}, _, _, _} = at <- groups_at_depots(), do: at
+
+      {:ok, point} = Store.get_world_location(g.worldLocation2IdDisplayPoint)
+      place = SettlerStructures.place(g, groups, depot, world)
+
+      assert apart(place, {point.position0, point.position1, point.position2}) < 0.01,
+             "group #{id}"
+
+      assert apart(place, depot) > 50.0
+    end
   end
 
   test "a display point beside the depot is still the place" do
     # The sprinklers of 2522 (depot 34776, 39 units) and 26 (20491, 19 units) were seen within a unit of it.
     for id <- [2522, 26] do
       g = group(id)
-      [{_, groups, _, depot} | _] = for {%{id: ^id}, _, _, _} = at <- groups_at_depots(), do: at
+
+      [{_, groups, world, depot} | _] =
+        for {%{id: ^id}, _, _, _} = at <- groups_at_depots(), do: at
+
       {:ok, point} = Store.get_world_location(g.worldLocation2IdDisplayPoint)
 
-      assert SettlerStructures.place(g, groups, depot) ==
+      assert SettlerStructures.place(g, groups, depot, world) ==
                {point.position0 * 1.0, point.position1 * 1.0, point.position2 * 1.0}
 
-      assert apart(SettlerStructures.place(g, groups, depot), depot) > 15.0
+      assert apart(SettlerStructures.place(g, groups, depot, world), depot) > 15.0
     end
   end
 
@@ -250,7 +288,8 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     at = for {%{creature2IdDepot: 56_593}, _, _, _} = at <- groups_at_depots(), do: at
 
     places =
-      for {g, groups, _, depot} <- at, do: {g.id, SettlerStructures.place(g, groups, depot)}
+      for {g, groups, world, depot} <- at,
+          do: {g.id, SettlerStructures.place(g, groups, depot, world)}
 
     assert length(places) == 8
 
@@ -267,7 +306,7 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
           ground = Terrain.height_at(world, x, z),
           is_number(ground) and abs(y - ground) <= 0.7,
           # Those on the ring round the depot; a display point has its own height.
-          apart(SettlerStructures.place(g, groups, depot), depot) <
+          apart(SettlerStructures.place(g, groups, depot, world), depot) <
             SettlerStructures.radius() + 0.1,
           {_creature, {sx, sy, sz}, _yaw} <-
             SettlerStructures.placed(g, groups, depot, world, [{1, 0, 0}]),
