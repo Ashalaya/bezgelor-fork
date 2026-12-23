@@ -368,7 +368,7 @@ defmodule BezgelorWorld.Spell.Auras do
   type 59, read Power Charge's stacks off the holder). Several effect rows
   of a single application contribute one count.
   """
-  @spec stack_counts(t()) :: %{non_neg_integer() => non_neg_integer()}
+  @spec stack_counts(t() | [map()]) :: %{non_neg_integer() => non_neg_integer()}
   def stack_counts(auras), do: stack_totals(caster_stacks(auras))
 
   @doc "Sum per-caster stack counts by spell without grouping the applications again."

@@ -123,10 +123,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
-  @doc "The stacks of Spell4 `spell4_id`'s aura on unit `guid` (a player or a creature): 0 without one."
+  @doc """
+  The stacks of Spell4 `spell4_id` on unit `guid` (a player or a creature), those of all its applications
+  together (`BezgelorWorld.Spell.Auras`: some spells keep one for each cast): 0 without one.
+  """
   def stacks(%__MODULE__{} = ctx, guid, spell4_id) do
-    for(%{spell4_id: ^spell4_id} = aura <- live_auras(ctx, guid), do: Map.get(aura, :stacks) || 1)
-    |> Enum.max(fn -> 0 end)
+    for(%{spell4_id: ^spell4_id} = aura <- live_auras(ctx, guid), do: aura)
+    |> BezgelorWorld.Spell.Auras.stack_counts()
+    |> Map.get(spell4_id, 0)
   end
 
   @doc "The share of its speed the strongest Snare on unit `guid` takes (0.0 to 1.0): 0.0 without one."
