@@ -56,6 +56,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       row casts it. Cast on the caster, at the same tier, when the button's spell executes
       (`bot_command/1`). The Repair Bot's Shield Boost (35657) commands its bot itself.
 
+    * Preparation (Spell4Base 32921, Stalker; issue 2050): its tooltips (463323 and one per tier)
+      say "At the end of the channel, gain an Empower and a Defense for
+      `$(eff=119526.durationMS)`s", the rows of "Preparation - Proxy Buff" (Spell4Base 32954, the
+      same tiers), which no row casts. Cast on the caster when the channel ends: when it has
+      run, or as soon as the player stops it, dashes or casts anything else, which always
+      ends it (designed). Crowd control and death give nothing (designed).
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -92,10 +99,35 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
     base = Map.get(spell4, :base_spell_id)
-    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4) ++ bot_command(spell4)
+    Map.get(@links, base, []) ++
+      volatility(base) ++ food(spell4) ++ bot_command(spell4) ++ channel_end_buff(spell4)
   end
 
   def on_finish(_spell4), do: []
+
+  # Spell4Base of a channel => the Spell4Base of the buff its end gives, tier for tier.
+  @channel_end_buffs %{32_921 => 32_954}
+
+  defp channel_end_buff(%{base_spell_id: base} = spell4)
+       when is_map_key(@channel_end_buffs, base) do
+    case Store.get_spell4_for_tier(@channel_end_buffs[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
+      _ -> []
+    end
+  end
+
+  defp channel_end_buff(_spell4), do: []
+
+  @doc "Spell4 ids to cast on the caster when the player ends a channel before its time."
+  @spec on_early_end(map()) :: [non_neg_integer()]
+  def on_early_end(spell4), do: channel_end_buff(spell4)
+
+  @doc """
+  Whether any cast of the player's own ends this running channel, even one that may be cast while
+  another cast runs (Impale, Punish). Only Preparation.
+  """
+  @spec any_cast_ends?(map()) :: boolean()
+  def any_cast_ends?(spell4), do: is_map_key(@channel_end_buffs, Map.get(spell4, :base_spell_id))
 
   @doc """
   Spell4 ids to cast at the caster itself (as the cast's target) when a rank's cast finishes

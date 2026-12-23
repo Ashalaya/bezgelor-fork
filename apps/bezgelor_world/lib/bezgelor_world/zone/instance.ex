@@ -7900,7 +7900,8 @@ defmodule BezgelorWorld.Zone.Instance do
   end
 
   # For an eligible attack start, stealth breaks unless the spell keeps it
-  # (Spell4.spellCastStealthChange 2; designed reading: 0 and 1 break it).
+  # (Spell4.spellCastStealthChange 2; designed reading: 0 and 1 break it, but see
+  # `Caster.breaks_stealth?/1`).
   defp aura_action(state, guid, {:cast_started, caster, spell4_id, check_stealth}) do
     with true <- check_stealth and caster == guid,
          %{} = info <- state.player_info[caster],
@@ -9087,6 +9088,8 @@ defmodule BezgelorWorld.Zone.Instance do
     |> Map.put(:ride_summon, get_in(info, [:mount, :spell4_id]))
     |> Map.put(:personal_damage_modifiers, Auras.personal_damage_modifiers(own_auras))
     |> Map.put(:forced_actions, forced_actions)
+    # The Preparation buff's additional crit and deflect rolls (Spell.DamageCalculator).
+    |> Map.put(:extra_rolls, BezgelorWorld.Spell.ForcedAction.extra_rolls(own_auras, at))
     |> Map.put(
       :runic_stationary?,
       BezgelorWorld.Spell.RunicHealing.stationary?(info[:runic_moved_at], at)

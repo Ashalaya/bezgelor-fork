@@ -6440,13 +6440,14 @@
     },
     "24": {
       "errors": [],
-      "handled": 1,
+      "handled": 19,
       "routes": {
+        "action": 18,
         "gated": 1
       },
       "rows": 95,
-      "static_handled": 1,
-      "unhandled_count": 94,
+      "static_handled": 19,
+      "unhandled_count": 76,
       "unhandled_sample": [
         3461,
         4757,
