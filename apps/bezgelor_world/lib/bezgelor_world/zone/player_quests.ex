@@ -2917,9 +2917,14 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   # of the uniform's bar, and one use counts both of its steps (21177 and 18733 / 21178 and 18730), so a
   # player who took it off or left the zone had no uniform to put on for five minutes (#2937).
   @delivery_uniforms [67_652, 67_866]
+  # The Snowblower Power Suits of Snowblower Stoppage (10034, 10035) too: the jumpstarts are a button of the suit's bar,
+  # and the quest has a step of its own for it, "Re-equip the Snowblower Power Suit ... if it's removed" (the optional
+  # 19133 and 21155). The suit belongs to the city's quest and stays there (`Scripts.SnowblowerSuitCity`, #3059).
+  @power_suits [70_902, 72_523]
 
   defp ride_kept?(quest, info_q, creature_id, unit_key) do
-    (creature_id in @delivery_uniforms or vehicle_unit?(creature_id)) and
+    (creature_id in @delivery_uniforms or creature_id in @power_suits or
+       vehicle_unit?(creature_id)) and
       Enum.any?(info_q.objectives, &QuestLog.unit_used?(quest, &1.id, unit_key)) and
       info_q.objectives
       |> Enum.with_index()
