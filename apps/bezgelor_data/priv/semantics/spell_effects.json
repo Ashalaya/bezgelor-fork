@@ -2205,6 +2205,13 @@
           "ids": [45479, 46021],
           "issue": "#1020",
           "reason": "Of the nine spells for yourself or an ally with a timed Snare on their primary target, only the Webbed Wood's two entrails spells slow their caster: a recording shows it for the entrails. No source we have shows it for the others (Raid Key 69898, Short-Term Fortune 55245, Holding a Spirit Bomb 80449, the Cupcake Disguises 88661 to 88664). Evidence for those would replace the list with the rule."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/aura_effects.ex",
+          "match": "@scene_spells",
+          "ids": [57750, 62968],
+          "issue": "#268",
+          "reason": "Designed: the two flavor spells the script of Hycrest's intro puts on its players while the Caretaker speaks. Their crowd control row lands on the player that casts it, and no persistence prerequisite takes either off: the script does (docs/design/designed-values.md). No column of the client's tables marks a spell as held by a scene."
         }
       ],
       "next_experiment": "873 self-targeted rows (targetFlags 1) do nothing: our caster refuses CC on oneself except Moment of Opportunity. Find whether those rows lock the caster (channel locks).",
