@@ -331,6 +331,11 @@
    "provenance": "derived",
    "basis": "The structures of Settler improvements the client names no creature for, each group with its own basis and provenance (derived where a creature's description names the improvement, guess where only a recording of the path shows it)."
   },
+  "settler_structure_sightings.json": {
+   "area": "Quests and paths: Path missions",
+   "provenance": "reference",
+   "basis": "The vendors, banks, mailboxes, taxis and guards of Settler improvements whose display spell the client gives no effect or creature: the creatures Jabbithole's users saw within 40 units of each depot, matched to the improvement by kind and name and to Creature2 by name; written by tools/ground_truth/jabbithole_settler_structures.py from the data reloaded users' copy of the database. Its 'display_spells' are derived: the one unit every sighted tier of a display spell was. The 14 units with a 'sighted_at' stand at a corrected point, on the client's floor (derived; 'corrections' in settler_structures.json says why)."
+   },
   "designed_live_event_plugs.json": {
    "area": "Open world and spawns: Live events",
    "provenance": "derived",
