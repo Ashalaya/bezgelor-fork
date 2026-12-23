@@ -10774,6 +10774,13 @@ stated.
   plausible rather than empty. Where: `tools/vendor_inventory_generator.py`,
   `vendor_stock.json` (provenance guess), `vendor.ex` `stock/1`. Status:
   guess (replaced vendor by vendor as pages are found).
+- **A vendor Jabbithole did not see sells the one list its name's vendors sold**, where neither its world nor a
+  unique name picks a vendor of Jabbithole's database. Where two or more vendors of the name agree the list is
+  labelled derived (13 vendors, the Settler improvements' Tech-Totem vendors among them); where the database has one
+  vendor of the same name only, nothing confirms that ours sold the same, so the list is labelled guess (49 vendors).
+  Vendors of one name with different lists give none. Where: `tools/ground_truth/jabbithole_dump_vendors.py` `pick`,
+  `tools/vendor_inventory_generator.py` `database_provenance`, `vendor_stock.json`. Status: derived, or guess as
+  labelled (our choice: two vendors that agree are the least that counts as more than a guess).
 - **Twelve goods are left out of the generated (guess) vendor lists.** Twelve cooking and tradeskill goods
   (items 4081, 4082, 4083, 4085, 4086, 4088, 4089, 4473 and 4601 to 4604) have no client buy price and are sold in
   stacks of 20. A guessed list no longer offers such a row; 40 vendor lists lose these twelve rows and nothing else

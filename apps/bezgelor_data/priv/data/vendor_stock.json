@@ -35381,8 +35381,8 @@
       "creature_id": 21679,
       "vendor_type": "weapons",
       "name": "Merchant Andus",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Andus\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 864, merchant-andus-2, world 51: the 18 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 864, world 51): the 18 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 9963,
@@ -35623,8 +35623,8 @@
       "creature_id": 21681,
       "vendor_type": "armor",
       "name": "Merchant Ylissa",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Ylissa\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 198, merchant-ylissa-2, world 51: the 21 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 198, world 51): the 21 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17420,
@@ -35759,8 +35759,8 @@
       "creature_id": 21683,
       "vendor_type": "general_goods",
       "name": "Merchant Bessy Breaklight",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Bessy Breaklight\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 484, merchant-bessy-breaklight-2, world 51: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 484, world 51): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 12050,
@@ -35775,8 +35775,8 @@
       "creature_id": 21684,
       "vendor_type": "quartermaster",
       "name": "Quartermaster Hillary",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Quartermaster Hillary\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 230, quartermaster-hillary-2, world 51: the 21 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 230, world 51): the 21 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17578,
@@ -37145,8 +37145,8 @@
       "creature_id": 25044,
       "vendor_type": "general_goods",
       "name": "Merchant Wuzzle",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Wuzzle\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 835, merchant-wuzzle-2, world 51: the 2 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 835, world 51): the 2 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 21416,
@@ -37167,8 +37167,8 @@
       "creature_id": 25045,
       "vendor_type": "quartermaster",
       "name": "Merchant Harihar",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Harihar\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 4559, merchant-harihar-2, world 51: the 22 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 4559, world 51): the 22 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17578,
@@ -37309,8 +37309,8 @@
       "creature_id": 25046,
       "vendor_type": "quartermaster",
       "name": "Merchant Harihar",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Harihar\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 4559, merchant-harihar-2, world 51: the 22 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 4559, world 51): the 22 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17578,
@@ -37533,8 +37533,8 @@
       "creature_id": 25049,
       "vendor_type": "weapons",
       "name": "Merchant Gopika",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Gopika\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 988, merchant-gopika-2, world 51: the 12 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 988, world 51): the 12 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17643,
@@ -37715,8 +37715,8 @@
       "creature_id": 25051,
       "vendor_type": "armor",
       "name": "Merchant Shreela",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Shreela\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 596, merchant-shreela-2, world 51: the 15 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 596, world 51): the 15 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17578,
@@ -37815,8 +37815,8 @@
       "creature_id": 25052,
       "vendor_type": "consumables",
       "name": "Merchant Chitra",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Chitra\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 377, merchant-chitra-2, world 51: the 6 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 377, world 51): the 6 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14861,
@@ -37861,8 +37861,8 @@
       "creature_id": 25053,
       "vendor_type": "consumables",
       "name": "Merchant Chitra",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Chitra\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 377, merchant-chitra-2, world 51: the 6 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 377, world 51): the 6 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14861,
@@ -39305,8 +39305,8 @@
       "creature_id": 25161,
       "vendor_type": "settler",
       "name": "Produce Vendor",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Produce Vendor\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 2879, produce-vendor-6, world 22: the 2 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 2879, world 22): the 2 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 12816,
@@ -39327,8 +39327,8 @@
       "creature_id": 25162,
       "vendor_type": "settler",
       "name": "Produce Vendor",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Produce Vendor\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 2879, produce-vendor-6, world 22: the 2 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 2879, world 22): the 2 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 12816,
@@ -40575,8 +40575,8 @@
       "creature_id": 26612,
       "vendor_type": "settler",
       "name": "Standard Eldan Tech Vendor",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Standard Eldan Tech Vendor\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 13596, standard-eldan-tech-vendor-2, world 51: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 13596, world 51): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 36467,
@@ -40591,8 +40591,8 @@
       "creature_id": 26615,
       "vendor_type": "settler",
       "name": "Enhanced Eldan Tech Vendor",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Enhanced Eldan Tech Vendor\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 8938, enhanced-eldan-tech-vendor-2, world 51: the 12 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 8938, world 51): the 12 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 32999,
@@ -40728,8 +40728,8 @@
       "creature_id": 26617,
       "vendor_type": "settler",
       "name": "Standard Eldan Tech Vendor",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Standard Eldan Tech Vendor\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 13596, standard-eldan-tech-vendor-2, world 51: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 13596, world 51): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 36467,
@@ -40744,8 +40744,8 @@
       "creature_id": 26618,
       "vendor_type": "settler",
       "name": "Enhanced Eldan Tech Vendor",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Enhanced Eldan Tech Vendor\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 8938, enhanced-eldan-tech-vendor-2, world 51: the 12 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 8938, world 51): the 12 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 32999,
@@ -42458,8 +42458,8 @@
       "creature_id": 28968,
       "vendor_type": "settler",
       "name": "Basic Tech Vendbot",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Basic Tech Vendbot\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 11634, basic-tech-vendbot-28, world 1421: the 3 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 11634, world 1421): the 3 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17541,
@@ -42486,8 +42486,8 @@
       "creature_id": 28969,
       "vendor_type": "settler",
       "name": "Standard Tech Vendbot",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Standard Tech Vendbot\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 8290, standard-tech-vendbot-28, world 1421: the 6 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 8290, world 1421): the 6 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17549,
@@ -42760,8 +42760,8 @@
       "creature_id": 28973,
       "vendor_type": "settler",
       "name": "Basic Tech Vendbot",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Basic Tech Vendbot\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 11634, basic-tech-vendbot-28, world 1421: the 3 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 11634, world 1421): the 3 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17541,
@@ -42788,8 +42788,8 @@
       "creature_id": 28974,
       "vendor_type": "settler",
       "name": "Standard Tech Vendbot",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Standard Tech Vendbot\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 8290, standard-tech-vendbot-28, world 1421: the 6 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 8290, world 1421): the 6 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 17549,
@@ -50039,8 +50039,8 @@
       "creature_id": 31336,
       "vendor_type": "consumables",
       "name": "Trivvi",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Trivvi\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 1628, trivvi-7, world 22: the 20 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 1628, world 22): the 20 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 30743,
@@ -53776,8 +53776,8 @@
       "creature_id": 35074,
       "vendor_type": "settler",
       "name": "Purveyor Pogex",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Purveyor Pogex\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 5155, purveyor-pogex-15, world 22: the 11 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 5155, world 22): the 11 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 30743,
@@ -53852,8 +53852,8 @@
       "creature_id": 35075,
       "vendor_type": "settler",
       "name": "Purveyor Pogex",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Purveyor Pogex\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 5155, purveyor-pogex-15, world 22: the 11 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 5155, world 22): the 11 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 30743,
@@ -53928,8 +53928,8 @@
       "creature_id": 35076,
       "vendor_type": "settler",
       "name": "Purveyor Pohex",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Purveyor Pohex\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 6006, purveyor-pohex-15, world 22: the 18 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 6006, world 22): the 18 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 13164,
@@ -54046,8 +54046,8 @@
       "creature_id": 35077,
       "vendor_type": "settler",
       "name": "Purveyor Pohex",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Purveyor Pohex\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 6006, purveyor-pohex-15, world 22: the 18 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 6006, world 22): the 18 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 13164,
@@ -62595,8 +62595,8 @@
       "creature_id": 35745,
       "vendor_type": "settler",
       "name": "Quartermaster Dorne",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Quartermaster Dorne\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 6134, quartermaster-dorne-17, world 51: the 17 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 6134, world 51): the 17 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14838,
@@ -63213,8 +63213,8 @@
       "creature_id": 36049,
       "vendor_type": "quartermaster",
       "name": "Quartermaster Zadok",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Quartermaster Zadok\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 7651, quartermaster-zadok-17, world 51: the 21 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 7651, world 51): the 21 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14838,
@@ -74153,8 +74153,8 @@
       "creature_id": 39548,
       "vendor_type": "settler",
       "name": "Merchant Balian Froux",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Balian Froux\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9110, merchant-balian-froux-6, world 22: the 10 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9110, world 22): the 10 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14861,
@@ -74223,8 +74223,8 @@
       "creature_id": 39556,
       "vendor_type": "settler",
       "name": "Merchant Balian Froux",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Balian Froux\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9110, merchant-balian-froux-6, world 22: the 10 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9110, world 22): the 10 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14861,
@@ -74293,8 +74293,8 @@
       "creature_id": 39564,
       "vendor_type": "settler",
       "name": "Johan Desoran",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Johan Desoran\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9129, johan-desoran-6, world 22: the 18 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9129, world 22): the 18 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 9963,
@@ -74411,8 +74411,8 @@
       "creature_id": 39565,
       "vendor_type": "settler",
       "name": "Johan Desoran",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Johan Desoran\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9129, johan-desoran-6, world 22: the 18 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9129, world 22): the 18 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 9963,
@@ -92690,8 +92690,8 @@
       "creature_id": 46808,
       "vendor_type": "consumables",
       "name": "Mac",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Mac\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9524, mac-121, world 2149: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9524, world 2149): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 28008,
@@ -95062,8 +95062,8 @@
       "creature_id": 50413,
       "vendor_type": "settler",
       "name": "General Goods Station",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"General Goods Station\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 17589, general-goods-station-70, world 1061: the 7 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 17589, world 1061): the 7 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14963,
@@ -95323,8 +95323,8 @@
       "creature_id": 50793,
       "vendor_type": "settler",
       "name": "General Goods Station",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"General Goods Station\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 17589, general-goods-station-70, world 1061: the 7 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 17589, world 1061): the 7 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14963,
@@ -97472,8 +97472,8 @@
       "creature_id": 52403,
       "vendor_type": "quartermaster",
       "name": "Quartermaster Zadok",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Quartermaster Zadok\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 7651, quartermaster-zadok-17, world 51: the 21 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 7651, world 51): the 21 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14838,
@@ -97608,8 +97608,8 @@
       "creature_id": 52446,
       "vendor_type": "settler",
       "name": "Quartermaster Dorne",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Quartermaster Dorne\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 6134, quartermaster-dorne-17, world 51: the 17 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 6134, world 51): the 17 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14838,
@@ -98380,8 +98380,8 @@
       "creature_id": 52733,
       "vendor_type": "general_goods",
       "name": "Merchant Grace",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Grace\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 4024, merchant-grace-7, world 22: the 6 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 4024, world 22): the 6 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 14838,
@@ -98426,8 +98426,8 @@
       "creature_id": 52734,
       "vendor_type": "consumables",
       "name": "Trivvi",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Trivvi\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 1628, trivvi-7, world 22: the 20 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 1628, world 22): the 20 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 30743,
@@ -136693,8 +136693,8 @@
       "creature_id": 58384,
       "vendor_type": "dred_surplus",
       "name": "Weapons Prototyper",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Weapons Prototyper\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 21847, weapons-prototyper-71, world 1061: the 15 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 21847, world 1061): the 15 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 47486,
@@ -136793,8 +136793,8 @@
       "creature_id": 58385,
       "vendor_type": "dred_surplus",
       "name": "Armor Prototyper",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Armor Prototyper\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 21850, armor-prototyper-71, world 1061: the 32 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 21850, world 1061): the 32 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 47488,
@@ -136995,8 +136995,8 @@
       "creature_id": 58386,
       "vendor_type": "dred_surplus",
       "name": "Experimental Consumables Researcher",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Experimental Consumables Researcher\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 21848, experimental-consumables-researcher-71, world 1061: the 5 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 21848, world 1061): the 5 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 47572,
@@ -137035,8 +137035,8 @@
       "creature_id": 58387,
       "vendor_type": "settler",
       "name": "Weapons Prototyper",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Weapons Prototyper\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 21847, weapons-prototyper-71, world 1061: the 15 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 21847, world 1061): the 15 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 47486,
@@ -137135,8 +137135,8 @@
       "creature_id": 58388,
       "vendor_type": "settler",
       "name": "Armor Prototyper",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Armor Prototyper\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 21850, armor-prototyper-71, world 1061: the 32 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 21850, world 1061): the 32 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 47488,
@@ -137337,8 +137337,8 @@
       "creature_id": 58389,
       "vendor_type": "settler",
       "name": "Experimental Consumables Researcher",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Experimental Consumables Researcher\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 21848, experimental-consumables-researcher-71, world 1061: the 5 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 21848, world 1061): the 5 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 47572,
@@ -137405,8 +137405,8 @@
       "creature_id": 58490,
       "vendor_type": "ability_trainer",
       "name": "MAC",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"MAC\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9524, mac-121, world 2149: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9524, world 2149): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 28008,
@@ -137421,8 +137421,8 @@
       "creature_id": 58491,
       "vendor_type": "ability_trainer",
       "name": "MAC",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"MAC\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9524, mac-121, world 2149: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9524, world 2149): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 28008,
@@ -137437,8 +137437,8 @@
       "creature_id": 58492,
       "vendor_type": "ability_trainer",
       "name": "MAC",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"MAC\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 9524, mac-121, world 2149: the 1 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 9524, world 2149): the 1 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 28008,
@@ -140687,8 +140687,8 @@
       "creature_id": 59441,
       "vendor_type": "elder_gems",
       "name": "Merchant Vezari",
-      "provenance": "derived",
-      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list every Jabbithole vendor named \"Merchant Vezari\" sold (1 vendors, the same items at each, matched by stock: neither its world nor a unique name picked one), here as vendor 1413, merchant-vezari-15, world 22: the 19 items it lists, in its order, with the prices it recorded in credits. Collected from the retail game by Jabbithole's contributors.",
+      "provenance": "guess",
+      "basis": "Jabbithole's database (its users' copy, \"data reloaded\"): the list of the one vendor of the same name (Jabbithole creature 1413, world 22): the 19 items it lists, in its order, with the prices it recorded in credits. Neither the world nor a unique name says that vendor is ours, and no second one agrees with it, so that ours sold the same is a guess. Collected from the retail game by Jabbithole's contributors.",
       "items": [
         {
           "item_id": 13164,
@@ -164188,15 +164188,15 @@
     "total_items": 71918,
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
-      "derived": 63,
-      "guess": 429,
+      "derived": 14,
+      "guess": 478,
       "reference": 450
     },
     "source_ranking": [
       "client tables (items, Item2VendorPrice, item and vendor name texts)",
       "NexusForever world database vendor rows (entity_vendors.json, one captured vendor)",
       "archived Jabbithole vendor pages, 2014-2017, collected from the retail game by its contributors, with thanks (reference)",
-      "Jabbithole's database, its users' copy, for the vendors with no archived page (reference), and for a vendor it did not see whose name's vendors all sold one list (derived)",
+      "Jabbithole's database, its users' copy, for the vendors with no archived page (reference), and for a vendor it did not see whose name's vendors all sold one list (derived, or guess where the name has only one vendor)",
       "inference from vendor type (guess)"
     ]
   }
