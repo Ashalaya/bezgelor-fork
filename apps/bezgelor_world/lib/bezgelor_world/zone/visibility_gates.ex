@@ -40,13 +40,16 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       follows. The zone numbers the soulrot canisters, which the capture gives no index, and the
       sprays keep the capture's 0: they take their canister's. 69 units of 5 creatures follow.
 
-  Two creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
+  Six creatures have the whole of their client gate read per unit (`@whole_gates`), as the general rule
   above would leave them out: the Timed Explosive Markers (39841) and Timed Explosives (39904) of
   "Cutting the Power" (Dominion 7898, Exile 8042), which stand at each Corrupted Generator with its
   checklist index (`tools/designed_spawns/generate.py`, issue 1261). The marker's gate (15875) is an OR
   of the two quests: objective 0 active and the unit's bit in it clear. The explosive's (15881): the
   quest accepted, the unit's bit in objective 0 set and in objective 1 clear. So each generator shows
-  its marker until the player has used it, then its explosive until that is used.
+  its marker until the player has used it, then its explosive until that is used. The Exile Battle Standards of
+  "Striking Morale" (4805; 17867, 21790, 21791, 21827) stand on the spots of the Crimson ones with their indices
+  (`designed_scenery.json`); their gates (7103, 7104, 7105, 7113) are an OR: the unit's bit in the step set, or the
+  step done. So each blue standard shows to the player who has swapped the red one there, and stays after the hand-in.
 
   Left out: the fires of 6673, whose units mostly stand far (16 to 240 m) from the fires the step
   counts; three NPCs of "Unlikely Heroes" (4944) 44 to 80 m from the recruits; gates on an
@@ -76,6 +79,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       (any of): 3673 achieved or completed. The creatures carry no gate of their own; their names
       ("... - Northern Wilds - Prop") and the quest say what they stand for: our reading.
 
+  56175, the cocoon of Corrigan Doon in the Queen's Den ("An Eight-Legged Heel-Turn", 9191), has a client gate, 26021:
+  its step not done, and the Dominion. The faction condition keeps that gate from being applied, and the cocoon came back
+  shut round the man it had held once the quest was handed in. Its gate here is on the quests alone: neither 9191 nor its
+  Exile twin 9188 achieved (34035) or completed (26610). The Exile's cocoon 56364 goes at the same point by its client
+  gate (26170: 9188 accepted), which is applied (GitHub #3060).
+
   The Caretaker of Deradune's Exo-Lab A37 comes in two copies with no gate of their own: The Caretaker A
   (26203, captured) gives and takes in "Security Sync" (5992) and "Fragmented Memory" (5993); The Caretaker
   B (26204, designed on A's spot) takes both in as well and gives "Organic Dismemberment" (5905), which
@@ -89,6 +98,17 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   met, so one copy stands. Its gate is `{:not, 19189}`. Not 5861's completion: 26072 also gives
   The Elder Cube (8826), which needs 5861 completed, so hiding her at 5861 would remove the giver
   before the quest can be taken (report 1343).
+
+  Who runs off once a quest's first step is done (`BezgelorData.QuestHoldouts`, `leavers`) is hidden from then on for
+  who has done it, by the gate of the step's own unit, the datachron they had lost:
+
+    * 27988, Artemis Zin of "Artemis Pinned" (6271), and her cambots 59253 and 59254. Prerequisite 19435 (gate of the
+      datachron 47595): objective 0 of 6271 not complete. Their own (16129) reads a faction as well, beside the hidden
+      objective "Artemis Despawned" (index 1), which the server fills in with the step.
+    * 27843, Dorian Walker of "Walking into a Trap" (6227), whose row has no gate. Prerequisite 19434 (gate of the
+      datachron 47594): objective 0 of 6227 not complete.
+
+  A copy spawned for one player (`only_for`) is not gated: it is shown to that player whatever its creature's gate.
 
   At Thayd's Blue Horizon Museum, each filled Skull or Lens display uses its client gate:
   placement objective done or quest turned in. The empty pedestal uses the inverse of that gate
@@ -221,10 +241,18 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     26_203 => {:not, {:all_completed, [5992, 5993]}},
     26_204 => {:all_completed, [5992, 5993]},
     26_859 => 19_516,
+    # Artemis Zin of Artemis Pinned and her cambots: gone once the holdout is won.
+    27_988 => 19_435,
+    59_253 => 19_435,
+    59_254 => 19_435,
+    # Dorian Walker of Walking into a Trap: the same.
+    27_843 => 19_434,
     13_659 => 3564,
     13_660 => 3564,
     13_661 => 3564,
-    13_662 => 3564
+    13_662 => 3564,
+    # Webbed Corrigan Doon: until 9191 or its Exile twin 9188 is achieved (34035) or completed (26610).
+    56_175 => {:not, {:any, [34_035, 26_610]}}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
@@ -414,8 +442,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
 
   # Units whose client gate reads their own checklist bits beyond `checklist_gate/1` (an OR of the two
   # factions' quests, a bit that must be set): the zone reads the whole gate per unit, with the unit's
-  # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power".
-  @whole_gates [39_841, 39_904]
+  # index (see the moduledoc). The Timed Explosive Markers and Timed Explosives of "Cutting the Power", and the
+  # Exile Battle Standards of "Striking Morale".
+  @whole_gates [39_841, 39_904, 17_867, 21_790, 21_791, 21_827]
 
   defp whole_gate(creature_id) when creature_id in @whole_gates do
     case Store.get_creature_full(creature_id) do
@@ -705,7 +734,8 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
   @doc """
   The units of `zone_creatures` a player with quest log `log` does not see: those of a
   creature in `gates` (`index/1`) whose gate the log does not meet, unless the creature
-  stands in for a copy the zone does not have (`stand_ins/3`).
+  stands in for a copy the zone does not have (`stand_ins/3`) or the unit was spawned for one
+  player alone (`only_for`).
   """
   @spec hidden(map(), map(), struct()) :: MapSet.t()
   def hidden(zone_creatures, %{decontamination_occupants: occupants} = gates, log) do
@@ -782,10 +812,15 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       for id <- gated_out,
           not MapSet.member?(stay, id),
           {unit_id, _} <- Map.get(units, id, %{}),
+          not own_copy?(zone.creatures[unit_id]),
           into: MapSet.new(),
           do: unit_id
     end
   end
+
+  # (spawned for one player alone: `CreatureView.shown_to?/2` says who sees it)
+  defp own_copy?(%{spawn_def: %{only_for: owner}}), do: owner != nil
+  defp own_copy?(_creature), do: false
 
   @doc """
   The creatures of `hidden_ids` (gated out for quest log `log`) that the player needs now and

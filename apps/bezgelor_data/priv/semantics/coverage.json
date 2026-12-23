@@ -4971,14 +4971,14 @@
     },
     "3": {
       "errors": [],
-      "handled": 341,
+      "handled": 340,
       "routes": {
-        "event": 339,
+        "event": 338,
         "spell_effect": 1,
         "undriven": 1
       },
       "rows": 350,
-      "unhandled_count": 9,
+      "unhandled_count": 10,
       "unhandled_sample": [
         3908,
         4062,
@@ -4988,6 +4988,7 @@
         6214,
         6215,
         6216,
+        6960,
         8802
       ]
     },

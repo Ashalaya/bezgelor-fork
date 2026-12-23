@@ -849,43 +849,17 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert Enum.any?(designed, &(&1.creature_id == 61_415))
   end
 
-  test "an activation whose standing group members cannot be activated gets the member that can (7000: Rowsdower 33385)" do
+  test "no unit is placed for a step on a member its quest ability is refused on (7000: Rowsdower 33385)" do
     # Objective 12751 (type 23, TargetGroup 4015 = 32882, 33411, 45892, 33385): the three captured Rowsdowers
-    # have no activation spell, and 33385, the quest's own with Spell4 35900, stood nowhere (reports 260, 507,
-    # 509, 661: "unable to click on the sheep").
+    # have no activation spell, and 33385, the quest's own with Spell4 35900, stood nowhere. Rowsdower Roundup
+    # (36312) is the step's tool and is refused on a Rowsdower already friendly to the player, which 33385 is
+    # (Faction2 368), so the step is done on the captured wild ones (32882) and none is placed.
     {:ok, rowsdower} = Store.get_creature_full(33_385)
     assert (Map.get(rowsdower, :spell4IdActivate00) || 0) > 0
+    assert BezgelorWorld.Quest.ZoneAbilities.friendly_spent?(36_312)
 
-    for id <- [32_882, 33_411, 45_892] do
-      {:ok, look_alike} = Store.get_creature_full(id)
-      assert (Map.get(look_alike, :spell4IdActivate00) || 0) == 0
-    end
-
-    markers =
-      for id <- [25_415, 25_416, 50_240] do
-        {:ok, wl} = Store.get_world_location(id)
-        {[wl.position0, wl.position1, wl.position2], wl.radius}
-      end
-
-    designed =
-      Enum.filter(
-        DesignedSpawns.for_world(51),
-        &(&1.creature_id == 33_385 and &1.quest_id == 7000)
-      )
-
-    assert length(designed) >= 3
-
-    # Activating one is what the objective counts (an ActivateTargetGroup matches a member of its group).
-    assert BezgelorWorld.Quest.ObjectiveRules.matches?(
-             %{type: 23, data: 4015, target_group: 4015},
-             {:activate, 33_385},
-             Relations.target_groups(33_385)
-           )
-
-    for s <- designed do
-      assert Enum.any?(markers, fn {at, radius} -> distance(s.position, at) <= radius + 12.0 end),
-             "Rowsdower at #{inspect(s.position)} is on none of objective 12751's markers"
-    end
+    assert Enum.filter(DesignedSpawns.for_world(51), &(&1.quest_id == 7000 and &1.creature_id in [33_385, 32_882])) ==
+             []
   end
 
   test "A Healing Hand (6575) has its six Injured Radiant Guards: a creature that shares the activation spell's id is not one" do

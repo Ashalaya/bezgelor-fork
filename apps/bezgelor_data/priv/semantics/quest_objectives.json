@@ -883,6 +883,15 @@
      "reason": "Designed (docs/design/designed-values.md, the effigy quests' torch): step 0 of the Shade's Eve quests 9588 and 9589 is advanced by the torch spell 72901's own QuestAdvanceObjective rows and also by its unit, so the unit's count is the one that stands (switch effigy_torch, off)."
     },
     {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/zone_abilities.ex",
+     "match": "@friendly_spent",
+     "ids": [
+      36312
+     ],
+     "issue": "#1346",
+     "reason": "Designed (docs/design/designed-values.md, Rowsdower at Stake): Rowsdower Roundup 36312 is refused on a unit already friendly to the player, as one it rounded up is (its target prerequisite 12467 asks that the target is not under 46151 \"Rowsdower Rounded Up\"; the recording shows a rounded-up Rowsdower friendly). No effect row of 36312 or 46151 changes a unit's faction, so their effect rows do not give this rule."
+    },
+    {
      "where": "apps/bezgelor_world/lib/bezgelor_world/quest/abilities.ex",
      "match": "@item_objectives",
      "issue": "#1684",
@@ -1242,7 +1251,7 @@
   },
   "12": {
    "name": "SucceedCSI",
-   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first).",
+   "meaning": "Activate the creature `data` (the client runs a ClientSideInteraction first). The use of the stones of \"Sanctuary Enshrined\" (6618) starts a holdout, which does the step (BezgelorData.QuestHoldouts).",
    "status": "established",
    "hypotheses": [
     {
@@ -1271,10 +1280,16 @@
      "kind": "data-correlation",
      "source": "QuestObjective.tbl (quest_objectives.json), 1187 rows of this type",
      "note": "data names a Creature2 row in 1115 of 1139 rows with non-zero data"
+    },
+    {
+     "kind": "observation",
+     "source": "https://www.youtube.com/watch?v=vy4R4hTk2cI (2016)",
+     "note": "the three steps of 6618 are done by the victory of the holdout that using the stone starts, not by the use"
     }
    ],
    "consumers": [
     "BezgelorWorld.Quest.ObjectiveRules.matches?/3",
+    "BezgelorWorld.Scripts.QuestHoldouts",
     "BezgelorWorld.Tutorial",
     "BezgelorWorld.Quest.ObjectiveRules.trail?/1"
    ],
@@ -1283,11 +1298,23 @@
     "apps/bezgelor_world/test/quest/zone_quest_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/tutorial/tutorial_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-    "apps/bezgelor_world/test/quest/levelling_blockers_test.exs"
+    "apps/bezgelor_world/test/quest/levelling_blockers_test.exs",
+    "apps/bezgelor_world/test/quest/quest_holdouts_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/zone/player_quests.ex",
+     "match": "@kept_when_used",
+     "ids": [
+      24931,
+      24934
+     ],
+     "issue": "#1479",
+     "reason": "The two consoles of Terminated! (5696) stay in view once used, as the recording of the quest shows. 193 units an activate step names have a look of their own for the done step or quest, so a rule by that look would keep all of them; no recording was read for the others."
+    }
+   ],
    "next_experiment": "Client test: follow the mist trail of \"Tracking Mistclaw\" (6584) in Ellevar; does the objective complete at the end of the trail?",
-   "coverage": "an :activate of creature `data` matches"
+   "coverage": "an :activate of creature `data` matches, or its holdout's victory does it (BezgelorData.QuestHoldouts)"
   },
   "13": {
    "name": "SpellSuccess2",
@@ -1445,7 +1472,18 @@
    "tests": [
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
    ],
-   "special_cases": [],
+   "special_cases": [
+    {
+     "where": "apps/bezgelor_world/lib/bezgelor_world/quest/objective_rules.ex",
+     "match": "@sole_kill_units",
+     "ids": [
+      14657,
+      40736
+     ],
+     "issue": "#1926",
+     "reason": "For 14657 (WANTED: Bashing the Beastlord 8110) a kill of Beastlord Renkel 40736 counts and a kill of his pets 40737 and 40738 does not. The quest staying open after the pets' deaths is from a retail recording; Renkel alone being enough is our guess (docs/design/designed-values.md, Quests)."
+    }
+   ],
    "next_experiment": "",
    "coverage": "a :kill of a member of TargetGroup `data` matches"
   },
@@ -1743,7 +1781,7 @@
      "counter_evidence": []
     },
     {
-     "statement": "An event is run for the quest when it has a definition and is open-world, or instanced in a world the quest is done in (worlds of its markers and receiver); otherwise a marker-less objective pairs with the step before",
+     "statement": "An event is run for the quest when it has a definition and is open-world, or instanced in a world the quest is done in (worlds of its markers and receiver); otherwise a marker-less objective pairs with the step before, unless it is a holdout the server runs (BezgelorData.QuestHoldouts)",
      "confidence": "medium",
      "evidence": [
       "151 CompleteEvent objectives in Quest2: 24 name a defined event, 23 of them with a marker (20 of those name an instanced event of another world: the run, not a walk to the entrance, completes them) and 1 without (Primal Extraction 6995, event 338 of world 1323, quest done in world 51)",
@@ -1759,7 +1797,7 @@
      "confidence": "medium",
      "evidence": [
       "126 quests name an event; 22 named an instanced event of another world with a marker, and their objective texts describe open-world tasks at the marker (\"Protect the Provisions from enraged wildlife\", \"Eliminate Ancient Skeletons in caverns near ...\", \"HOLDOUT: Stolen Supplies\"), not the adventure or dungeon the event row belongs to",
-      "Recognition of Faith (6606, level 6) names event 289, a type 11 step of the Crimelords of Whitevale adventure (entry level 40); Dark Moodie Magic (5501, level 8) names event 148, the Skullcano dungeon (35); Sample the Brew (7913, level 38) names Aggregor the Dust Eater (event 588, minimum level 45)",
+      "Recognition of Faith (6606, level 6) names event 289, a type 11 step of the Crimelords of Whitevale adventure (entry level 40); Sample the Brew (7913, level 38) names Aggregor the Dust Eater (event 588, minimum level 45)",
       "9 of the 22 are below the entry level of their instance; the other 13 are at or above it and wait for the run"
      ],
      "counter_evidence": [
@@ -1780,7 +1818,7 @@
     {
      "kind": "data-correlation",
      "source": "PathSoldierEvent.tbl, Creature2.tbl descriptions \"Q4954 Holdout\", \"Q6900 Holdout\", \"Q4023 Holdout\" and \"Q4853 - Holdout\"",
-     "note": "data names a PathSoldierEvent row for 138 of the 141 distinct events, and recordings of 4954, 6900, 4023 and 4853 show a holdout with that row's waves and times, and one of 6956 its four waves: their six steps of this type run as one (BezgelorData.QuestHoldouts), the others keep the rules they had"
+     "note": "data names a PathSoldierEvent row for 138 of the 141 distinct events, and recordings show a holdout with that row's waves and times: the steps with a record in BezgelorData.QuestHoldouts, whose basis names the recording, run as one, the others keep the rules they had"
     }
    ],
    "consumers": [
@@ -1793,6 +1831,8 @@
    "tests": [
     "apps/bezgelor_world/test/quest/event_and_reputation_test.exs",
     "apps/bezgelor_world/test/quest/quest_holdouts_test.exs",
+    "apps/bezgelor_world/test/quest/yatishs_ultimatum_test.exs",
+    "apps/bezgelor_world/test/quest/dark_moodie_magic_test.exs",
     "apps/bezgelor_world/test/quest/audit_fixes_test.exs",
     "apps/bezgelor_world/test/bezgelor_world/public_event/public_event_zone_test.exs",
     "apps/bezgelor_world/test/semantics/generalisation_test.exs"
