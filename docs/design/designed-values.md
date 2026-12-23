@@ -7308,7 +7308,11 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   315173, 315174, 315179 at 5, 10 and 15 s, Mark II out under the beam at 18 s, and at 26 s Mark II's own line 315181
   (NPCSay) and its walk. On arrival the script sets `own_abilities`, so each Purifier casts Jabbithole's list (Homing
   Missile Salvo 46845, Energy Storm 46809, Acrobatic Dash 39430; `creature_abilities.json`, source designed): a unit
-  whose flags a script set had only its swings (client test). The avatar goes 6 s after the panel's last use (315191). A player who runs off or logs out leaves the event at
+  whose flags a script set had only its swings (client test). The avatar goes 6 s after the panel's last use (315191). A player
+  who was there when the event was completed starts it again only after 5 minutes (`@pause_ms`, designed: as long as
+  the generated definition let the event rest), because the quest can be dropped and taken again in the lab and the
+  event pays each time; a player whose own quest still waits for the Purifiers after another's run does not rest. Only
+  a player on the quest starts it, so one who has completed 4828 gets it no more except in another player's run. A player who runs off or logs out leaves the event at
   once, as every public event; when nobody has been within 125 m of the panel for 30 s (the script fails it; designed,
   so the panel step and the units go together instead of waiting for the zone's 3-minute reset), when the zone resets
   it, or when its time runs out, the Purifiers and the avatar go, and the panel step (7778) of each player still on the Purifiers goes back to 0

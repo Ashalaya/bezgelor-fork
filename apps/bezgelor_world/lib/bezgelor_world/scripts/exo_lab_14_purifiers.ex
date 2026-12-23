@@ -29,9 +29,18 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
   ("Caretaker_PurifierActivation_Fluff", Spell4 29068, one cast), which plays its stretch out of the chamber; at 20 s
   the avatar's fourth line, and Mark I walks to the middle. From Mark I's death: lines at 5, 10 and 15 s, Mark II out
   under the beam at 18 s, and at 26 s Mark II speaks its own line (315181, NPCSay as the recording shows it) and walks. The texts at each step are those of the recording's screenshots.
+
+  A player who was there when the event was completed starts it again only after `@pause_ms`: the quest can be dropped
+  and taken again in the lab, and the event pays each time. A player who was not there, or whose own quest still waits
+  for the Purifiers after another player's run, starts it at once.
+
+  The state: `%{phase, run}` while the Purifiers run (with `:empty`, how long nobody has been there); in and between the
+  runs `:starter`, the character who started the last one, and `:rested`, `%{character id => when that player may
+  start it again}`.
   """
   use BezgelorWorld.Script, map: 51
 
+  alias BezgelorProtocol.Packets.World.Chat.ServerChat
   alias BezgelorWorld.Script.Context
 
   @quest 4828
@@ -62,6 +71,8 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
   @anchor {5036.5, -1229.1, -4218.75}
   @left 125.0
   @abandon_ms 30_000
+  # As long as the event rested on its own before the panel started it (`cooldown_ms` of its generated definition).
+  @pause_ms 300_000
   # "Caretaker_PurifierActivation_Fluff" (Spell4 29068, base 15546; cast group TargetGroup 2226: the Purifiers, the
   # Security Avatars 18412 and 22038 and 18444): the red beam from the avatar to the Purifier in its chamber.
   @beam 29_068
@@ -110,21 +121,24 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
   @impl true
   def on_activate(%{guid: guid}, %{creature_id: @panel}, kind, ctx)
       when kind in [:activate, :plain] do
-    # Not for the last step (7779, the same panel again once the Purifiers are dead).
-    objectives = Context.quest_objectives(ctx, guid, @quest)
+    # The quest has counted the use already: after the last step (7779, the same panel once the Purifiers are dead) it
+    # is achieved (2), no longer accepted (1).
+    quest = {Context.quest_state(ctx, guid, @quest), Context.quest_objectives(ctx, guid, @quest)}
 
-    cond do
-      Context.quest_state(ctx, guid, @quest) != 1 ->
-        :ok
+    case {running(ctx), quest} do
+      {nil, {1, [_, 0 | _]}} ->
+        if (left = pause_left(ctx, guid)) > 0,
+          do: [{:reset_objective, guid, @quest, 0}, {:packet, guid, rests(left)}],
+          else: start(:mark_1, ctx, %{starter: Context.player(ctx, guid).character_id})
 
-      is_nil(Context.state(ctx)) and match?([_, 0 | _], objectives) ->
-        start(:mark_1)
+      # The last step: the panel shuts the avatar down (the event's objective 980 is credited by the use). Not a later
+      # use, when the avatar is gone.
+      {nil, {state, [_, done | _]}} when state in [1, 2] and done > 0 ->
+        if Context.spawned(ctx, :avatar) == [],
+          do: :ok,
+          else: [line(:shutdown), {:timer, :avatar_gone, scaled(@shutdown_ms)}]
 
-      # The last step: the panel shuts the avatar down (the event's objective 980 is credited by the use).
-      match?([_, done | _] when done > 0, objectives) ->
-        [line(:shutdown), {:timer, :avatar_gone, @shutdown_ms}]
-
-      true ->
+      _ ->
         :ok
     end
   end
@@ -133,7 +147,7 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
 
   @impl true
   def on_timer(:avatar_gone, _data, ctx) do
-    if is_nil(Context.state(ctx)), do: [{:despawn, @avatar}], else: :ok
+    if is_nil(running(ctx)), do: [{:despawn, @avatar}], else: :ok
   end
 
   # A step of the timeline, for the run it was set in (a reset and a new start drop the old run's steps).
@@ -181,7 +195,7 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
   def on_timer(:check, _data, ctx) do
     tick = {:timer, :check, @check_ms}
 
-    case Context.state(ctx) do
+    case running(ctx) do
       nil ->
         [tick | undo_panel(ctx, Context.players_in_range(ctx, @middle, @room))]
 
@@ -206,7 +220,24 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
   # panel can be used again to start the event (client test: it could not be clicked).
   @impl true
   def on_public_event_finish(@event, result, ctx) when result != :success,
-    do: {clear() ++ undo_panel(ctx, Context.players(ctx)), nil}
+    do: {clear() ++ undo_panel(ctx, Context.players(ctx)), rested(ctx)}
+
+  # Completed: who was there has been paid, and rests from it, but for a player whose quest still waits for the
+  # Purifiers. The one who started the run rests in any case (the quest can be dropped on the way).
+  def on_public_event_finish(@event, :success, ctx) do
+    until = Context.now(ctx) + scaled(@pause_ms)
+
+    state = Context.state(ctx) || %{}
+
+    paid =
+      for p <- Context.players(ctx),
+          Context.distance(p.position, @anchor) <= @left,
+          p.character_id == state[:starter] or not waiting?(ctx, p.guid),
+          into: rested(ctx).rested,
+          do: {p.character_id, until}
+
+    {[], Map.put(state, :rested, paid)}
+  end
 
   def on_public_event_finish(_event, _result, _ctx), do: :ok
 
@@ -223,7 +254,7 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
     case Context.state(ctx) do
       %{phase: :mark_1} ->
         if guid in Context.spawned(ctx, :mark_1) do
-          {actions, state} = start(:mark_2)
+          {actions, state} = start(:mark_2, ctx)
           {[{:public_event, :advance, @event, 978, 1} | actions], state}
         else
           :ok
@@ -235,7 +266,7 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
             {[
                {:public_event, :advance, @event, 979, 1},
                {:public_event, :activate, @event, 980}
-             ], nil},
+             ], rested(ctx)},
           else: :ok
 
       _ ->
@@ -252,6 +283,43 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
         Context.quest_state(ctx, guid, @quest) == 1,
         match?([done, 0 | _] when done > 0, Context.quest_objectives(ctx, guid, @quest)),
         do: {:reset_objective, guid, @quest, 0}
+  end
+
+  # The run going on, or nil.
+  defp running(ctx) do
+    case Context.state(ctx) do
+      %{phase: _} = run -> run
+      _ -> nil
+    end
+  end
+
+  defp waiting?(ctx, guid),
+    do:
+      match?(
+        {1, [_, 0 | _]},
+        {Context.quest_state(ctx, guid, @quest), Context.quest_objectives(ctx, guid, @quest)}
+      )
+
+  # The state between the runs: who started the last one, and who still rests.
+  defp rested(ctx) do
+    now = Context.now(ctx)
+    state = Context.state(ctx) || %{}
+    rested = Map.filter(Map.get(state, :rested, %{}), fn {_character, until} -> until > now end)
+    state |> Map.take([:starter]) |> Map.put(:rested, rested)
+  end
+
+  defp pause_left(ctx, guid) do
+    %{character_id: character} = Context.player(ctx, guid)
+    Map.get(rested(ctx).rested, character, Context.now(ctx)) - Context.now(ctx)
+  end
+
+  defp rests(ms) do
+    minutes = max(1, ceil(ms / 60_000))
+    unit = if minutes == 1, do: "minute", else: "minutes"
+
+    ServerChat.system(
+      "You have just shut the Security Avatar down. You can start it again in #{minutes} #{unit}."
+    )
   end
 
   defp line(key), do: {:yell, @avatar, {:line, Map.fetch!(@lines, key)}}
@@ -300,14 +368,15 @@ defmodule BezgelorWorld.Scripts.ExoLab14Purifiers do
 
   defp event_start(:mark_2), do: [{:public_event, :activate, @event, 4682}]
 
-  defp start(phase) do
+  defp start(phase, ctx, more \\ %{}) do
     run = System.unique_integer([:positive])
 
     timers =
       for {at, step} <- Map.fetch!(@timeline, phase),
           do: {:timer, {:step, phase, step}, scaled(at), run}
 
-    {event_start(phase) ++ timers, %{phase: phase, run: run}}
+    state = ctx |> rested() |> Map.merge(more) |> Map.merge(%{phase: phase, run: run})
+    {event_start(phase) ++ timers, state}
   end
 
   # Tests run the timeline faster (`config :bezgelor_world, exo_lab_14_time_scale: 0.1`).

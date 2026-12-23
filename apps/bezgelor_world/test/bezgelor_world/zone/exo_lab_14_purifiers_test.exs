@@ -225,7 +225,140 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
            "the panel step did not go back: #{inspect(steps.())}"
   end
 
-  test "the event's reset or failure clears the room; its success leaves the shutdown to the panel" do
+  # The panel's use as the client sends it (`:cast`), which counts for the quest.
+  defp use_panel(zone, guid) do
+    [panel] = creatures_of(zone, 22_115, ExoLab14Purifiers.middle(), 40.0)
+    {px, py, pz} = panel.entity.position
+    BezgelorWorld.Zone.Instance.player_relocated(zone, guid, {px + 1.0, py, pz}, {0.0, 0.0, 0.0})
+    _ = BezgelorWorld.Zone.Instance.info(zone)
+    BezgelorWorld.Zone.Instance.activate_unit(zone, guid, panel.entity.guid, :cast, 1)
+  end
+
+  defp steps(id),
+    do:
+      Enum.find_value(
+        MemoryStore.load(id),
+        &(&1.id == @quest && {&1.state, Enum.take(&1.objectives, 3)})
+      )
+
+  # The lines the client was told to look up, until 2 s pass without a packet.
+  defp said do
+    for {:server_story_text_unit, data} <- collect_packets(2_000) do
+      {:ok, text_id, _} =
+        data
+        |> BezgelorProtocol.PacketReader.new()
+        |> BezgelorProtocol.PacketReader.read_bits(32)
+
+      text_id
+    end
+  end
+
+  defp kill(zone, guid, creature_id) do
+    assert eventually(
+             fn -> match?([%{entity: %{faction: @hostile}}], all(zone, creature_id)) end,
+             30_000
+           ),
+           "creature #{creature_id} did not turn hostile"
+
+    [purifier] = all(zone, creature_id)
+    damage(zone, purifier.entity.guid, guid, 10_000_000)
+  end
+
+  test "the last use of the panel: the avatar says its last line and leaves; the event rests for who was paid",
+       %{id: id, zone: zone} do
+    quest(id, [0, 0, 0])
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: ExoLab14Purifiers.middle(),
+        character: [level: 14],
+        health: 500_000
+      )
+
+    avatar = fn -> creatures_of(zone, 18_412, ExoLab14Purifiers.middle(), 80.0) end
+
+    use_panel(zone, guid)
+    kill(zone, guid, @mark_1)
+    kill(zone, guid, @mark_2)
+
+    assert eventually(fn -> match?(%{status: :active}, objective(zone, 980)) end, 5_000)
+    assert [_] = avatar.()
+    _ = collect_packets(200)
+    # From here at its own pace: the avatar's 6 s, and the event's rest of 5 minutes.
+    Application.put_env(:bezgelor_world, :exo_lab_14_time_scale, 1.0)
+
+    use_panel(zone, guid)
+
+    # The use achieves the quest before the script hears of it, so the script finds it at 2, not 1.
+    assert eventually(fn -> match?({2, [_, _, 1]}, steps(id)) end, 8_000), inspect(steps(id))
+    assert 315_191 in said(), "the avatar did not say its last line"
+    assert eventually(fn -> avatar.() == [] end, 15_000), "the avatar stayed after its shutdown"
+    assert is_nil(public_events(zone)[@event])
+
+    # Dropped and taken again (here: back in the lab with the quest at its start): the panel does not start the event
+    # for a player it has just paid.
+    BezgelorWorld.Zone.Instance.leave(zone, guid)
+    _ = BezgelorWorld.Zone.Instance.info(zone)
+    quest(id, [0, 0, 0])
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: ExoLab14Purifiers.middle(),
+        character: [level: 14],
+        health: 500_000
+      )
+
+    _ = collect_packets(500)
+    use_panel(zone, guid)
+    _ = await_packet(:server_chat, 8_000)
+    assert is_nil(public_events(zone)[@event])
+    assert avatar.() == []
+    assert eventually(fn -> steps(id) == {1, [0, 0, 0]} end, 5_000), "the panel step stayed done"
+  end
+
+  test "another player's run does not make a player wait whose own quest still needs the Purifiers" do
+    alias BezgelorCore.Entity
+    alias BezgelorWorld.Script.Context
+
+    player = fn guid, objectives ->
+      {%Entity{
+         guid: guid,
+         type: :player,
+         name: "P",
+         level: 14,
+         position: {5036.5, -1229.1, -4218.75}
+       },
+       %{
+         character: %{id: guid},
+         quests: %{quests: %{@quest => %{state: 1, objectives: objectives}}}
+       }}
+    end
+
+    # 1 started the run and dropped back to its first step, 2 has done the Purifiers, 3 waits for them.
+    players = %{
+      1 => player.(1, [0, 0, 0]),
+      2 => player.(2, [1, 1, 0]),
+      3 => player.(3, [0, 0, 0])
+    }
+
+    zone = %{
+      entities: Map.new(players, fn {g, {e, _}} -> {g, e} end),
+      player_info: Map.new(players, fn {g, {_, i}} -> {g, i} end),
+      zone_id: 51,
+      instance_id: 1
+    }
+
+    ctx = Context.new(zone, :key, nil, %{starter: 1}, nil, %{}, 1_000)
+
+    assert {[], %{rested: rested}} =
+             ExoLab14Purifiers.on_public_event_finish(@event, :success, ctx)
+
+    assert rested |> Map.keys() |> Enum.sort() == [1, 2]
+  end
+
+  test "the event's reset or failure clears the room" do
     # The zone resets an event nobody has been in for its idle time (Zone.PublicEvents, as every event); a player who
     # ran off or logged out left it at once, with its tracker.
     # On a reset or a failure the script runs these and takes the panel step back (the first test
@@ -235,7 +368,6 @@ defmodule BezgelorWorld.Zone.ExoLab14PurifiersTest do
     assert {:despawn, {:alive, {:spawned, :mark_2}}} in actions
     assert {:despawn, {:alive, {:spawned, :avatar}}} in actions
 
-    assert ExoLab14Purifiers.on_public_event_finish(@event, :success, nil) == :ok
     assert ExoLab14Purifiers.on_public_event_finish(1, :reset, nil) == :ok
   end
 end
