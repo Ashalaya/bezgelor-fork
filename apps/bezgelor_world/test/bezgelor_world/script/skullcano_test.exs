@@ -137,7 +137,8 @@ defmodule BezgelorWorld.Script.SkullcanoTest do
       assert "Fatal Shot" in names(spec_for(@gruhar_vet)) and "Fatal Shot" not in names(spec_for(@gruhar))
       assert "Chain Scab Stabs" in names(spec_for(@octog_vet)) and "Chain Scab Stabs" not in names(spec_for(@octog))
       assert Enum.any?(spec_for(@octog_vet).abilities, &(&1.name == "Monkey Mines" and &1.phases == [1]))
-      refute Enum.any?(spec_for(@octog).abilities, &(&1.name == "Monkey Mines" and &1.phases == [1]))
+      refute Enum.any?(spec_for(@octog).abilities, &(&1.name == "Monkey Mines")), "no mines on normal (both sources say veteran)"
+      assert Enum.any?(spec_for(@octog_vet).abilities, &(&1.name == "Monkey Mines" and &1.phases == [2]))
 
       # Tugga's frenzy at 75%, Octog's ink at 70%, Mordechai's laser phases
       assert Enum.find(spec_for(@tugga).phases, &(&1.id == 2)).health_below == 75.0

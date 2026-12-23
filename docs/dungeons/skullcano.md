@@ -303,7 +303,8 @@ any in the party being struck by Laveka" and 838 is surviving the cavern heat
   and explode (Squirgsplosion 44380: 10 m, 10 s cast, derived).
 - Challenge 943 "Bury the Bosun": kill him with 10+ Broken Armor stacks (derived),
   done by kiting him through the mines that spawn after phase 2 (reference,
-  https://wildstar.fandom.com/wiki/Bury_the_Bosun).
+  https://wildstar.fandom.com/wiki/Bury_the_Bosun: a veteran achievement). The mines are veteran only, in
+  both phases; normal has none (neither source has them on normal).
 
 | Ability | Spell4 | Telegraph | Timing | Effects (coeff N/V) | Client description | Label |
 |---|---|---|---|---|---|---|
