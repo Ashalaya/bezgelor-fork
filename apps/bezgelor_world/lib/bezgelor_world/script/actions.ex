@@ -131,6 +131,8 @@ defmodule BezgelorWorld.Script.Actions do
       spell's WorldLocation or to the point; no other Teleport moves a creature),
       `scripted_proxies` (`[spell4_id]`: spells the script casts itself, on units of its own; a Proxy row of the
       unit's spells does not cast them as well, `Spell.Caster`),
+      `own_abilities` (`true`: it keeps casting its listed abilities, `Zone.CreatureAbilityRotation`, which a
+      creature whose script set any flag otherwise gives up: a unit a script only walks out and turns hostile)
       `vanished` (`true`: it keeps the players it fights while hidden from them, `{:hide_from, ...}`; without it a
       creature its players no longer see drops them and resets, `Zone.CreatureCombat`)
     * `{:set_leash, who, range}` - reset when farther than `range` from where
@@ -175,6 +177,8 @@ defmodule BezgelorWorld.Script.Actions do
 
     * `{:advance_objective, player, objective_id, amount}` - QuestObjective
       progress (like the QuestAdvanceObjective spell effect)
+    * `{:reset_objective, player, quest_id, index}` - objective `index` (0-based) of an Accepted quest back to 0,
+      its used units forgotten (`QuestLog.objective_reset/3`): a step a failed event undoes
     * `{:quest_objective, player, objective_type, data, amount}` - progress
       objectives by QuestObjectiveType and data (like NF's `quest objective`)
     * `{:touch, player, who}` - the player touched the units of `who` (caught a challenge NPC):
@@ -327,7 +331,7 @@ defmodule BezgelorWorld.Script.Actions do
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol stop stop_casting hold
             set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
-            evade set_health kill door advance_objective quest_objective teleport cinematic
+            evade set_health kill door advance_objective reset_objective quest_objective teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push
             set_max_health set_damage_scale talking_head use_unit give_item give_credits mail stand_state keep_stand_state award
