@@ -200,6 +200,7 @@ defmodule BezgelorWorld.Spell.Unit do
       health: entity.health || 0,
       alive?: (entity.health || 0) > 0 and not (ai && ai.state == :dead),
       evading?: (ai && ai.state == :evade) || false,
+      untargetable?: get_in(creature_state, [Access.key(:script_flags, %{}), :untargetable]) == true,
       owner_guid: get_in(spawn_def, [:pet, :owner])
     }
   end
@@ -213,6 +214,7 @@ defmodule BezgelorWorld.Spell.Unit do
       guid: entity.guid,
       type: :creature,
       creature_id: entity.creature_id,
+      yields?: is_number(get_in(creature_state, [:spawn_def, :yields_at])),
       health: entity.health || 0,
       shield: 0,
       cc_states: Auras.cc_states(auras),
@@ -252,6 +254,8 @@ defmodule BezgelorWorld.Spell.Unit do
       field_unit?: spawn_def[:field_unit] != nil,
       # A dug-in node that dug itself out and ran (Zone.Creatures.maybe_scurry/3): it dies as a crab.
       scurried?: Map.get(creature_state, :scurried) == true,
+      # One that gives up instead of dying (a script's `yields_at:`): no hit kills it.
+      yields?: is_number(spawn_def[:yields_at]),
       faction: faction,
       level: entity.level || 1,
       health: entity.health || 0,

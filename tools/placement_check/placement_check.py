@@ -43,7 +43,9 @@ NEAR_SPOT = 0.35
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
 # "Failed Delivery" of quests 10418 (Illium) and 10432 (Thayd): "The returns heading to the SuperMall-in-the-Sky are
 # floating listlessly around Fate's Landing."
-IN_THE_AIR = {72269, 72283}
+# "Batteries Not Included" (9585): the names of the four crystals round Tech-Cache Omega, which hang 10 m up (63663 to
+# 63665, 63736), and the screen of the Teleport Console over its pad (63668).
+IN_THE_AIR = {72269, 72283, 63663, 63664, 63665, 63736, 63668}
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
 VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'inside a collision volume', 'no surface')

@@ -59,6 +59,15 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
     assert Info.reward_money(info) == 83
   end
 
+  test "money is paid to the nearest credit, as the retail servers' chat has it" do
+    # 25 ^ 1.93 = 498.912: x15 is 7483.68 (retail: 74 silver, 84 copper), x10 is 4989.12 (49 silver, 89 copper).
+    # 7155 is 3552.49976 in single precision (its archived amount is 3552) and would be 3553 in double precision.
+    for {quest, money} <- [{5588, 7484}, {5587, 7484}, {5544, 4989}, {7155, 3552}] do
+      {:ok, info} = Info.get(quest)
+      assert {quest, Info.reward_money(info)} == {quest, money}
+    end
+  end
+
   describe "accept (QuestAdd)" do
     test "a conversation quest needs a visible quest giver" do
       # 3486 is a type 0 quest with a giver; @quest itself is a task (type 11),
@@ -276,9 +285,9 @@ defmodule BezgelorWorld.Quest.QuestLogTest do
       {:ok, log, events} = QuestLog.complete(QuestLog.new(), 8961, 0, false, nooks)
 
       assert [1, 2, 3] = for(%ServerQuestStateChange{state: s} <- sent(events), do: s)
-      # Quest2Difficulty 2 (x0.5) * 152; 3 ^ 1.93 * 2.5
+      # Quest2Difficulty 2 (x0.5) * 152; 3 ^ 1.93 * 2.5 = 20.83
       assert {:xp, 76, 3} in events
-      assert {:currency, 1, 20} in events
+      assert {:currency, 1, 21} in events
       assert QuestLog.quest_state(log, 8961) == 3
     end
 

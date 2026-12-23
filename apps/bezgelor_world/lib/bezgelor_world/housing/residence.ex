@@ -53,6 +53,12 @@ defmodule BezgelorWorld.Housing.Residence do
         _ -> nil
       end
 
+    owner_level =
+      case Map.get(row, :owner) do
+        %{level: level} when is_integer(level) -> level
+        _ -> nil
+      end
+
     plots =
       Map.new(loaded(row.plots), fn p ->
         {p.index,
@@ -67,6 +73,7 @@ defmodule BezgelorWorld.Housing.Residence do
 
     Map.merge(base, %{
       owner_name: owner_name,
+      owner_level: owner_level,
       plots: plots,
       decor: Map.new(loaded(row.decor), &{&1.id, decor_from_db(&1)}),
       neighbours: neighbours

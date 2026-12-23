@@ -41,7 +41,8 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       no unit here.
     * 129 SpellObj - the unit has an active spell (aura) of Spell4Group
       `objectId` (Equal) or none (NotEqual), as the client's check walks the
-      unit's spells. NexusForever names the type but has no check. Sprint's
+      unit's spells. A rider also has the spell that summoned its ride (`:ride_summon`): group 638
+      holds the hoverboards' summon spells. NexusForever names the type but has no check. Sprint's
       speed modifiers depend on it (group 539, the Sprinter item special).
     * 130 (NexusForever "Spell130") - the unit has an active spell of Spell4Group `objectId`
       cast by the other unit of the check (Equal) or none (NotEqual). The client (case 130 of
@@ -212,7 +213,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       The rows that read it for one of ours are 40058 and 40059 (the Winterfest skybox auras 83708 and 83709).
       Other ids stay unhandled. The client's own check fails this type, so the server decides.
 
-    * 27 InTriggerVolume, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
+    * 27 InTriggerVolume ("You are out of bounds") - the player is in the trigger volume `value` (Equal), or
+      is not (NotEqual). The server has no volumes, so it answers for two alone, 8222 and 8457, as "in the zone
+      the same rows name beside it" (`@volume_zones`): the boost zones of Snowblower Stoppage in Illium and
+      Thayd. Every other volume stays unhandled, and so does the type for `handled?/1`.
+
+    * 27's other volumes, 160 Challenge160 and 293 Unknown293 stay unhandled (see the
       registry entries): 27's slot in the client's manager is an empty stub that returns 0
       (0x140001ba0) and 224 of the 318 distinct values name no WorldLocation2 row, so there
       is no volume table to test; 160 reads the client's challenge field +0x14 (FUN_14049fbe0),
@@ -280,6 +286,11 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   @type_inventory 246
   @type_quest_objective_progress [22, 23, 33, 34, 35, 36]
   @type_in_sub_zone 26
+  @type_in_trigger_volume 27
+  # The trigger volumes read as a WorldZone (designed-values.md, "The boost of Snowblower Stoppage's suits"). The four
+  # rows that name them (37925, 37943, 39804, 39805) all name this zone beside the volume, with the same comparison:
+  # 2194 is Legion's Way in Illium, 2554 Fortune's Ground in Thayd.
+  @volume_zones %{8_222 => 2_194, 8_457 => 2_554}
   @type_random_percent 37
   @type_quest_objective 68
   @type_spell_effect 102
@@ -903,9 +914,12 @@ defmodule BezgelorWorld.Spell.Prerequisite do
   # table (vtable +0x38) whether each spell is in group `objectId`; Equal is
   # "one is", NotEqual "none is"; `value` isn't read. Sprint's speed rows
   # 22421 / 22422 test group 539, which holds only "Item Special - Sprinter"
-  # 52950 (list 1317): +50% without it, +65% with it.
+  # 52950 (list 1317): +50% without it, +65% with it. A ride's summon spell leaves no aura here, so it is
+  # asked as well, as for UnderSpell above: group 638 holds only hoverboard summons, and the rows of Firefly
+  # Flourish (35740) ask for a player who is on none (38811, not 38579).
   defp condition_met?({@type_spell_obj, comparison, group, _value}, unit) do
-    in_group? = Enum.any?(Map.get(unit, :auras, []), &(group in Store.get_spell4_groups(&1)))
+    spells = List.wrap(Map.get(unit, :ride_summon)) ++ Map.get(unit, :auras, [])
+    in_group? = Enum.any?(spells, &(group in Store.get_spell4_groups(&1)))
 
     case comparison do
       @equal -> in_group?
@@ -1681,6 +1695,15 @@ defmodule BezgelorWorld.Spell.Prerequisite do
       _ -> false
     end
   end
+
+  # InTriggerVolume (27), for the volumes of `@volume_zones`: as InSubZone of that zone, the comparison included.
+  defp condition_met?({@type_in_trigger_volume, comparison, _object_id, volume}, unit)
+       when is_map_key(@volume_zones, volume),
+       do:
+         condition_met?(
+           {@type_in_sub_zone, comparison, 0, Map.fetch!(@volume_zones, volume)},
+           unit
+         )
 
   # RandomPercent (37): a roll of 1 to 100 against `value`.
   defp condition_met?({@type_random_percent, comparison, _object_id, value}, unit),

@@ -47,6 +47,8 @@ defmodule BezgelorWorld.Quest.QuestLog do
     ServerQuestStateChange
   }
 
+  alias BezgelorWorld.Scripts.NotOnMyWatch
+
   alias BezgelorWorld.Quest.{
     Communicator,
     DesignedCalls,
@@ -149,6 +151,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
           |> Enum.take(count)
           |> then(&(&1 ++ List.duplicate(0, count - length(&1))))
           |> reopen_checklist_followers(quest.state, info.objectives)
+          |> reopen_rescue(id, quest.state)
 
         normalised = %{
           id: id,
@@ -193,6 +196,22 @@ defmodule BezgelorWorld.Quest.QuestLog do
   end
 
   defp reopen_checklist_followers(progress, _state, _objectives), do: progress
+
+  # Older saves of Not On My Watch: a talk finished its first and its hidden step, standing at the station the one between.
+  # The client offers the talk only while the first and the hidden step are open, and `BezgelorWorld.Scripts.NotOnMyWatch`
+  # finishes the first with the last arrival, so an open quest goes on with both open and one arrival left at least.
+  defp reopen_rescue(progress, id, @accepted) do
+    case Enum.find(NotOnMyWatch.missions(), &(&1.quest == id)) do
+      nil ->
+        progress
+
+      %{index: lead, count: count} ->
+        for {value, index} <- Enum.with_index(progress),
+            do: if(index == lead, do: min(value, count - 1), else: 0)
+    end
+  end
+
+  defp reopen_rescue(progress, _id, _state), do: progress
 
   @doc "A quest's state, or nil."
   @spec quest_state(t(), non_neg_integer()) :: non_neg_integer() | nil
@@ -756,7 +775,7 @@ defmodule BezgelorWorld.Quest.QuestLog do
   (`Info.checklist?/1`) that moves records it (`quest.checklist`), so the client sees
   that unit done (`wire_progress/3`). Two units that share an index (spawn data
   without indices, a script's spawn) still count apart: the count is the server's,
-  and the mask carries it with a high bit.
+  and the mask carries it with one more bit.
   """
   @spec objective_update_by_unit(
           t(),
@@ -788,13 +807,24 @@ defmodule BezgelorWorld.Quest.QuestLog do
   and, for progress that came without such a unit (a script, an objective completed with
   the quest, a unit without an index), as many more bits from bit 31 down as the count
   needs, so the client counts the same number and the units' own low bits stay clear.
+
+  A step that is done (a required one: an optional or undriven one can be completed with the quest, its units never
+  used) takes them from bit 0 up instead: none of its units is left to do, and most checklists number them from 0. The
+  red standards of "Striking Morale" (4805), whose gates read the bit and the quest's state, stood beside the blue
+  ones, whose gates read the bit or the step, for a character whose step was done without the bits (`/c quest step`, a
+  save from before 2026-10-17).
   """
   @spec wire_progress(map(), Info.objective(), non_neg_integer()) :: non_neg_integer()
   def wire_progress(quest, objective, index) do
     progress = Enum.at(quest.objectives, index) || 0
 
     if Info.checklist?(objective) do
-      quest |> Map.get(:checklist, %{}) |> Map.get(index, 0) |> checklist_mask(progress)
+      recorded = quest |> Map.get(:checklist, %{}) |> Map.get(index, 0)
+
+      if popcount(recorded) < progress and progress >= Info.max_progress(objective) and
+           not Info.optional?(objective) and not Info.undriven?(objective),
+         do: done_mask(recorded, progress),
+         else: checklist_mask(recorded, progress)
     else
       progress
     end
@@ -803,6 +833,13 @@ defmodule BezgelorWorld.Quest.QuestLog do
   @doc "A checklist mask holding `recorded` and `count` set bits in all (the rest from bit 31 down)."
   @spec checklist_mask(non_neg_integer(), non_neg_integer()) :: non_neg_integer()
   def checklist_mask(recorded, count), do: fill_mask(recorded, 31, count - popcount(recorded))
+
+  # The same with the rest from bit 0 up.
+  defp done_mask(recorded, count) do
+    Enum.reduce_while(0..31, recorded, fn bit, mask ->
+      if popcount(mask) >= count, do: {:halt, mask}, else: {:cont, mask ||| 1 <<< bit}
+    end)
+  end
 
   defp fill_mask(mask, _bit, missing) when missing <= 0, do: mask
   defp fill_mask(mask, bit, _missing) when bit < 0, do: mask

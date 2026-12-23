@@ -4399,7 +4399,7 @@
     -1729.59
    ],
    "rotation": [
-    0.0,
+    -0.611484,
     0.0,
     0.0
    ],
@@ -4411,7 +4411,7 @@
    "respawn_time_ms": 0,
    "quest_id": 5630,
    "role": "giver",
-   "basis": "quest 5630 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17937), after quest 3751",
+   "basis": "quest 5630 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17937), after quest 3751; corrected by hand: faces as WorldLocation2 17937 says, to the Plagued Hycrest Guard beside him, as a recording of the quest shows (#2062)",
    "provenance": "derived"
   },
   {
@@ -7516,15 +7516,40 @@
   },
   {
    "world_id": 22,
+   "creature_id": 30248,
+   "entity_type": 10,
+   "position": [
+    -2948.0706,
+    -818.9601,
+    -3661.3374
+   ],
+   "rotation": [
+    -0.222859,
+    0.0,
+    0.0
+   ],
+   "area_id": 393,
+   "display_info": 22436,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 7,
+   "respawn_time_ms": 0,
+   "quest_id": 6589,
+   "role": "activate",
+   "basis": "quest 6589 objective 10251 holdout starter (use) at its marker WorldLocation2 23356; corrected by hand: on the marker of the step (WorldLocation2 23356), facing as that row does; the poisoned spirit-walker to examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 22,
    "creature_id": 30561,
    "entity_type": 0,
    "position": [
-    -2948.071,
-    -818.96,
-    -3661.337
+    -2948.0706,
+    -818.9601,
+    -3661.3374
    ],
    "rotation": [
-    0.0,
+    -0.222859,
     0.0,
     0.0
    ],
@@ -7536,7 +7561,7 @@
    "respawn_time_ms": 0,
    "quest_id": 6589,
    "role": "giver",
-   "basis": "quest 6589 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 23356), after quest 6588",
+   "basis": "quest 6589 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 23356), after quest 6588; corrected by hand: on the marker of the step (WorldLocation2 23356), facing as that row does; the poisoned spirit-walker to examine (30248) and the one to talk to (30561) lie in one place, and a player sees one of them",
    "provenance": "derived"
   },
   {
@@ -21486,7 +21511,7 @@
     -3239.532
    ],
    "rotation": [
-    0.0,
+    -2.194554,
     0.0,
     0.0
    ],
@@ -21498,7 +21523,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4803,
    "role": "giver",
-   "basis": "quest 4803 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 16048), after quest 5168",
+   "basis": "quest 4803 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 16048), after quest 5168; corrected by hand: faces as WorldLocation2 16048 says, to who comes up to her at the Staging Point, as a recording of \"Striking Morale\" shows (#1741)",
    "provenance": "derived"
   },
   {
@@ -21511,7 +21536,7 @@
     -3503.491
    ],
    "rotation": [
-    0.0,
+    -2.748515,
     0.0,
     0.0
    ],
@@ -21523,7 +21548,7 @@
    "respawn_time_ms": 0,
    "quest_id": 4806,
    "role": "giver",
-   "basis": "quest 4806 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 16053), after quest 4805",
+   "basis": "quest 4806 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 16053), after quest 4805; corrected by hand: faces as WorldLocation2 16053 says, down the ramp to who comes up to him, as a recording of \"Striking Morale\" shows (#1741)",
    "provenance": "derived"
   },
   {
@@ -22281,12 +22306,12 @@
    "creature_id": 18843,
    "entity_type": 0,
    "position": [
-    5194.587,
+    5193.95,
     -885.577,
-    -2319.761
+    -2318.95
    ],
    "rotation": [
-    0.0,
+    1.570796,
     0.0,
     0.0
    ],
@@ -22298,8 +22323,8 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "receiver",
-   "basis": "quest 4926 receiver location (WorldLocation2 13672)",
-   "provenance": "derived"
+   "basis": "quest 4926 receiver location (WorldLocation2 13672); corrected by hand: where Jabbithole's users saw Sergeant Kara, (5193, -2318), and a recording of the live game shows her (youtube p02b2-jlGXQ, 2016, 2:46), her back to the wall",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
@@ -28407,31 +28432,6 @@
   },
   {
    "world_id": 51,
-   "creature_id": 24571,
-   "entity_type": 0,
-   "position": [
-    3445.795,
-    -942.053,
-    -462.208
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 227,
-   "display_info": 23460,
-   "faction1": 219,
-   "faction2": 219,
-   "level": 1,
-   "respawn_time_ms": 0,
-   "quest_id": 5588,
-   "role": "cast",
-   "basis": "objective 8393: beside a captured spawn of 25165 its text names (1 of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
    "creature_id": 34203,
    "entity_type": 0,
    "position": [
@@ -29060,12 +29060,12 @@
    "creature_id": 34846,
    "entity_type": 0,
    "position": [
-    2718.81,
-    -1072.5,
-    1200.353
+    2714.5,
+    -1072.25,
+    1184.5
    ],
    "rotation": [
-    0.0,
+    -2.057829,
     0.0,
     0.0
    ],
@@ -29077,20 +29077,20 @@
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
-   "provenance": "derived"
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3); corrected by hand: where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, side by side; that they face the crystal is our placement (#2586)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 34846,
    "entity_type": 0,
    "position": [
-    2718.81,
-    -1072.399,
-    1179.568
+    2724.5,
+    -1072.563,
+    1177.5
    ],
    "rotation": [
-    0.0,
+    -3.116718,
     0.0,
     0.0
    ],
@@ -29102,20 +29102,20 @@
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
-   "provenance": "derived"
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3); corrected by hand: where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, side by side; that they face the crystal is our placement (#2586)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
    "creature_id": 34846,
    "entity_type": 0,
    "position": [
-    2736.81,
-    -1072.373,
-    1189.96
+    2734.0,
+    -1072.2,
+    1183.5
    ],
    "rotation": [
-    0.0,
+    2.183491,
     0.0,
     0.0
    ],
@@ -29127,8 +29127,8 @@
    "respawn_time_ms": 0,
    "quest_id": 5853,
    "role": "talk",
-   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3)",
-   "provenance": "derived"
+   "basis": "objective 8895 marker WorldLocation2 19605 (talk of 3); corrected by hand: where Jabbithole's users saw the Lightning-Chanters; a recording of the retail quest shows three, side by side; that they face the crystal is our placement (#2586)",
+   "provenance": "reference"
   },
   {
    "world_id": 51,
@@ -30203,81 +30203,6 @@
    "quest_id": 6997,
    "role": "activate",
    "basis": "objective 12983 marker WorldLocation2 26434 (activate of 1)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33385,
-   "entity_type": 0,
-   "position": [
-    2157.49,
-    -910.669,
-    -1722.14
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 307,
-   "display_info": 21619,
-   "faction1": 368,
-   "faction2": 368,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 7000,
-   "role": "activate",
-   "basis": "objective 12751 marker WorldLocation2 25415 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33385,
-   "entity_type": 0,
-   "position": [
-    2166.969,
-    -900.581,
-    -1666.531
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 307,
-   "display_info": 21619,
-   "faction1": 368,
-   "faction2": 368,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 7000,
-   "role": "activate",
-   "basis": "objective 12751 marker WorldLocation2 25416 (activate of 3)",
-   "provenance": "derived"
-  },
-  {
-   "world_id": 51,
-   "creature_id": 33385,
-   "entity_type": 0,
-   "position": [
-    2267.19,
-    -899.613,
-    -1651.44
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 307,
-   "display_info": 21619,
-   "faction1": 368,
-   "faction2": 368,
-   "level": 9,
-   "respawn_time_ms": 60000,
-   "quest_id": 7000,
-   "role": "activate",
-   "basis": "objective 12751 marker WorldLocation2 50240 (activate of 3)",
    "provenance": "derived"
   },
   {
@@ -41741,31 +41666,6 @@
    "role": "giver",
    "basis": "quest 5623 giver is its receiver and has no spawn: at the receiver location (WorldLocation2 17901), after quest 5604",
    "provenance": "derived"
-  },
-  {
-   "world_id": 870,
-   "creature_id": 25378,
-   "entity_type": 0,
-   "position": [
-    -7713.555,
-    -935.975,
-    -602.192
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 1227,
-   "display_info": 26316,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 4,
-   "respawn_time_ms": 0,
-   "quest_id": 5684,
-   "role": "receiver",
-   "basis": "quest 5684 receiver on the ground (WorldLocation2 24644, 3 m east): the receiver location stands 75 m above the terrain, where the client shows no floor: guess",
-   "provenance": "guess"
   },
   {
    "world_id": 870,
@@ -54326,6 +54226,60 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 56099,
+   "entity_type": 10,
+   "position": [
+    4137.479,
+    -995.3499,
+    -4937.5078
+   ],
+   "rotation": [
+    2.657779,
+    -0.088103,
+    -1.570796
+   ],
+   "area_id": 3017,
+   "display_info": 28834,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9177,
+   "role": "activate",
+   "basis": "quest 9177 objective 16615 holdout starter (use) at its marker WorldLocation2 43349; corrected by hand: stands on the map's own generator (prop 6067010, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6067010,
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56100,
+   "entity_type": 10,
+   "position": [
+    4255.3784,
+    -995.4091,
+    -4847.8462
+   ],
+   "rotation": [
+    0.747662,
+    -0.065474,
+    -1.570796
+   ],
+   "area_id": 3017,
+   "display_info": 28834,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9177,
+   "role": "activate",
+   "basis": "quest 9177 objective 16616 holdout starter (use) at its marker WorldLocation2 49907; corrected by hand: stands on the map's own generator (prop 6067002, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6067002,
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
    "creature_id": 55049,
    "entity_type": 8,
    "position": [
@@ -54423,6 +54377,60 @@
    "role": "receiver",
    "basis": "quest 9182 receiver location (WorldLocation2 43364)",
    "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56101,
+   "entity_type": 10,
+   "position": [
+    4072.3066,
+    -995.3466,
+    -4852.3794
+   ],
+   "rotation": [
+    -2.335241,
+    -0.101848,
+    -1.570796
+   ],
+   "area_id": 3017,
+   "display_info": 28834,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9183,
+   "role": "activate",
+   "basis": "quest 9183 objective 17859 holdout starter (use) at its marker WorldLocation2 44195; corrected by hand: stands on the map's own generator (prop 6066913, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6066913,
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 56102,
+   "entity_type": 10,
+   "position": [
+    4192.7114,
+    -995.3978,
+    -4761.876
+   ],
+   "rotation": [
+    -0.580726,
+    -0.050218,
+    -1.570796
+   ],
+   "area_id": 3017,
+   "display_info": 28834,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9183,
+   "role": "activate",
+   "basis": "quest 9183 objective 17860 holdout starter (use) at its marker WorldLocation2 44194; corrected by hand: stands on the map's own generator (prop 6066973, prp_arkship_generatorsmall_000.m3, the model the unit is drawn with), lying on its side as that prop does",
+   "provenance": "derived",
+   "active_prop_id": 6066973,
+   "keep_height": true
   },
   {
    "world_id": 1061,
@@ -54529,9 +54537,9 @@
    "creature_id": 54977,
    "entity_type": 0,
    "position": [
-    5037.263,
-    -829.66,
-    -3933.441
+    5089.6328,
+    -830.2781,
+    -3792.6746
    ],
    "rotation": [
     0.0,
@@ -54546,7 +54554,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9188,
    "role": "kill",
-   "basis": "objective 17668 marker WorldLocation2 43401 (kill of 1)",
+   "basis": "objective 17668 marker WorldLocation2 43401 (kill of 1); corrected by hand: WorldLocation2 43397 (radius 1), the first entry of the step's QuestDirection 2006, in the inner hall of the Queen's Den, where a recording of the retail quest shows her and Jabbithole's users saw her (54 sightings); the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -54554,12 +54562,12 @@
    "creature_id": 56364,
    "entity_type": 10,
    "position": [
-    5040.263,
-    -827.987,
-    -3933.441
+    5077.6484,
+    -831.2731,
+    -3796.3511
    ],
    "rotation": [
-    0.0,
+    -1.468559,
     0.0,
     0.0
    ],
@@ -54571,7 +54579,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9188,
    "role": "activate",
-   "basis": "objective 17669 marker WorldLocation2 43401 (activate of 1)",
+   "basis": "objective 17669 marker WorldLocation2 43401 (activate of 1); corrected by hand: WorldLocation2 43573 (radius 1), the first entry of the step's QuestDirection 2022, on the floor of the Queen's Den's inner hall, where Jabbithole's users saw it, facing as that row does; the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -54601,40 +54609,15 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 56098,
-   "entity_type": 0,
-   "position": [
-    5095.0,
-    -831.0,
-    -3822.5
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27880,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9191,
-   "role": "receiver",
-   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 26614)",
-   "provenance": "reference"
-  },
-  {
-   "world_id": 1061,
    "creature_id": 56175,
    "entity_type": 10,
    "position": [
-    5035.051,
-    -830.607,
-    -3931.414
+    5104.9741,
+    -831.9257,
+    -3803.1572
    ],
    "rotation": [
-    0.0,
+    1.67086,
     0.0,
     0.0
    ],
@@ -54646,7 +54629,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9191,
    "role": "activate",
-   "basis": "objective 17629 marker WorldLocation2 43401 (activate of 1)",
+   "basis": "objective 17629 marker WorldLocation2 43401 (activate of 1); corrected by hand: WorldLocation2 43394 (radius 1), the first entry of the step's QuestDirection 2021, on the floor of the Queen's Den's inner hall, where a recording of the retail quest shows it and Jabbithole's users saw it, facing as that row does; the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -55226,6 +55209,261 @@
   },
   {
    "world_id": 1061,
+   "creature_id": 63663,
+   "entity_type": 10,
+   "position": [
+    3336.38,
+    -916.2,
+    -6728.13
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63664,
+   "entity_type": 10,
+   "position": [
+    3319.27,
+    -916.2,
+    -6719.28
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63665,
+   "entity_type": 10,
+   "position": [
+    3328.22,
+    -916.2,
+    -6702.27
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63668,
+   "entity_type": 10,
+   "position": [
+    -1349.989,
+    -1115.48,
+    -3908.063
+   ],
+   "rotation": [
+    -1.101516,
+    0.733583,
+    -0.000857
+   ],
+   "area_id": 4262,
+   "display_info": 24340,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "exit",
+   "basis": "by where the console of the room it leads to (Creature2 63679) sets a player down (WorldLocation2 46844), as the captured one stands by where a player arrives (46843); on the Eldan teleporter pad of the client's map (its top at y -1117.18), as high over it as the captured console over the floor of the room (1.70 m)",
+   "provenance": "derived",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63736,
+   "entity_type": 10,
+   "position": [
+    3345.23,
+    -916.2,
+    -6711.12
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 21780,
+   "faction1": 0,
+   "faction2": 0,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess",
+   "provenance": "guess",
+   "keep_height": true
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63737,
+   "entity_type": 10,
+   "position": [
+    1852.39,
+    -936.84,
+    -2208.6
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2128,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m from it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63739,
+   "entity_type": 10,
+   "position": [
+    -1351.0,
+    -1117.65,
+    -3911.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 21364,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the notes speak of a console with a code: beside the explorer: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63740,
+   "entity_type": 10,
+   "position": [
+    3325.5,
+    -926.25,
+    -6699.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 2953,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on the floor below it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63741,
+   "entity_type": 10,
+   "position": [
+    -1348.0,
+    -1117.65,
+    -3905.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 24695,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63747,
+   "entity_type": 10,
+   "position": [
+    -1352.5,
+    -1117.65,
+    -3910.2
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4262,
+   "display_info": 25811,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 0,
+   "quest_id": 9585,
+   "role": "clue",
+   "basis": "the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess",
+   "provenance": "guess"
+  },
+  {
+   "world_id": 1061,
    "creature_id": 63334,
    "entity_type": 10,
    "position": [
@@ -55272,6 +55510,362 @@
    "quest_id": 9614,
    "role": "talk",
    "basis": "objective 18422 marker WorldLocation2 46790 (talk of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63555,
+   "entity_type": 10,
+   "position": [
+    4331.522,
+    -930.287,
+    -4267.64
+   ],
+   "rotation": [
+    0.4749,
+    0.0,
+    0.0
+   ],
+   "area_id": 4185,
+   "display_info": 26808,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18469 marker WorldLocation2 46782 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63616,
+   "entity_type": 0,
+   "position": [
+    4071.335,
+    -946.419,
+    -4557.526
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3020,
+   "display_info": 36343,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18479 marker WorldLocation2 46789 (activate of 1)",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 63620,
+   "entity_type": 0,
+   "position": [
+    4125.0,
+    -935.94,
+    -4391.0
+   ],
+   "rotation": [
+    -0.4441,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 35163,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64847,
+   "entity_type": 10,
+   "position": [
+    4355.912,
+    -946.79,
+    -4493.479
+   ],
+   "rotation": [
+    2.5397,
+    0.0,
+    0.0
+   ],
+   "area_id": 4185,
+   "display_info": 36229,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18470 marker WorldLocation2 46783 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64870,
+   "entity_type": 10,
+   "position": [
+    4615.161,
+    -943.983,
+    -4430.596
+   ],
+   "rotation": [
+    1.2867,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 36339,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18475 marker WorldLocation2 46989 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64887,
+   "entity_type": 0,
+   "position": [
+    4326.033,
+    -970.691,
+    -4682.655
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4181,
+   "display_info": 36341,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "activate",
+   "basis": "objective 18478 marker WorldLocation2 46995 (activate of 1); goes round Spline2 20835, which begins at the marker, as her twin 65056 of the Exiles' quest does; her pace, 3 m/s, is the most common one of captured patrols, a guess",
+   "provenance": "derived",
+   "patrol_path_id": 20835,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64909,
+   "entity_type": 0,
+   "position": [
+    4138.0,
+    -935.01,
+    -4385.0
+   ],
+   "rotation": [
+    -0.2077,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 36333,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 64914,
+   "entity_type": 0,
+   "position": [
+    4142.0,
+    -934.95,
+    -4406.0
+   ],
+   "rotation": [
+    -0.2181,
+    0.0,
+    0.0
+   ],
+   "area_id": 4159,
+   "display_info": 36342,
+   "faction1": 170,
+   "faction2": 170,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: 1 m beside where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65070,
+   "entity_type": 0,
+   "position": [
+    3989.0,
+    -933.96,
+    -4369.0
+   ],
+   "rotation": [
+    -0.1505,
+    0.0,
+    0.0
+   ],
+   "area_id": 4158,
+   "display_info": 36363,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65072,
+   "entity_type": 0,
+   "position": [
+    3982.0,
+    -935.12,
+    -4384.0
+   ],
+   "rotation": [
+    -0.4707,
+    0.0,
+    0.0
+   ],
+   "area_id": 4158,
+   "display_info": 36328,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65074,
+   "entity_type": 0,
+   "position": [
+    3969.0,
+    -935.12,
+    -4378.0
+   ],
+   "rotation": [
+    -0.6868,
+    0.0,
+    0.0
+   ],
+   "area_id": 4158,
+   "display_info": 36364,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9618,
+   "role": "talk",
+   "basis": "objective 18480 marker WorldLocation2 46792 (talk of 6); corrected by hand: where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the client's collision mesh; turned to the camp's stage, a guess",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65054,
+   "entity_type": 10,
+   "position": [
+    4615.161,
+    -943.983,
+    -4430.596
+   ],
+   "rotation": [
+    1.2867,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 36351,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "activate",
+   "basis": "objective 18508 marker WorldLocation2 46989 (activate of 1); corrected by hand: turned as the marker is, as the captured singers of the Exiles' quest are",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65056,
+   "entity_type": 0,
+   "position": [
+    4326.033,
+    -970.691,
+    -4682.655
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 4181,
+   "display_info": 36352,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "activate",
+   "basis": "objective 18509 marker WorldLocation2 46995 (activate of 1); corrected by hand: its twin of 9618 is out of the player's view; goes round Spline2 20835, which begins at the marker and on which Jabbithole's users saw her some 80 times; her pace, 3 m/s, is the most common one of captured patrols, a guess",
+   "provenance": "derived",
+   "patrol_path_id": 20835,
+   "patrol_mode": 2,
+   "patrol_speed": 3.0
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 65057,
+   "entity_type": 0,
+   "position": [
+    4071.335,
+    -946.419,
+    -4557.526
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3020,
+   "display_info": 36334,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 50,
+   "respawn_time_ms": 60000,
+   "quest_id": 9621,
+   "role": "activate",
+   "basis": "objective 18510 marker WorldLocation2 46789 (activate of 1); corrected by hand: its twin of 9618 is out of the player's view",
    "provenance": "derived"
   },
   {
@@ -61935,6 +62529,12 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
+   "creature_id": 56098,
+   "role": "receiver",
+   "quest_id": 9191,
+   "reason": "BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)"
+  },
+  {
    "creature_id": 56166,
    "role": "giver",
    "quest_id": 9203,
@@ -61950,7 +62550,7 @@
    "creature_id": 56244,
    "role": "receiver",
    "quest_id": 9188,
-   "reason": "no receiver location in Quest2, and no other source row"
+   "reason": "BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)"
   },
   {
    "creature_id": 56272,

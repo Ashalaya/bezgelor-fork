@@ -251,14 +251,16 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   Whether `event` advances `objective` (a `BezgelorWorld.Quest.Info` objective). An objective a script
-  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here.
+  does itself (`BezgelorWorld.Script.Registry.owned_objective?/1`) is advanced by no event here, nor is one that is a
+  holdout (`BezgelorData.QuestHoldouts`): using a stone of "Sanctuary Enshrined" starts its defence, which does the step.
   """
   @spec matches?(map(), {atom(), non_neg_integer()}, [non_neg_integer()] | MapSet.t()) ::
           boolean()
   def matches?(objective, event, groups) do
     not BezgelorWorld.Script.Registry.owned_objective?(Map.get(objective, :id)) and
       not BezgelorWorld.Quest.ResidenceSteps.housing_step?(objective) and
-      event_matches?(objective, event, groups)
+      event_matches?(objective, event, groups) and
+      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id))
   end
 
   defp event_matches?(_objective, {kind, creature_id}, _groups)
@@ -281,11 +283,23 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   # tour's sights does not count it.
   defp event_matches?(%{id: objective_id} = objective, event, groups) do
     not BezgelorWorld.Escorts.on_arrival?(objective_id) and is_nil(activation_order(objective)) and
+      not passed_over?(objective_id, event) and
       (unit_matches?(objective, event, groups) or boards?(objective, event) or
          designed_credit?(objective_id, event))
   end
 
   defp event_matches?(objective, event, groups), do: unit_matches?(objective, event, groups)
+
+  # Kill objectives of which one unit of the TargetGroup counts alone: objective id => creature id.
+  # "WANTED: Bashing the Beastlord" (8110), "Kill Beastlord Renkel and his pets" (14657, count 1): TargetGroup 5232 is
+  # Renkel 40736 and his pets 40737 and 40738. In a retail recording both pets die and the quest stays open until
+  # Renkel's death (docs/design/designed-values.md, Quests; GitHub #1926).
+  @sole_kill_units %{14_657 => 40_736}
+
+  defp passed_over?(objective_id, {:kill, creature_id}),
+    do: Map.get(@sole_kill_units, objective_id, creature_id) != creature_id
+
+  defp passed_over?(_objective_id, _event), do: false
 
   # -- units used in a set order ------------------------------------------------------
 
@@ -903,6 +917,13 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
                            7_140,
                            Enum.map([23_739, 23_741, 23_742], &{[:activate], &1})
                          )
+
+  # "Collect Fireflies by jumping through them" (Nature's Nightlight 6680, 10491): an ActivateEntity with neither
+  # `data` nor TargetGroup, count 6. Its unit is Creature2 30974 "Q6680 - Fireflies ... (Quest Target)", 36 captured
+  # spawns, half of them inside its three markers, each an on-foot pad of Spell4 35740 "Q6680 - Firefly Flourish"
+  # (`speed_pads.json`, `activates`). Each swarm counts one, as in two recordings; being in the markers does not
+  # (`location_objective?/1`). Report 1275, #1451.
+  @designed_credit_units Map.put(@designed_credit_units, 10_491, [{[:activate], 30_974}])
 
   # "Locate the Elder Cube's hiding place" (A Great Discovery, 8551 objective 15226, 7375 objective 13656, Malgrave):
   # EnterZone 1978, Exo-Lab XC42, whose zones are the micro-instance world 1833, which has no spawns or instance data
@@ -1679,11 +1700,14 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   Neither is a step a tutorial credits from a unit (`BezgelorWorld.Tutorial.unit_objective?/1`: the
   NPE's Bigger Explosive Sim-Mine, 21340, a data-less ActivateEntity whose marker is the mine), nor a hidden
-  step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations).
+  step its tied unit does (`anim_unit_steps/0`: Burn the Vermin Out's turret locations), nor an ActivateEntity
+  that says to move through its target (`pass_through_text?/1`): "Collect Fireflies by jumping through them"
+  (Nature's Nightlight 6680, 10491) has no `data`, and its 80 to 160 m markers only show where some of the
+  fireflies are.
   """
   def location_objective?(objective) do
     # An escort ("Follow the Spatial Anomaly", 6165: no data, no TargetGroup, a 40 m marker where
-    # it goes) is done when its unit arrives, not when the player is there (BezgelorWorld.Escorts).
+    # it goes) is done by its unit, not by the player being at the marker (BezgelorWorld.Escorts).
     # An EnterArea that a ride also does ("Travel to Sylvan Glade", 16393: the Caravan Kurg) stays a
     # place: getting there some other way is travelling there (reports 1660, 1936, 1977). So does a
     # marker step a ride also does ("Escape the blast", 12933: Lukov's Speeder).
@@ -1704,7 +1728,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
          (objective.type == @enter_zone and destination_zone(objective) == nil) or
          (objective.type == @activate_entity and
             (objective.data == 0 or Map.get(objective, :volume_area, false)) and
-            Map.get(objective, :target_group, 0) == 0 and not reputation_objective?(objective)) or
+            Map.get(objective, :target_group, 0) == 0 and not reputation_objective?(objective) and
+            not pass_through_text?(Map.get(objective, :id))) or
          event_stand_in?(objective) or trail?(objective) or marker_step?(objective) or
          Map.get(objective, :stand_in, false))
   end
@@ -2099,9 +2124,9 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
 
   @doc """
   CompleteEvent (25) objective whose public event the server doesn't run: the
-  seven Exile 1-15 quests that name one ("Rowsdower at Stake" 316, "Ghost
-  Intel" 314, "Coming in Hot!" 99, "Primal Extraction" 336, and "Gallow's
-  Departed" 92, "Ravenous Dusk" 334 and "The Lifeblood Pool" 319, see below)
+  seven Exile 1-15 quests that name one ("Ghost Intel" 314, "Coming in Hot!"
+  99, "Primal Extraction" 336, and "Gallow's Departed" 92, "Ravenous Dusk" 334,
+  "The Lifeblood Pool" 319 and "Rowsdower at Stake" 316, see below)
   point at events that are missing from PublicEvent.tbl (92, 316), have no
   objectives (99) or belong to housing-dungeon maps (314, 319, 334, 336), and their
   objectives' map markers are in Algoroc and Celestion (336 has none). With no event to run, being in the
@@ -2112,8 +2137,8 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   quest's, or an open-world event whose level is above the quest's (see
   `unserved?/1` below); the marker stands in then.
 
-  A step whose `data` is a holdout the server runs (`BezgelorData.QuestHoldouts`, "Defend the Gate", "Ravenous Dusk",
-  "Gallow's Departed", the two of "Last One In, Shut the Door" and "The Lifeblood Pool") has no stand-in:
+  A step whose `data` is a holdout the server runs (one with a record in `BezgelorData.QuestHoldouts`, as "Defend the
+  Gate" has) has no stand-in:
   `BezgelorWorld.Scripts.QuestHoldouts` does it. The other steps of this type most likely name a holdout
   (PathSoldierEvent) too, and not a public event (see that module); they keep the rules here until they have a record.
   """
@@ -2124,7 +2149,6 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
       not BezgelorWorld.Scripts.HostileNegotiations.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.StrangeIdol.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.BuzzbingOnslaught.handles?(Map.get(objective, :id)) and
-      not BezgelorWorld.Scripts.BlademothersTrial.handles?(Map.get(objective, :id)) and
       not BezgelorWorld.Scripts.HoldTheLine.handles?(Map.get(objective, :id)) and
       (not event_defined?(objective.data) or unserved?(objective))
   end
@@ -2313,10 +2337,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   would begin. Objectives with a marker keep `event_stand_in?/1`, which asks
   only for a definition: a quest outside a dungeon that names the dungeon's
   event (20 of the 24 defined ones) is completed by the run, not by walking
-  to its entrance.
+  to its entrance. A holdout the server runs (`BezgelorData.QuestHoldouts`,
+  "Terminated!") is not one either: winning it does the step.
   """
   def paired_event?(objective) do
     objective.type == @complete_event and Map.get(objective, :locations, []) == [] and
+      not BezgelorData.QuestHoldouts.holdout?(Map.get(objective, :id)) and
       event_use_units(objective) == [] and not event_runs_for_quest?(objective)
   end
 
@@ -2643,13 +2669,12 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   #     own, at any level (GitHub #2020; before, only when the quest's level was below the instance's entry level,
   #     #343). The run that starts it is in another world, and the objectives that name one describe an open-world
   #     task at a marker of the quest's world: Dark Moodie Magic (level 8, Deradune) names the Skullcano dungeon and
-  #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure; In Too Deep (7670, level 46,
-  #     Grimvault) "Defend the Locked Cryo Pod" names Leveling the Field (422), a step of the Hycrest Insurrection
-  #     (world 1149), while its Exile twin 8127 names an event the server does not run (451), so its marker did the
-  #     step. The 2015-05-05 patch notes call 7670 an open-world holdout ("the number of holdout waves for the quest
-  #     'In Too Deep' in Southern Grimvault has been reduced from five to three"); no source names its attackers, so
-  #     none spawn. 13 quests had waited for such a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075,
-  #     8095, 9493, 9494);
+  #     Recognition of Faith (level 6) a step of the Crimelords of Whitevale adventure. 13 quests had waited for such
+  #     a run (5724, 6919, 7068, 7069, 7095, 7426, 7464, 7670, 7753, 8075, 8095, 9493, 9494); one of them, In Too Deep
+  #     (7670, level 46, Grimvault), is a holdout the server runs now (`BezgelorData.QuestHoldouts`). It names Leveling
+  #     the Field (422), a step of the Hycrest Insurrection (world 1149), and the 2015-05-05 patch notes call it an
+  #     open-world holdout ("the number of holdout waves for the quest 'In Too Deep' in Southern Grimvault has been
+  #     reduced from five to three");
   #   * an open-world event of a world that is none of the quest's: Breaking and Entering (5078, level 23, Whitevale)
   #     names 100, which is Deradune's Bloodfire Arena, and the second flare of Here They Come (5655, level 25, Whitevale)
   #     names 163, the Iron Sentry of Levian Bay. The numbers are holdouts' (PathSoldierEvent 100 and 163 exist), not
@@ -2716,27 +2741,24 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   markers: within the WorldLocation2 radius (at least #{@min_radius}, since most
   markers are points with radius 1; for an EnterArea that says to move through its
   target, the radius plus the pass-through reach and no floor) horizontally, and within its
-  maxVerticalDistance (or the radius, at least #{@min_height}) vertically; or
-  inside one of its designed columns (`Quest.DesignedAreas`: the ground under a
-  marker in the air).
+  maxVerticalDistance (or the radius, at least #{@min_height}) vertically.
   """
-  def at_location?(objective, world_id, {x, y, z} = position) do
-    in_column?(objective, world_id, position) or
-      Enum.any?(Map.get(objective, :locations, []), fn id ->
-        case Store.get_world_location(id) do
-          {:ok, %{worldId: ^world_id} = l} ->
-            radius = marker_radius(objective, l.radius || 0.0)
-            vertical = Map.get(l, :maxVerticalDistance) || 0.0
-            height = if vertical > 0, do: vertical, else: max(radius, @min_height)
+  def at_location?(objective, world_id, {x, y, z}) do
+    Enum.any?(Map.get(objective, :locations, []), fn id ->
+      case Store.get_world_location(id) do
+        {:ok, %{worldId: ^world_id} = l} ->
+          radius = marker_radius(objective, l.radius || 0.0)
+          vertical = Map.get(l, :maxVerticalDistance) || 0.0
+          height = if vertical > 0, do: vertical, else: max(radius, @min_height)
 
-            dx = x - l.position0
-            dz = z - l.position2
-            dx * dx + dz * dz <= radius * radius and abs(y - l.position1) <= height
+          dx = x - l.position0
+          dz = z - l.position2
+          dx * dx + dz * dz <= radius * radius and abs(y - l.position1) <= height
 
-          _ ->
-            false
-        end
-      end)
+        _ ->
+          false
+      end
+    end)
   end
 
   # An EnterArea step that says to move through its target (`pass_through_text?/1`) is the target's
@@ -2753,20 +2775,4 @@ defmodule BezgelorWorld.Quest.ObjectiveRules do
   end
 
   defp marker_radius(_objective, radius), do: max(radius, @min_radius)
-
-  defp in_column?(objective, world_id, {x, y, z}) do
-    Enum.any?(Map.get(objective, :columns, []), fn column ->
-      case Store.get_world_location(column.world_location) do
-        {:ok, %{worldId: ^world_id} = l} ->
-          dx = x - l.position0
-          dz = z - l.position2
-
-          dx * dx + dz * dz <= column.radius * column.radius and y <= l.position1 and
-            l.position1 - y <= column.depth
-
-        _ ->
-          false
-      end
-    end)
-  end
 end

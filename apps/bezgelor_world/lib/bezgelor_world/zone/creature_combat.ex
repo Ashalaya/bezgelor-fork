@@ -17,7 +17,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
       ServerEntityAggroSwitch to the targeted player (`CreatureEntity.SetTarget`).
     * **Threat list**: its top five go to the players who target the creature
       (ServerEntityThreatListUpdate), after a combat tick that changed them, and
-      empty once it evades or dies.
+      empty once it evades, gives up or dies.
     * **Aggro**: an idle creature whose faction is hostile to a live player
       within #{15.0} units (plus both hit radii) attacks it. Neutral creatures
       only fight back, unless a script makes them `aggressive` (`aggro_target/3`).
@@ -186,10 +186,20 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   defp still?(c) do
     # A pet or a companion fights through `pet_tick/5`, never as a creature of its own.
     match?(%{pet: %{}}, Map.get(c, :spawn_def)) or
-      (not Map.has_key?(c, :script_flags) and
+      (not Map.has_key?(c, :script_flags) and not training_dummy?(c) and
          (match?(%{corpse: true}, Map.get(c, :spawn_def)) or
             SceneProps.passive?(get_in(c, [Access.key(:entity), Access.key(:creature_id)]))))
   end
+
+  @doc """
+  Is this unit a training dummy (its spawn says `training_dummy: true`: a home's Target Dummy and its
+  Holo-Targets)? It takes hits and its attacker is in combat with it, but it never starts a fight, swings,
+  casts, moves or turns. The threat timeout ends the fight like any other's, and the dummy is at full
+  health again. It gives no loot and no experience (`Zone.Loot`). Designed
+  (docs/design/designed-values.md, Combat: creatures).
+  """
+  @spec training_dummy?(map()) :: boolean()
+  def training_dummy?(c), do: match?(%{spawn_def: %{training_dummy: true}}, c)
 
   @doc """
   The live player an idle creature aggroes on, or nil: the nearest player
@@ -484,6 +494,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec incapacitated?(map(), integer()) :: boolean()
   def incapacitated?(c, now), do: under?(cc_states(c, now), @cc_incapacitate)
 
+  @doc "Is the creature under crowd control that stops it moving, but not acting (Root)?"
+  @spec rooted?(map(), integer()) :: boolean()
+  def rooted?(c, now), do: under?(cc_states(c, now), @cc_root)
+
   @doc "The crowd-control states a creature is under now."
   @spec cc_states(map(), integer()) :: MapSet.t(non_neg_integer())
   def cc_states(c, now) do
@@ -659,7 +673,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def show_threat_list(_c, _connection), do: :ok
 
   @doc """
-  Creature `unit_id` left its fight without another tick (it died): send an empty threat list to
+  Creature `unit_id` left its fight without another tick (it died or gave up): send an empty threat list to
   the players of `players` who target it.
   """
   @spec clear_threat_list(non_neg_integer(), players()) :: :ok
@@ -699,9 +713,9 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   end
 
   @doc """
-  Creature `c` died: its viewers' clients forget every player it held threat against (a 0x090A
-  with 0 for each, NexusForever `ThreatManager.ClearThreatList` on death), so it is not hostile to
-  them when it comes back to life (a respawn reuses the client's unit).
+  Creature `c` died or gave up: its viewers' clients forget every player it held threat against (a 0x090A
+  with 0 for each, NexusForever `ThreatManager.ClearThreatList` on death), so this threat no longer
+  makes it hostile to them, while it leaves or when it comes back to life (a respawn reuses the client's unit).
   """
   @spec clear_hostility(map()) :: map()
   def clear_hostility(c) do
@@ -1147,6 +1161,10 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # hostile to both factions keep the chase: whether retail moved them is not known. Designed
   # (docs/design/designed-values.md, Combat: creatures).
   defp no_attack?(c, profile) do
+    training_dummy?(c) or no_attack_of_one_side?(c, profile)
+  end
+
+  defp no_attack_of_one_side?(c, profile) do
     unscripted?(c) and
       profile.attacks == [] and Map.get(profile, :abilities, []) == [] and
       not Map.has_key?(Map.get(c, :spawn_def) || %{}, :summon) and not fightable?(c)
@@ -1628,7 +1646,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     if fixed_facing?(c), do: [], else: target_turn_commands(c, target_guid)
   end
 
-  defp fixed_facing?(c), do: match?(%{fixed_facing: true}, Map.get(c, :script_flags))
+  defp fixed_facing?(c), do: match?(%{fixed_facing: true}, Map.get(c, :script_flags)) or training_dummy?(c)
 
   defp target_turn_commands(c, target_guid) do
     case Map.get(c, :facing_held) do
@@ -1832,9 +1850,13 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @doc """
   NexusForever `UnitEntity.UpdateCombatState`'s stance for a unit entering or
   leaving combat: StandState (Stand in combat, State0 out of it) and Stat
-  Sheathed (weapons out in combat), to the unit's viewers.
+  Sheathed (weapons out in combat), to the unit's viewers. A training dummy has none: State0 of
+  its model (PRP_TargetDummy_Generic_000, AP_State0_Idle) is the broken dummy, so it looked
+  destroyed once its attacker had left.
   """
   @spec combat_stance(map(), boolean()) :: :ok
+  def combat_stance(%{spawn_def: %{training_dummy: true}}, _in_combat), do: :ok
+
   def combat_stance(c, in_combat) do
     send_to_viewers(c, %ServerEntityStandState{
       unit_id: guid(c),
@@ -1869,33 +1891,51 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   # -- evade ------------------------------------------------------------------------
 
   defp start_evade(c, position, now) do
+    c = c |> end_fight() |> Map.update!(:ai, &AI.start_evade/1)
+    home = Map.get(c, :leash_position) || c.spawn_position
+
+    if distance(position, home) < 0.5,
+      do: arrive(c, home),
+      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+  end
+
+  @doc """
+  It gives up (`Zone.Creatures.damage/5` with a spawn's `yields_at`): out of the fight where it stands, and from now
+  on nobody can hurt it and it starts no fight. What it does next is its script's business (`on_unit_yield`).
+  """
+  @spec yield(map(), integer()) :: map()
+  def yield(c, now) do
+    flags = %{yielded: true, invulnerable: true, passive: true}
+
+    c
+    |> end_fight()
+    |> clear_hostility()
+    |> Map.update!(:ai, &AI.exit_combat/1)
+    |> Map.put(:leash_position, nil)
+    |> Map.update(:script_flags, flags, &Map.merge(&1, flags))
+    |> script_stop(now)
+  end
+
+  # Out of combat, for its viewers and for itself; where it goes is the caller's.
+  defp end_fight(c) do
     send_to_viewers(c, %ServerEntityTargetUnit{unit_id: guid(c), new_target_id: 0})
     send_threat(c, 0, 0)
     send_to_viewers(c, %ServerUnitEnteredCombat{unit_id: guid(c), in_combat: false})
     combat_stance(c, false)
     pre_fight_look(c, true)
 
-    ai = %{AI.start_evade(c.ai) | threat_table: %{}, combat_participants: MapSet.new()}
-
-    c =
-      %{c | ai: ai}
-      |> Map.put(:announced_target, nil)
-      |> Map.put(:next_attack_at, nil)
-      # "All cooldowns on NPC's should now be properly being cleared on evasion" (PN-09/29/2015).
-      |> Map.delete(:ability_ready)
-      |> Map.delete(:ability_last_at)
-      |> Map.put(:casting_until, nil)
-      |> Map.delete(:facing_held)
-      |> Map.delete(:cc_facing)
-      |> Map.delete(:threat_seen)
-      |> Map.delete(:hit_at)
-      |> Map.delete(:progress_mark)
-
-    home = Map.get(c, :leash_position) || c.spawn_position
-
-    if distance(position, home) < 0.5,
-      do: arrive(c, home),
-      else: move(c, position, home, base_run_speed(c, profile(c)), now)
+    %{c | ai: %{c.ai | threat_table: %{}, combat_participants: MapSet.new()}}
+    |> Map.put(:announced_target, nil)
+    |> Map.put(:next_attack_at, nil)
+    # "All cooldowns on NPC's should now be properly being cleared on evasion" (PN-09/29/2015).
+    |> Map.delete(:ability_ready)
+    |> Map.delete(:ability_last_at)
+    |> Map.put(:casting_until, nil)
+    |> Map.delete(:facing_held)
+    |> Map.delete(:cc_facing)
+    |> Map.delete(:threat_seen)
+    |> Map.delete(:hit_at)
+    |> Map.delete(:progress_mark)
   end
 
   defp evade(c, now) do
@@ -1911,7 +1951,8 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     # (A unit there to be healed comes home wounded: Zone.WoundedUnits.)
     health = Map.get(c, :wounded_health) || c.entity.max_health || c.entity.health
 
-    send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
+    # (A training dummy never left its place nor turned, and stays at the height it was put at.)
+    if not training_dummy?(c), do: send_commands(c, CreatureMovement.stop_commands(home) ++ facing_commands(c))
     send_to_viewers(c, %ServerEntityHealthUpdate{unit_id: guid(c), health: health})
 
     %{c | ai: AI.complete_evade(c.ai), entity: %{c.entity | position: home, health: health}}
@@ -2177,6 +2218,27 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   @spec script_stop(map(), integer()) :: map()
   def script_stop(c, now), do: held(c, now)
 
+  @doc "Stand still for `ms` on its patrol, then walk on (a script's `{:pause_patrol, who, ms}`)."
+  @spec script_pause_patrol(map(), integer(), non_neg_integer()) :: map()
+  def script_pause_patrol(%{ai: %{state: state, patrol_enabled: true}} = c, now, ms) when state in [:idle, :patrol] do
+    position = current_position(c, now)
+    send_commands(c, CreatureMovement.stop_commands(position))
+    entity = %{c.entity | position: position, rotation: way_ahead(c, position, now)}
+    %{Map.put(c, :move, nil) | ai: AI.pause_patrol(c.ai, now, ms), entity: entity}
+  end
+
+  def script_pause_patrol(c, _now, _ms), do: c
+
+  # The way it walks at `now`, for who comes into view while it stands: the clients that saw it walk keep that facing by
+  # themselves, and a patrol leaves the entity's rotation as it was spawned.
+  defp way_ahead(c, {x, _, z}, now) do
+    {ax, _, az} = current_position(c, now + 100)
+
+    if abs(ax - x) > 0.001 or abs(az - z) > 0.001,
+      do: {:math.atan2(-(ax - x), -(az - z)), 0.0, 0.0},
+      else: c.entity.rotation
+  end
+
   # A tethered creature (CCState 20, Spell.Tether) goes no farther than its tether's length from
   # the anchor: the leg ends at the circle, and a leg that would not move it is no leg.
   defp move(c, from, to, speed, now, over \\ nil) do
@@ -2291,16 +2353,23 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
     model_info = model_info_id(c.entity.creature_id)
 
     # 0: an object, which never fights. An Engineer bot has its own attack
-    # (Zone.Pets.pet_attack/1).
+    # (Zone.Pets.pet_attack/1). A training dummy has none, and is no object: a hit starts its fight.
     auto_attack =
-      Map.get(c, :pet_attack) ||
-        if(model_info,
-          do:
-            model_info
-            |> model_attack(c.entity.creature_id)
-            |> playable_attack(c.entity.creature_id, Map.get(c.entity, :display_info)),
-          else: appearance_attack(c)
-        )
+      cond do
+        training_dummy?(c) ->
+          nil
+
+        pet_attack = Map.get(c, :pet_attack) ->
+          pet_attack
+
+        model_info ->
+          model_info
+          |> model_attack(c.entity.creature_id)
+          |> playable_attack(c.entity.creature_id, Map.get(c.entity, :display_info))
+
+        true ->
+          appearance_attack(c)
+      end
 
     spell4_id = if is_integer(auto_attack) and auto_attack > 0, do: auto_attack
 
