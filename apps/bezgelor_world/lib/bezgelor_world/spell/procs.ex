@@ -460,6 +460,15 @@ defmodule BezgelorWorld.Spell.Procs do
     # (row 138315, assault finishers: group 252)
     57_777
   ]
+  # The AMPs that count or roll hits, where the two landings of one row on a cast's primary target would be two
+  # (`source_excluded?/2`). The other AMPs on a hit act once in their window anyway.
+  @counted_hit_amps [
+    # Engineer, Unstable Volatility: "Landing a hit with direct damage applies 1 stack ... Reaching 3 stacks ...
+    # deals ... damage" (rows 137149 and 137151, up to five times a second)
+    57_424,
+    # Esper, Duelist: "has a 50% chance" (row 138315)
+    57_777
+  ]
   # A direct heal or shield heal fires it too (`:heal_landed`), for these AMPs only: their tooltips speak
   # of healing, and their rows name heals.
   @heal_landed_amps [
@@ -969,6 +978,10 @@ defmodule BezgelorWorld.Spell.Procs do
   defp remember_refund(aura, _source), do: aura
 
   defp source_excluded?(%{proc: %{refunded_cast: root}}, %{cast_root: root}), do: true
+
+  # A hit on the primary target as one of its area's units too, beside the one it took as the primary target
+  # (`Spell.Caster` `mark_second_entry/2`), is the same hit to an AMP that counts or rolls hits.
+  defp source_excluded?(%{spell4_id: spell4_id}, %{landed_again?: true}) when spell4_id in @counted_hit_amps, do: true
 
   defp source_excluded?(aura, source) do
     case Map.get(@proc_excluded_source_bases, Map.get(aura, :effect_id)) do

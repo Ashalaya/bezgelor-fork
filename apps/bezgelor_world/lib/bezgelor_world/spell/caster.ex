@@ -260,6 +260,9 @@ defmodule BezgelorWorld.Spell.Caster do
   # Heal (Spell.SupportEffects): a cast's damage or heal effect that selected no target is logged.
   @effect_heal 0x0A
   @effect_transference 0x05
+  # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
+  # dataBits00 8, "Immune to Damage") is shown for.
+  @damage_types [@effect_damage, 0x0C, @effect_transference]
   # HousingPlantSeed: dataBits00 the plant sown in the garden ground it lands on.
   @effect_housing_plant_seed 135
   @effect_proxy 0x1A
@@ -430,6 +433,7 @@ defmodule BezgelorWorld.Spell.Caster do
           required(:spell4_id) => non_neg_integer(),
           required(:root_spell4_id) => non_neg_integer(),
           optional(:cast_root) => pos_integer(),
+          optional(:landed_again?) => true,
           optional(:opener) => opener()
         }
 
@@ -5089,8 +5093,37 @@ defmodule BezgelorWorld.Spell.Caster do
         |> pulse_row(spell4, caster_unit)
         |> ally_listener_row(caster_unit))
     )
-    |> Enum.reduce({targets, [], []}, &run_effect(&1, spell4, caster_unit, &2, world, params))
+    |> then(fn rows ->
+      Enum.reduce(
+        rows,
+        {mark_second_entry(targets, rows), [], []},
+        &run_effect(&1, spell4, caster_unit, &2, world, params)
+      )
+    end)
   end
+
+  # The primary target that stands in the cast's area is listed twice, for each of the two roles, and takes a row aimed
+  # at both twice. Where a damage row hits it as the primary target, its hits as one of the area's say so
+  # (`source()` `:landed_again?`): the AMPs that count hits take the two for one (`Spell.Procs`).
+  defp mark_second_entry(targets, rows) do
+    primary =
+      if Enum.any?(rows, &primary_damage_row?/1),
+        do: for(%{flags: @target_primary, unit: %{guid: guid}} <- targets, do: guid),
+        else: []
+
+    Enum.map(targets, fn
+      %{flags: @target_telegraph, unit: %{guid: guid} = unit} = target ->
+        if guid in primary, do: %{target | unit: Map.put(unit, :landed_again?, true)}, else: target
+
+      target ->
+        target
+    end)
+  end
+
+  defp primary_damage_row?(row),
+    do:
+      Map.get(row, :effectType) in @damage_types and
+        Bitwise.band(Map.get(row, :targetFlags) || 0, @target_primary) != 0
 
   # A field's rows at one of its ticks (`field_step/2`): a periodic Damage or Transference row strikes once; a row aimed
   # at the units in its telegraphs that would last the spell (flag 0x2, no durationTime: Afflicted Soil's snare) lasts
@@ -5241,10 +5274,6 @@ defmodule BezgelorWorld.Spell.Caster do
         )
 
   def ally_listener_targets(_spell4, _caster_unit, _world), do: []
-
-  # Damage, DistanceDependentDamage and Transference: what a damage immunity (SpellEffectImmunity
-  # dataBits00 8, "Immune to Damage") is shown for.
-  @damage_types [@effect_damage, 0x0C, @effect_transference]
 
   @doc """
   Run one Spell4Effects row of `spell4` on the selected `targets` (as
@@ -7006,6 +7035,8 @@ defmodule BezgelorWorld.Spell.Caster do
         %{spells: [_ | _]} = opener -> Map.put(source, :opener, opener)
         _ -> source
       end
+
+    source = if Map.get(victim, :landed_again?), do: Map.put(source, :landed_again?, true), else: source
 
     opts = Keyword.put(opts, :spell4_id, spell4.id)
     opts = if opts[:defer_hit], do: Keyword.put(opts, :defer_shield, true), else: opts

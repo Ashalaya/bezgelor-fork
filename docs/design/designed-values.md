@@ -1225,6 +1225,12 @@ Within each area the most gameplay-relevant entries come first.
   themselves off, and two damage procs could set each other off. Where:
   `spell/procs.ex` `from_proc?/2`, `zone/instance.ex` `damage_procs/4`. Status:
   designed.
+- **A cast's main target that stands in its area counts as one hit for Unstable Volatility and Duelist**
+  (2026-12-23, GitHub #1203). Such a unit takes a damage row for both roles twice. Unstable Volatility (57424)
+  counts hits, every third one bursts, and Duelist (57777) rolls 50% on each, so one landing would have given
+  them two. Now the second landing, as one of the area's units, sets neither off. Its damage is as before, and
+  the zones of one blast still count one hit each. Where: `spell/caster.ex` `mark_second_entry/2`,
+  `spell/procs.ex` `@counted_hit_amps`. Status: designed; the tooltips say "landing a hit".
 - **A player's instant proc executes with the hit or heal that set it off**
   (2026-12-22, GitHub #2911), so the conditions of the next hit see what it
   did. A cast with a delay keeps its timer, and a creature's procs go through

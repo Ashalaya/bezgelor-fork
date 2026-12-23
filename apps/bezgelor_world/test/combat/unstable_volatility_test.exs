@@ -166,6 +166,30 @@ defmodule BezgelorWorld.Combat.UnstableVolatilityTest do
     assert_consistent(ctx.zone, grace_ms: 800)
   end
 
+  # Both have a damage row for their main target and one for their area (38093), or one for both (41343).
+  for {name, spell4_id} <- [{"Target Acquisition", 38_093}, {"Bio Shell", 41_343}] do
+    test "#{name}'s main target, which stands in its area too, is marked once a cast", ctx do
+      fight = engineer(ctx, 2_917)
+
+      casts =
+        for n <- 1..3 do
+          Instance.cast_spell(ctx.zone, fight.player, %{
+            spell4_id: unquote(spell4_id),
+            target_id: fight.creature,
+            client_cast_id: n,
+            user_initiated: false
+          })
+
+          before = lost(ctx, fight)
+          {casts, _bursts} = shown(fight, 1_500)
+          assert lost(ctx, fight) > before, "cast #{n} did not hit"
+          casts
+        end
+
+      assert casts == [[@mark], [@mark], [@burst]]
+    end
+  end
+
   test "two hits together mark twice and do not burst", ctx do
     fight = engineer(ctx, 2_914)
     land_together(ctx, fight, 2)
