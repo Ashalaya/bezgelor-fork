@@ -191,5 +191,24 @@ defmodule BezgelorProtocol.Packets.World.ServerEntityCreateTest do
       # 77 more bits than a placement of type 0 (3 bits): 10 bytes or 9, whatever the padding.
       assert size.(bound) - size.(plain) in [9, 10]
     end
+
+    test "the placement names the world socket of a prop that stands on a housing plot" do
+      # The packet as one number, its first bit the lowest (PacketWriter's order).
+      bits = fn spawn ->
+        # At one time: two packets made a millisecond apart also differ in it.
+        packet = %{ServerEntityCreate.from_creature(creature_state(spawn)) | time: 0}
+        {:ok, writer} = ServerEntityCreate.write(packet, PacketWriter.new())
+        writer |> PacketWriter.flush_bits() |> PacketWriter.to_binary() |> :binary.decode_unsigned(:little)
+      end
+
+      spawn = %{entity_type: 10, active_prop_id: 2_368_695}
+      map_prop = bits.(spawn)
+      changed = Bitwise.bxor(map_prop, bits.(Map.put(spawn, :socket_id, 1159)))
+      at = Enum.find(0..20_000, &(Bitwise.band(Bitwise.bsr(changed, &1), 1) == 1))
+
+      # Only the socket differs (1159 is odd: its lowest bit is the first that does), right after the prop's 64 bits.
+      assert Bitwise.bsr(changed, at) == 1159
+      assert map_prop |> Bitwise.bsr(at - 64) |> Bitwise.band(0xFFFF_FFFF_FFFF_FFFF) == 2_368_695
+    end
   end
 end
