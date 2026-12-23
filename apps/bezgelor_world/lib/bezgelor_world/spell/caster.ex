@@ -2152,6 +2152,12 @@ defmodule BezgelorWorld.Spell.Caster do
                 Enum.map(DesignedLinks.on_finish_self(spell4), &%{spell4_id: &1, target_id: unit.guid}),
             else: []
 
+        # ... and at the first (Tier 8 Whirlwind's opening hit and pull).
+        designed =
+          if index == 0 and not Map.get(cast, :went, false),
+            do: Enum.map(DesignedLinks.on_cast(spell4), &%{spell4_id: &1}) ++ designed,
+            else: designed
+
         # Barrier's proc row 228564 calls this self-removal spell on the next Crisis Wave.
         # Dispatch it for the successful modified cast only, not for a refused press.
         designed =

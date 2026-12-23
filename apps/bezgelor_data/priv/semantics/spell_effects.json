@@ -1963,9 +1963,20 @@
       "tests": [
         "apps/bezgelor_world/test/spell/class_mechanics_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-        "apps/bezgelor_world/test/spell/forced_move_blink_test.exs"
+        "apps/bezgelor_world/test/spell/forced_move_blink_test.exs",
+        "apps/bezgelor_world/test/spell/whirlwind_pull_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/support_effects.ex",
+          "match": "@ahead_pulls",
+          "ids": [
+            53596
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Whirlwind's pull (53596) is a kind 3 row on its target; its tooltip (516891) says \"pull them to you\". The other kind 3 pulls (Collapse, the Generic Pulls) have no reading yet; a rule for kind 3 on a target would replace the list"
+        }
+      ],
       "next_experiment": "Kinds 6, 7 and 8 (781 rows) aren't modelled; find them in a client session (cast a spell of each kind on a dummy).",
       "columns": {
         "dataBits00": {
@@ -6315,6 +6326,16 @@
           ],
           "issue": "#238",
           "reason": "Pulse Blast and Volatile Injection cast spells only their tooltips name (42148, 78061); a rule casting a tooltip's unreachable effects would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@cast_links",
+          "ids": [
+            48302,
+            53597
+          ],
+          "issue": "#2911",
+          "reason": "Tier 8 Whirlwind (48302) casts its opening hit and pull (53597) with its first pulse; only its tooltip (516891) names the spell, no client row casts it"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",

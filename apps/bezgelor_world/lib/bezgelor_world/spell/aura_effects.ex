@@ -1030,13 +1030,18 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # ForcedMove row on its targets moves them itself and is left alone. Only creatures: the server
   # moves no player another unit casts a ForcedMove at (`SupportEffects`). Designed
   # (docs/design/designed-values.md, "Knockback, Pushback and Pull").
+  # One Pushback row names a Pull row: Tier 8 Whirlwind's 210012 (309, whose spell 53596 is
+  # "Whirlwind - T8 Pull (Proxy)"; the tooltip says "pull them to you"). The named row says the move.
   @cc_moves [16, 17, 18]
+  @cc_pushback 17
+  @cc_pull 18
   @effect_forced_move 0x03
 
   defp cc_move(acc, cc, effect, effect_id, t, spell4) when cc in @cc_moves do
     with :creature <- Map.get(t.unit, :type),
-         %{ccStatesId: ^cc, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
+         %{ccStatesId: named, dataInt00: move_spell} when is_integer(move_spell) and move_spell > 0 <-
            BezgelorData.Store.cc_state_additional_data(Map.get(effect, :dataBits07)),
+         true <- named == cc or (cc == @cc_pushback and named == @cc_pull),
          false <- moves_targets_itself?(Map.get(spell4, :id)) do
       {targets, actions, proxies} = acc
       proxy = %{spell4_id: move_spell, target_id: t.unit.guid, proxy_effect_id: effect_id}

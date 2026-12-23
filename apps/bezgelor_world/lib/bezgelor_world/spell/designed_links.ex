@@ -56,6 +56,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       row casts it. Cast on the caster, at the same tier, when the button's spell executes
       (`bot_command/1`). The Repair Bot's Shield Boost (35657) commands its bot itself.
 
+    * Whirlwind's Tier 8 (Spell4 48302, Warrior; issue 2911): its tooltip (text
+      516891) says "On cast, deal `$(eff=127215.input0)` physical damage to the
+      `$(spell=53597.aoeTC)` farthest foes and pull them to you". 53597 ("Warrior
+      - Whirlwind - T8 Damage / Pull") is cast by no row. Cast on the caster with
+      the channel's first pulse (`on_cast/1`), not again with the later ones.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -75,6 +81,9 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
     25538 => [35967]
   }
 
+  # Tier 8 Whirlwind's opening hit and pull, by Spell4.
+  @cast_links %{48_302 => [53_597]}
+
   @assassinate_tier_8 49_058
   @assassinate_refill 54_652
 
@@ -87,6 +96,10 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @self_links %{
     60_002 => [70_662]
   }
+
+  @doc "Spell4 ids to cast on the caster when a Spell4 first executes (a channel: with its first pulse)."
+  @spec on_cast(map()) :: [non_neg_integer()]
+  def on_cast(spell4), do: Map.get(@cast_links, Map.get(spell4, :id), [])
 
   @doc "Spell4 ids to cast on the caster when a Spell4Base's cast finishes executing."
   @spec on_finish(map()) :: [non_neg_integer()]
@@ -247,7 +260,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(%{id: @assassinate_tier_8} = spell4),
     do: [@assassinate_refill | on_finish(spell4)]
 
-  def reachable(spell4), do: on_finish(spell4) ++ on_start(spell4)
+  def reachable(spell4), do: on_cast(spell4) ++ on_finish(spell4) ++ on_start(spell4)
 
   defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
   defp food(_spell4), do: []

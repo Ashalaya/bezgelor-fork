@@ -624,6 +624,16 @@ Within each area the most gameplay-relevant entries come first.
   because the server has no reading of kind 3 on a unit other than the caster. Basis: the tables (the named spells'
   names and rows) and the client function above; who casts the move in retail is not in the data. Where:
   `Spell.AuraEffects` `cc_move/6`. Status: designed, not checked in a client.
+- **Tier 8 Whirlwind opens with a hit and a pull** (2026-12-22, issue 2911). Its tooltip (516891): "On cast, deal
+  $(eff=127215.input0) physical damage to the $(spell=53597.aoeTC) farthest foes and pull them to you". Spell4 53597
+  ("Warrior - Whirlwind - T8 Damage / Pull": 5 units, Furthest, 7 m) is cast by no client row. Ours: the Tier 8 channel
+  (48302) casts it once, with its first pulse. Its CCStateSet row 210012 is a Pushback (17) that names a Pull row
+  (CCStateAdditionalData 309, state 18), the only Pushback row that does, and the named row says the move: Spell4 53596
+  ("T8 Pull (Proxy)"), a ForcedMove of kind 3 and 10 m, takes the foe toward the Warrior, 10 m at most, and stops 1.5 m
+  short as the other pulls do. Interrupt armor blocks the pull and not the damage. The other kind 3 pulls (above) still
+  move nothing. Basis: the tooltip, the rows and the spells' names. Where: `Spell.DesignedLinks` `on_cast/1`,
+  `Spell.AuraEffects` `cc_move/6`, `Spell.SupportEffects` `pull/3`. Status: client (spells, amounts, count, distance),
+  designed (the link, its moment, the direction of kind 3 here and the stop), not checked in a client.
 - **A crowd-control row delayed past the spell's earliest row lasts the extra delay longer** (2026-12-13, tester case
   C-GRAPPLE: "pulled and says Rooted but they didn't seem to be"). The cast's execution runs at the spell's earliest
   `delayTime`, and a CCStateSet row with a later delay was put on then for its `durationTime` alone, so it ended that
