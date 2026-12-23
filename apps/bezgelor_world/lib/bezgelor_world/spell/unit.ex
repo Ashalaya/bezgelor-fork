@@ -117,7 +117,7 @@ defmodule BezgelorWorld.Spell.Unit do
 
   @doc """
   Every player field `BezgelorWorld.Spell.Prerequisite`'s clauses read, from a
-  character record and the online caches: `:level, :race, :class, :faction,
+  character record and the online caches: `:level, :race, :class, :faction, :base_faction,
   :path` (the active path), `:quests` (empty; a zone's log goes in `extra`),
   `:achievements` and `:titles` (`Progress.PlayerCache`), `:tradeskills`,
   `:world_id, :world_zone_id` and `:character_id` (for ItemOnCharacter).
@@ -138,6 +138,7 @@ defmodule BezgelorWorld.Spell.Unit do
       race: Map.get(character, :race),
       class: Map.get(character, :class),
       faction: Map.get(character, :faction_id),
+      base_faction: Map.get(character, :faction_id),
       path: Map.get(character, :active_path) || 0,
       quests: QuestLog.new(),
       achievements: facts.achievements,
