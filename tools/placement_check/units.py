@@ -1,8 +1,9 @@
 """The units the project places itself, from the data files in apps/bezgelor_data/priv/data.
 
 Read: designed_spawns.json, designed_scenery.json, designed_live_event_spawns.json (every event), the targets of
-designed_spawn_moves.json, and every unit with a creature and a position in instances/*.json (spawns, doors,
-entrances, totems). Not read: the captured world (creature_spawns.json) and the client's own rows.
+designed_spawn_moves.json, the events' decoration of the capitals (designed_live_event_plugs.json), and every unit
+with a creature and a position in instances/*.json (spawns, doors, entrances, totems). Not read: the captured world
+(creature_spawns.json) and the client's own rows.
 """
 
 import glob
@@ -13,7 +14,9 @@ import subprocess
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA = 'apps/bezgelor_data/priv/data/'
 FILES = ['designed_spawns.json', 'designed_scenery.json', 'designed_live_event_spawns.json',
-         'designed_spawn_moves.json']
+         'designed_spawn_moves.json', 'designed_live_event_plugs.json']
+EDGE = 7.0         # a decoration this near a unit counts for it (geometry.R)
+SAME_PLACE = 0.05  # how BezgelorWorld.LiveEvents.Plugs.place/2 tells a unit by its place
 
 
 def working_tree(root=ROOT):
@@ -96,6 +99,29 @@ def _instance(source, doc):
     return out
 
 
+def plug_rows(reader, event):
+    """The rows of designed_live_event_plugs.json of an event."""
+    events = (reader[0](DATA + 'designed_live_event_plugs.json') or {}).get('events') or {}
+    return (events.get(event) or {}).get('plugs') or []
+
+
+def decorated(units, plugs):
+    """An event's units as they stand with its plugs up (BezgelorWorld.LiveEvents.Plugs.place/2): those in a plug's
+    way are moved or gone, and each unit of the world has the plugs to be judged with."""
+    moves = [(p['world_id'], u) for p in plugs for u in p.get('units') or []]
+    out = []
+    for unit in units:
+        mine = [p for p in plugs if p['world_id'] == unit['world']]
+        for world, move in moves:
+            if (world == unit['world'] and move['creature_id'] == unit['creature']
+                    and all(abs(a - b) <= SAME_PLACE for a, b in zip(move['at'], unit['pos']))):
+                unit = None if move.get('gone') else dict(unit, pos=_position(move['to']))
+                break
+        if unit:
+            out.append(dict(unit, plugs=mine) if mine else unit)
+    return out
+
+
 def collect(reader):
     """All units the project places, from `reader` (working_tree() or at_commit(ref))."""
     read, listing = reader
@@ -105,7 +131,8 @@ def collect(reader):
     out += _spawns('designed_scenery', (read(DATA + 'designed_scenery.json') or {}).get('spawns'))
     events = (read(DATA + 'designed_live_event_spawns.json') or {}).get('events') or {}
     for event in sorted(events):
-        out += _spawns('live_event:' + event, (events[event] or {}).get('spawns'))
+        out += decorated(_spawns('live_event:' + event, (events[event] or {}).get('spawns')),
+                         plug_rows(reader, event))
     moves = (read(DATA + 'designed_spawn_moves.json') or {}).get('moves') or []
     out += _spawns('spawn_moves', [dict(m, position=m.get('to')) for m in moves])
     for path in listing():
@@ -114,5 +141,9 @@ def collect(reader):
 
 
 def key(unit):
-    """What identifies a placement across commits: world, creature and position to the centimetre."""
-    return (unit['world'], unit['creature'], tuple(round(v, 2) for v in unit['pos']))
+    """What identifies a placement across commits: world, creature and position to the centimetre, and the event
+    decoration laid where it stands."""
+    x, _, z = unit['pos']
+    laid = tuple((p['socket_id'], p['plug_id'], p['flags']) for p in unit.get('plugs') or []
+                 if p['area'][0] - EDGE <= x <= p['area'][2] + EDGE and p['area'][1] - EDGE <= z <= p['area'][3] + EDGE)
+    return (unit['world'], unit['creature'], tuple(round(v, 2) for v in unit['pos']), laid)

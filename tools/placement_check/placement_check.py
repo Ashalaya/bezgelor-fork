@@ -41,6 +41,9 @@ SUNK = 0.4
 SLAB = 0.6
 NEAR_SPOT = 0.35
 # Units that are not meant to stand on anything, by the words of their Creature2 description.
+# "Failed Delivery" of quests 10418 (Illium) and 10432 (Thayd): "The returns heading to the SuperMall-in-the-Sky are
+# floating listlessly around Fate's Landing."
+IN_THE_AIR = {72269, 72283}
 NOT_JUDGED = re.compile(r'invisible|trigger|\blight\b|arrow|\bsign\b|hologram projector|barrier|'
                         r'\bmarker\b|flying|hover', re.I)
 VERDICTS = ('fine', 'floating', 'sunk', 'inside a prop', 'inside a collision volume', 'no surface')
@@ -97,6 +100,11 @@ def verdict(unit, seen, spot):
     return 'fine', ''
 
 
+def in_the_air(r):
+    """A creature that floats on purpose, found floating or over nothing (inside a prop it is still a finding)."""
+    return r['creature'] in IN_THE_AIR and r['verdict'] in ('floating', 'no surface')
+
+
 def not_judged(r):
     """A unit not meant to stand on anything, or drawn in place of a prop of the client's own map."""
     return bool(r.get('on_prop') or NOT_JUDGED.search(r.get('name') or ''))
@@ -104,23 +112,26 @@ def not_judged(r):
 
 def check_world(geo, world, todo, names):
     """[result] for the units (or control points) of one world: each with its verdict."""
-    from geometry import Patch, R, look, spots
+    from geometry import Patch, R, Unread, look, spots
     out = []
     buckets = collections.defaultdict(list)
     for u in todo:
-        buckets[(math.floor(u['pos'][0] / TILE), math.floor(u['pos'][2] / TILE))].append(u)
-    for (bx, bz), us in sorted(buckets.items()):
+        laid = tuple((p['socket_id'], p['plug_id'], p['flags']) for p in u.get('plugs') or [])
+        buckets[(math.floor(u['pos'][0] / TILE), math.floor(u['pos'][2] / TILE), laid)].append(u)
+    for (bx, bz, _), us in sorted(buckets.items()):
         ys = [u['pos'][1] for u in us]
         lower = [bx * TILE - MARGIN, min(ys) - 40, bz * TILE - MARGIN]
         upper = [(bx + 1) * TILE + MARGIN, max(ys) + 40, (bz + 1) * TILE + MARGIN]
         try:
-            scene, sources, bad = geo.scene(world, lower, upper)
+            scene, sources, bad = geo.scene(world, lower, upper, us[0].get('plugs') or [])
         except Exception as e:  # the archive could not be read here: every unit of the box is unknown
-            scene, sources, bad = None, {}, [('scene', repr(e))]
+            scene, sources, bad = None, {}, [Unread('scene', repr(e))]
         for u in us:
-            r = dict(u, name=names.get(u['creature'], ''))
+            r = {k: v for k, v in u.items() if k != 'plugs'}
+            r['name'] = names.get(u['creature'], '')
             if scene is None:
-                out.append(dict(r, verdict='unknown', why='no geometry read: %s' % (bad[:1] or 'empty')))
+                why = '%s: %s' % (bad[0].name, bad[0].why) if bad else 'empty'
+                out.append(dict(r, verdict='unknown', why='no geometry read: %s' % why))
                 continue
             x, _, z = u['pos']
             near = ((scene.low[:, 0] <= x + R) & (scene.high[:, 0] >= x - R)
@@ -135,14 +146,17 @@ def check_world(geo, world, todo, names):
                 found = spots(patch, u['pos'])
                 spot = found[0] if found else None
             v, why = verdict(u, seen, spot)
-            if bad and (v in ('floating', 'sunk', 'no surface') or 'the client lowers it' in why):
-                # a building piece of this box could not be read: the floor under the unit may be the missing one
-                why = 'would be %s (%s), but part of the scene could not be read: %s' % (v, why, bad[0][0].split('/')[-1])
+            missing = [b for b in bad if b.near(x, z)]
+            if missing and (v in ('floating', 'sunk', 'no surface') or 'the client lowers it' in why):
+                # a piece near the unit could not be read: the floor under it may be the missing one
+                why = 'would be %s (%s), but part of the scene could not be read: %s' % (v, why, missing[0].name.split('/')[-1])
                 v = 'unknown'
             out.append(dict(r, verdict=v, why=why, floor=seen['floor'], inside=seen['inside'],
                             spot=[round(c, 2) for c in spot[1:]] if spot else None,
                             spot_distance=round(spot[0], 2) if spot else None))
     for r in out:
+        if in_the_air(r):
+            r.update(verdict='fine', why=r['why'] + ', on purpose')
         if not_judged(r) and r['verdict'] != 'unknown':
             r['judged'] = False
         else:
@@ -164,6 +178,12 @@ def creatures():
             if flags & 0x200 or (flags & 0x1000 and r.get('creature2ArcheTypeId') != 29):
                 off_ground.add(r['ID'])
     return (names, off_ground) if names else None
+
+
+def with_plugs(controls, reader):
+    """The control points, each with the decoration of its `event` (if it names one)."""
+    return [dict(c, plugs=[p for p in placed.plug_rows(reader, c['event']) if p['world_id'] == c['world']])
+            if c.get('event') else c for c in controls]
 
 
 def run_controls(geo, controls, worlds, names):
@@ -320,7 +340,7 @@ def main(argv=None):
         todo = [u for u in every if u['world'] in args.world]
         scope_text = 'worlds %s' % ', '.join(map(str, args.world))
     worlds = set(args.world or []) | {u['world'] for u in todo}
-    controls = json.load(open(args.controls))['controls']
+    controls = with_plugs(json.load(open(args.controls))['controls'], placed.working_tree())
     names, off_ground = tables
     for u in todo + controls:
         u['off_ground'] = u.get('creature') in off_ground

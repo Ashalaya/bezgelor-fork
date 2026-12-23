@@ -75,7 +75,7 @@ It does not read the captured world (`creature_spawns.json`) or the client's own
 
 For each unit it reads the scene around the unit from the client archive, using the readers of
 `tools/traversal`. The scene holds the terrain, the collision mesh of every placed prop and every sector of
-every placed building. Doors are left out, because their open and shut states differ. Nothing is extracted or
+every placed building. For an event's units it also holds the event's decoration (below). Doors are left out, because their open and shut states differ. Nothing is extracted or
 written except the report.
 
 | Verdict | Meaning |
@@ -96,12 +96,25 @@ The client lowers a unit onto the terrain under it, by at most 2.0 m (the client
 This does not hold for a unit sent at its own height (`keep_height`, or a museum's `display`), nor above a
 prop or a building's floor (when the terrain lies just under such a floor, the client can still draw the unit
 sunk into it: the check does not see that), nor for a unit that hovers, swims or is tipped over. Where a piece of the
-scene could not be read, such a unit is unknown, as the missing piece may be its floor. The client also draws a unit
+scene could not be read and may reach the unit, such a unit is unknown, as the missing piece may be its floor. The client also draws a unit
 less than 2 m under the terrain on the ground; the check still reports it as sunk, because the server has it there.
 
 A unit is counted but not judged when it is drawn in place of a prop of the client's own map
 (`active_prop_id`), or when its Creature2 description says it is invisible, a trigger, a light, a
 sign, an arrow, a marker, a barrier, a hologram projector, flying or hovering.
+
+### The decoration of an event
+
+During an event the client can lay another map (a plug) on a part of a capital (a socket), and the server moves or
+drops the units in it. The rows are in `designed_live_event_plugs.json`. The check judges the units of an event as
+they stand with that decoration:
+
+* Units in a socket's `moves` are judged at their new place, and those in `gone` are left out.
+* The ground of the socket is the city's and the plug's, mixed by the weight the plug map holds for each point, as
+  the client mixes them. Near the socket's edge the city's ground usually counts alone.
+* The plug's props stand there, and the city's props that are marked to give way to a plug do not.
+
+Units that are not of the event are judged without decoration, and the captured units of a city are not judged at all.
 
 ## Control points
 
@@ -112,14 +125,18 @@ control points and which were not.
 
 The file holds only positions from our own data and the expected verdicts. It holds no number read from the
 client's map files. To add a control point, take a unit whose verdict is known, for example from a position
-that was fixed after a report from a test, and add both its old and its new position.
+that was fixed after a report from a test, and add both its old and its new position. A control point with an `event`
+is judged with that event's decoration.
 
 ## Limits
 
 * A free spot shows where a player can stand, not that a player can walk there. `tools/traversal/world_trace.py`
   checks a walk.
 * Units meant to float, such as a balloon or a flying creature, are reported as floating unless their
-  description says so.
+  description says so or their creature is listed in `IN_THE_AIR` (`placement_check.py`) with the reason.
+* The check sees the client's props, not our units: a present that lies on another present shows as floating.
+* A building placed without a dressing is read as its walls and floors only. If something furnishes it, a unit inside
+  that furniture counts as fine.
 * A unit counts as inside a prop when a ray straight up and a ray straight down both cross the prop's surface
   an odd number of times. A prop with an open collision mesh, or one made of separate sheets (a roof above and a
   floor below), can still give a wrong answer; the report names the prop so that it can be looked at.
