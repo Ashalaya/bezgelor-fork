@@ -27,9 +27,10 @@ defmodule BezgelorWorld.Path.Settler do
       and the lower ones not standing yet, from the supply satchel and the
       bags together, as the client counts them; it lasts
       durationPerBundleMs, and building it again while it stands adds a bundle
-      (up to maxBundleCount); its spell4IdDisplay is cast on players near the
-      depot (within #{30} units) when built and every #{30} s while it stands
-      (buff stations), as live improvements buffed passers-by; an effect whose
+      (up to maxBundleCount); its spell4IdDisplay is the station's to give, to
+      who uses it, or, where no station has it as its activation spell, is cast
+      on players near the depot (within #{30} units) when built and every #{30} s
+      while it stands (`SettlerStructures.cast_by_use?/2`); an effect whose
       row names no duration holds for #{35} s from each cast (`hold_ms/0`);
     * the build credits the builder's hub mission with the group's
       contribution (contributionValue + perTierBonusContributionValue x tier),

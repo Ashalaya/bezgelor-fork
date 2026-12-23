@@ -8658,10 +8658,11 @@ messages; everything below is ours.
   for some (derived: 0x140684a40, 0x1406848f0). It stands
   durationPerBundleMs (300 s when 0) per bundle, rebuilding adds a bundle up to
   maxBundleCount; its spell4IdDisplay is cast on players within 30 units of
-  the depot when built and every 30 s while it stands, except a spell that puts
-  up an action bar of its own (the Attribute, Resistance and Combat Aid
-  selectors, the Bazooka Dispenser), which only its station casts, on the player
-  who uses it (`SettlerStructures.cast_by_use?/2`, report 3305). An effect of that spell
+  the depot when built and every 30 s while it stands, except the activation
+  spell of the unit that stands for the tier, which only that station casts, on
+  the player who uses it (`SettlerStructures.cast_by_use?/2`, report 3305, GitHub
+  2580; client: the station's activation spell is the tier's display spell, a
+  2 s cast within 3 units, and the buff has 10 to 60 minutes of its own). An effect of that spell
   whose row names no duration holds for 35 s from each cast, one pulse and a
   margin: it ends soon after the player leaves the station's area or the
   improvement ends (`Settler.hold_ms/0`, `Spell.AuraEffects.bounded/2`;

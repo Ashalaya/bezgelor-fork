@@ -715,7 +715,7 @@ defmodule BezgelorWorld.Zone.PathHooks do
     end
   end
 
-  # Cast an improvement's spell on the players near its depot (buff stations). Not a selector's, which its
+  # Cast an improvement's spell on the players near its depot (an "Aura Buff"). Not a station's, which the
   # station casts on who uses it (`SettlerStructures.cast_by_use?/2`).
   defp pulse_improvement(state, position, group, tier, improvement, effect) do
     spell = Map.get(improvement, :spell4IdDisplay, 0)

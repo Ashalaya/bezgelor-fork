@@ -60,13 +60,16 @@ defmodule BezgelorWorld.Path.SettlerStructuresTest do
     assert SettlerStructures.units(group(2135), 0) == [{47_566, 0, 0}]
   end
 
-  test "a tier whose spell puts up a bar to choose from is cast by using its station only (report 3305)" do
+  test "a tier whose station has its spell as activation spell is cast by using the station only (report 3305)" do
     # Attribute Boost Selector of Everstar Grove, and the Grimvault's Bazooka Dispenser.
     assert SettlerStructures.cast_by_use?(group(732), 0)
     assert SettlerStructures.cast_by_use?(group(2134), 0)
-    # Plain buffs go on reaching everyone near the depot: Maximum Health Booster, Shield Charging Booster.
-    refute SettlerStructures.cast_by_use?(group(733), 0)
-    refute SettlerStructures.cast_by_use?(group(12), 0)
+    # So are the plain buffs of a station: Maximum Health Booster, Shield Charging Booster.
+    assert SettlerStructures.cast_by_use?(group(733), 0)
+    assert SettlerStructures.cast_by_use?(group(12), 0)
+    # An aura has no station and reaches everyone near the depot: "HP Regen Aura Buff" (27380), "Sanctuary Aura Buff".
+    refute SettlerStructures.cast_by_use?(group(1432), 0)
+    refute SettlerStructures.cast_by_use?(group(696), 0)
     # Divine Blessings puts up a bar too, but has no station to use.
     assert SettlerStructures.units(group(2165), 0) == []
     refute SettlerStructures.cast_by_use?(group(2165), 0)
