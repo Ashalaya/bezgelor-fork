@@ -333,7 +333,8 @@ defmodule BezgelorWorld.Quest.KillDropsTest do
       assert progress_7897(at) == 0
 
       pieces = zone |> bags() |> Enum.map(& &1.drop.count) |> Enum.sum()
-      Instance.loot(zone, guid, :vacuum)
+      # (the quest bags alone: a real item would go to the database, which a second zone of a test has not got)
+      for bag <- bags(zone), do: Instance.loot(zone, guid, {:loot_item, bag.id})
       assert eventually(fn -> progress_7897(at) == pieces end, 3_000)
     end
 
