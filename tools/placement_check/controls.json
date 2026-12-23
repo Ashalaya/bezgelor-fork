@@ -25,6 +25,10 @@
     {"world": 3094, "creature": 72512, "label": "SuperMall, Main Event barrier before its move", "position": [297.171, -861.264, 272.466], "expect": "inside a prop"},
     {"world": 3094, "creature": 72512, "label": "SuperMall, Main Event barrier after its move", "position": [297.171, -860.718, 272.466], "expect": "fine"},
     {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead before its move", "position": [344.122, -907.3, 226.641], "expect": "no surface"},
-    {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead after its move", "position": [343.621, -906.62, 229.14], "expect": "fine"}
+    {"world": 3094, "creature": 68415, "label": "SuperMall, bobblehead after its move", "position": [343.621, -906.62, 229.14], "expect": "fine"},
+    {"world": 22, "event": "winterfest", "creature": 72667, "label": "Illium with the Winterfest decoration, shopper on the mixed ground", "position": [-3491.07, -884.85, -996.25], "expect": "fine"},
+    {"world": 22, "event": "winterfest", "creature": 67869, "label": "Illium with the Winterfest decoration, package recipient near a socket's edge, where the city's ground counts", "position": [-3530.471, -878.089, -934.436], "expect": "fine"},
+    {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, vendor in the Protostar teleporter's pad", "position": [-3485.0424, -884.964, -994.7519], "expect": "inside a prop"},
+    {"world": 22, "event": "winterfest", "creature": 72585, "label": "Illium with the Winterfest decoration, 1 m west of that vendor", "position": [-3486.0424, -884.964, -994.7519], "expect": "fine"}
   ]
 }
