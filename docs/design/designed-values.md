@@ -4779,6 +4779,29 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
+- **The show in Fallen Stars** (2026-12-23, #3061): of the band "Fallen Stars" (9621, The Defile) has the player gather,
+  only the Webbed and the Devoured Singer stood in the world, so its third step could not be done.
+  - From [a recording of the quest](https://www.youtube.com/watch?v=mY0718xJaSU&t=4126) (2015, to a quarter of a second):
+    a freed singer says their line as the trap bursts, stands for 5 s and runs off; the Desynced Singer and the dead lead
+    stay; the lead chosen answers at once and stays; at the hand-in the screen goes black within 0.8 s and a scene of
+    55 s plays, with the player among the dancers and without Clay; then the band is on the stage: its cameras, texts,
+    spotlights, bursts and who stands where in the crowd. From
+    [another one](https://www.youtube.com/watch?v=b_yEzfOB2Mo) (2017): a passer-by sees the band too, and
+    fireworks 1.5 and 3.5 s apart, by turns.
+  - Derived: the places of the Sticky, the Desynced and the Lead Singer (65054, 65056, 65057), their steps' markers; the
+    ring the Desynced Singer goes, Spline2 20835; where the three who may lead stand (Jabbithole's sightings) and the
+    way the freed Sticky Singer runs, along the sightings of her; who appears in the scene and in the concert, the
+    creatures named for it (Creature2 "GC133" and "Q9621 Vignette Finale NPC"), at the stage's and the crowd's
+    WorldLocation2 rows; that their dances, and the fireworks of the unit 65307, are their Creature2ActionSets, which
+    the client plays; that a concert is for everybody in the camp: its creatures have no visibility prerequisite, as the
+    three to choose from do.
+  - Guess: the pace of the Desynced Singer, 3 m/s, the most common of captured patrols; the ways the Webbed and the
+    Devoured Singer run, and that they all run 6 m/s; which way the three leads look; Nicette's and Guyen's answers, by
+    their characters (613007, 613011; Morgano's, 613008, is on the recording); which woman of the crowd is Belle Walker;
+    a concert of **10 minutes** (the recording of one ends after 5, with the band still on); that the last hand-in's lead
+    sings, and a second hand-in with the same lead only makes the concert longer.
+  Where: `Scripts.FallenStars`, `Cinematic.FallenStars`, `CORRECTED_PLACES` and `PATROLS` of
+  `tools/designed_spawns/generate.py`. Status: reference (what the recordings show), derived, guess (as listed).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the

@@ -257,7 +257,20 @@ SIM_CORE_FLOOR = ("stands on the open floor between the room's entrance pad and 
                   "floor, and ran through the console platform (GitHub #2261)")
 TRANSPORT_SEEN = ("where Jabbithole's users saw the Transport to Space Station Venture, on the step's marker ("
                   "https://web.archive.org/web/20170915170635/http://www.jabbithole.com/npcs/transport-to-space-station-venture-28)")
+LEAD_SEEN = ("where Jabbithole's users saw them, in the camp of their faction (https://datacube.nexus), on the floor of the "
+             "client's collision mesh; turned to the camp's stage, a guess")
 CORRECTED_PLACES = {
+    # "Fallen Stars" (Exile 9621, Dominion 9618; GitHub #3061): the last step's target group holds the leads of both factions,
+    # and the rule stood all six on one ring round the Exile camp's marker. Jabbithole's users saw each of them in the
+    # camp of their own faction; the height is the floor's in the client's collision mesh. Each looks to the camp's stage
+    # (WorldLocation2 47080 and 46800), a guess.
+    (1061, 65070, 9621): ((3989.0, -933.96, -4369.0), LEAD_SEEN, -0.1505),
+    (1061, 65072, 9621): ((3982.0, -935.12, -4384.0), LEAD_SEEN, -0.4707),
+    (1061, 65074, 9621): ((3969.0, -935.12, -4378.0), LEAD_SEEN, -0.6868),
+    (1061, 63620, 9621): ((4125.0, -935.94, -4391.0), LEAD_SEEN, -0.4441),
+    (1061, 64909, 9621): ((4138.0, -935.01, -4385.0), LEAD_SEEN, -0.2077),
+    # (Ambar was seen at (4141, -4406), on a door of the client's map: she stands 1 m beside it.)
+    (1061, 64914, 9621): ((4142.0, -934.95, -4406.0), LEAD_SEEN, -0.2181),
     # Two units that #2829 added on the quest props' top-up rings (Grimvault, world 1061), found by the placement check
     # (tools/placement_check): each stands at the nearest spot where a player can stand, which the check lists, so the
     # quest's use of it (an 'activate' unit, 5 m reach) is unchanged.
@@ -432,6 +445,15 @@ CORRECTED_PLACES = {
     (22, 30560, 6613): ((-2049.3, -743.0872, -3769.503),
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
 }
+
+# Units that walk a spline of the client's (Spline2), as captured spawns do: (world, creature, quest) -> (spline, client
+# spline mode, pace in m/s, why).
+PATROLS = {
+    # "Fallen Stars" (GitHub #3061): the ring of 18 m round the Exanite Resonance Tower that begins at the step's marker
+    # (WorldLocation2 46995). Mode 2 goes round and round; the table has no times for it, so the pace is a guess.
+    (1061, 65056, 9621): (20835, 2, 3.0, "goes round Spline2 20835, which begins at the marker and on which Jabbithole's "
+                                         "users saw her some 80 times"),
+}
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
 # pair drop to the floor while the other stayed at its height.
@@ -472,6 +494,9 @@ PLACED_REPEATABLES = {
     # stands there from them and this entry places nothing while it does.
     7488: "Electrical Disturbance, Crimson Badlands level 50 daily: the second Surge Beacon Placement 36373 at objective "
           "13569's marker 28609",
+    # GitHub #3061: only the Webbed and the Devoured Singer of the Exiles' quest are captured; nobody else of it stood anywhere.
+    9621: "Fallen Stars, The Defile level 50 daily (Exile): the Sticky, Desynced and Lead Singer 65054, 65056, 65057 at their "
+          "steps' markers 46989, 46995, 46789, and the three who may lead the band, 65070, 65072, 65074, in Hope's Dare",
 }
 
 # Quests whose several units of one creature may stand near each other (the 40 m same-creature spacing, `NEARBY`, is
@@ -3048,6 +3073,17 @@ def main():
                 e['provenance'] = how[0] if how else 'derived'
 
     correct_places()
+
+    def set_patrols():
+        for key, (spline, mode, speed, why) in sorted(PATROLS.items()):
+            hits = [e for e in out if (e['world_id'], e['creature_id'], e['quest_id']) == key]
+            if len(hits) != 1:
+                sys.exit('PATROLS: creature %d of quest %d in world %d matches %d placed units, not 1'
+                         % (key[1], key[2], key[0], len(hits)))
+            hits[0].update(patrol_path_id=spline, patrol_mode=mode, patrol_speed=speed)
+            hits[0]['basis'] += '; ' + why
+
+    set_patrols()
 
     # Units that stand on captured checklist units (#1261). An ActivateTargetGroupChecklist objective (type 14) whose
     # units the capture never saw, whose QuestDirection lists one entry per unit of its count, each within
