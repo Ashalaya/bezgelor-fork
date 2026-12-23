@@ -25,7 +25,11 @@ defmodule BezgelorWorld.Spell.Auras do
       keeps its applications on separate timers. Other spells replace an
       earlier application of the same spell and, with a cap above 1, carry
       one more stack (up to the cap; the client shows the count,
-      ServerSpellBuffsUpdate). A cast competing for a slot in a full group
+      ServerSpellBuffsUpdate). With a cap above 1, a spell that does
+      nothing but change its target's size (Build Snowlopp) keeps an
+      application for each cast instead: the client multiplies the unit's
+      size when a cast lands (0x1405d8c60) and divides it again when that
+      cast is removed (0x1405d8a50), so a replaced one would undo its change. A cast competing for a slot in a full group
       replaces the application with the lowest Spell4.stackPriority (oldest
       first). When every application outranks it, the new one is refused.
 
@@ -138,8 +142,9 @@ defmodule BezgelorWorld.Spell.Auras do
   defp add_application(auras, aura, stack_count, rule, candidates) do
     # Every ranked Bolster cast takes its own slot, with its own tick and
     # expiry timers. Only the effects of that cast share the application.
+    # So does every cast of a stacking spell that only changes the size.
     {same, others} =
-      if rule.group == @bolster_stack_group,
+      if rule.group == @bolster_stack_group or (rule.cap > 1 and size_only?(aura.spell4_id)),
         do: {[], candidates},
         else: Enum.split_with(candidates, &(&1.spell4_id == aura.spell4_id))
 
@@ -280,6 +285,13 @@ defmodule BezgelorWorld.Spell.Auras do
     }
   end
 
+  # SpellEffectType Scale.
+  @scale 18
+  defp size_only?(spell4_id) do
+    rows = Store.get_spell4_effects(spell4_id)
+    rows != [] and Enum.all?(rows, &(Map.get(&1, :effectType) == @scale))
+  end
+
   defp priority(aura), do: rule(aura.spell4_id).priority
   defp oldest(app), do: app |> Enum.map(&(&1[:applied_at] || 0)) |> Enum.min()
 
@@ -374,7 +386,7 @@ defmodule BezgelorWorld.Spell.Auras do
   type 59, read Power Charge's stacks off the holder). Several effect rows
   of a single application contribute one count.
   """
-  @spec stack_counts(t()) :: %{non_neg_integer() => non_neg_integer()}
+  @spec stack_counts(t() | [map()]) :: %{non_neg_integer() => non_neg_integer()}
   def stack_counts(auras), do: stack_totals(caster_stacks(auras))
 
   @doc "Sum per-caster stack counts by spell without grouping the applications again."

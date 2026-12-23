@@ -45,7 +45,15 @@ defmodule BezgelorWorld.TeleportShortcuts do
   alias BezgelorWorld.BugReport.Context
   alias BezgelorWorld.{Challenge, DesignedSpawns, Escorts}
   alias BezgelorWorld.PlayerCommands
-  alias BezgelorWorld.Quest.{Communicator, Info, ObjectiveRules, QuestLog, Relations}
+
+  alias BezgelorWorld.Quest.{
+    Communicator,
+    Info,
+    ObjectiveRules,
+    QuestLog,
+    Relations,
+    ZoneAbilities
+  }
 
   @key :tp_offered
   @list_max 8
@@ -786,8 +794,9 @@ defmodule BezgelorWorld.TeleportShortcuts do
 
   @doc """
   The creatures (with a spawn, captured or designed) whose kill, activation or interaction
-  advances `objective` (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`). Also read by `/c why
-  quest` (`BezgelorWorld.Why.Objective`).
+  advances `objective` (`BezgelorWorld.Quest.ObjectiveRules.matches?/3`), without those its quest
+  ability refuses as already friendly (`BezgelorWorld.Quest.ZoneAbilities.friendly_spent?/1`). Also
+  read by `/c why quest` (`BezgelorWorld.Why.Objective`).
   """
   @spec objective_creatures(map()) :: [non_neg_integer()]
   def objective_creatures(objective) do
@@ -803,11 +812,25 @@ defmodule BezgelorWorld.TeleportShortcuts do
   end
 
   defp matching_creatures(objective) do
+    spell4_id = ZoneAbilities.spell_for(Map.get(objective, :id))
+    friendly_done? = spell4_id != nil and ZoneAbilities.friendly_spent?(spell4_id)
+
     for %{id: id} <- creature_index(),
         Enum.any?([:kill, :activate, :interact], fn kind ->
           ObjectiveRules.matches?(objective, {kind, id}, MapSet.new(Relations.target_groups(id)))
         end),
+        not (friendly_done? and friendly?(id)),
         do: id
+  end
+
+  # Friendly to the players of either faction: Rowsdower Roundup refuses it (`ZoneAbilities.friendly_spent?/1`).
+  defp friendly?(creature_id) do
+    creature = %{
+      faction: BezgelorWorld.CreatureProperties.faction(creature_id),
+      creature_id: creature_id
+    }
+
+    Enum.all?([166, 167], &BezgelorWorld.Faction.at_peace?(&1, %{}, creature))
   end
 
   # Two units in front of the spawn, turned to face it. Forward is (-sin yaw, -cos yaw).

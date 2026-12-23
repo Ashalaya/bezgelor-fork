@@ -65,6 +65,34 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert map_size(auras) == 2
     end
 
+    test "a stacking spell that only changes the size keeps every cast (Build Snowlopp)" do
+      # The client multiplies the unit's size for each cast that lands and divides it for each that is removed
+      # (0x1405d8c60, 0x1405d8a50), so a cast that replaced the one before would undo its growth.
+      snowlopp = 30_858
+
+      {auras, events} =
+        Enum.reduce(1..3, {%{}, []}, fn n, {auras, events} ->
+          {auras, more} = add(auras, aura(snowlopp, id: n, cast: n, duration: 0))
+          {auras, events ++ more}
+        end)
+
+      assert Enum.sort(Map.keys(auras)) == [1, 2, 3]
+      assert Enum.all?(events, &match?({:added, _}, &1))
+      assert Auras.stack_counts(auras) == %{snowlopp => 3}
+
+      # Up to the group's cap (284: 5): the sixth takes the place of the oldest, by its time and not by its id.
+      auras =
+        for {cast, at} <- [{16, 1}, {15, 2}, {14, 3}, {13, 4}, {12, 5}], reduce: %{} do
+          auras -> auras |> add(aura(snowlopp, id: cast, cast: cast, duration: 0), at) |> elem(0)
+        end
+
+      {auras, events} = add(auras, aura(snowlopp, id: 11, cast: 11, duration: 0), 6)
+      assert map_size(auras) == 5
+
+      assert [{:removed, %{effect_unique_id: 16}, :replaced}, {:added, %{effect_unique_id: 11}}] =
+               events
+    end
+
     test "Power Charge stacks to its cap of 2 (one application carries the count)" do
       {auras, _} = add(%{}, aura(@power_charge, id: 1, cast: 1, duration: 0))
       {auras, e2} = add(auras, aura(@power_charge, id: 2, cast: 2, duration: 0))

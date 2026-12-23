@@ -16,6 +16,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
 
   alias BezgelorProtocol.Packets.World.{
     LootItem,
+    ServerChannelUpdateLoot,
     ServerCombatReward,
     ServerCommunicatorMessage,
     ServerEntityStatUpdateInteger,
@@ -2087,6 +2088,18 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
   defp source_label({:public_event, event_id}), do: "public event #{event_id}"
   defp source_label(quest_id), do: "quest #{quest_id}"
 
+  # The chat line of the money a quest pays, "You receive 74 Silver, 84 Copper", which the client writes for looted
+  # money too (ServerChannelUpdateLoot). Not for what public events, challenges and matches pay (`reward/2`) nor for
+  # another currency: no recording of their lines was found.
+  @credits 1
+  defp paid_line(info, @credits, amount) when amount > 0 do
+    if Map.get(info, :reward_source, :quest) == :quest,
+      do: [player(%ServerChannelUpdateLoot{currency_id: @credits, amount: amount})],
+      else: []
+  end
+
+  defp paid_line(_info, _currency_type, _amount), do: []
+
   # A run's ColdCash (`Run.payout/2`): a Signature account gets a quarter more, rounded down (20 -> 25, 30 -> 37,
   # as the recordings show); every other account gets the amount.
   defp run_amount(account_id, amount) when is_integer(account_id) do
@@ -2380,12 +2393,7 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     shown = Map.get(info, :quest_spells) || Abilities.wanted(log(info))
     info = info |> Map.put(:quest_spells, shown) |> Map.put(:quests, log)
 
-    {info, out} =
-      Enum.reduce(events, {info, []}, fn event, {info, out} ->
-        {info, more} = perform(info, event)
-        {info, out ++ more}
-      end)
-
+    {info, out} = carry_out(info, events)
     {info, counted} = count_finished_quests(info, events)
     {info, credited} = credit_completed_quests(info)
     {info, {removals, additions}} = sync_quest_abilities(info)
@@ -2395,6 +2403,31 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
     # as done while the client still holds its shortcut gives a spell row with no text above
     # it, which QuestLog.lua's ResizeRight cannot measure (#1954, Unnatural Selection 6918).
     {info, removals ++ out ++ counted ++ credited ++ additions}
+  end
+
+  # The events in their order. At a hand-in the player is told the quest is completed before they are told of its
+  # rewards, as on retail: the chat has "Quest Completed", then the experience, then the money. Only that packet goes
+  # ahead: what follows from the state change here comes after the rewards, where its event is.
+  @reward_events ~w(item xp currency reputation tradeskill_xp account_currency grant_tradeskill rotation_essence)a
+  defp carry_out(info, events) do
+    completed = QuestLog.state(:completed)
+
+    {info, out, _rewards_at} =
+      Enum.reduce(events, {info, [], nil}, fn event, {info, out, rewards_at} ->
+        {info, more} = perform(info, event)
+
+        case event do
+          {:send, %ServerQuestStateChange{state: ^completed}} when is_integer(rewards_at) ->
+            [told | follows] = more
+            {info, List.insert_at(out, rewards_at, told) ++ follows, rewards_at}
+
+          _ ->
+            rewards_at = rewards_at || if(elem(event, 0) in @reward_events, do: length(out))
+            {info, out ++ more, rewards_at}
+        end
+      end)
+
+    {info, out}
   end
 
   # A quest handed in moves the steps of other quests that count finished quests
@@ -2568,12 +2601,13 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
             })
 
             {info,
-             [
-               player(%ServerCombatReward{
-                 stat: ServerCombatReward.currency_stat(currency_type),
-                 new_value: total
-               })
-             ]}
+             paid_line(info, currency_type, amount) ++
+               [
+                 player(%ServerCombatReward{
+                   stat: ServerCombatReward.currency_stat(currency_type),
+                   new_value: total
+                 })
+               ]}
 
           {:error, reason} ->
             Logger.warning(
@@ -2773,6 +2807,17 @@ defmodule BezgelorWorld.Zone.PlayerQuests do
       _ -> false
     end
   end
+
+  # The Eldan Power Controller and the Eldan Fail-Safe of "Terminated!" (5696).
+  @kept_when_used [24_931, 24_934]
+
+  @doc """
+  Does the unit stay in the view of the player who has used it and has nothing left to do with it? The two consoles of
+  "Terminated!" (5696) do in the recording of the quest: the client draws each done by a gate of its own (Creature2
+  `prerequisiteIdPriority00`: 8346, the first step of 5696; 12091, the quest achieved), and it offers no use of them.
+  """
+  @spec kept_when_used?(non_neg_integer()) :: boolean()
+  def kept_when_used?(creature_id), do: creature_id in @kept_when_used
 
   @doc """
   Does the client give the unit of `creature_id` a look of its own once its checklist bit is set:
