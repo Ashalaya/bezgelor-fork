@@ -18865,6 +18865,10 @@ its own label and basis.
   into a cage, and a flea that ran home half way could not be: GitHub #2733); no
   source gives their range. Where: `Scripts.RuinsOfKelVoreth` `@flea_leash`.
   Status: to tune.
+- **A flea in a Bone Cage cannot deflect the clamp's killing blow**, nor can a
+  shiphand the one of Administering Medicine; a player deflects as ever. Guess:
+  the row takes ten times the flea's health and the cage is spent after it, so
+  a 5 % chance to live reads as a fault. Where: `Spell.Caster` `killing_row?/3`.
 - **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
   the Blood Pit from the start of the run to its end; a player or Bloodsucker
   Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is

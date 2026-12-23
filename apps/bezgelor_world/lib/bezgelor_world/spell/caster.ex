@@ -7060,6 +7060,11 @@ defmodule BezgelorWorld.Spell.Caster do
   defp friendly_hit?(victim, spell4),
     do: spell4.id in @friendly_damage_spells and Unit.attackable?(victim) and victim.alive? and victim.health > 0
 
+  # Such a row on the friend it is meant for is no attack to be deflected (designed): with the 5 % every creature deflects,
+  # one flea in twenty lived in a Bone Cage, which is spent after it. A player in the cage is a foe and deflects as before.
+  defp killing_row?(victim, caster_unit, spell4),
+    do: friendly_hit?(victim, spell4) and not can_damage?(victim, caster_unit)
+
   defp can_apply_periodic_damage?(victim, caster_unit),
     do: can_damage?(victim, caster_unit) and not Map.get(victim, :invulnerable?, false)
 
@@ -7166,6 +7171,7 @@ defmodule BezgelorWorld.Spell.Caster do
 
     opts = Keyword.put(opts, :spell4_id, spell4.id)
     opts = if opts[:defer_hit], do: Keyword.put(opts, :defer_shield, true), else: opts
+    opts = if killing_row?(victim, caster_unit, spell4), do: Keyword.put(opts, :no_deflect, true), else: opts
 
     case DamageCalculator.calculate(attacker(caster_unit), victim, effect, opts) do
       :deflect ->
