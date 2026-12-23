@@ -18450,6 +18450,9 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   friendly), guess for where the force field stands and that the three are the two Vanguards and he. Where: `STAGES[433]` in the generator. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
+- **Coup de Grace: Lieutenant Feraakh's death counts for 1829 also when he falls before anyone has been to "Find Arsenax Severus" (1828).** Basis: ours. He
+  stands in his yard (WL39437) from Rhadman's death on, 70 m from the place of 1828 (WL38947), and does not come back, so a group that met him first
+  could not finish. Where: `early_kills` of event 434 (`DEFS[434]` in the generator). Status: guess.
 - **All Aboard's train: three cars on the client's splines 4508, 15012 and 14981 leave when Ayita has spoken and stop after 180 s; planting (190) and the wait
   for the trap (1887) share those 180 s (`same_clock`, the same video at 556 s and 684 s); the lever keeps the
   cabin's shields down for 30 s; the first wave comes 30 s after the blast.** Basis: derived (units and splines of PE432: the lead car's takes 179.7 s, the

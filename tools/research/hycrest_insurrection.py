@@ -830,10 +830,12 @@ STAGES[434] = {
         tr('find', 'done:1827', [sp(48617, 's434_feraakh', wl=FERAAKH, dx=0, dz=0, aggro=False), npc(51122, 's434_guard', FIND, dx=0, dz=0)]),
     ],
 }
-DEFS[434] = {'sequence': [[1841], [1823], [1824], [1826, 1827], [1828], [1829]], 'counts': {'1827': 1}, 'credit': {'1827': {'kill': [48613]}}}
+DEFS[434] = {'sequence': [[1841], [1823], [1824], [1826, 1827], [1828], [1829]], 'counts': {'1827': 1}, 'credit': {'1827': {'kill': [48613]}},
+             # (Feraakh stands in his yard from Rhadman's death on, 70 m from the place of 1828, and does not come back)
+             'early_kills': [1829]}
 BASIS[434] = ('Objectives 1841 (escort Lysion Sinnatus, TG6836 = 17777 / 18426 / 21647, to the Warblimp controls), 1823 (help him hack the controls: a Control Panel 48597, TG6821, WL38945), 1824 (protect him while he disables the Warblimps: three waves), 1826 + 1827 (incite the citizens and kill Major Rhadman in the Town Square, WL38946), '
               '1828 (find Arsenax Severus, WL38947) and 1829 (kill Lieutenant Feraakh, WL39437; flag 0x10) (derived). "Escort and protect Lysion on his way to the controls ... while he is working on the controls, protect him from three waves; during the last wave Twilo Pim can appear: a 61k health boss who likes to drop landmines ... incite the citizens to rebel and kill '
-              'Major Rhadman, a pretty fast boss that moves among players; when you incite the citizens they help you in the fight ... kill Lieutenant Feraakh, whose trickiest move is an AoE that blinds" (' + ML + '; ' + GS + '). The citizens\' help is a hit of 1.5% of his health for each one incited (guess); the escort is a walk of 3.6 m/s that waits for a player (guess).')
+              'Major Rhadman, a pretty fast boss that moves among players; when you incite the citizens they help you in the fight ... kill Lieutenant Feraakh, whose trickiest move is an AoE that blinds" (' + ML + '; ' + GS + '). Feraakh can be fought as soon as Rhadman is down; if he falls before anyone has been to the place of 1828, his death counts when 1829 opens (ours: he does not come back). The citizens\' help is a hit of 1.5% of his health for each one incited (guess); the escort is a walk of 3.6 m/s that waits for a player (guess).')
 
 # 445 Regroup ---------------------------------------------------------------------------------------------------------------------------------------------
 STAGES[445] = {'name': 'Regroup', 'triggers': []}
@@ -1546,7 +1548,7 @@ def definitions():
             e['counts'] = d['counts']
         if d.get('credit'):
             e['credit'] = d['credit']
-        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only', 'script_activates'):
+        for key in ('may_fail', 'retry', 'same_clock', 'succeed_with', 'script_only', 'script_activates', 'early_kills'):
             if d.get(key):
                 e[key] = d[key]
         if d.get('locations'):
