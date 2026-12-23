@@ -800,6 +800,8 @@ defmodule BezgelorWorld.Zone.Creatures do
     :tag,
     :node_display,
     :scurried,
+    :held_stand,
+    :mimic,
     :pose,
     :still,
     :door_open,
