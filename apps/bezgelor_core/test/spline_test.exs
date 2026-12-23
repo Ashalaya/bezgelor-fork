@@ -177,6 +177,23 @@ defmodule BezgelorCore.SplineTest do
       assert {:spline_patrol_moved, _ai, _position} = AI.tick(ai, %{})
     end
 
+    test "a pause on a walk between points goes on to the point it was walking to, and does not cut a longer one short" do
+      Process.put(:ai_clock, 1_000)
+      points = for x <- [0.0, 30.0], do: %{position: {x, 0.0, 0.0}, pause_ms: 0}
+      ai = AI.new({0.0, 0.0, 0.0}, patrol_waypoints: points, patrol_speed: 3.0)
+      {:start_patrol, ai} = AI.tick(ai, %{position: {0.0, 0.0, 0.0}})
+      {x, _, _} = here = AI.current_position(ai, 3_000)
+      assert x > 0.0 and x < 30.0
+
+      ai = ai |> AI.pause_patrol(3_000, 4_000) |> AI.pause_patrol(3_000, 1_000)
+      Process.put(:ai_clock, 6_999)
+      assert AI.tick(ai, %{position: here}) == :none
+      Process.put(:ai_clock, 7_000)
+      assert {:start_patrol, ai} = AI.tick(ai, %{position: here})
+      assert hd(ai.movement_path) == here
+      assert {30.0, _, _} = AI.current_position(ai, 60_000)
+    end
+
     test "a pause leaves a fight and a creature without a patrol alone" do
       fighting = AI.enter_combat(AI.new({0.0, 0.0, 0.0}, patrol_spline: spline(2)), 99)
       assert AI.pause_patrol(fighting, 0, 1_000) == fighting

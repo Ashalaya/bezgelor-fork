@@ -276,7 +276,7 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
       hidden = hidden(c)
       for creature <- own, do: refute(unit(c, creature).entity.guid in hidden)
 
-      # The honey round the Sticky Singer lies there for either quest, at every step.
+      # The honey round the Sticky Singer lies there for either quest, before her step as well.
       honey =
         for u <- Instance.creatures_in_range(zone, @sticky_marker, 25.0, false),
             u.entity.creature_id == 64_947,

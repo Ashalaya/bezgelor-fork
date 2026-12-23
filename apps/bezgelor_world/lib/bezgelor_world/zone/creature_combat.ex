@@ -2174,6 +2174,7 @@ defmodule BezgelorWorld.Zone.CreatureCombat do
   def script_pause_patrol(%{ai: %{state: state, patrol_enabled: true}} = c, now, ms) when state in [:idle, :patrol] do
     position = current_position(c, now)
     send_commands(c, CreatureMovement.stop_commands(position))
+    c = Map.put(c, :move, nil)
     %{c | ai: AI.pause_patrol(c.ai, now, ms), entity: %{c.entity | position: position}}
   end
 
