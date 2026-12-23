@@ -70,9 +70,11 @@ defmodule BezgelorWorld.Zone.LiveEventPlugs do
   # A plug's own ground (flag 1) goes with it, from under who stands in its rectangle, and its props from under who stands
   # on one: up to 19 m of fall that no player chose. It costs nothing (`BezgelorWorld.Zone.FallDamage`). Anywhere else a
   # fall is the player's own. Who is on a place that only the plug makes, by the list, has a move due then
-  # (`info[:off_the_ground]`: the row, and when it was last asked for); on a floor of the city nobody has.
+  # (`info[:off_the_ground]`: the row, and when it was last asked for); on a floor of the city nobody has. A taxi's rider
+  # stands on nothing: it is set down on the city's floor.
   defp ground_goes(state, guid, going) do
-    with %{^guid => %{position: position}} <- state.entities do
+    with nil <- state.player_info[guid][:taxi],
+         %{^guid => %{position: position}} <- state.entities do
       case Enum.find(going, &SafeSpots.after_plugs([&1], position)) do
         nil ->
           if Enum.any?(going, &own_ground?(&1, position)),

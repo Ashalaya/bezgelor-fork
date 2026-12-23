@@ -229,6 +229,15 @@ defmodule BezgelorWorld.LiveEvents.PlugsGroundTest do
     assert {_, []} = look(at(state, @hill), :off)
   end
 
+  test "a taxi's rider is not moved where it is set down after the plug went either, whatever the place" do
+    for over <- [@hill, @hilltop, @rock] do
+      {state, [:up]} = look(state(over, %{taxi: %{}}), :on)
+      {state, [:down]} = look(state, :off)
+      landed = %{state | player_info: Map.update!(state.player_info, 7, &%{&1 | taxi: nil})}
+      assert {_, []} = look(landed, :off)
+    end
+  end
+
   test "the event off and on again: who was not moved yet has its ground back, and is moved when it goes again" do
     {state, [:up]} = look(state(@hill, %{}, 0), :on)
     {state, [:down]} = look(state, :off)
