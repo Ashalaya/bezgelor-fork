@@ -10875,7 +10875,7 @@ stated.
   guess (replaced vendor by vendor as pages are found).
 - **A vendor Jabbithole did not see sells the one list its name's vendors sold**, where neither its world nor a
   unique name picks a vendor of Jabbithole's database. Where two or more vendors of the name agree the list is
-  labelled derived (13 vendors, the Settler improvements' Tech-Totem vendors among them); where the database has one
+  labelled derived (12 vendors, the Settler improvements' Tech-Totem vendors among them); where the database has one
   vendor of the same name only, nothing confirms that ours sold the same, so the list is labelled guess (49 vendors).
   Vendors of one name with different lists give none. Where: `tools/ground_truth/jabbithole_dump_vendors.py` `pick`,
   `tools/vendor_inventory_generator.py` `database_provenance`, `vendor_stock.json`. Status: derived, or guess as
