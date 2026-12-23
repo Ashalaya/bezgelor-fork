@@ -20428,6 +20428,14 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   does, so that a player who took the uniform off or left the zone (which ends it) can put it on again at once. Basis:
   the quest's step "Outfit yourself" (18733, 18730) for a uniform that came off. Where: `zone/player_quests.ex`
   `ride_kept?/4`. Status: designed.
+- **Static Charge reaches 35 m** (2026-12-22, GitHub #3171). The Static Charge of Snowblower Stoppage (Spell4 80406 in
+  Illium, 83522 in Thayd) counts for the nearest Winterfest Snowblower (70903) within 35 m of the player that the player
+  has not used, in place of the 25 m of the other quest abilities. The spell has no range of its own and the client casts
+  it on the player, so the client checks the zone and no distance. Reason: the machines hang 10 to 34 m above the street
+  and the suit's Jet Boost lifts nobody yet, so at 25 m five of Thayd's ten hanging ones looked usable and gave nothing.
+  At 35 m each can be used from a spot on foot. The six the quest asks for are in reach at 25 m as well (seven in Thayd,
+  eighteen in Illium), so the quest does not depend on this value. To be looked at again when the boost works. Where:
+  `Quest.ZoneAbilities` (`@reaches`). Status: guess.
 - **Snowblower Stoppage's Snowblowers come back after 30 s** (2026-12-19). The second step of 10034 and 10035,
   "Use Static Charges to jumpstart the stalled Snowblowers" (QuestObjective 19132 / 21154, count 6), names one
   creature, the Winterfest Snowblower 70903, and the client marks fewer places for it than the step counts: four
@@ -20436,8 +20444,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `respawn_time_ms` 30000: a used unit stays the player's spent one for that period
   (`QuestLog.used_units`, `Zone.Instance.life_ms/1`), then counts again, and six jumpstarts take a few minutes. The
   30 s is our choice: the client says nothing about how long a stalled Snowblower stays jumpstarted, and retail's
-  own timer is unknown. The reach of the Static Charge press (the server's 25 m default; the spell has no range of
-  its own) is unchanged. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
+  own timer is unknown. The reach of the Static Charge press (35 m; the spell has no range of
+  its own) is a value of ours too, see above. Where: `apps/bezgelor_data/priv/data/designed_live_event_spawns.json`, the
   `events.winterfest.spawns` entries of creature 70903 in worlds 22 and 51. Status: guess (the period), derived
   (the places).
 - **Snowblower Stoppage's suits: either "Remove Power Suit" takes off either suit** (2026-12-22). Thayd has two suits,
