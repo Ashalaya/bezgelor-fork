@@ -83,6 +83,17 @@ defmodule BezgelorProtocol.Customization do
   @typedoc "A replaced value: `{label, sent, kept}`."
   @type fix :: {non_neg_integer(), non_neg_integer(), non_neg_integer()}
 
+  @typedoc """
+  What a stored look becomes (`changes/2`): the values and visuals saved, the values replaced
+  and the slots drawn otherwise, `{slot, stored, drawn}` (nil where a side has none).
+  """
+  @type changes :: %{
+          values: [non_neg_integer()],
+          visuals: [map()],
+          fixes: [fix()],
+          redrawn: [{term(), term(), term()}]
+        }
+
   # CharacterCustomization flags (the client's): 0x1 Disabled, 0x2 Enabled, 0x4 Race.
   @disabled 0x1
   @enabled 0x2
@@ -277,42 +288,59 @@ defmodule BezgelorProtocol.Customization do
     repaired
   end
 
+  @doc """
+  What `repair/1` would save for a stored look, or `:keep` when it leaves the look alone.
+  Reads only; `mix bezgelor.looks.count` counts with it.
+  """
+  @spec changes(map(), index()) :: :keep | changes()
   # Without rows every slot would come out empty and the stored look would be wiped.
-  defp repair(character, %{rows: []}), do: character
+  def changes(_appearance, %{rows: []}), do: :keep
 
-  defp repair(%{appearance: %{labels: labels, values: values} = appearance} = character, index) do
+  def changes(%{labels: [_ | _] = labels, values: values} = appearance, index)
+      when is_list(values) do
     {kept, fixes} = normalize(index, labels, values)
     visuals = visuals(index, labels, kept)
     redrawn = redrawn(appearance.visuals, visuals)
 
-    if fixes == [] and redrawn == [] do
-      character
-    else
-      case Characters.update_customization(appearance, %{values: kept, visuals: visuals}) do
-        {:ok, updated} ->
-          if fixes != [] do
-            Logger.info(
-              "[Customization] Character #{character.id}: values no row names replaced " <>
-                "(label, sent, kept): #{inspect(fixes)}"
-            )
-          end
+    if fixes == [] and redrawn == [],
+      do: :keep,
+      else: %{values: kept, visuals: visuals, fixes: fixes, redrawn: redrawn}
+  end
 
-          if redrawn != [] do
-            Logger.info(
-              "[Customization] Character #{character.id}: look redrawn " <>
-                "(slot, stored, drawn): #{inspect(redrawn)}"
-            )
-          end
+  def changes(_appearance, _index), do: :keep
 
-          %{character | appearance: updated}
+  defp repair(%{appearance: appearance} = character, index) do
+    case changes(appearance, index) do
+      :keep -> character
+      changes -> save(character, changes)
+    end
+  end
 
-        {:error, reason} ->
-          Logger.warning(
-            "[Customization] Character #{character.id}: repair not saved (#{inspect(reason)})"
+  defp save(%{appearance: appearance} = character, %{fixes: fixes, redrawn: redrawn} = changes) do
+    case Characters.update_customization(appearance, Map.take(changes, [:values, :visuals])) do
+      {:ok, updated} ->
+        if fixes != [] do
+          Logger.info(
+            "[Customization] Character #{character.id}: values no row names replaced " <>
+              "(label, sent, kept): #{inspect(fixes)}"
           )
+        end
 
-          character
-      end
+        if redrawn != [] do
+          Logger.info(
+            "[Customization] Character #{character.id}: look redrawn " <>
+              "(slot, stored, drawn): #{inspect(redrawn)}"
+          )
+        end
+
+        %{character | appearance: updated}
+
+      {:error, reason} ->
+        Logger.warning(
+          "[Customization] Character #{character.id}: repair not saved (#{inspect(reason)})"
+        )
+
+        character
     end
   end
 
