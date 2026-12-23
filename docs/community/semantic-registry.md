@@ -10,10 +10,10 @@ Statuses: **established** (the client's code or several independent sources agre
 
 | subsystem | values | established | probable | hypothesis | unknown | handled generically | special cases |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7805 of 10031 (78%) | 45 |
+| Quest objective types | 40 | 8 | 18 | 10 | 4 | 7804 of 10031 (78%) | 45 |
 | Prerequisites | 273 | 64 | 26 | 143 | 40 | 43065 of 49184 (88%) | 2 |
 | Spell effects | 151 | 16 | 46 | 16 | 73 | 128139 of 131010 (98%) | 67 |
-| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1319 of 3703 (36%) | 247 |
+| Public event objectives | 33 | 11 | 17 | 5 | 0 | 1315 of 3703 (36%) | 247 |
 | Creature default properties (max health) | 2 | 2 | 0 | 0 | 0 | 8616 of 8734 (99%) | 1 |
 
 ## Quest objective types
@@ -29,8 +29,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/quest_objectives.json`](../../apps
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **7805 of 10031** (78%);
-* rows of established or probable values: **7723 of 9648** (80%);
+* all rows: **7804 of 10031** (78%);
+* rows of established or probable values: **7722 of 9648** (80%);
 * special cases: **45** registered; the lint finds 45 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -85,7 +85,7 @@ Handled means our code has a generic route that could complete the row; whether 
 | 2 | KillCreature | 26 of 599 | 0 | 4772, 5294, 5322, 6231, 6235, 6239, 6243, 6246 |
 | 3 | TalkTo | 9 of 350 | 0 | 3908, 4062, 6206, 6207, 6213, 6214, 6215, 6216 |
 | 4 | CollectItem | 90 of 327 | 0 | 1277, 1278, 1279, 1280, 1957, 1959, 1960, 2337 |
-| 5 | ActivateEntity | 494 of 1556 | 0 | 1962, 1978, 2932, 2933, 3095, 3096, 3097, 3098 |
+| 5 | ActivateEntity | 495 of 1556 | 0 | 1962, 1978, 2932, 2933, 3095, 3096, 3097, 3098 |
 | 8 | KillTargetGroups | 12 of 498 | 0 | 1891, 8561, 9259, 17640, 18869, 18871, 18873, 18981 |
 | 9 | ActivateEntity2 | 1 of 18 | 0 | 2365 |
 | 11 | SpellSuccess | 4 of 128 | 0 | 9882, 15816, 16525, 16577 |
@@ -880,8 +880,8 @@ Registry: [`apps/bezgelor_data/priv/semantics/public_event_objectives.json`](../
 
 Coverage (data rows our implementation handles generically, from the generalisation test):
 
-* all rows: **1319 of 3703** (36%);
-* rows of established or probable values: **1266 of 3587** (35%);
+* all rows: **1315 of 3703** (36%);
+* rows of established or probable values: **1262 of 3587** (35%);
 * special cases: **249** registered; the lint finds 247 per-id code paths in the implementation (0 unlisted).
 
 Handled means our code has a generic route that could complete the row; whether that route is right is what the status says (a hypothesis can be handled by a reading the evidence contradicts).
@@ -895,7 +895,7 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | expedition | 9 | 207 | 132 | 11 | 0 | 64 |
 | no_definition | 338 | 1958 | 520 | 17 | 0 | 1421 |
 | no_event_row | 16 | 93 | 0 | 0 | 93 | 0 |
-| open_world | 73 | 258 | 193 | 10 | 0 | 55 |
+| open_world | 73 | 258 | 189 | 14 | 0 | 55 |
 
 | publicEventObjectiveTypeEnum | name | status | rows | handled | scripted | consumers |
 |---:|---|---|---:|---:|---:|---|
@@ -904,10 +904,10 @@ Coverage by kind of event (an event belongs to the first definition file that na
 | 2 | CollectItem | probable | 6 | 0% | 0 | `BezgelorWorld.PublicEvent.credit/6` |
 | 3 | ActivateTargetGroup | established | 253 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
 | 4 | ActivateTargetGroupChecklist | established | 102 | 88% | 3 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.ClientObjectiveDisplay` |
-| 5 | Script | established | 1068 | 2% | 136 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
+| 5 | Script | established | 1068 | 2% | 138 | `BezgelorWorld.PublicEvent.advance/5`, `BezgelorWorld.Zone.PublicEvents.script_op/5` +3 |
 | 6 | ParticipantsInTriggerVolume | established | 245 | 69% | 4 | `BezgelorWorld.PublicEvent.tick/3`, `BezgelorWorld.Zone.PublicEvents.presence/2` |
 | 7 | InteractDepot | established | 45 | 93% | 0 | `BezgelorWorld.PublicEvent.credit/4`, `BezgelorWorld.Zone.PublicEvents.creature_used/5` |
-| 8 | KillEventObjectiveUnit | probable | 268 | 7% | 5 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
+| 8 | KillEventObjectiveUnit | probable | 268 | 7% | 7 | `BezgelorWorld.PublicEvent.unit_killed/6`, `BezgelorWorld.PublicEvent.add_unit/4` +1 |
 | 9 | ScriptWithoutCount | probable | 132 | 2% | 9 | `BezgelorWorld.PublicEvent.advance/5` |
 | 10 | KillOtherTeam | hypothesis | 2 | 0% | 0 |  |
 | 11 | ControlPointDefend | hypothesis | 9 | 0% | 0 |  |
