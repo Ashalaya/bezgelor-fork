@@ -5,12 +5,15 @@ defmodule BezgelorWorld.Zone.CloneRotationTest do
   every 1.25s", row 84591 "every 5s", and "if an enemy unit is out of range, the clone pounces on the
   target applying a Snare" (row 85727, 3 s). It swung its model's one attack every 2.5 s instead.
   """
-  use BezgelorWorld.ScriptCase, async: false
+  # The clone wears its owner's look, which is read from the database (`Pets.mimic/2`).
+  use BezgelorDb.DataCase, async: false
+
+  import BezgelorWorld.ScriptCase
 
   alias BezgelorCore.Entity
   alias BezgelorData.Store
   alias BezgelorWorld.BossWire
-  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Pets}
+  alias BezgelorWorld.Zone.{CreatureCombat, Creatures, Instance, Pets}
 
   @owner 0x2000_0001
   @clone_summon 38_973
