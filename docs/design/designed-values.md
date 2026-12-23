@@ -9498,6 +9498,26 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   is kept inside. Provenance derived (the markers and units are the client's and the capture's; no table names
   the trip). Where: `objective_teleports.json` (hand-written entries), `ObjectiveTeleports.exit_unit/2`. Status:
   designed.
+- **Anomaly chases (5684, GitHub #977, 2026-12-23).** "Follow the Spatial Anomaly and Try to Catch It" (8476): the
+  anomaly appears over the pile as the quest is accepted, waits **1.5 s**, flies the client's Spline2 6898 at **9
+  m/s** without waiting for anybody, and is gone **1 s** after its end. At the nodes the spline marks with event 2 or
+  3 (Spline2Node `eventId`: nodes 2, 3 and 10) it leaves a residue. Who comes within **6 m** of one casts Spell4 31091
+  on themselves (JumpHeight x10, speed x1.5, 26 s), once each time they come to it. The lines (LocalizedText 123191,
+  685893, 123231, 123232, 152148) and Researcher Zum's 215751 as the player comes within **8 m** go with it. Whoever
+  crosses the plateau's circle, in or out, or has been in it and drops from its height, casts 51694 (no falling
+  damage, 4 s) **0.4 s** later (0.6 s in the recording, with our look every 0.25 s). Seen in a retail recording of
+  2016-09-23 (https://www.youtube.com/watch?v=nZxxI5pXuns) and one of 2016-11-21
+  (https://www.youtube.com/watch?v=uu4avnomefU, from 4:29, partly at double speed): the lines, the wait, the speed,
+  the spells, that the step is done by the player's arrival and not the anomaly's. Guesses: the units (Creature2
+  12535, the anomaly of the twin quest 4526, and 14014, the green residual effect; no row names Crimson Isle's); the
+  residue's radius (taken from 5 to 6 m); that it works again each time; when Zum's second line, 361125, follows the
+  first (**6 s**; seen in the recording of 2016-11-21 after a cut, not within 4 s in the other), if the quest is not
+  handed in yet; the 8 m of Zum's line; how long the panels of 123231 (**8 s**) and 123232 (**5 s**) stay; the 1 s at
+  the end, inferred from the speed; the edge as a circle of **12 m** about the step's marker, down to **6 m** below
+  it; one anomaly per player, seen by them alone; that the residues outlast the anomaly, at most until the quest is
+  handed in; that a player who has not handed the quest in, back within `escort_start_range` of the pile, gets a new
+  anomaly once the last one is gone, without the lines of its start unless they left the zone or dropped the quest in
+  between. Where: `anomaly_chases.json`, `anomaly_chases.ex`, `scripts/anomaly_chases.ex`. Status: designed.
 - **Spatial Anomaly (5684): finished on the ground** (2026-11-30, production reports 26, 114, 126, 182, bez-012g):
   the only step, "Follow the Spatial Anomaly and Try to Catch It" (8476), completes at a marker beside Researcher Zum
   (creature 25378, captured at y -864.3) 75 m above the terrain; no ramp, creature or anomaly in the client data
