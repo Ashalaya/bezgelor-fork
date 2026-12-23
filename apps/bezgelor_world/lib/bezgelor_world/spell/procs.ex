@@ -63,6 +63,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 249 | an attack on the holder glanced (target 12: the attacker) | the tooltips: Feedback and Atomic Spear are "Usable after Glancing an attack" (369389, 231502; lit by the On Start rows), Plasma Wall's "Glancing an attack deals ... damage to the attacker" (311216). Direct hits only. `config :bezgelor_world, :glance_procs, false` fires none |
   | 105 | the holder paid a cast's innate cost (fired with the cast, `Zone.Instance`; the two verified rows only) | the Stalker AMPs that act on spending Suit Power: Battle Mastery (60842, row 147518), "Dropping below 30% Suit Power grants an Empower", and 59416 (row 148208), "Dropping below 25% Suit Power grants a chance to regenerate Suit Power"; their conditions read the Suit Power left (Prerequisite type 71). The other rows (Spell Surge's "consume" listeners) are deprecated |
   | 182 | the holder landed a Taunt or an Intimidate on a creature (fired for the Engineer's two AMPs) | their tooltips: "Landing a Taunt or Intimidate grants you a ... absorb" (43189), "Landing a Taunt or Intimidate applies a Blunder" (Dirty Tricks, 57446) |
+  | 252 | the holder took a Multi-Hit (target 12: the attacker) | one row, 210907 on Critical Priority's mark 79899 (the Medic AMP 718, on the foe its damage hits): it casts the Empower 79900 at the attacker, the Medic or a party member by its tooltip (GitHub #2911; `fire/6`, `:owner_group?`), who must not have the Empower's 1 s Fluff 221103 (prerequisite 39937) |
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility, the Engineer AMPs "While between ? and ? Volatility ..." (Cruisin' for a Bruisin', Extra Hurtin', Razor's Edge, Volatility Rising: 30 to 70 Volatility, `@volatility_rows`) |
   | 6 | the holder cast a spell, once a cast whatever its phases (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
@@ -142,6 +143,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @vital_changed 87
   @dealt_crit 145
   @dealt_multi_hit 251
+  @took_multi_hit 252
   @glanced 249
   @dealt_multi_heal 253
   @entered_stealth 217
@@ -453,10 +455,20 @@ defmodule BezgelorWorld.Spell.Procs do
     # Engineer, Shrapnel Rounds: "Landing a hit will deal an additional 100% damage every ?s for 6s to
     # the target ... Can only occur every 6000s" (row 98456, direct hits: group 333)
     43_095,
-    # Esper, Inspirational Charge: "Landing a Finisher grants an Empower" (row 138268, finishers: group 236)
+    # Esper, Inspirational Charge: "Landing a Finisher grants an Empower" (row 138268, finishers: group
+    # 236), the shorter Telekinetic Strike and Mind Over Body of 57753 (Spell.SpellModification)
     57_747,
     # Esper, Duelist: "Landing a hit with an Assault Finisher has a 50% chance to grant an Empower"
     # (row 138315, assault finishers: group 252)
+    57_777
+  ]
+  # The AMPs that count or roll hits, where the two landings of one row on a cast's primary target would be two
+  # (`source_excluded?/2`). The other AMPs on a hit act once in their window anyway.
+  @counted_hit_amps [
+    # Engineer, Unstable Volatility: "Landing a hit with direct damage applies 1 stack ... Reaching 3 stacks ...
+    # deals ... damage" (rows 137149 and 137151, up to five times a second)
+    57_424,
+    # Esper, Duelist: "has a 50% chance" (row 138315)
     57_777
   ]
   # A direct heal or shield heal fires it too (`:heal_landed`), for these AMPs only: their tooltips speak
@@ -594,8 +606,10 @@ defmodule BezgelorWorld.Spell.Procs do
 
   # These always-present passives expose only selected rows (Zone.SpecHooks).
   # The Medic's Dual Shock and Stalker's Decimate rows are gated separately by effect.
+  # The Engineer's On Start takes trigger 12 for its one row, Mortar Strike's tier 5 (200684: a direct
+  # hit of group 567 grants "Next Mortar Strike is free", 77119).
   @only_triggers %{
-    58_450 => [@dealt_multi_hit, @glanced],
+    58_450 => [@dealt_multi_hit, @glanced, @dealt_damage],
     @medic_start => [@dealt_multi_hit, @spell_landed],
     69_704 => [@dealt_crit],
     # Tactician also carries a dash row (227048, "Delay Proxy Tactician Buff"); its tooltip
@@ -648,6 +662,11 @@ defmodule BezgelorWorld.Spell.Procs do
   # combat). Their rows (except Volatility Rising's, which checks 57404 is not on) do not check that the
   # buff is already on, so a buff already on, or one its persistence would take off at once, is not cast
   # again (`worth_casting?/6`).
+  #
+  # And the class tier rows whose buffs are ModifySpell rows (Spell.SpellModification): the Engineer's On
+  # Start (58450) puts "Bio Shell is now instant" (69557, row 174680) and "Ricochet is now instant" (70521,
+  # row 179192) on at tier 5 between 30 and 70 Volatility, the Esper's (75261) "Pyrokinetic Flame is now
+  # instant" (78231, row 205153) at 3 Psi Points.
   @volatility_rows [98_635, 98_755, 136_686, 137_100]
   @vital_changed_rows @volatility_rows ++ [
     210_339,
@@ -662,7 +681,10 @@ defmodule BezgelorWorld.Spell.Procs do
     147_855,
     147_856,
     147_232,
-    147_235
+    147_235,
+    174_680,
+    179_192,
+    205_153
   ]
 
   # Whirlwind's Empower tooltip excludes Whirlwind itself from the direct
@@ -685,6 +707,7 @@ defmodule BezgelorWorld.Spell.Procs do
       dealt_crit: @dealt_crit,
       dealt_periodic_crit: @dealt_crit,
       dealt_multi_hit: @dealt_multi_hit,
+      took_multi_hit: @took_multi_hit,
       glanced: @glanced,
       dealt_multi_heal: @dealt_multi_heal,
       entered_stealth: @entered_stealth,
@@ -785,6 +808,21 @@ defmodule BezgelorWorld.Spell.Procs do
   end
 
   @doc """
+  The spells `auras` holds at `now` because its unit entered stealth: those its trigger 217 procs
+  cast (Blood Rush's 79269, which its damage proc asks for and its trigger 218 proc takes away).
+  """
+  @spec stealth_spells(Auras.t(), integer()) :: [non_neg_integer()]
+  def stealth_spells(auras, now) do
+    cast = for %{proc: proc} <- Auras.procs(auras, @entered_stealth), do: proc.spell4_id
+
+    for {_id, aura} <- auras,
+        aura.spell4_id in cast,
+        not Auras.expired?(aura, now),
+        uniq: true,
+        do: aura.spell4_id
+  end
+
+  @doc """
   `trigger` (an atom of `triggers/0`) happened to the unit `holder` (guid)
   holding `auras`; `other` is the event's other unit (the unit damaged or the
   attacker), or nil. Returns `{auras, events, casts}`, `casts` being
@@ -799,6 +837,10 @@ defmodule BezgelorWorld.Spell.Procs do
   For player death, pass `opts[:player_death_caster_alive?]` as a predicate on
   the mark owner's GUID. This permits only active Analyze Weakness death rows
   from a living owner other than the dying player.
+
+  For a Multi-Hit taken, `opts[:owner_group?]` is a predicate on the mark
+  owner's GUID: is the attacker the owner or in the owner's group? Without it
+  no mark answers.
   """
   @spec fire(Auras.t(), atom(), non_neg_integer(), non_neg_integer() | nil, integer(), keyword()) ::
           {Auras.t(), [Auras.event()], [{non_neg_integer(), map()}]}
@@ -811,6 +853,7 @@ defmodule BezgelorWorld.Spell.Procs do
     auras
     |> Auras.procs(id)
     |> filter_player_death(id, holder, now, Keyword.get(opts, :player_death_caster_alive?))
+    |> filter_owner_group(id, Keyword.get(opts, :owner_group?, fn _owner -> false end))
     |> Enum.filter(
       &(trigger != :dealt_periodic_crit or Map.get(&1, :effect_id) == @storm_crit_proc_row)
     )
@@ -927,6 +970,12 @@ defmodule BezgelorWorld.Spell.Procs do
 
   defp filter_player_death(listeners, _trigger, _holder, _now, _caster_alive?), do: listeners
 
+  # Critical Priority's mark answers its owner and the owner's group only.
+  defp filter_owner_group(listeners, @took_multi_hit, owner_group?),
+    do: Enum.filter(listeners, &owner_group?.(&1.caster_guid))
+
+  defp filter_owner_group(listeners, _trigger, _owner_group?), do: listeners
+
   # A late beam can arrive after the 500 ms window. Only a new cast may refund again.
   defp remember_refund(aura, %{cast_root: root}) when is_integer(root) do
     if gamma_rays_refund?(aura), do: put_in(aura, [:proc, :refunded_cast], root), else: aura
@@ -935,6 +984,10 @@ defmodule BezgelorWorld.Spell.Procs do
   defp remember_refund(aura, _source), do: aura
 
   defp source_excluded?(%{proc: %{refunded_cast: root}}, %{cast_root: root}), do: true
+
+  # A hit on the primary target as one of its area's units too, beside the one it took as the primary target
+  # (`Spell.Caster` `mark_second_entry/2`), is the same hit to an AMP that counts or rolls hits.
+  defp source_excluded?(%{spell4_id: spell4_id}, %{landed_again?: true}) when spell4_id in @counted_hit_amps, do: true
 
   defp source_excluded?(aura, source) do
     case Map.get(@proc_excluded_source_bases, Map.get(aura, :effect_id)) do

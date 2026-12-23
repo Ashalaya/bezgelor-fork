@@ -839,18 +839,21 @@ defmodule BezgelorWorld.Spell.SupportEffects do
   Can `caster` heal `target`? Duel and team restrictions apply, but players
   may otherwise heal each other regardless of faction. Friendly creatures
   such as the Combat Training Room's M.A.C. can receive health heals.
+  A player's pet can heal itself and whom its owner can (`:heals_as`, `Zone.Pets.with_owner_power/2`).
   """
   @spec healable?(map(), map()) :: boolean()
   def healable?(target, caster) do
+    healer = Map.get(caster, :heals_as) || caster
+
     # Not a duel opponent, and a duellist only by itself (Zone.Duels).
     not BezgelorWorld.Zone.Duels.hostile?(target, caster) and
       not BezgelorWorld.Zone.Duels.interferes?(target, caster) and
-      not BezgelorWorld.Pvp.Combat.opposed?(target, caster) and
+      not BezgelorWorld.Pvp.Combat.opposed?(target, healer) and
       Map.get(target, :alive?, true) and (Map.get(target, :health, 1) || 0) > 0 and
       (target.guid == caster.guid or
          (Map.get(target, :type) in [:player, :creature] and
-            not Faction.can_attack?(Map.get(target, :faction, 166), Map.get(caster, :faction, 166))) or
-         (Map.get(target, :type) == :player and Map.get(caster, :type) == :player))
+            not Faction.can_attack?(Map.get(target, :faction, 166), Map.get(healer, :faction, 166))) or
+         (Map.get(target, :type) == :player and Map.get(healer, :type) == :player))
   end
 
   @doc "Check periodic shield and absorb eligibility without adding player resources to creatures."

@@ -1570,6 +1570,11 @@
         },
         {
           "kind": "client-table",
+          "source": "Spell4Effects.tbl rows 221542, 221543, 221547-221550, 221555-221557 (Amplification Spike's nine ranks) and en-US tooltip 326784",
+          "note": "Health (vital 1) with no dataBits01 and parameter type 8 (caster maximum health) as the only parameter gives that share: 0.16667 to 0.23077 is gain / (1 + gain) of the rank's own +20 to +30 % maximum health, so the share is of the raised maximum (\"restore health equal to the amount gained\")"
+        },
+        {
+          "kind": "client-table",
           "source": "en-US ability tooltips (texts.json)",
           "note": "460 tooltips print dataBits01 and 371 dataBits02 as integers: \"build $(eff=109415.data02rawInt) Kinetic Energy\""
         }
@@ -1582,6 +1587,7 @@
         "apps/bezgelor_world/test/spell/vital_test.exs",
         "apps/bezgelor_world/test/spell/caster_test.exs",
         "apps/bezgelor_world/test/spell/kinetic_rage_stack_test.exs",
+        "apps/bezgelor_world/test/spell/max_health_restore_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
@@ -4303,6 +4309,9 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@landed_amps",
          "ids": [43095, 57747, 57777], "issue": "#2590",
          "reason": "Proc trigger 27 (a spell landed) is read on a hit for the three AMPs whose tooltip says \"landing a hit\" or \"landing a Finisher\"; the item specials and rune sets stay off."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@counted_hit_amps",
+         "ids": [57424, 57777], "issue": "#1203",
+         "reason": "Unstable Volatility counts hits and Duelist rolls on each. A cast's primary target that stands in its area takes a row for both twice; the two landings are one hit to them."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@heal_landed_amps",
          "ids": [41593, 57073, 58910, 58946, 58965, 60677], "issue": "#2590",
          "reason": "Proc trigger 27 is read on a direct heal or shield heal for the AMPs whose rows name heals only."},
@@ -4351,6 +4360,12 @@
         {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/procs.ex", "match": "@cost_paid_rows",
          "ids": [147518, 148208], "issue": "#2550",
          "reason": "Proc trigger 105 (a cost was paid) is read only for Battle Mastery's rows, whose tooltip grants Empower on spending Suit Power."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex", "match": "@ally_listener_rows",
+         "ids": [147326, 58932], "issue": "#2783",
+         "reason": "The Medic AMP Emergency (58932) aims its Proc row at the allies of one cast made when the AMP goes on, so nobody who came later had it. The row stays on the Medic and the zone keeps its proc on the allies within 15 m, as the tooltip says; the other lasting Proc rows aimed at telegraph targets are not AMPs'."},
+        {"where": "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex", "match": "@attack_intervals",
+         "ids": [41906], "issue": "#3069",
+         "reason": "The Figment's attack 41906 lands once a second, which only its AMP's tooltip (text 364188, row 94422 \"per second\") says; no table holds the interval."},
         {"where": "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex", "match": "@mimic_creatures",
          "ids": [35141, 54277, 54278, 54279, 54280, 54281, 54282, 54283, 54285, 39016, 52897, 38974, 39043], "issue": "#1258",
          "reason": "The Stalker's Clone pets, its Milestone Clone and the Esper's Fade Out decoy have only the InvisibleMan model (Creature2DisplayInfo 21780); their look is their owner's, which the client's MimicDisguise spells 38974 and 39043 copied and no row casts. The summon copies the owner's race, sex, visuals and bones (designed)."},
@@ -6033,6 +6048,7 @@
       ],
       "tests": [
         "apps/bezgelor_world/test/spell/crit_procs_test.exs",
+        "apps/bezgelor_world/test/spell/preparation_buffs_test.exs",
         "apps/bezgelor_world/test/semantics/generalisation_test.exs"
       ],
       "special_cases": [
@@ -6042,6 +6058,13 @@
           "ids": [146910],
           "issue": "#237",
           "reason": "Build 16042 Lethal tooltip and stealth proc identify the first eligible direct attack. Other ForcedAction rows do not use this rule."
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/forced_action.ex",
+          "match": "@preparation_buffs",
+          "ids": [50237, 60148, 60149, 60150, 60151, 60152, 60153, 60154, 60155],
+          "issue": "#2050",
+          "reason": "Build 16042 tooltips 463323 and 514962-514976 describe these rows: an additional critical hit (dataBits00 1, dataBits02 0) or deflect (0, 1) opportunity with a chance of dataBits03. Rows with a limited number of hits (dataBits01) need the rule for when one is spent."
         }
       ],
       "next_experiment": "Resolve when Sentinel spends a deflect across travel, multieffect attacks and ordinary deflection. Identify Rive's trigger 6 event before enabling its follow-up.",
@@ -6413,6 +6436,25 @@
           ],
           "issue": "#238",
           "reason": "Pulse Blast and Volatile Injection cast spells only their tooltips name (42148, 78061); a rule casting a tooltip's unreachable effects would replace the list"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@channel_end_buffs",
+          "ids": [
+            32921,
+            32954
+          ],
+          "issue": "#2050",
+          "reason": "Preparation's channel casts its Proxy Buff of the same tier when it has run in full or the player ends it early, which only its tooltips say (463323, 514962-514976); no row casts it"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
+          "match": "@tiered_stealth_bases",
+          "ids": [
+            32921
+          ],
+          "issue": "#2050",
+          "reason": "Preparation keeps the caster's stealth at tiers 1 to 4 and ends it at tiers 5 to 9 (text 515003, \"Breaks Stealth\"); its spellCastStealthChange is 1 and 0 there. Elsewhere 1 is read as ending stealth, and no other player ability has tiers that differ in the column, so one ability does not settle a rule for the value 1"
         },
         {
           "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
@@ -12931,18 +12973,32 @@
         },
         "dataBits02": {
           "name": "dataBits02",
-          "meaning": "Not established.",
-          "status": "unknown",
+          "meaning": "1: damage taken does not break the stealth; 0: it does.",
+          "status": "probable",
           "hypotheses": [],
           "evidence": [
             {
               "kind": "data-correlation",
               "source": "Spell4Effects.tbl (Spell4Effects.json), effect type 83",
               "note": "27 of 74 rows non-zero, 1 distinct values, 0 look like floats; top values: 1 x27"
+            },
+            {
+              "kind": "client-table",
+              "source": "Spell4Effects.tbl rows 83834 and 95774 (Stealth On 38784), Prerequisite.tbl 16152 and 16153",
+              "note": "the spell's two stealth rows differ in this column: 0 without the Assassin AMP's spell 59389, 1 with it; text 570537: \"After $(spell=59389.lasdata00)s, taking damage will no longer break you out of Stealth.\""
+            },
+            {
+              "kind": "client-table",
+              "source": "tooltip texts that name the rows: Tactical Retreat (95779, 143343-143364) and Clone Stealth (149014, text 516910)",
+              "note": "\"Prevents damage taken from breaking Stealth for $(eff=95779.durationMS)s\" and \"Enter an improved Stealth for $(eff=149014.durationms)s, damage does not break Stealth.\"; all of these rows have 1"
             }
           ],
-          "consumers": [],
-          "tests": [],
+          "consumers": [
+            "BezgelorWorld.Spell.AuraEffects"
+          ],
+          "tests": [
+            "apps/bezgelor_world/test/combat/stealth_damage_break_test.exs"
+          ],
           "special_cases": [],
           "next_experiment": ""
         },
@@ -14583,6 +14639,20 @@
           ],
           "issue": "#238",
           "reason": "False Retreat's marker (Creature2 35444, summoned by the first press) holds its spot and attacks nothing instead of following as a class pet (designed; player reports 672, 1715); no column of the SummonPet row tells a marker from a pet"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@bot_buffs",
+          "ids": [
+            27002,
+            56265,
+            27082,
+            56308,
+            26998,
+            55852
+          ],
+          "issue": "#2911",
+          "reason": "The summon of a Tier 4 Artillerybot, Bruiserbot or Repairbot gives the Engineer and the bot the buff only the tier's text names (491666, 491706, 491774); no row of a summon casts it, so a rule would need the client's link"
         }
       ],
       "next_experiment": "Read the 9 tooltip references to its columns (quoted in the column entries), then find the client code that reads the type.",
@@ -16616,9 +16686,30 @@
       "consumers": [],
       "tests": [
         "apps/bezgelor_world/test/semantics/generalisation_test.exs",
-        "apps/bezgelor_world/test/spell/delay_death_zone_test.exs"
+        "apps/bezgelor_world/test/spell/delay_death_zone_test.exs",
+        "apps/bezgelor_world/test/spell/pet_death_effects_test.exs"
       ],
-      "special_cases": [],
+      "special_cases": [
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/spell/designed_links.ex",
+          "match": "@life_ends",
+          "ids": [
+            55681,
+            77094
+          ],
+          "issue": "#2911",
+          "reason": "A Phantom of Spectral Swarm tier 8 (summon 55681) dies when its life runs out, by the delay of \"Death Explosion - Despawn\" (77094), which no client row casts (designed); a rule would need the client's link between the two"
+        },
+        {
+          "where": "apps/bezgelor_world/lib/bezgelor_world/zone/pets.ex",
+          "match": "@self_destruct_armed",
+          "ids": [
+            60615
+          ],
+          "issue": "#2911",
+          "reason": "The bots carry Self-Destruct (60615) from the PetCastSpell rows of 58755 to 58804, which nothing casts; the same rows' other on-death effect (62745, a heal under prerequisite 23531) is another AMP's and is left out until it is tested"
+        }
+      ],
       "next_experiment": "In the client, take a lethal hit with a mode 2 AMP (die after its hold) and with Unbreakable (live). dataBits04 and 05 and what mode 1 consumes are not read.",
       "columns": {
         "dataBits00": {

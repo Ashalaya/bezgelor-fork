@@ -254,10 +254,13 @@ defmodule BezgelorWorld.Spell.Auras do
   end
 
   # The applications the new one competes with: grouped spells by stack group
-  # (per caster when not shared), ungrouped ones by spell and caster.
+  # (per caster when not shared), ungrouped ones by spell and caster. A proc an ally's passive keeps on
+  # the unit (`placed`, `Zone.AllyListeners`) is not a copy of the unit's own passive of that spell:
+  # two Medics with Emergency (stack group 2218, cap 1) would take each other's AMP off.
   defp scope(auras, aura, rule) do
     Enum.filter(Map.values(auras), fn a ->
       a.cast_key != aura.cast_key and
+        Map.get(a, :placed, false) == Map.get(aura, :placed, false) and
         if rule.grouped do
           rule(a.spell4_id).group == rule.group and (rule.shared or a.caster_guid == aura.caster_guid)
         else
@@ -427,7 +430,8 @@ defmodule BezgelorWorld.Spell.Auras do
       (SpellForceRemove modes 2, 3 and 1),
     * `{:spell_class, class}` (SpellDispel: Spell4Base.spellClass),
     * `{:cc_mask, mask}` (CCStateBreak: the CC states whose bit is set),
-    * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`.
+    * `:stealth`, `:all`, `{:cast_id, id}`, `{:effect_unique_id, id}`,
+    * `:breaks_on_damage` (the Stealth auras a hit ends, `Spell.AuraEffects`).
   """
   @spec selector((aura() -> boolean()) | term()) :: (aura() -> boolean())
   def selector(fun) when is_function(fun, 1), do: fun
@@ -440,6 +444,7 @@ defmodule BezgelorWorld.Spell.Auras do
     do: &(is_integer(&1[:cc_state]) and Bitwise.band(mask, Bitwise.bsl(1, &1.cc_state)) != 0)
 
   def selector(:stealth), do: &Map.get(&1, :stealth, false)
+  def selector(:breaks_on_damage), do: &Map.get(&1, :breaks_on_damage, false)
   def selector(:all), do: fn _ -> true end
   def selector({:cast_id, id}), do: &(Map.get(&1, :cast_id) == id)
   def selector({:effect_unique_id, id}), do: &(&1.effect_unique_id == id)
