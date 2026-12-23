@@ -13157,6 +13157,14 @@ are not listed.
   (307 items, the archived lists of 51882 and 40534). Basis: the same name, display,
   outfit and vendor affiliation; no source lists the housing vendor's own stock. Where:
   `SAME_VENDOR` in `tools/vendor_inventory_generator.py`. Status: derived.
+- **The Housing Model hologram takes a player to their residence.** Creature2 26350 stands at the Housing of the Future
+  exhibits of Illium and Thayd (captured units). Basis: the client's texts, "Use the Housing Model hologram to visit your
+  Sky Plot" (552554, 552563), "Interact with the handy Housing Model to teleport to your new plot of land!" (232428, 268800)
+  and the last step of "Housing of the Future" (QuestObjective 18081 and 18082); its activate spell (Spell4 116) has
+  only an Activate effect. The trip is Recall - House's, without its 10 s cast or its cooldown, and the exit pad leads
+  back to the hologram. A player without a residence stays and gets the chat line of Recall - House. Where:
+  `Scripts.HousingModel`, the script action `:go_home`. Status: reference (what the use does); designed (the arrival
+  point is Recall - House's, the refusal's text).
 - **The pad refuses a player in combat** with text 61374 ("You cannot use this
   teleporter while you are in combat."), the client's own text for teleporters;
   the housing bar's Escape does not check. Status: designed.
