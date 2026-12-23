@@ -4,7 +4,7 @@ defmodule BezgelorWorld.TestHelpers do
 
   Zone instances live in a global registry under a global supervisor, so a test that
   asserts on "all running instances" must start from a known state: `stop_all_instances/0`
-  ends every dungeon, raid and event instance, stops every zone and waits until the registry
+  ends every instance the instance manager lists, stops every zone and waits until the registry
   shows none. An earlier test's sessions can leave either behind. (Stopping an instance
   is synchronous, but the registry drops the dead process's entry a moment later; a
   test reading it straight away saw the stale entry.)

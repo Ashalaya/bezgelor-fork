@@ -151,8 +151,8 @@ defmodule BezgelorWorld.Zone.WeaponsLockerTest do
       assert eventually(fn -> @locker_spell in auras(zone, guid) end, 2_000),
              "the locker's bar aura (55640) on the player: #{inspect(auras(zone, guid))}; #{inspect(before)}"
 
-      # What else came by now: accepted by the client too.
-      collect_packets(0)
+      # What else comes in the next 3 s: accepted by the client too.
+      collect_packets_for(3_000)
     end
   end
 end
