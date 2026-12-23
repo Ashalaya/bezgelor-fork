@@ -86,7 +86,13 @@ defmodule BezgelorWorld.Progress.ScriptedAwards do
 
   # creature id => scripted counters (type 12 with a `value`) one step of which a player's touch of that unit is
   @touch_steps %{
-    28_977 => [3505]
+    28_977 => [3505],
+    # The Containment Unit's four captured spirits: each shows once its own has been stored
+    # (`Scripts.Housing.ContainmentUnit`); the four are Geist Muster (5585)
+    66_145 => [5579],
+    66_146 => [5582],
+    66_147 => [5583],
+    66_148 => [5584]
   }
 
   # Emotes id => {creature id, Spell4 id}: the spells a player's emote within the spell's range of a unit

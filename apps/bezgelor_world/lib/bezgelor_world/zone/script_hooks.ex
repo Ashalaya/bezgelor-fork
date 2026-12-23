@@ -810,8 +810,24 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
   Whether a running public event's script refuses a press of unit `unit_id` (Creature2 `creature_id`) by
   `guid` before its cast starts: `refuses_use?/3` of the event's module, with the script's state. The
   refusal is the cast's, sent by the zone (`Zone.Instance`), so the press starts no cast and takes nothing.
+
+  A map script answers for the unit itself (`unit_id`): its `refuses_unit?/3`, where it has one, with the player,
+  the unit and the script's state (a Shade Trap with nothing in it, `Scripts.Housing.ContainmentUnit`).
   """
-  def use_refused?(state, guid, creature_id) do
+  def use_refused?(state, guid, creature_id, unit_id \\ nil),
+    do: event_refuses?(state, guid, creature_id) or (unit_id != nil and map_refuses?(state, guid, unit_id))
+
+  defp map_refuses?(state, guid, unit_id) do
+    s = scripts(state)
+
+    Enum.any?(Scripts.keys(s, :map), fn {:map, module, _} = key ->
+      function_exported?(module, :refuses_unit?, 3) and
+        match?(%{state: _}, Scripts.get(s, key)) and
+        module.refuses_unit?(guid, unit_id, Scripts.get(s, key).state)
+    end)
+  end
+
+  defp event_refuses?(state, guid, creature_id) do
     s = scripts(state)
 
     Enum.any?(

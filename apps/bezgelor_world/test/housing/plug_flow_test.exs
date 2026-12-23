@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
   alias BezgelorProtocol.Handler.{CharacterSelectHandler, WorldEntryHandler}
   alias BezgelorWorld.{Crafting, Housing, Instances, Tradeskills}
   alias BezgelorWorld.Housing.{Commands, Plugs, Wishes}
-  alias BezgelorWorld.Scripts.Housing.{FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
+  alias BezgelorWorld.Scripts.Housing.{ContainmentUnit, FireworkLauncher, HoboTrain, TikiLounge, TrainingGrounds, WishingWell}
   alias BezgelorWorld.Instances.Manager
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Zone.{HousingPlugs, Instance, InstanceSupervisor}
@@ -1056,6 +1056,170 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     wait_until(fn -> disguise not in auras(pid, oguid) end, 6_000)
   end
 
+  test "the Containment Unit: a Shade Trap takes the spirit out of haunted decor; carried to the unit in time it is captured",
+       %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = plug_at_home(state, owner, 525, 66_057, 6)
+    rid = Housing.residence_of(owner.id).id
+    %{haunted: haunted, full: full, distraction: distraction, spirit_form: spirit_form} = ContainmentUnit.spells()
+    [first, second | _] = ContainmentUnit.spirits()
+    on = fn guid -> for {_, aura} <- (Instance.get_creature(key, guid) || %{})[:auras] || %{}, do: aura.spell4_id end
+    achievements = fn -> BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements end
+    hidden = fn -> :sys.get_state(pid).player_info[oguid][:script_hidden] || MapSet.new() end
+    captured = for %{captured: id} <- ContainmentUnit.spirits(), into: %{}, do: {id, Enum.find(nodes(key), &(&1.creature_id == id)).guid}
+
+    look = fn ->
+      %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "ContainmentUnit"))
+      Instance.scripts(key, {:trigger, id, :on_timer, [:look, nil]})
+    end
+
+    # Nobody has captured one yet: none of the four shows.
+    look.()
+    wait_until(fn -> Enum.all?(Map.values(captured), &(&1 in hidden.())) end, 3_000)
+
+    place = fn info, position ->
+      {_, _} = Commands.run(["decor", "add", "#{info}", "1"], state)
+      %{id: id} = Enum.find(Db.load(rid).decor, &(&1.decor_info_id == info))
+
+      entry = %{
+        residence: {1, rid},
+        id: id,
+        decor_type: 4,
+        mannequin: 0,
+        flags: 0,
+        hook_index: 0,
+        plot_index: 0x7FFF_FFFF,
+        scale: 1.0,
+        position: position,
+        rotation: {0.0, 0.0, 0.0, 1.0},
+        decor_info_id: info,
+        active_prop_unit_id: 0,
+        parent_id: 0,
+        colour_shift: 0,
+        use_service_token: false
+      }
+
+      Housing.zone_request(state.session_data, {:decor_update, 1, [entry]})
+      _ = summary(key)
+      {:ok, %{^id => guid}} = call(key, :props)
+      guid
+    end
+
+    # An effigy by itself is haunted, and stays so.
+    effigy = place.(1750, {123.0, 8.0, 101.0})
+    look.()
+    wait_until(fn -> haunted in on.(effigy) end, 3_000)
+
+    # An empty trap gives nothing to who collects it.
+    trap = place.(1807, {123.0, 8.0, 130.0})
+    trap_at = Instance.get_creature(key, trap).entity.position
+    look.()
+    assert full not in on.(trap)
+    Instance.player_moved(key, oguid, trap_at, nil)
+    Instance.activate_unit(key, oguid, trap)
+    Process.sleep(2_600)
+    assert distraction not in auras(pid, oguid)
+
+    # Within its 10 m it draws the spirit in, which is seen on its way.
+    trap = place.(1807, {123.0, 8.0, 107.0})
+    trap_at = Instance.get_creature(key, trap).entity.position
+    look.()
+    wait_until(fn -> full in on.(trap) and haunted not in on.(effigy) end, 3_000)
+    assert [_] = units_of(key, first.loose, trap_at)
+    wait_until(fn -> units_of(key, first.loose, trap_at) == [] end, 4_000)
+
+    # Collected: the spirit is on the player, who is disoriented, and the trap is empty.
+    Instance.player_moved(key, oguid, trap_at, nil)
+    Instance.activate_unit(key, oguid, trap)
+    wait_until(fn -> distraction in auras(pid, oguid) and first.carry in auras(pid, oguid) end, 5_000)
+    wait_until(fn -> full not in on.(trap) end, 3_000)
+    assert first.achievement not in achievements.()
+
+    # Stored: it is captured, for this player to see, and the player gets the Spirit Form.
+    Instance.player_moved(key, oguid, unit.position, nil)
+    Instance.activate_unit(key, oguid, unit.guid)
+    wait_until(fn -> spirit_form in auras(pid, oguid) end, 5_000)
+    wait_until(fn -> distraction not in auras(pid, oguid) and first.carry not in auras(pid, oguid) end, 3_000)
+    wait_until(fn -> first.achievement in achievements.() end, 3_000)
+    look.()
+    assert captured[first.captured] not in hidden.()
+    assert captured[second.captured] in hidden.()
+
+    # Nothing carried: the unit does nothing more.
+    Instance.activate_unit(key, oguid, unit.guid)
+    Process.sleep(1_500)
+    assert for(%{achievement: id} <- ContainmentUnit.spirits(), id in achievements.(), do: id) == [first.achievement]
+  end
+
+  test "the Containment Unit: Cleansing a haunted decor lets its spirit out, and a spirit not brought in in time escapes",
+       %{owner: owner, state: state} do
+    {state, key, pid, oguid, unit} = plug_at_home(state, owner, 525, 66_057, 6)
+    [first | _] = ContainmentUnit.spirits()
+    %{distraction: distraction, spirit_form: spirit_form} = ContainmentUnit.spells()
+    {_, state} = Commands.run(["decor", "add", "1805", "1"], state)
+    {_, _} = Commands.run(["decor", "add", "1807", "1"], state)
+    rid = Housing.residence_of(owner.id).id
+
+    place = fn info, position ->
+      %{id: id} = Enum.find(Db.load(rid).decor, &(&1.decor_info_id == info))
+
+      Housing.zone_request(
+        state.session_data,
+        {:decor_update, 1,
+         [
+           %{
+             residence: {1, rid},
+             id: id,
+             decor_type: 4,
+             mannequin: 0,
+             flags: 0,
+             hook_index: 0,
+             plot_index: 0x7FFF_FFFF,
+             scale: 1.0,
+             position: position,
+             rotation: {0.0, 0.0, 0.0, 1.0},
+             decor_info_id: info,
+             active_prop_unit_id: 0,
+             parent_id: 0,
+             colour_shift: 0,
+             use_service_token: false
+           }
+         ]}
+      )
+
+      _ = summary(key)
+      {:ok, %{^id => guid}} = call(key, :props)
+      {guid, Instance.get_creature(key, guid).entity.position}
+    end
+
+    script = fn callback, args ->
+      %{id: id} = Enum.find(Instance.scripts(key, :list), &(&1.name == "ContainmentUnit"))
+      Instance.scripts(key, {:trigger, id, callback, args})
+    end
+
+    {mask, mask_at} = place.(1805, {123.0, 8.0, 101.0})
+    script.(:on_timer, [:look, nil])
+    Instance.player_moved(key, oguid, mask_at, nil)
+    Instance.activate_unit(key, oguid, mask)
+    wait_until(fn -> length(units_of(key, first.loose, mask_at)) == 1 end, 5_000)
+
+    # A trap put down now takes the loose one.
+    {trap, trap_at} = place.(1807, {123.0, 8.0, 107.0})
+    script.(:on_timer, [:look, nil])
+    wait_until(fn -> units_of(key, first.loose, mask_at) == [] end, 5_000)
+    Instance.player_moved(key, oguid, trap_at, nil)
+    Instance.activate_unit(key, oguid, trap)
+    wait_until(fn -> distraction in auras(pid, oguid) and first.carry in auras(pid, oguid) end, 5_000)
+
+    # The 18 s are over (the timer's own call): the spirit is gone and the unit has nothing to take.
+    script.(:on_timer, [{:escaped, oguid}, nil])
+    wait_until(fn -> first.carry not in auras(pid, oguid) end, 3_000)
+    Instance.player_moved(key, oguid, unit.position, nil)
+    Instance.activate_unit(key, oguid, unit.guid)
+    Process.sleep(1_500)
+    refute first.achievement in BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements
+    refute spirit_form in auras(pid, oguid)
+  end
+
   test "the Rocket Platform's elevator takes a player who stands on it to the deck, comes when called, and goes with its plug",
        %{owner: owner, state: state} do
     {state, key, _pid} = at_home(state, owner)
@@ -1076,8 +1240,9 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
     wait_until(fn -> height.() > y + 5 and height.() < y + 15 end, 8_000)
     wait_until(fn -> height.() > y + 20 end, 10_000)
 
-    # From the ground beside the shaft: it comes down again.
+    # From the ground beside the shaft: it is called, sooner than it comes back by itself (15 s empty), and comes down.
     Instance.player_moved(key, oguid, {x, y - 1.1, z - 3.8}, nil)
+    wait_until(fn -> height.() < y + 19 end, 8_000)
     wait_until(fn -> abs(height.() - y) < 0.01 end, 30_000)
 
     {_, _state} = Commands.run(["unplug", "#{@large_plot}"], state)

@@ -254,3 +254,25 @@ The Ferris Wheel (312, a 1x2 plot, world 1918) drew a wheel that stood still, wi
 
 * How many cars there were, and whether the lever the cell draws (3.3 0.2 4.3) stopped it. No fan page of the wheel or
   its cars is archived.
+
+# The Containment Unit
+
+The Containment Unit (525, a 1x1 plot, world 3113) drew a machine and four glass cylinders, all empty. The client's text for
+it is "Store the shades found in haunted decor".
+
+## What the client's tables say
+
+* **Haunted decor.** The Jack Shade Effigy (decor 1750) and the two Shade's Eve Masks (1805, 1806) carry the unit Haunted
+  Decor (Creature2 66004), "Cleansing" for 1 s; Spell4 75495 "Haunted" is what is seen on it.
+* **The Shade Trap** (decor 1807, unit 66014) pulls the haunting out of up to 10 haunted decor or loose spirits within 10 m
+  (75511) and is then full (75520). Collecting it (75521, 2 s) puts Ghastly Distraction (75581) on the player: disoriented for
+  18 s, "Use the Containment Unit landscape enhancement to capture the spirits before they escape."
+* **The unit** (66057, 1 s) ends the distraction (75718) and gives Spirit Form (75582, 5 min).
+* **Four spirits**, Shadeling, Will o' Whim, Spooker and Ghastly Skeleton: each with a loose unit, a spell for who carries
+  it, a captured unit, and an achievement without a name (5579, 5582 to 5584) as the captured unit's visibility
+  prerequisite. The four are the steps of "Geist Muster" (5585).
+
+## Not known about it
+
+* Where its units stood, which spirit came when, and how soon a decor was haunted again. No fan page of the unit, the
+  trap or the spirits is archived.

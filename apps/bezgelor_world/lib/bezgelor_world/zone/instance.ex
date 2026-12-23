@@ -9926,7 +9926,7 @@ defmodule BezgelorWorld.Zone.Instance do
   defp refused_by_script?(state, guid, unit_id) do
     case Creatures.get(state.zone_creatures, unit_id, now()) do
       %{entity: %{creature_id: creature_id}} when is_integer(creature_id) ->
-        ScriptHooks.use_refused?(state, guid, creature_id)
+        ScriptHooks.use_refused?(state, guid, creature_id, unit_id)
 
       _ ->
         false

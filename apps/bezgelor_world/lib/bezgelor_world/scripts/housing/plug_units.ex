@@ -6,6 +6,7 @@ defmodule BezgelorWorld.Scripts.Housing.PlugUnits do
   """
 
   alias BezgelorWorld.Housing.Plugs
+  alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Script.Context
 
   # The facing whose cell every plug has.
@@ -42,6 +43,26 @@ defmodule BezgelorWorld.Scripts.Housing.PlugUnits do
         Context.has_aura?(ctx, player, spell),
         do: {:remove_aura, player, spell}
       )
+
+  @doc """
+  Hide each unit of `shown_by`, a map of Creature2 ids to the achievement each shows by (its visibility prerequisite, which
+  the zone does not apply: `Zone.VisibilityGates` reads quests alone), from the players without that achievement.
+  """
+  @spec hide_unearned(Context.t(), %{pos_integer() => pos_integer()}) :: [tuple()]
+  def hide_unearned(ctx, shown_by) do
+    units =
+      for {creature_id, achievement} <- shown_by,
+          %{guid: guid} <- Context.creatures(ctx, creature_id),
+          do: {guid, achievement}
+
+    for %{guid: player, character_id: character_id} <- Context.players(ctx),
+        units != [],
+        earned = PlayerCache.get(character_id).achievements,
+        {guid, achievement} <- units,
+        achievement not in earned,
+        not Context.hidden_from?(ctx, player, guid),
+        do: {:hide_from, player, guid}
+  end
 
   @doc "Look every two seconds whether plug unit `unit` still stands (`watched/3` answers the timer)."
   @spec watch(pos_integer()) :: tuple()

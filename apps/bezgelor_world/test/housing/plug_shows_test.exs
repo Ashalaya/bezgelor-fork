@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Housing.PlugShowsTest do
   @moduledoc """
   The Firework Launcher (HousingPlugItem 159), the Large Training Grounds (272), the Dominion and Exile Holograms
-  (314, 392), the Tiki Lounge (377), the Hobo Train (304), the Rocket Platform (548) and the Ferris Wheel (312), pure (#1020):
-  the units their plugs stand and the client data their scripts name. The same plugs in a residence are in `PlugFlowTest`.
+  (314, 392), the Tiki Lounge (377), the Hobo Train (304), the Rocket Platform (548), the Ferris Wheel (312) and the
+  Containment Unit (525), pure (#1020): the units their plugs stand and the client data their scripts name. The same plugs in a residence are in `PlugFlowTest`.
   """
   use ExUnit.Case, async: true
 
@@ -11,7 +11,10 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
   alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.Housing.Plugs
 
+  alias BezgelorWorld.Progress.ScriptedAwards
+
   alias BezgelorWorld.Scripts.Housing.{
+    ContainmentUnit,
     FerrisWheel,
     FireworkLauncher,
     HoboTrain,
@@ -435,6 +438,43 @@ defmodule BezgelorWorld.Housing.PlugShowsTest do
       assert_in_delta angle.(Platforms.position(first, start)), 0.0, 0.5
       assert_in_delta angle.(Platforms.position(first, start + 5_000)), 45.0, 0.5
       assert_in_delta angle.(Platforms.position(first, start + 45_000)), 45.0, 0.5
+    end
+  end
+
+  describe "the Containment Unit" do
+    test "stands its unit, the spirits' swirl and a captured spirit in each of its four containers, at every facing" do
+      assert Data.name(Data.plug(525)) == "Containment Unit"
+      captured = for %{captured: id} <- ContainmentUnit.spirits(), do: id
+      # The middles of the four containers (prp_container_specimen_001), at the height of their inner floors.
+      containers = %{66_145 => {-5.6, 3.3}, 66_146 => {6.4, -5.8}, 66_147 => {6.0, 6.8}, 66_148 => {-3.8, -4.0}}
+
+      for facing <- 0..3 do
+        units = Plugs.prop_unit_spawns(7, 2, 525, facing, {0.0, 0.0, 0.0})
+        assert Enum.map(units, & &1.creature_id) == [66_057, 66_058 | captured]
+        for unit <- units, do: assert(description(unit.creature_id) =~ "Housing - 1x1 Containment")
+
+        for %{creature_id: id, position: [x, y, z], rotation: {yaw, _, _}} <- units, {cx, cz} <- [containers[id]] do
+          assert {x, z} == {cx, cz}
+          assert y > 1.4 and y < 2.3
+          # It looks at the middle of the plot: a yaw of 0 looks along -z.
+          assert_in_delta -:math.sin(yaw), -x / :math.sqrt(x * x + z * z), 0.001
+          assert_in_delta -:math.cos(yaw), -z / :math.sqrt(x * x + z * z), 0.001
+        end
+      end
+    end
+
+    test "each spirit's units, spell and achievement are of one kind, and the four are Geist Muster" do
+      names = ["Shadeling", "Will o' Whim", "Spooker", "Ghastly Skeleton"]
+
+      for {spirit, name} <- Enum.zip(ContainmentUnit.spirits(), names) do
+        for id <- [spirit.loose, spirit.captured], do: assert(String.downcase(description(id)) =~ String.downcase(name))
+
+        # The captured one shows by its achievement (a prerequisite of type 7), which its touch completes.
+        {:ok, creature} = Store.get_creature_full(spirit.captured)
+        {:ok, shown} = Store.get(:prerequisites, creature.prerequisiteIdVisibility)
+        assert {shown.prerequisiteTypeId0, shown.objectId0} == {7, spirit.achievement}
+        assert ScriptedAwards.for_touch(spirit.captured) == [spirit.achievement]
+      end
     end
   end
 

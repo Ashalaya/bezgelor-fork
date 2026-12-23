@@ -13296,7 +13296,7 @@ are not listed.
   never used up; and which drink does what: Coconut Cocktail knocks down (Spell4 45013 "Packs a Punch"), Lopp
   Sweetwine blinds (45014 "Blackout") and Aged Brew disorients (45015 "Disorient"), 8 s each, the two lists
   in the order of their ids. Those three spells land on the player who drinks (`Spell.AuraEffects`,
-  `@housing_drinks`), where crowd control otherwise needs a hostile target. Where:
+  `@housing_plug_cc`), where crowd control otherwise needs a hostile target. Where:
   `Scripts.Housing.TikiLounge`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the buttons, the
   lines, the places to the metre, the 8 s); guess (the rest).
 - **The Hobo Train (plug 304)** (#1020): its five hobos with a name, four without (Creature2 48773 to 48776), the
@@ -13325,6 +13325,16 @@ are not listed.
   comes into view sees it start in step. A viewer is sent a car's places for the next 60 s, one a second, every 30 s.
   Where: `Housing.Plugs.prop_units/2`, `Scripts.Housing.FerrisWheel`, `Zone.Platforms`. Status: reference (the units,
   the path, the model's turn); guess (the number of cars, when it turns).
+- **The Containment Unit (plug 525)** (#1020): the haunted decor, the Shade Trap, the unit and the four spirits
+  are the client's, with their spells and times (a trap reaches 10 m, whoever collects one is disoriented for 18 s,
+  Spirit Form lasts 5 min). **Chosen:** every placed Jack Shade Effigy and Shade's Eve Mask is haunted, and again
+  30 s after it lost its spirit; the spirits come in turn (Shadeling, Will o' Whim, Spooker, Ghastly Skeleton), so that
+  four captures make the set; an empty trap looks every 2 s and draws the nearest spirit in for 1.5 s at 6 m/s; a
+  spirit let out by hand stays 20 s; an empty trap, a second spirit and the unit without a spirit are refused; and
+  where the units stand (the unit before its machine, a captured spirit in each of the four cylinders), which no source
+  records. Ghastly Distraction lands on the player who collects (`@housing_plug_cc`). Where:
+  `Scripts.Housing.ContainmentUnit`, `Housing.Plugs.prop_units/2`. Status: reference (the units, the spells, the times
+  and the reach); guess (the rest).
 - **The Wishing Well (plug 213) grants a character one wish a day, and each wish brings one of
   three things** (#1020). The client has the well (Creature2 39042, Activate 116, 10 m), its bar
   (Spell4 41219, an ActionBarSet of ActionBarShortcutSet 369: Wish for Love 41210, Riches 41214

@@ -65,6 +65,9 @@ defmodule BezgelorWorld.Housing.Plugs do
       (`BezgelorWorld.Scripts.Housing.FerrisWheel`) and its twelve cars 41286
       (`Zone.Platforms`).
     * **The Rocket Platform** (548): its elevator 72936 (`Zone.Lifts`).
+    * **The Containment Unit** (525): the unit 66057, its Trapped Spirits 66058
+      and the four captured spirits
+      (`BezgelorWorld.Scripts.Housing.ContainmentUnit`).
     * **The Hobo Train** (304): its nine hobos, the Opened Containers 48777 and
       the Dusty Belongings 48854
       (`BezgelorWorld.Scripts.Housing.HoboTrain`).
@@ -459,6 +462,47 @@ defmodule BezgelorWorld.Housing.Plugs do
         }
       }
     ],
+    # Containment Unit: the unit on the ground before the front of prp_machinery_generic_holostation_000 (whose use has
+    # no range of its own), Trapped Spirits on the holostation, and a captured spirit in each of the four
+    # prp_container_specimen_001. No source records where any of them stood (designed).
+    3113 =>
+      [
+        %{
+          kind: :containment_unit,
+          creature_id: 66_057,
+          offset: {0.0, -0.1, 4.0},
+          yaw: 0.0,
+          entity_type: 0,
+          display_info: @wide_invisible_display,
+          spawn: %{keep_height: true}
+        },
+        %{
+          kind: :trapped_spirits,
+          creature_id: 66_058,
+          offset: {0.3, 1.6, 1.9},
+          yaw: 0.0,
+          entity_type: 10,
+          display_info: @invisible_display,
+          spawn: %{keep_height: true}
+        }
+      ] ++
+        for {creature_id, display, {x, _y, z} = offset} <- [
+              {66_145, 21_471, {-5.6, 1.46, 3.3}},
+              {66_146, 36_358, {6.4, 1.52, -5.8}},
+              {66_147, 29_052, {6.0, 1.80, 6.8}},
+              {66_148, 25_697, {-3.8, 2.21, -4.0}}
+            ] do
+          %{
+            kind: :captured_spirit,
+            creature_id: creature_id,
+            offset: offset,
+            # Facing the middle of the plot.
+            yaw: :math.atan2(x, z),
+            entity_type: 0,
+            display_info: display,
+            spawn: %{keep_height: true}
+          }
+        end,
     # Large Training Grounds: the Super Duper Computer before prp_geothermalmonitoringstation_grey_000 (recorded
     # at 0..1, -26..-25, inside it), the SDC-AI on the holostation by it (recorded at 8..9, -23..-22), looking at
     # the middle of the platform, and the Workbench over prp_table_maraudermetalrectangle_001 (recorded at 7..8,
