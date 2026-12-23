@@ -16396,6 +16396,11 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   announcing so the packets leave before the sockets close.** Where:
   `Matching.Messages.restart_notice/1`, `Application.announce_restart_to_queues/0`.
   Status: designed.
+- **An add-on may ask how many players are queued for each map, by role, with the longest wait, at most 10 times in
+  10 seconds; it is never told who they are.** Basis: the client shows a player only their own request, and a
+  small server's players want to know whether queuing is worth it; a player who queues did not agree to be
+  listed. A "don't find others" request is not counted. Where: `Matching.Board`,
+  `FieldKitHandler` `@max_board_per_window`. Status: designed.
 - **Before a group's role check the client is sent QueueStatus 3 (the asker) or 4
   (the others) with the match type as ReadyMatchType, because
   ClientMatchingRoleCheckResponse echoes it.** Status: designed (check in the client).

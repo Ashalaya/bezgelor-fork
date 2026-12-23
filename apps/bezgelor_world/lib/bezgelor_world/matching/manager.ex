@@ -37,7 +37,7 @@ defmodule BezgelorWorld.Matching.Manager do
   alias BezgelorProtocol.{Connection, PacketWriter}
   alias BezgelorWorld.Group
   alias BezgelorWorld.Instances
-  alias BezgelorWorld.Matching.{Core, Match, Rewards, Rules}
+  alias BezgelorWorld.Matching.{Board, Core, Match, Rewards, Rules}
 
   require Logger
 
@@ -90,6 +90,12 @@ defmodule BezgelorWorld.Matching.Manager do
 
   @doc "Everything the portal shows (see `snapshot/1`)."
   def snapshot, do: call(:snapshot)
+
+  @doc """
+  The queue's counts for an addon (`Board.summary/2`). Asked from a player's connection, so it waits
+  2 seconds at most.
+  """
+  def board, do: call(:board, 2_000)
 
   @doc "GM and portal: put these online players into a match for `map_id` now."
   def force_match(cids, map_id, opts \\ []), do: call({:force_match, cids, map_id, opts})
@@ -189,6 +195,7 @@ defmodule BezgelorWorld.Matching.Manager do
 
   @impl true
   def handle_call(:snapshot, _from, state), do: {:reply, snapshot(state), state}
+  def handle_call(:board, _from, state), do: {:reply, Board.summary(state.core, now()), state}
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}
   def handle_call(:state, _from, state), do: {:reply, state.core, state}
 
