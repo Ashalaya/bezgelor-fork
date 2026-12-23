@@ -71,7 +71,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       "drops the caster from any creature threat lists", has no ThreatModification row to do it.
     * Visual lasting effects listed for the client: DisguiseOutfit (112),
       Scale (18), ItemVisualSwap (76), FacilityModification (71),
-      Disguise (31) and FullScreenEffect (95) (client looks: the server keeps no display
+      Disguise (31, but for a used unit's timed one: `used_look/4`) and FullScreenEffect (95) (client looks: the server keeps no display
       change). ItemVisualSwap: the client's effect factory (0x140718120) builds an effect
       object of its own for type 76 (case 11, vtable 0x140b6df10), so it draws the swap.
 
@@ -688,11 +688,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # screen effect for durationTime; dataBits00 is its FullScreenEffect row). Both are
   # client-side looks: listed in ServerSpellGo so the client plays them, and an aura while
   # the row lasts (the 544 Disguise and 136 FullScreenEffect rows nearly all have a duration or
-  # flag 0x2). The server does not change the unit's display.
+  # flag 0x2). The server does not change the unit's display, but for one kind of row (`used_look/4`).
   defp run(type, effect, effect_id, t, index, spell4, caster, acc)
        when type in [@effect_disguise, @effect_full_screen_effect] do
     if lasting?(effect),
-      do: lasting(effect, effect_id, t, index, spell4, caster, acc, %{}),
+      do: lasting(effect, effect_id, t, index, spell4, caster, acc, used_look(t, effect, spell4, caster)),
       else: listed(acc, t, index, effect, effect_id)
   end
 
@@ -1137,12 +1137,16 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # Toss 40839) is not read as Stun here, as on the player's side (`activate_cc?/4`), and a unit in a fight is as
   # before. Never a player, never another unit of the spell's area. The unit's interrupt armor, immunity and
   # resilience count.
-  defp used_unit_cc?(t, effect, spell4, caster) do
+  defp used_unit_cc?(t, effect, spell4, caster),
+    do: (Map.get(effect, :dataBits00) || 0) > 0 and used_unit?(t, effect, spell4, caster)
+
+  # Is `t` the unit a player used, and `effect` a row its own activate spell aims at it?
+  defp used_unit?(t, effect, spell4, caster) do
     creature = Map.get(t.unit, :creature_id)
 
     Map.get(caster, :type) == :player and Map.get(t.unit, :type) == :creature and is_integer(creature) and
-      Map.get(effect, :targetFlags) == 2 and (Map.get(effect, :dataBits00) || 0) > 0 and
-      idle?(t.unit) and activated_with?(creature, Map.get(spell4, :id))
+      Map.get(effect, :targetFlags) == 2 and idle?(t.unit) and
+      activated_with?(creature, Map.get(spell4, :id))
   end
 
   # (A dead or evading unit takes no aura: the client would show a state that nothing takes off.)
@@ -1150,6 +1154,23 @@ defmodule BezgelorWorld.Spell.AuraEffects do
     do:
       Map.get(unit, :alive?, true) and not Map.get(unit, :evading?, false) and
         not Map.get(unit, :fighting?, false)
+
+  # A timed Disguise row of a creature's own activate spell on the unit a player used: the unit shows the display of the
+  # row's creature while the aura lasts (`CreatureView.look/1`, `Zone.Creatures`). The client does not draw it by itself:
+  # the robbed Drunkard (87572) kept his coat, which the recording of "So, Ye Wanna Be a Pirate" shows him without.
+  # Four activate spells have such a row: 87571, 87572, 39242 (a Soulrot Elixir, unseen until its DespawnUnit row takes it at 3 s) and 42906 (a trap that
+  # stands nowhere). Those that last until removed (32230, 32454, 34867, 47536, 55248, 75778, 75831, 75844) stay as they were.
+  defp used_look(t, %{effectType: @effect_disguise, dataBits02: look} = effect, spell4, caster) when is_integer(look) do
+    with true <- (Map.get(effect, :durationTime) || 0) > 0 and used_unit?(t, effect, spell4, caster),
+         {:ok, %{creature2DisplayGroupId: group}} <- BezgelorData.Store.get_creature_full(look),
+         display when display > 0 <- BezgelorData.Store.display_info_for_group(group) do
+      %{look: display}
+    else
+      _ -> %{}
+    end
+  end
+
+  defp used_look(_t, _effect, _spell4, _caster), do: %{}
 
   defp activated_with?(creature_id, spell4_id) do
     case BezgelorData.Store.get_creature_full(creature_id) do
