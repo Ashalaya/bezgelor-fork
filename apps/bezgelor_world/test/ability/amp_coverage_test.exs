@@ -61,7 +61,6 @@ defmodule BezgelorWorld.Ability.AmpCoverageTest do
   # Build 16042. A fix that makes one fire takes it off this list; a change that silences one fails.
   @dead_procs %{
     0 => [173, 174, 181, 207, 261, 446, 513, 514, 530, 535, 913, 914, 915],
-    2 => [515, 553],
     4 => [654]
   }
 
@@ -79,6 +78,17 @@ defmodule BezgelorWorld.Ability.AmpCoverageTest do
   # The proc aura as `Spell.AuraEffects` puts it on the unit, as far as the listener gates read it.
   defp listener(spell4_id, row),
     do: %{spell4_id: spell4_id, effect_id: row.id, proc: %{trigger: Map.get(row, :dataBits00, 0)}}
+
+  # TankThreatTest checks the absorb and Blunder on both Taunt and Intimidate.
+  test "both Engineer AMPs listen for a landed Taunt or Intimidate" do
+    for id <- [515, 553] do
+      {:ok, %{spell4IdAugment: spell}} = Amps.get(id)
+
+      assert Enum.any?(Store.get_spell4_effects(spell), fn row ->
+               row.effectType == 0x0E and Map.get(row, :dataBits00) == 182 and Procs.listens?(listener(spell, row))
+             end)
+    end
+  end
 
   test "AMPs whose procs nothing sets off are exactly the known ones" do
     dead = dead_procs()
