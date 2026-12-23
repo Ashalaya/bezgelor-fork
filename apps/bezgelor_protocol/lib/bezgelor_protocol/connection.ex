@@ -1417,7 +1417,8 @@ defmodule BezgelorProtocol.Connection do
         :last_view_sync,
         :taxi_flight,
         :taxi_vendor,
-        :airborne_on_leave,
+        :place_on_leave,
+        :position_saved_at,
         :logout
       ])
     )
@@ -1490,14 +1491,14 @@ defmodule BezgelorProtocol.Connection do
     instance_id = get_in(state.session_data, [:instance_id]) || 1
 
     with true <- state.connection_type == :world and entity_guid != nil and world_id != nil,
-         # The zone says, in the call that drops the player, whether a fall was still under way
-         # (the window was closed before landing): then the place is mid-air, and the logout write
-         # must not store it. One call, so a busy zone cannot turn an answer into "mid-air".
+         # The zone says, in the call that drops the player, which place to store: its own, or for a player
+         # in mid-air (the window was closed before landing) the last one it stood at. One call, so a busy
+         # zone cannot turn an answer into "mid-air".
          # Only the player this connection entered: after a relog on a new connection the
          # zone holds the new one's (Zone.Instance.leave_status/3).
-         {:ok, entity, airborne} <-
+         {:ok, entity, place} <-
            BezgelorWorld.Zone.Instance.leave_status({world_id, instance_id}, entity_guid, self()) do
-      state = put_in(state.session_data[:airborne_on_leave], airborne)
+      state = put_in(state.session_data[:place_on_leave], place)
       put_in(state.session_data[:entity], entity)
     else
       _ -> state
@@ -1507,11 +1508,38 @@ defmodule BezgelorProtocol.Connection do
     :exit, _ -> state
   end
 
-  # Persist character position on logout. Mid-air at the leave (see leave_zone/1): nothing is
-  # written, so the last grounded place (the periodic save's, or the logout before it) stands.
-  defp persist_position_on_logout(character, %{airborne_on_leave: true}) do
-    Logger.info("Character #{character.id} left mid-air: its last grounded place is kept")
+  # Persist character position on logout. Mid-air at the leave (see leave_zone/1): the last place it stood is written
+  # if the zone knows of one and no periodic save came after it; else nothing, so that the stored place (that save's, or
+  # a teleport's) stands.
+  defp persist_position_on_logout(character, %{place_on_leave: nil}) do
+    Logger.info("Character #{character.id} left mid-air: its stored place is kept")
     :ok
+  end
+
+  defp persist_position_on_logout(
+         character,
+         %{place_on_leave: %{at: at}, position_saved_at: saved} = session
+       )
+       when is_integer(saved) and saved > at,
+       do: persist_position_on_logout(character, %{session | place_on_leave: nil})
+
+  defp persist_position_on_logout(
+         character,
+         %{place_on_leave: %{position: position} = place} = session
+       ) do
+    Logger.info(
+      "Character #{character.id} left mid-air: stored where it last stood, #{inspect(position)}"
+    )
+
+    session =
+      session
+      |> Map.merge(%{
+        place_on_leave: :here,
+        entity: %{session.entity | position: position, rotation: place.rotation}
+      })
+      |> Map.put(:zone_id, place.world_zone_id || session[:zone_id])
+
+    persist_position_on_logout(character, session)
   end
 
   defp persist_position_on_logout(character, session_data) do

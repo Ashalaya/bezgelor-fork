@@ -11450,6 +11450,32 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   `BezgelorWorld.Zone.Instance.airborne?/2`; test `periodic_position_save_test.exs` (cliff drop).
   Basis: guess (a walk's step is well under 1 m, a jump's rise and any fall are over it). Status: guess, to tune.
 
+- **The flight of a throw is mid-air too** (GitHub #322, 2026-12-23): of a move the player's client flies, such as the
+  one of a gas vent (`FallDamage.thrown/5`). At the top of an arc the steps are as small as a walk's, so
+  the place there was stored, and a character whose connection was lost at that moment came back in the air. At ten
+  positions a second and gravity 32 that is about 0.6 s of any arc, and longer with less gravity. The flight is while
+  the player is more than 2 m above or below the place it left (`@left_m`), until it lands or 1 s after the arc's time
+  (`@flight_lag_ms`: the way of the answer to the client and of its steps back). The top of an ordinary jump is stored
+  as before. Tests: `fall_damage_grounded_test.exs`. The arc's time is the row's
+  (dataBits03). Status: guess, to tune (the 2 m and the 1 s).
+
+- **A character is stored where it is, unless its last steps show it in mid-air** (`FallDamage.place/3`, asked when it
+  leaves). Then it is stored at the last place it stood on a floor, if no periodic save came after that, else what is
+  stored stays, as before. On a floor means a step that kept the height exactly (`note_ground/4`); a slope's or a ramp's
+  steps are not told from a fall's first ones, so those places are not kept. A place on a lift, in a taxi or in a vehicle
+  is not kept either, and a teleport forgets the last one. It matters to riders most: no periodic save is made while
+  riding, so whoever lost the connection in a jump came back where it had mounted. A lift that moves more than a metre
+  in a step, and a slow fall, whose steps are all less than that, are read as before: the first as mid-air, the second
+  not. So are the first steps off an edge (at gravity 32 and a place every 100 ms three of them, down to 1.4 m under
+  it). Where: `Zone.FallDamage`, `BezgelorProtocol.Connection`. Tests: `fall_damage_grounded_test.exs`,
+  `logout_midair_test.exs`. Status: designed.
+
+- **On the terrain is not mid-air, however large the step: at most 2 m above it and 0.5 m under it** (`FallDamage`,
+  `@ground_m`, `@under_ground_m`; asked once, when a character leaves). A mount takes more than a metre in one step on
+  many slopes, and so does a walk down a steep one. Under the terrain are caves and cellars, which it says nothing about;
+  the half metre is for the heights' own error (steps of 1/8 m, 2 m apart, straight between). Test:
+  `fall_damage_grounded_test.exs`. Basis: guess. Status: guess, to tune.
+
 - **The save waits 100 ms at most for the zone's word on mid-air** (`Zone.Instance`, `@airborne_timeout_ms`). The
   player's connection asks, so a longer wait would hold that player's own traffic behind a busy zone; no answer
   counts as mid-air and the save is retried. Test: `airborne_timeout_test.exs`. Basis: guess. Status: guess, to tune.
