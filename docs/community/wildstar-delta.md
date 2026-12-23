@@ -13,7 +13,7 @@ Of the **29,448** pieces of generated data on this page, **5,548** (18.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,118 | 47.9% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,782 | 33.2% |
 
-Besides the data, 2,902 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 709 of them are guesses or still to be tuned.
+Besides the data, 2,925 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 711 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -121,7 +121,7 @@ The weakest areas are the ones with the most guesses. The last column counts the
 
 | Area | Reference | Derived | Guess | Guessed | Chosen in code (guess / all) |
 |---|---:|---:|---:|---:|---:|
-| [Combat and classes](#combat-and-classes) | 2,294 | 2 | 25 | 1.1% | 48 / 354 |
+| [Combat and classes](#combat-and-classes) | 2,294 | 2 | 25 | 1.1% | 48 / 372 |
 | [Quests, paths and progression](#quests-paths-and-progression) | 286 | 338 | 247 | 28.4% | 46 / 331 |
 | [New player experience](#new-player-experience) | 0 | 63 | 107 | 62.9% | 5 / 23 |
 | [Open world and spawns](#open-world-and-spawns) | 597 | 2,700 | 963 | 22.6% | 58 / 307 |
@@ -131,8 +131,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 105 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 27 / 69 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 393 / 1,060 |
-| **All** | 5,548 | 14,118 | 9,782 | 33.2% | 709 / 2,902 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 395 / 1,065 |
+| **All** | 5,548 | 14,118 | 9,782 | 33.2% | 711 / 2,925 |
 
 ## Combat and classes
 
@@ -171,20 +171,20 @@ The guesses, from `creature_pre_fight_look.json`:
 
 ### Combat and classes: chosen in code
 
-354 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 223 designed with a stated basis, 17 deviations from NexusForever, 66 taken from the client.
+372 entries in the [designed-values register](../design/designed-values.md): 48 guess or to tune, 232 designed with a stated basis, 17 deviations from NexusForever, 75 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
 | Abilities: action sets, tiers, AMPs, stance | 18 | 2 | 10 | 2 | 4 |
-| Classes and resources | 20 | 4 | 14 | 0 | 2 |
+| Classes and resources | 23 | 4 | 17 | 0 | 2 |
 | Combat: creatures | 60 | 8 | 43 | 0 | 9 |
-| Combat: player | 59 | 2 | 35 | 8 | 14 |
+| Combat: player | 60 | 2 | 36 | 8 | 14 |
 | Death, corpses, respawn | 22 | 5 | 9 | 3 | 5 |
 | Death: the dialog, Holo-Crypts and two rule sets (#100, #346) | 17 | 8 | 5 | 2 | 2 |
 | Movement: position save | 3 | 2 | 1 | 0 | 0 |
-| Movement: search squares | 3 | 1 | 2 | 0 | 0 |
+| Movement: search squares | 4 | 1 | 3 | 0 | 0 |
 | Movement: sprint and dash | 15 | 2 | 11 | 0 | 2 |
-| Spells: auras and effects | 137 | 14 | 93 | 2 | 28 |
+| Spells: auras and effects | 150 | 14 | 97 | 2 | 37 |
 
 The guesses and the values still to tune:
 
@@ -7852,11 +7852,11 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,060 entries in the [designed-values register](../design/designed-values.md): 393 guess or to tune, 576 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
+1,065 entries in the [designed-values register](../design/designed-values.md): 395 guess or to tune, 579 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
-| A crowd-control state a player puts on itself | 2 | 0 | 2 | 0 | 0 |
+| A crowd-control state a player puts on itself | 3 | 0 | 3 | 0 | 0 |
 | Account security: 2-Step Verification (#21) | 23 | 1 | 22 | 0 | 0 |
 | Account security: password guessing | 14 | 3 | 11 | 0 | 0 |
 | Account security: signing in to another site | 3 | 1 | 2 | 0 | 0 |
@@ -7879,13 +7879,13 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Genetic Archives (raid, Levels 1-3) | 23 | 10 | 13 | 0 | 0 |
 | Hazards | 2 | 1 | 1 | 0 | 0 |
 | Headless walking tests | 15 | 0 | 15 | 0 | 0 |
-| Holotable | 44 | 5 | 27 | 0 | 12 |
+| Holotable | 45 | 6 | 27 | 0 | 12 |
 | Hover creatures (2026-12-06) | 1 | 0 | 1 | 0 | 0 |
 | Imbuements | 1 | 0 | 1 | 0 | 0 |
 | Initialization Core Y-83 (raid, Levels 1-3) | 18 | 13 | 5 | 0 | 0 |
 | Leap runes | 1 | 0 | 1 | 0 | 0 |
 | Live event world auras: the Winterfest skies (2026-12-22) | 5 | 0 | 5 | 0 | 0 |
-| Logging, testing and tooling | 8 | 6 | 2 | 0 | 0 |
+| Logging, testing and tooling | 9 | 7 | 2 | 0 | 0 |
 | Login notices (character select and in game) | 12 | 2 | 10 | 0 | 0 |
 | Metrics endpoint | 3 | 1 | 2 | 0 | 0 |
 | Network and session | 26 | 3 | 19 | 3 | 1 |
@@ -7924,7 +7924,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | The level-50 rule in the SuperMall (Winterfest 1.2.7) | 10 | 1 | 9 | 0 | 0 |
 | The rings of Resonance Runner | 1 | 0 | 0 | 0 | 1 |
 | The vista and challenge trampolines | 1 | 1 | 0 | 0 | 0 |
-| Trampolines lift any player they land on | 2 | 0 | 1 | 0 | 1 |
+| Trampolines lift any player they land on | 4 | 0 | 3 | 0 | 1 |
 | Trust checks: movement, zone, message rates (bez-6kch, bez-rsud, bez-49xy) | 16 | 7 | 8 | 0 | 1 |
 | Truthbound Exo-Lab (quest 5398, "The Ascendant Champion") | 8 | 2 | 1 | 0 | 5 |
 | Ultimate Protogames (dungeon, Level 1 and 2) | 18 | 15 | 3 | 0 | 0 |
@@ -8012,6 +8012,7 @@ The guesses and the values still to tune:
 | Hazards | Breath under water. | designed, to tune |
 | Holotable | A placement borrows its height from within 30 m, and a borrow over 10 m is flagged. | designed, to tune |
 | Holotable | SpellCounter | derived (the stop), the rest unread. Another unit is countered only when hostile, as with crowd control. |
+| Holotable | Pet on-death effects | derived (the rows); that the server cast them so is our reading. No attack reaches a class pet yet... |
 | Holotable | Cucaracha wreck | guess (the positions, and that they appear with 3673) |
 | Holotable | Elderoot Refuge aftermath | guess (the positions, models, poses and movements) |
 | Holotable | Landing Site drop pods | guess for the timings and StandStates; that the pod is closed in State0 and open in Stand is not tried in a client |
@@ -8034,6 +8035,7 @@ The guesses and the values still to tune:
 | Logging, testing and tooling | Stalled zone report | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log | designed, to tune |
 | Logging, testing and tooling | Slow zone tick log, one line per zone every 10 s | designed, to tune |
+| Logging, testing and tooling | Clean-ups on the slow tick line | designed, to tune |
 | Login notices (character select and in game) | Character select shows the titles of the first 3 active notices | guess, to tune in the client test |
 | Login notices (character select and in game) | In game they arrive 5 s after the login world entry | guess, to tune in the client test |
 | Metrics endpoint | Histogram bounds of the exported duration metrics. | to tune once there is a week of data |
