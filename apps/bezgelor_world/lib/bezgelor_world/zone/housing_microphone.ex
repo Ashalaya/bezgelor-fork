@@ -13,7 +13,7 @@ defmodule BezgelorWorld.Zone.HousingMicrophone do
       for the owner to pick up or to count.
     * Only a visitor with the step open sees it (`hidden/2`, one of the units `Zone.Instance` keeps from a
       player's view). The home's owner and everyone else find the home as it was. Once the visitor has sung in
-      the home it goes, as the client retires an owner's microphone then.
+      the home it goes. (An owner's microphone stays; by its creature row the client no longer offers it then.)
     * It stands on the landing pad every residence of world 1229 has, 6.1 m from where a visitor arrives, 9.7 m
       from the exit teleporter, 3.2 m from the pad's edge and off the way to the ramp. It is sent at its own height.
 
@@ -114,6 +114,7 @@ defmodule BezgelorWorld.Zone.HousingMicrophone do
       # On the pad, a prop 6.8 m over the terrain: the client is not to set it down on the ground.
       keep_height: true,
       area_id: 0,
+      # Its own look: an owner's microphone is drawn by its decor and its unit is sent unseen (`Props.unit_display/1`).
       display_info: Props.display_info(@creature),
       outfit_info: 0,
       faction1: 0,

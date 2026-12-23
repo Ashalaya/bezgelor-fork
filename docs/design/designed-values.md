@@ -6511,12 +6511,14 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - **A microphone stands by the entrance of every home while Winterfest is on: ours, not retail's** (2026-12-23).
     Retail had no such unit. It asked for six homes with six different holograms ("There are six different jingles to be sung,
     indicated by the holograms decorating the microphone. You can only sing at one of each", the quest's text), at microphones
-    the owners had bought and placed, and players of 2015 kept lists of whose plot had which of six colours. Here a player could
-    do the step only by finding six homes of others whose owners had placed one, with nothing to say which. So a residence puts up
+    the owners had bought and placed, and players of 2015 kept lists of whose plot had which of six colours. Here nobody could
+    do the step up to release 1.2.9: a placed microphone's unit stood about 715 m above its decor, out of view and out of reach. With
+    the unit where the decor is (`Housing.Rules.world_place/3`), a player would still have to find six homes of others whose owners
+    had placed one, with nothing to say which. So a residence puts up
     the same creature (72513) itself, and any six homes of others that let the player in will do, with no colours (a home its
     owner has closed to visitors stays closed). It is seen only by a visitor with the step of 10459 or 10460 open, never by the
     home's owner, and goes from view 2 s after the song. It is no decor: not stored, not counted, not to be picked up.
-    A microphone the owner placed counts as before; a home counts once, whichever is used. Where the
+    A microphone the owner placed counts too; a home counts once, whichever is used. Where the
     home shares its bit with one already sung in, it stays out of view and a chat line says to visit another home.
     Place: (1575.5, -707.93, 1328.5) in world 1229, on the landing pad that is part of the map, turned to the arrival point.
     Measured on the client's collision geometry: floor at -707.93, no prop at the spot and nothing over it, 29 free standing spots

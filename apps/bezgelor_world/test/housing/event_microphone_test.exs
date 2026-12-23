@@ -66,6 +66,9 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
 
     # The pad is a prop: a client told to set the unit down on the ground looks for the terrain under it.
     assert creature.spawn_def.keep_height
+
+    # No decor draws it, so it has the microphone's own display, not the unseen one of a placed decor's unit.
+    assert creature.spawn_def.display_info == 27_637
   end
 
   test "the home looks as before to a visitor without the quest, to one who has finished the step, and to its owner",
@@ -136,6 +139,7 @@ defmodule BezgelorWorld.Housing.EventMicrophoneTest do
       ours = microphone!(key)
       assert ours != placed
       assert_in_delta away(place(key, placed), world), 0.0, 0.01
+      assert Instance.get_creature(key, placed).spawn_def.display_info == 21_780
 
       for {first, second} <- [{ours, placed}, {placed, ours}] do
         give(ctx.guest, @exile)
