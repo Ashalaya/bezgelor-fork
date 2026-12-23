@@ -24,12 +24,12 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
   A player on the step who is alive at its place (`return_range/0`) starts it too, `retry_ms/0` after the last one ended
   at the earliest: one that was lost or left, or one that has not run for that player yet (say the quest was taken far
-  from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
-  for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic;
-  "Gruesome Secrets": investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang).
-  No recording shows such a start: that is designed, as is the range. Where no other step of the quest says that the unit was
-  used ("Gallow's Departed", "Treacherous Territory", "Trial of Strength", "Yatish's
-  Ultimatum", the two datachrons, "Sanctuary Enshrined"), only using it again starts one.
+  from the place). Where it starts with a unit, the step of the quest that names that unit must be done for that player
+  ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic; "Gruesome Secrets":
+  investigated the corpse), and where it starts with a step, that one ("Darkspur Karaoke": sang). No recording shows
+  such a start: that is designed, as is the range. Where using the unit does no other step of the quest ("Gallow's
+  Departed", "Striking Morale", "Treacherous Territory", "Trial of Strength", "Yatish's Ultimatum", the two datachrons,
+  "Sanctuary Enshrined"), using it again starts one.
 
   It is bound to worlds 22, 51 and 1061; in a world with no record it does nothing.
 
@@ -58,7 +58,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, ObjectiveRules, QuestLog}
-  alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Script.{Context, Registry}
   alias BezgelorWorld.Scripts.PathHoldout
 
   @accepted 1
@@ -629,13 +629,13 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     end
   end
 
-  # Did the player do what starts the holdout? Taking the quest, or using the unit, which a step of its own counts
-  # ("(Optional) Arm Chernobog's Last Charge" in "Ravenous Dusk"). With no such step the log cannot tell: the unit is used
-  # again.
+  # Did the player do what starts the holdout? Taking the quest, or using the unit, which a step of its own names
+  # ("(Optional) Arm Chernobog's Last Charge" in "Ravenous Dusk"). With no such step the unit is used again; so too
+  # while that step is a script's own and open, as the use does not do it ("Striking Morale"; `/c quest step` can).
   defp begun?(_ctx, _guid, %{start: :accept}), do: true
 
   defp begun?(ctx, guid, h) do
-    step = unit_step(h)
+    step = unit_step(h) || scripted_step(h)
     step != nil and done?(ctx, guid, h, step)
   end
 
@@ -677,6 +677,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
 
     with {:ok, info} <- Info.get(quest_id) do
       Enum.find_index(info.objectives, &ObjectiveRules.matches?(&1, {event, creature_id}, MapSet.new()))
+    else
+      _ -> nil
+    end
+  end
+
+  # The index of the step that names the unit it starts with and that a script does itself, so that no use counts for it.
+  defp scripted_step(%{start: {_how, creature_id}, quest_id: quest_id}) do
+    with {:ok, info} <- Info.get(quest_id) do
+      Enum.find_index(info.objectives, &(&1.data == creature_id and Registry.owned_objective?(&1.id)))
     else
       _ -> nil
     end

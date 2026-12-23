@@ -274,6 +274,14 @@ CORRECTED_PLACES = {
     (1061, 52589, 9014, (2525.668, -6843.823)): ((2525.67, -1248.36, -6843.82),
                                                  "the ring's unit stood inside two props; the placement check's "
                                                  "nearest standing spot, 0.37 m up on the floor"),
+    # "Striking Morale" (4805): Sergeant Kara gives it and Trooper Rowe takes it in; both stand on their WorldLocation2 rows
+    # and face as those say (#1741).
+    (51, 21779, 4803): ((5074.04, -875.505, -3239.532),
+                        "faces as WorldLocation2 16048 says, to who comes up to her at the Staging Point, as a "
+                        "recording of \"Striking Morale\" shows (#1741)", -2.194554),
+    (51, 21844, 4806): ((5293.542, -820.443, -3503.491),
+                        "faces as WorldLocation2 16053 says, down the ramp to who comes up to him, as a recording "
+                        "of \"Striking Morale\" shows (#1741)", -2.748515),
     # "Expedition: The Starchaser" (8794, Exile): Captain Tero (46027) gives it at Touchdown Site Bravo, and its step's marker
     # (WorldLocation2 37726) is the Transport to Space Station Venture's place, where Jabbithole's users saw it (4424, -5587).
     # They saw Captain Tero 10 m from it, at (4424, -5597); the archive has one entry for the captains of both factions, loaded

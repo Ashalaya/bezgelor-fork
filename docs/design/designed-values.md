@@ -5201,8 +5201,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   is the number of set bits, objective vtable +0x48 = 0x140575a90). The
   server keeps its count and sends the mask of the units that advanced the
   objective; progress without such a unit (a script, completion with the
-  quest) adds bits from 31 down. Two units with the same index still count
-  apart (the high-bit fill keeps the client's count right). Where:
+  quest) adds bits from 31 down, or from 0 up once a required step is done
+  ("The checklist bits of a step done without its units"). Two units with the same index still count
+  apart (the added bit keeps the client's count right). Where:
   `quest/quest_log.ex` `wire_progress/3`, `zone/player_quests.ex`
   `checklist_shown?/3`. Status: reference (client) for the mask; designed
   for the fill and for units that share an index.
@@ -6323,12 +6324,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     once the quest is achieved; each of the others once the player has swapped the red one there or its step is done
     (gates 7103, 7104, 7105, 7113): reference. The zone reads these gates per unit (`Zone.VisibilityGates`,
     `@whole_gates`) with the checklist index of the red one on the same spot, which goes with the placement: derived.
-  - Not done here: using the flag does the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI) at
-    once, where the recording's tracker shows it until the victory. A step filled without its units (`/c quest step`,
-    or a save with the steps done and no checklist bits) shows the red and the blue standard on the same spot until
-    the quest is achieved.
-  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `designed_scenery.json`. Status: designed
-  (the designed points), the rest from the client and the recording.
+    Two of them, 21952 at the flag and the 21827 with index 0, read as sunk in `tools/placement_check` and are in its
+    baseline: they have the captured heights of the red ones.
+  - Using the flag does not do the optional step "Replace the Crimson Legion Battle Flag" (7742, SucceedCSI): the
+    recording's tracker shows it until the victory, which completes the quest's optional steps: reference. So nothing in
+    the quest says that the flag was used, and a lost defence starts again when it is used again. Where 7742 is done all
+    the same (`/c quest step`), it starts for who stands at the flag: designed.
+  - Sergeant Kara (21779), who gives the quest, and Trooper Rowe (21844), who takes it in, face as their WorldLocation2
+    rows 16048 and 16053 say, which is how the recording shows them: reference.
+  - The dead on the way up to Trooper Rowe: the recording (29:48 to 30:00) shows seven, two on the ramp and five on the
+    platform. They are the client's own rows, Creature2 21937 (smokes), 21938 (blue lightning) and 21939 (burns), "Focus of
+    Air Base DEAD", corpses by their uiFlags, which it shows once 4805 is achieved, and from then on (prerequisite
+    7124; its second half, 4806 not achieved or not completed, always holds): reference. Which row lies where is
+    told by those effects. No capture has them; places and facings are measured on two frames, whose cameras were
+    computed from Rowe and the platform's light strips, and compared in the client, to about a metre: derived.
+    The two on the ramp are tilted with it (33 degrees), sent at their own height with pitch and roll in the Free
+    movement mode (`DesignedSpawns`): derived.
+  Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `Scripts.StrikingMorale`,
+  `designed_scenery.json`, and the facings in `designed_spawns.json` (`tools/designed_spawns/generate.py`,
+  `CORRECTED_PLACES`). Status: designed (the designed points), the rest from the client and the recording.
+- **The checklist bits of a step done without its units (2026-12-23, #1741):** a required checklist step that is done, and
+  for which fewer units' bits were kept than its count (`/c quest step`, a save from before 2026-10-17), is sent with the
+  missing bits set from bit 0 up, and no longer from bit 31 down. The units with those indices read as used: before, the
+  red and the blue standard of "Striking Morale" (4805) stood on one spot. A unit whose bit was neither kept nor added
+  reads as not used. A step still under way, and an optional or undriven one, keep the bits from 31 down. Where:
+  `Quest.QuestLog.wire_progress/3`. Status: designed.
 - **Quest holdout "Terminated!" (2026-12-22, #1479):** the defence of the Eldan Power Controller in Exo-Lab 79 (5696, step
   8494, event 172, Deradune) runs as the quest holdouts above. The step has no marker, and using the controller did it
   together with its own step until then (`ObjectiveRules.paired_event?/1`): no enemy came.

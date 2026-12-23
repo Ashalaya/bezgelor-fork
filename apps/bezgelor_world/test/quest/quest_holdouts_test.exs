@@ -19,7 +19,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorData.Paths, as: PathData
   alias BezgelorProtocol.PacketReader
-  alias BezgelorProtocol.Packets.World.ServerPathSoldierHoldOutNextWave
+  alias BezgelorProtocol.Packets.World.{ServerEntityCreate, ServerPathSoldierHoldOutNextWave}
   alias BezgelorWorld.{CreatureViewers, DesignedSpawns}
   alias BezgelorWorld.Faction
   alias BezgelorWorld.Path.Holdout
@@ -1007,7 +1007,9 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert next_wave() == {107, wave}
         units = morale_units(zone, expected |> Map.values() |> Enum.sum())
         assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
-        assert Enum.at(objectives(id, @morale), 5) == 0
+
+        # (nor does the use do the flag's own optional step: the recording's tracker shows it until the victory)
+        assert Enum.drop(objectives(id, @morale), 4) == [0, 0]
         refute flag.entity.guid in Instance.hidden_units(zone, guid)
         kill(zone, units, guid)
       end
@@ -1017,7 +1019,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert Holdout.max_time_ms(QuestHoldouts.get(@morale_step)) == 18_000
       trigger(zone, "PathHoldout", :on_timer, [:time_up, nil])
       assert ending() == {107, @success}
-      assert eventually(fn -> Enum.at(objectives(id, @morale), 5) == 1 end, @patience)
+      assert eventually(fn -> Enum.drop(objectives(id, @morale), 4) == [1, 1] end, @patience)
 
       # (the blue standard takes the red flag's place as the quest is achieved, Creature2 21952's gate 7122 and 21829's
       # 12610; in the recording at 22:28.5)
@@ -1162,7 +1164,90 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert_shown(zone, done, blue: pairs)
     end
 
-    test "a lost one starts again at the flag for who has used it", %{id: id, zone: zone} do
+    test "the dead lie on the way up to Trooper Rowe once it is achieved, and stay", %{
+      id: id,
+      zone: zone
+    } do
+      rowe = {5293.5, -820.4, -3503.5}
+
+      dead =
+        for kind <- [21_937, 21_938, 21_939], c <- creatures_of(zone, kind, rowe, 45.0), do: c
+
+      assert dead |> Enum.map(& &1.entity.creature_id) |> Enum.frequencies() == %{
+               21_937 => 2,
+               21_938 => 1,
+               21_939 => 4
+             }
+
+      # (the two on the ramp are tilted with it, which the client does only for a unit in the Free mode)
+      ramp = for c <- dead, elem(c.spawn_position, 2) > -3471, do: c
+      assert length(ramp) == 2
+
+      for c <- ramp do
+        create = ServerEntityCreate.from_creature(c)
+        {_yaw, pitch, roll} = create.rotation
+        assert {create.mode, pitch < -0.3, roll > 0.2} == {3, true, true}
+      end
+
+      # {the state of 4805, of 4806 "Confront Colonel Audax", whether they are in view} (the client's gate 7124 also asks
+      # that 4806 is not achieved or not completed, one of the two: that is always so)
+      for {{morale, audax, seen?}, i} <-
+            Enum.with_index([{1, nil, false}, {2, nil, true}, {3, nil, true}, {3, 3, true}]) do
+        who = id + i
+        MemoryStore.reset(who)
+        on_exit(fn -> MemoryStore.reset(who) end)
+        {:ok, info} = Info.get(@morale)
+
+        save(
+          who,
+          @morale,
+          morale,
+          if(morale == 3,
+            do: [],
+            else: Enum.map(info.objectives, &if(morale == 2, do: Info.max_progress(&1), else: 0))
+          )
+        )
+
+        if audax, do: save(who, 4806, audax, [1])
+        guid = enter(zone, connection(), id: who, position: rowe, character: [level: 18])
+
+        assert eventually(
+                 fn ->
+                   hidden = Instance.hidden_units(zone, guid)
+                   Enum.all?(dead, &(&1.entity.guid in hidden != seen?))
+                 end,
+                 @patience
+               ),
+               "4805 #{morale}, 4806 #{inspect(audax)}"
+      end
+    end
+
+    # (`/c quest step`, or a save from before the bits were kept)
+    test "a step done without its standards shows the blue ones alone", %{id: id, zone: zone} do
+      pairs = standards(zone)
+      guid = at_the_flag(zone, id, elem(hd(pairs), 0).spawn_position)
+      assert_shown(zone, guid, blue: pairs)
+    end
+
+    # (`/c quest step 4805 5` does the flag's own step too, and the client offers the flag only while that is open)
+    test "a quest put at its last step starts it for who stands at the flag", %{
+      id: id,
+      zone: zone
+    } do
+      scale_time(0.2)
+      at_the_flag(zone, id, flag_place(), 1)
+      check(zone)
+      assert script(zone, "PathHoldout")
+      stop_clock(zone, 3_000)
+      assert next_wave() == {107, 0}
+    end
+
+    test "the day-one bot uses the flag itself: no step counts that" do
+      h = QuestHoldouts.get(@morale_step)
+      assert BezgelorWorld.DayOne.Knowledge.holdout_start(h) == {:unit, @morale_flag}
+    end
+
+    test "a lost one starts again when the flag is used again", %{id: id, zone: zone} do
       scale_time(0.2)
       guid = at_the_flag(zone, id, flag_place())
       [flag] = creatures_of(zone, @morale_flag, flag_place(), 5.0)
@@ -1172,6 +1257,12 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert {:ok, :killed} = Instance.death_admin(zone, guid, :kill)
       assert ending() == {107, @fail_death}
       assert {:ok, _} = Instance.death_admin(zone, guid, :revive)
+      # (standing there is not enough, once the rest after the last one, 2 s here, is over)
+      Process.sleep(2_300)
+      check(zone)
+      refute script(zone, "PathHoldout")
+      refute flag.entity.guid in Instance.hidden_units(zone, guid)
+      Instance.activate_unit(zone, guid, flag.entity.guid)
       assert next_wave() == {107, 0}
     end
   end
@@ -3635,12 +3726,11 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   end
 
   # A player of "Striking Morale" whose four banners are swapped.
-  defp at_the_flag(zone, id, position) do
+  # (`flag_step`: the progress of the flag's own step)
+  defp at_the_flag(zone, id, position, flag_step \\ 0) do
     {:ok, info} = Info.get(@morale)
-
-    progress =
-      for {o, i} <- Enum.with_index(info.objectives),
-          do: if(i < 4, do: Info.max_progress(o), else: 0)
+    swapped = for o <- Enum.take(info.objectives, 4), do: Info.max_progress(o)
+    progress = swapped ++ [flag_step, 0]
 
     save(id, @morale, 1, progress)
 
