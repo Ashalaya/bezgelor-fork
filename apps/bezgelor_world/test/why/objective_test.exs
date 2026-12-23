@@ -68,9 +68,10 @@ defmodule BezgelorWorld.Why.ObjectiveTest do
       assert result.answer == :nothing_wrong, holdout.name
       assert inspect(first_step(result)) =~ "defeat the waves of attackers", holdout.name
 
-      # (standing at the memorial starts nothing: the text names who does)
+      # (standing at the memorial or at the trialstone starts nothing: the text names who or what does)
       counts = inspect(first_step(result), printable_limit: :infinity)
       assert counts =~ "Using Chronicler Holt starts them" == (holdout.quest_id == 4023), holdout.name
+      assert counts =~ "Using Torine Trialstone starts them" == (holdout.quest_id == 6371), holdout.name
 
       # (the map marks the entrance of the Exo-Lab, 160 m above the consoles)
       place =

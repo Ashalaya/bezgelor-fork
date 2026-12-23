@@ -726,9 +726,6 @@ defmodule BezgelorWorld.DayOne.Knowledge do
       type == 25 and BezgelorWorld.Scripts.HostileNegotiations.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.HostileNegotiations.attackers()}
 
-      type == 25 and BezgelorWorld.Scripts.BlademothersTrial.handles?(o.id) ->
-        {:kill, BezgelorWorld.Scripts.BlademothersTrial.attackers()}
-
       type == 25 and BezgelorWorld.Scripts.StrangeIdol.handles?(o.id) ->
         {:kill, BezgelorWorld.Scripts.StrangeIdol.attackers()}
 

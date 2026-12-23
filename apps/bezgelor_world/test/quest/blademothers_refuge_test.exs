@@ -1,0 +1,270 @@
+defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
+  @moduledoc """
+  Blademother's Refuge (6371, Wilderrun, both factions): "Defeat all of Tresayne's best Torine warriors to pass the
+  final trial" (QuestObjective 14704) names PathSoldierEvent 452, a holdout of three waves. Two recordings of the
+  retail quest show it: "Touch the trialstone in my Refuge when you are ready to begin" (text 377156), so using the
+  Torine Trialstone (40981) starts it, and the stone is in use while it is fought (#3053). Until then the warriors came
+  to whoever stood near the stone, and using it did nothing.
+  """
+  use BezgelorWorld.ScriptCase, async: false
+
+  alias BezgelorData.{QuestHoldouts, Store}
+  alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World.ServerUnitInUse
+  alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
+  alias BezgelorWorld.Script.Registry
+
+  @quest 6371
+  @step 14_704
+  @event 452
+  @stone 40_981
+  # WorldLocation2 32819, the step's marker: the stone, in the centre of the arena.
+  @site {1254.028564, -753.62738, -3156.219727}
+  @beside {1258.0, -753.63, -3152.0}
+  @away {1254.03, -753.63, -3056.22}
+  @teeth 40_973
+  @heart 40_972
+  @ardunna 40_963
+  @slice 40_970
+  @dice 40_971
+  @daughter 40_978
+  @waves [[@heart, @teeth], [@ardunna, @slice, @dice], [@daughter]]
+  # The Torine Initiate has a row for this quest, but neither recording shows one.
+  @initiate 40_980
+  @all [@initiate | List.flatten(@waves)]
+  # WorldLocation2 rows east of the stone that no table names.
+  @rim [32_820, 32_821, 32_822]
+  @coming [550_246, 550_247, 550_248, 550_256]
+  @dying [550_249, 550_250, 550_252, 550_253]
+  @success 9
+  @fail_leave 5
+  @patience 30_000
+
+  # The holdout runs at a fifth of its times.
+  setup do
+    Application.put_env(:bezgelor_world, :holdout_time_scale, 0.2)
+    on_exit(fn -> Application.delete_env(:bezgelor_world, :holdout_time_scale) end)
+
+    id = 72_000 + System.unique_integer([:positive])
+    MemoryStore.reset(id)
+    on_exit(fn -> MemoryStore.reset(id) end)
+
+    # The map scripts of Wilderrun as production binds them.
+    scripts = for {module, args} <- Registry.lookup(:map, 22), do: {:map, :all, module, args}
+    {:ok, zone: start_zone(world_id: 22, instance_id: 880_000 + id, scripts: scripts), id: id}
+  end
+
+  test "the record is the client's event at the client's marker, with the recordings' waves" do
+    h = QuestHoldouts.get(@step)
+
+    assert %{quest_id: @quest, event: @event, world: 22, at_marker?: true, start: {:use, @stone}} =
+             h
+
+    assert %{initial_spawn_time: 5_000, max_time_between_waves: 45_000, max_event_time: 180_000} =
+             h
+
+    assert h.clear_pause_ms == 9_000
+    assert distance(h.position, @site) < 0.01
+
+    assert for(w <- h.waves, do: w.spawns |> Enum.map(&elem(&1, 0)) |> Enum.sort()) ==
+             Enum.map(@waves, &Enum.sort/1)
+
+    rim =
+      for id <- @rim do
+        {:ok, l} = Store.get_world_location(id)
+        {l.position0, l.position1, l.position2}
+      end
+
+    # Each attacker comes from one of the three, drawn.
+    for %{from: from} <- h.waves, from <- from do
+      assert {:any, points} = from
+      assert length(points) == 3
+      for {a, b} <- Enum.zip(Enum.sort(points), Enum.sort(rim)), do: assert(distance(a, b) < 0.1)
+    end
+  end
+
+  test "neither the marker nor walking up does the step" do
+    {:ok, info} = Info.get(@quest)
+    trial = Enum.at(info.objectives, 1)
+    assert %{id: @step, type: 25, data: @event} = trial
+    refute ObjectiveRules.event_stand_in?(trial)
+    refute ObjectiveRules.location_objective?(trial)
+  end
+
+  test "nobody comes to a player at the stone who has not used it", %{id: id, zone: zone} do
+    player(zone, id, [1, 0])
+    refute eventually(fn -> alive(zone) != [] end, 5_000)
+    assert objectives(id) == [1, 0]
+    assert script_errors(zone) == []
+  end
+
+  test "using the stone starts three waves; the step is done when the last falls", %{
+    id: id,
+    zone: zone
+  } do
+    guid = player(zone, id, [1, 0])
+    stone = use_stone(zone, guid)
+    stop_clock(zone)
+
+    # (the event numbers its waves 0, 1 and 2)
+    # The stone is in use to its player while the trial runs.
+    assert_action(
+      zone,
+      {:packet, ^guid, %ServerUnitInUse{unit_id: ^stone, in_use: true}},
+      @patience
+    )
+
+    for {creatures, index} <- Enum.with_index(@waves) do
+      assert next_wave() == {@event, index}
+      units = wave(zone, creatures)
+      # From the rim, no two from the same point.
+      assert Enum.all?(units, &(distance(&1.spawn_position, @site) > 30.0))
+      assert units |> Enum.uniq_by(& &1.spawn_position) |> length() == length(creatures)
+      assert Enum.uniq(for u <- units, do: u.ai.target_guid) == [guid]
+      assert objectives(id) == [1, 0], "wave #{index}"
+      for u <- units, do: damage(zone, u.entity.guid, guid, 10_000_000)
+    end
+
+    assert ending() == {@event, @success}
+    assert eventually(fn -> objectives(id) == [1, 1] end, @patience)
+
+    assert_action(
+      zone,
+      {:packet, ^guid, %ServerUnitInUse{unit_id: ^stone, in_use: false}},
+      @patience
+    )
+
+    assert script_errors(zone) == []
+  end
+
+  # The client's Creature2ActionText row 951: 80 % as they come and as they die, so one of them can be silent. The two
+  # cats have no row.
+  test "the warriors shout as they come and as they die, in bubbles; the cats never do", %{
+    id: id,
+    zone: zone
+  } do
+    guid = player(zone, id, [1, 0])
+    use_stone(zone, guid)
+    stop_clock(zone)
+
+    warriors =
+      Enum.flat_map(@waves, fn creatures ->
+        _ = next_wave()
+        units = wave(zone, creatures)
+        for u <- units, do: damage(zone, u.entity.guid, guid, 10_000_000)
+        for u <- units, u.entity.creature_id not in [@slice, @dice], do: u.entity.guid
+      end)
+
+    assert ending() == {@event, @success}
+
+    said =
+      for {_, {:say, who, {:line, text}}} <- actions(zone),
+          text in 550_246..550_256,
+          do: {who, text}
+
+    # (eight chances of 80 %: all silent once in 390,000 runs)
+    assert said != []
+    for {who, text} <- said, do: assert(who in warriors and text in (@coming ++ @dying))
+  end
+
+  test "the stone does nothing before Deathbringer Sybil is spoken with", %{id: id, zone: zone} do
+    guid = player(zone, id, [0, 0])
+    use_stone(zone, guid)
+    refute eventually(fn -> script(zone, "PathHoldout") != nil or alive(zone) != [] end, 3_000)
+    assert objectives(id) == [0, 0]
+    assert script_errors(zone) == []
+  end
+
+  test "leaving the arena ends the trial, and using the stone again starts it from the first wave",
+       %{
+         id: id,
+         zone: zone
+       } do
+    guid = player(zone, id, [1, 0])
+    use_stone(zone, guid)
+    assert next_wave() == {@event, 0}
+    wave(zone, hd(@waves))
+
+    Instance.player_moved(zone, guid, @away, nil)
+    assert ending() == {@event, @fail_leave}
+    assert eventually(fn -> alive(zone) == [] end, @patience)
+
+    Instance.player_moved(zone, guid, @beside, nil)
+    refute eventually(fn -> alive(zone) != [] end, 4_000), "coming back started it"
+
+    use_stone(zone, guid)
+    assert next_wave() == {@event, 0}
+    assert objectives(id) == [1, 0]
+    assert script_errors(zone) == []
+  end
+
+  # -- helpers -------------------------------------------------------------------------------------
+
+  defp player(zone, id, progress) do
+    MemoryStore.save_quest(id, %{
+      id: @quest,
+      state: 1,
+      flags: 2,
+      objectives: progress,
+      checklist: %{},
+      reset: nil
+    })
+
+    guid =
+      enter(zone, connection(),
+        id: id,
+        position: @beside,
+        character: [level: 37],
+        health: 5_000_000
+      )
+
+    # (the attackers would kill a player who stands there while a slow machine gets on)
+    BezgelorWorld.GodMode.set(guid, true)
+    on_exit(fn -> BezgelorWorld.GodMode.set(guid, false) end)
+    guid
+  end
+
+  defp use_stone(zone, guid) do
+    [stone] = creatures_of(zone, @stone, @site, 5.0)
+    Instance.activate_unit(zone, guid, stone.entity.guid)
+    stone.entity.guid
+  end
+
+  # The run starts no timer of 3 s or more from here on: the clock's next wave (9 s) and the limit (36 s) would race
+  # the kills on a slow machine.
+  defp stop_clock(zone) do
+    run = eventually(fn -> script(zone, "PathHoldout") end, @patience)
+    assert run, "no holdout runs"
+    hold_timers(zone, run.id, 3_000)
+  end
+
+  defp objectives(id),
+    do: (id |> MemoryStore.dump() |> get_in([:quests, @quest]) || %{})[:objectives]
+
+  defp alive(zone),
+    do: for(id <- @all, c <- creatures_of(zone, id, @site, 90.0), c.entity.health > 0, do: c)
+
+  # The living attackers, once they are these creatures.
+  defp wave(zone, creatures) do
+    now = fn -> zone |> alive() |> Enum.map(& &1.entity.creature_id) |> Enum.sort() end
+    assert eventually(fn -> now.() == Enum.sort(creatures) end, @patience), inspect(now.())
+    alive(zone)
+  end
+
+  defp next_wave do
+    r = PacketReader.new(await_packet(:server_path_soldier_hold_out_next_wave, @patience))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, wave, _} = PacketReader.read_bits(r, 32)
+    {event, wave}
+  end
+
+  defp ending do
+    r = PacketReader.new(await_packet(:server_path_soldier_holdout_end, @patience))
+    {:ok, event, r} = PacketReader.read_bits(r, 14)
+    {:ok, reason, _} = PacketReader.read_bits(r, 32)
+    {event, reason}
+  end
+
+  defp distance({x1, y1, z1}, {x2, y2, z2}),
+    do: :math.sqrt(:math.pow(x1 - x2, 2) + :math.pow(y1 - y2, 2) + :math.pow(z1 - z2, 2))
+end

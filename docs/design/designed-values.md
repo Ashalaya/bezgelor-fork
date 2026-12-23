@@ -5955,21 +5955,6 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   fight within 35 m of the captured holdout circle (Creature2 23989) after horn credit. Two waves of two (50877 and
   50878, then 50880 and 50881), their placements, the area check every 2 s, and clearing the encounter when no
   eligible player is nearby are designed. Nearby eligible players share quest credit. Status: designed reconstruction.
-- **Blademother's Refuge's Torine trials** (2026-12-16, GitHub #2380). "Defeat all of Tresayne's best Torine
-  warriors to pass the final trial" (Blademother's Refuge 6371, Wilderrun, QuestObjective 14704) is the CompleteEvent
-  of public event 452, which PublicEvent.tbl does not have (451 and 453 are there), so its marker stood in for the
-  event and the step was done as soon as the player walked up to the crystal in the centre of the arena
-  (WorldLocation2 32819), with no fight. `Scripts.BlademothersTrial` now runs the trials there: a player whose talk
-  with Deathbringer Sybil (14703) is done and who is within 30 m of the crystal is attacked by three waves of the
-  quest's own "Q6371 - Sanct of Maiden Holdout" units, a few metres from the crystal: Torine Initiates (40980,
-  level 35) three times, then Ardunna the Huntress (40963), Slice (40970) and Dice (40971), then the Heart of Vitara
-  (40972), the Teeth of Vitara (40973) and the Daughter of Vitara (40978). The next wave comes 10 s after the last
-  unit of the one before it is dead, and when the third falls the step is done for every player on it within 30 m. No
-  such player left in the arena sends the living wave away, so a wipe or leaving restarts the trial at the first
-  wave. Basis: the Creature2 rows name the quest and its waves; no capture or archived page places any of them. The
-  three Torine Initiates (the descriptions name no count), the offsets, the pause, the arena and the restart are ours.
-  Where: `scripts/blademothers_trial.ex`, `ObjectiveRules.event_stand_in?/1`. Test:
-  `test/bezgelor_world/zone/blademothers_trial_test.exs`. Status: designed.
 - **Hold the Line's Stormwing waves** (2026-12-16, GitHub #2055, report 2603). "Kill Stormwing Falkrin near
   $p(creature=17168) troopers in Crosswind Fields" (Hold the Line 4694, Galeras, QuestObjective 16116) is the
   CompleteEvent of public event 111, "Criminal Enterprise: Overclock", an event of world 1323 (Crimelords of
@@ -6106,6 +6091,31 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   - Swordmaiden Demetra's dying words (306327) are not said: her record has no line for them.
   Where: as above, and Polovic's place in `designed_spawns.json` (`tools/designed_spawns/generate.py`, `CORRECTED_PLACES`).
   Status: designed (the designed points), the rest from the client and the recording.
+- **Quest holdout "Blademother's Refuge" (2026-12-23, #3053):** the final trial of 6371 (step 14704, event 452, marker
+  WorldLocation2 32819) runs as the quest holdouts above, started with the Torine Trialstone (40981) in the centre of
+  the arena. Since 2026-12-16 (#2380) it was three waves of a script of its own that came to whoever stood within 30 m
+  of the stone; the place and most of the units stay as they were found for it.
+  - From the client: the kind, the first wave's delay (5 s), the time between waves (45 s), the limit (180 s), the three
+    waves, the attackers' rows ("Q6371 - Sanct of Maiden Holdout"), and what starts it ("Touch the trialstone in my
+    Refuge when you are ready to begin", 377156; the stone's row is described "Sanct of Maiden Holdout - Start Obj"):
+    reference.
+  - From two recordings ([FlamingGnats, 2018](https://www.youtube.com/watch?v=KmENzJVhUa0&t=2782), 46:22 to 47:22;
+    [Kirsti, 2015](https://www.youtube.com/watch?v=lLX5OSLGu1g&t=45), 0:45 to 2:05), read at 4 frames a second: using
+    the stone starts it; the Heart (40972) and the Teeth of Vitara (40973), then Ardunna the Huntress (40963) with Slice
+    (40970) and Dice (40971), then the Daughter of Vitara (40978) alone; the next wave 9 s after a wave is dead (8.9, 9.0,
+    8.9 and 8.7 s): reference. The rows' descriptions put the Heart and the Teeth in wave 3 and a Torine Initiate
+    (40980) in wave 1; neither recording shows one, and Jabbithole has no sighting of one, so none comes.
+  - The attackers run in from the east rim of the arena, from three rows of WorldLocation2 that no other table names,
+    32820, 32821 and 32822, 37 to 44 m from the stone. Jabbithole's sightings have one and the same attacker coming from
+    more than one of them, so the point is drawn: derived.
+  - The four warriors shout as they come (80 %), as they die (80 %) and when they kill a player (100 %), in bubbles: the
+    texts and the chances are those of the client's Creature2ActionText row 951, five of them seen in the recordings:
+    reference. The two cats' rows name none.
+  - Designed: that the point is drawn evenly for each attacker, no two of a wave from the same; that a lost trial waits
+    for the stone to be used again; that its attackers turn back 124 m from where their fight began (the 80 m of the
+    holdouts above and the 43.8 m from the stone to the farthest point).
+  Where: as above. Test: `test/quest/blademothers_refuge_test.exs`. Status: designed (the last list), the rest from the
+  client and the recordings.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

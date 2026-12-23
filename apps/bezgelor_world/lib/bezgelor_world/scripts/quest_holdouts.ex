@@ -2,8 +2,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   @moduledoc """
   Starts the quest steps that are a holdout (`BezgelorData.QuestHoldouts`): "Defend the Gate" when the quest is
   accepted, "Ravenous Dusk" when the charge is used, "Gallow's Departed" when Chronicler Holt is talked to, the two of
-  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to. The
-  run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
+  "Last One In, Shut the Door" when their console is used, "The Lifeblood Pool" when Alchemist Polovic is talked to,
+  "Blademother's Refuge" when the Torine Trialstone is used. The run is `BezgelorWorld.Scripts.PathHoldout`, one for a step at a time, loaded under `{:quest_holdout, objective_id}`:
   it takes in the players on the step who are near, and does the step for them when the last wave has come and every
   attacker is dead.
 
@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   from the place). Where it starts with a unit, the step of the quest that counts using it or talking to it must be done
   for that player ("Ravenous Dusk": armed the charge; "The Lifeblood Pool": spoke with Alchemist Polovic). No recording
   shows such a start: that is designed, as is the range. Where no step of the quest says that the unit was used
-  ("Gallow's Departed"), only using it again starts one.
+  ("Gallow's Departed", "Blademother's Refuge"), only using it again starts one.
 
   A unit used out of its turn (the second console before the first one's attackers are dead) starts nothing.
 
@@ -24,7 +24,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   A player whose client can still be on the loading screen (`BezgelorWorld.Zone.Arrival`) does not start one by standing
   at its place.
   """
-  use BezgelorWorld.Script, map: [51]
+  use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorWorld.Path.Holdout

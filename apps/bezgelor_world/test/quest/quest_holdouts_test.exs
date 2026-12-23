@@ -49,6 +49,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
   @augmentor 22_293
   @pool 6956
   @pool_step 12_725
+  # "Blademother's Refuge" (6371), whose own tests are in blademothers_refuge_test.exs
+  @refuge_step 14_704
   # "Seeking the Source", the quest before it: who is on 6956 has done it (prerequisite 22484 shows Polovic to them)
   @before_pool 6955
   @guardian 33_230
@@ -84,7 +86,8 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
                elem(@second_console, 0),
                @gate_step,
                @pool_step,
-               @dusk_step
+               @dusk_step,
+               @refuge_step
              ]
 
       for h <- QuestHoldouts.all() do
@@ -107,7 +110,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       for h <- QuestHoldouts.all(), %{spawns: spawns} <- h.waves, {creature, count} <- spawns do
         {:ok, row} = Store.get_creature_full(creature)
 
-        assert row.description =~ ~r/Q#{h.quest_id}( -)? (Holdout|Liferoot Guardian)/ or
+        assert row.description =~ ~r/Q#{h.quest_id}( -)?( Sanct? of Maiden)? (Holdout|Liferoot Guardian)/ or
                  Map.has_key?(@described_elsewhere, {h.quest_id, creature}),
                "#{h.name}: #{creature}"
 
