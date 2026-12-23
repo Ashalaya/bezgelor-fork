@@ -171,19 +171,20 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
           refute giver in Instance.hidden_units(c.zone, player)
           # (The music is looked at every second.)
           Process.sleep(1_500)
-          assert [apply_aura: ^music] = music_changes(c)
+          # (Before it the piece of the band before, if the player had it, comes off.)
+          changes = music_changes(c, module)
+          assert Enum.drop_while(changes, &match?({:remove_aura, _}, &1)) == [apply_aura: music]
           assert music(c) == [music]
 
-          # A passer-by hears the band by its stage, and nobody does far from it.
+          # A passer-by hears the band by its stage, until they walk away.
           passer = player(c, 5)
           MemoryStore.reset(passer.id)
           near = come(passer, c.side.giver)
           assert eventually(fn -> music(near) == [music] end, @patience)
+          away = unit(c, c.side.dead).entity.position
+          Instance.player_moved(c.zone, near.guid, away, nil)
+          assert eventually(fn -> music(near) == [] end, @patience)
           Instance.leave(c.zone, near.guid)
-          far = come(passer, c.side.dead)
-          Process.sleep(1_500)
-          assert music(far) == []
-          Instance.leave(c.zone, far.guid)
           Instance.leave(c.zone, player)
         end
 
@@ -228,12 +229,8 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
 
       test "the closing scene names the lead it has, over the player's copy in the crowd", c do
         for {lead, {_answer, on_stage, text}} <- c.side.leads do
-          scene =
-            Scene.module(lead).build(%{
-              guid: 1,
-              position: {0.0, 0.0, 0.0},
-              faction: c.side.faction
-            })
+          viewer = %{guid: 1, position: {0.0, 0.0, 0.0}, faction: c.side.faction}
+          scene = Scene.module(lead).build(viewer)
 
           assert %{cinematic_id: 133, duration: 54_800} = scene
           assert %{delay: 38_000} = Cinematic.get_actor(scene, on_stage)
@@ -244,6 +241,11 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
 
           assert Enum.any?(scene.texts, &match?({_at, ^text}, &1))
           assert length(scene.cameras) == 9
+
+          # The effect that mutes the game's audio mutes the lead's music as well.
+          effects = for %{visual_effect_id: id} <- Cinematic.packets(scene, viewer), do: id
+          assert 24_222 in effects
+          refute 21_853 in effects
         end
       end
     end
@@ -337,11 +339,18 @@ defmodule BezgelorWorld.Quest.FallenStarsTest do
         do: spell
   end
 
-  defp music_changes(c) do
+  # Since the scene `module` began.
+  defp music_changes(c, module) do
     player = c.guid
 
-    for {_script, {kind, ^player, spell}} when kind in [:apply_aura, :remove_aura] <-
-          actions(c.zone),
+    since =
+      c.zone
+      |> actions()
+      |> Enum.reverse()
+      |> Enum.take_while(fn {_script, action} -> action != {:cinematic, player, module} end)
+      |> Enum.reverse()
+
+    for {_script, {kind, ^player, spell}} when kind in [:apply_aura, :remove_aura] <- since,
         do: {kind, spell}
   end
 

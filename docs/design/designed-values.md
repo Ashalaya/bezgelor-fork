@@ -4810,7 +4810,7 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     the last scene to end sings, and a second scene with the same lead only makes the concert longer; that the giver and the
     band are back in view 15 s after the scene's length when the client does not report its end; that Morgano, or Ravar for
     the Dominion, sings when the quest has no choice on record; the number of the scenes, 133; which music Guyen, Berkof and Ambar
-    sing to; that the stage is the middle of the music's circle; that the scene turns the game's other sounds off.
+    sing to; that the stage is the middle of the music's circle; that the scene leaves the game's other sounds on.
   - The Dominion's 9618 is made after the Exiles' where no recording shows it: the freed singers' ways, the scene after its
     first 8 s (each still camera, Spline2 21612 to 21615 and 21619, has one singer's marker in its middle, which gives the
     order), who stands where in the crowd, and Berkof's and Ambar's answers (611461, 611462) by their characters; Ravar's

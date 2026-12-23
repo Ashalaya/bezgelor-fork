@@ -77,8 +77,9 @@ defmodule BezgelorWorld.Scripts.FallenStars do
 
   # The quest's three pieces of music, by the lead who sings: the proxies of its music auras (Spell4 77334, 77576 and 77577,
   # "Q9618/Q9621 - Aura for Music", circles of 25 m), each an endless effect that puts its piece in the place of the
-  # zone's music. Heard in recordings: Morgano's and Ravar's repeats every 24 s, Nicette's every 26.8 s, the lengths of the
-  # client's Funky Buff and Dance Evolution. The third piece is left for the third lead; Berkof's and Ambar's are a guess.
+  # zone's music. Heard in recordings: Morgano's and Ravar's repeats every 24.15 s, Nicette's every 26.9 s; the client's Funky
+  # Buff and Dance Evolution loop every 24.0 and 26.75 s. Guyen has the piece that is left; his, Berkof's and Ambar's are a
+  # guess.
   @dance_evolution 77_337
   @funky_buff 77_578
   @space_club 77_579
@@ -378,7 +379,8 @@ defmodule BezgelorWorld.Scripts.FallenStars do
   # -- the music ---------------------------------------------------------------------------------------
 
   # Who sits in the closing scene has its lead's music, and who stands within 25 m of a stage its band's: looked at every
-  # second while there is any, so it goes on without a break from the scene into the camp.
+  # second while there is any. The end of a scene puts its lead on the stage in the same step (`curtain/2`), so no look falls
+  # between the two.
   defp music({actions, s}, ctx) do
     heard = for p <- Context.players(ctx), piece = piece(s, p), into: %{}, do: {p.guid, piece}
 

@@ -22,8 +22,9 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
       the length of the flights give; 21612 to 21619 and 21621 are their like at the Dominion's stage, and each still one
       has one singer's place in the middle.
 
-  Its music is the lead's, an aura the script puts on the player as the scene starts; the scene turns the game's other
-  sounds off (VisualEffect 21853), as the recorded scene of the Northern Wilds' tower does beside its music.
+  Its music is the lead's, an aura the script puts on the player as the scene starts. VisualEffect 21853, with which other
+  scenes mute the game's audio, is left out: in the client's sound banks its SoundEvent (41255) mutes the bus of the
+  quest's music too.
 
   Derived: the effects of the bursts (VisualEffect 24222) and of the player's dance (43356, what half of the crowd's action
   sets play), by their looks. Guesses: which woman of the Exiles' crowd is Belle Walker; who stands
@@ -42,7 +43,6 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
   @spotlight 65_305
   @burst 24_222
   @dance 43_356
-  @mute_game_audio 21_853
 
   # "And now... Introducing..."
   @introducing {637_145, 2_000, 4_900}
@@ -147,7 +147,7 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
   def duration_ms, do: @duration
 
   @doc false
-  def scene(viewer, creature_id) do
+  def scene(creature_id) do
     {side, _module, lead, text} = Map.fetch!(@leads, creature_id)
     %{lead: {lead_at, lead_yaw}, player: {player_at, player_yaw}} = side = @sides[side]
     {text_on, text_off} = @lead_text
@@ -172,7 +172,6 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
         spline_camera(spline, 0, at, @camera_pace) |> camera_transition(at, 0, 1500, 0, 1500)
       )
     end)
-    |> add_keyframes(visual_effect(@mute_game_audio, viewer.guid))
   end
 
   defp each(c, list, fun), do: Enum.reduce(list, c, fun)
@@ -212,7 +211,7 @@ defmodule BezgelorWorld.Cinematic.FallenStars do
       def name, do: "FallenStars." <> (__MODULE__ |> Module.split() |> List.last())
 
       @impl true
-      def build(viewer), do: BezgelorWorld.Cinematic.FallenStars.scene(viewer, @creature_id)
+      def build(_viewer), do: BezgelorWorld.Cinematic.FallenStars.scene(@creature_id)
     end
   end
 end
