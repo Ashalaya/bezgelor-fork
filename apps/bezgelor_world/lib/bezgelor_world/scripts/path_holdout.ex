@@ -635,7 +635,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     {cries, %{s | cried: new ++ s.cried}}
   end
 
-  # A quest's attackers are there: who hits them from near enough is told to the run (nothing for one that is listened
+  # A quest's attackers are there: who hits them from near enough is told to the run (one of an earlier wave is listened
   # to already).
   def on_timer(:listen, _data, ctx) do
     s = state(ctx)
@@ -643,7 +643,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     for guid <- Context.spawned(ctx, :wave),
         match?(%{alive?: true}, Context.creature(ctx, guid)),
-        do: {:start_script, {:creature, guid, Attacker}, Attacker, args}
+        key = {:creature, guid, Attacker},
+        not Context.running?(ctx, key),
+        do: {:start_script, key, Attacker, args}
   end
 
   def on_timer(:time_up, _data, ctx) do
