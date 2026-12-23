@@ -426,9 +426,9 @@ CORRECTED_PLACES = {
                         [(1.003913, 0.0, 0.0), (-0.00384, 0.0, 0.0), (1.654049, 0.0, 0.0), (-3.13688, 0.0, 0.0)]),
     # "An Eight-Legged Heel-Turn" (Exile 9188, Dominion 9191; GitHub #3060): the steps' map marker WorldLocation2 43401 is
     # only the way into the Queen's Den, and the rule stood Syra, Queen of the Direweb, and the cocoons there. The first
-    # entry of each step's QuestDirection (2006, 2022) is a point of radius 1 on the floor of the den's inner hall
-    # (zone 4042), about 145 m further in, where Jabbithole's users saw the unit too: Syra's 43397 (54 sightings) and
-    # Webbed Kit Brinny's 43573.
+    # entry of each step's QuestDirection (2006, 2022, 2021) is a point of radius 1 on the floor of the den's inner hall
+    # (zone 4042), about 145 m further in, where Jabbithole's users saw the unit too: Syra's 43397 (54 sightings), Webbed
+    # Kit Brinny's 43573 and Webbed Corrigan Doon's 43394.
     (1061, 54977, 9188): ((5089.632812, -830.278076, -3792.674561),
                           "WorldLocation2 43397 (radius 1), the first entry of the step's QuestDirection 2006, in the "
                           "inner hall of the Queen's Den, where a recording of the retail quest shows her and Jabbithole's "
@@ -437,6 +437,10 @@ CORRECTED_PLACES = {
                           "WorldLocation2 43573 (radius 1), the first entry of the step's QuestDirection 2022, on the "
                           "floor of the Queen's Den's inner hall, where Jabbithole's users saw it, facing as that row "
                           "does; the marker is the way in", -1.468559),
+    (1061, 56175, 9191): ((5104.974121, -831.925659, -3803.157227),
+                          "WorldLocation2 43394 (radius 1), the first entry of the step's QuestDirection 2021, on the "
+                          "floor of the Queen's Den's inner hall, where a recording of the retail quest shows it and "
+                          "Jabbithole's users saw it, facing as that row does; the marker is the way in", 1.67086),
     # "Locating the Crash Site" (6613): 30560, Corrigan Doon - Private Spawn, takes it in and gives "Identifying the
     # Deceased" (6617, "The shuttle crash site in the Burning Wood") and 6644. The rule stood him on 6613's receiver
     # location, WorldLocation2 23597, the bar of Lightreach Mission, where the bar's Corrigan Doon (30140) stands too:
@@ -450,6 +454,8 @@ CORRECTED_PLACES = {
 # `leave_to_scripts` takes out the ones a rule has placed.
 SCRIPT_SPAWNED = {
     (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
+    # (Jabbithole's two sightings of him are the cocoon's place and one on his way out: the rule stood him between them.)
+    (56098, 9191): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)',
 }
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
