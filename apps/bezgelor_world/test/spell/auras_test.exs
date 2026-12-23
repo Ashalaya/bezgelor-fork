@@ -288,6 +288,32 @@ defmodule BezgelorWorld.Spell.AurasTest do
       assert {^auras, []} = Auras.remove(auras, {:cc_mask, 1}, :removed)
     end
 
+    # A SpellForceRemove of the casting spell's own base (`Spell.AuraEffects`): the cast it came with
+    # keeps its auras, an older cast loses them.
+    test "keep leaves that cast's auras and removes the others" do
+      {auras, _} = add(%{}, aura(@surge_buff, id: 1, cast: 1, duration: 0))
+
+      assert {^auras, []} = Auras.remove(auras, {:spell4, @surge_buff}, :removed, keep: [1])
+
+      assert {left, [{:removed, %{effect_unique_id: 1}, :removed}]} =
+               Auras.remove(auras, {:spell4, @surge_buff}, :removed, keep: [2])
+
+      assert left == %{}
+    end
+
+    # The Settler Experience Booster (25859, stack group 399 with a cap): a second use of its station
+    # takes over the first use's stack, and its own-base SpellForceRemove (row 85313) starts it anew.
+    test "keep puts the kept cast back at one stack" do
+      {auras, _} = add(%{}, aura(25_859, id: 1, cast: 1, duration: 0))
+      {auras, _} = add(auras, aura(25_859, id: 2, cast: 2, duration: 0))
+      assert %{2 => %{stacks: 2}} = auras
+
+      assert {%{2 => %{stacks: 1}} = left, [{:stacks, %{effect_unique_id: 2}, 1}]} =
+               Auras.remove(auras, {:spell4, 25_859}, :removed, keep: [2])
+
+      assert map_size(left) == 1
+    end
+
     # A hit wakes a sleeper (`Caster` `cc_breaks/2`): only the Sleep effect (CCState 1) goes, not the
     # cast's other lasting effects, and a stun (CCState 0) stays.
     test "waking removes only the Sleep effect of an application" do

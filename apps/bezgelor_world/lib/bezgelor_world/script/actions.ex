@@ -51,7 +51,8 @@ defmodule BezgelorWorld.Script.Actions do
       `active_prop_id:` (the prop of the client's map the unit stands for: a
       door's gate), `stand_state:` (the pose sent whenever the unit comes into view),
       `keep_height: true` (keep the supplied height on creation instead of settling
-      onto terrain), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
+      onto terrain), `floor:` (the height of the floor it is spawned
+      on, for the fall of a flyer's corpse, `Zone.CorpseFall`), `yields_at: pct` (it never dies: the hit that leaves it below that share of its health, or
       would kill it, ends its fight where it stands, nobody can hurt it any more, and the map's scripts hear
       `on_unit_yield`), `loot: true` (a creature script's spawn is its owner's add
       and drops no loot without it; a map script's always drops),
@@ -175,7 +176,10 @@ defmodule BezgelorWorld.Script.Actions do
       (ServerEntityStandState; an animated prop plays its state's look, WildStar64
       0x14046e720): the Landing Site drop pods go 3 (State0) then 0 (Stand, open). Not
       remembered: a player who comes into view later sees the unit as created
-    * `{:keep_stand_state, who, state}` - the same, and a creature is created in it from now on for who comes
+    * `{:show_fight, who, true | false}` - what those who see a creature see as it enters a fight or leaves one: the
+      client's own cry of it (Creature2ActionText), its stance and its weapon in hand or away. Its AI is not told (a unit a
+      script has fight another creature: `BezgelorWorld.Scripts.PathHoldout`)
+    * `{:keep_stand_state, who, state}` - the same as `stand_state`, and a creature is created in it from now on for who comes
       into view later (the screen of an Exo-Lab console, `BezgelorWorld.Scripts.QuestHoldouts`)
     * `{:keep_scale, who, scale}` - a creature is created in this size from now on for who comes into view later,
       whose client has none of the spells that gave it (a ball of snow the player's casts have made larger,
@@ -347,7 +351,7 @@ defmodule BezgelorWorld.Script.Actions do
   """
 
   @verbs ~w(say yell whisper emote spawn despawn cast apply_aura move_to patrol pause_patrol stop stop_casting hold
-            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage threat_reset
+            set_faction set_flags set_leash set_run_speed auto_attack set_interrupt_armor fixate engage show_fight threat_reset
             evade set_health kill door advance_objective reset_objective quest_objective teleport objective_teleport cinematic
             public_event set_phase world_phase timer cancel_timer cancel_timers signal packet log
             path_mission finish keep_used companion dismiss_companion start_script quest_push quest_finish tutorial match lua_event remove_aura visual visual_effect fade fade_end leave_instance screen_effect screen_effect_end visual_effect_end pvp hurt push

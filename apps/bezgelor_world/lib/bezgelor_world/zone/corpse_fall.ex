@@ -33,8 +33,9 @@ defmodule BezgelorWorld.Zone.CorpseFall do
 
   A ground creature never falls, so a creature killed on a bridge or an upper
   floor doesn't drop through it (the terrain heights have no buildings). A
-  hovering unit killed over a structure does (open question for the client
-  test).
+  flyer killed over a structure does, unless its spawn names the height of the
+  floor there (`floor`, a script's `:spawn` option: the attackers of a holdout
+  that come in on one): it comes down to that.
 
   ## How
 

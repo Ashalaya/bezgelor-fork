@@ -57,7 +57,7 @@ defmodule BezgelorWorld.Spell.Procs do
   | 217 / 218 | the holder entered / left stealth | Nano Skin stances' "Stealth Buff" / "Remove Stealth Buff" |
   | 87 | a vital of the holder changed (fired for a VitalModifier's change, `Zone.Instance`) | the 31 rows read a resource in their condition: Augmented Blade's and Power Link's "Spell Remove" when Kinetic Energy is below 250 (Prerequisite 37374, GitHub #2142), Kinetic Fury's, Kinetic Buffer's and Full Defense's buffs and removals at 500 and 750 Kinetic Energy, the Medic's Emission cost by Actuators, the Engineer item sets' buff at 25 Volatility |
   | 6 | the holder cast a spell, once a cast whatever its phases (the Warrior's On Start only) | the Warrior's On Start 46707 row 230417 names group 730 (Menacing Strike) and casts "Rive - Reduce Cooldown" (88014, a ModifySpellCooldown on Rive and a 5 s buff), which Rive's tooltip describes: "Menacing Strike has a 30% chance of reseting the cooldown of Rive". The other two rows (Readiness' 8529, a Stalker rune set's 228275) are left unread |
-  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician only, `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
+  | 11 / 214 | the holder moved / stood still again (fired for the Esper's Tactician and the procs that remove a server-shown action bar, 31317, only; `Spell.EsperProcs`) | Tactician (57745): trigger 11 force-removes its buff "while standing still" (text 500957), trigger 214 casts the "Standing still for 1s" proxy again (text 500944); "Remove if moving" rows (31317) carry trigger 11 |
 
   Target (dataBits03, designed): 4 and 12 are the other unit of the event (the
   enemy damaged: Psychic Frenzy's spell is "Single Target Enemy", Eradication's
@@ -124,6 +124,7 @@ defmodule BezgelorWorld.Spell.Procs do
   @crit_landed 49
   @resource_gained 95
   @moved 11
+  @remove_action_bar 31_317
   @stopped 214
   @cost_paid 105
 
@@ -329,6 +330,13 @@ defmodule BezgelorWorld.Spell.Procs do
   # A hit absorbed by a player's defenses can refund Tier 8 Gamma Rays. It does
   # not opt other damage procs into an event that dealt no health damage.
   defp event_allowed?(:dealt_defense_damage, @dealt_damage, aura), do: gamma_rays_refund?(aura)
+
+  # A server-shown action bar's procs (the Settler Attribute and Resist stations, the Soldier's Weapon
+  # Locker: 24 spells with an ActionBarSet row) cast 31317 "Settler Template - Remove Action Bar" when
+  # the holder moves (trigger 11) or casts one of the bar's spells (trigger 10): they listen too.
+  defp event_allowed?(_event, trigger, %{proc: %{spell4_id: @remove_action_bar}} = aura)
+       when trigger in [@moved, @spell_cast],
+       do: enabled?(aura, trigger)
 
   defp event_allowed?(_event, trigger, aura) do
     enabled?(aura, trigger) and
