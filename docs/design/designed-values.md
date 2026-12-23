@@ -6140,9 +6140,17 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     recording's tracker shows it until the victory, which completes the quest's optional steps: reference. So nothing in
     the quest says that the flag was used, and a lost defence starts again when it is used again. Where 7742 is done all
     the same (`/c quest step`), it starts for who stands at the flag: designed.
+  - Sergeant Kara (21779), who gives the quest, and Trooper Rowe (21844), who takes it in, face as their WorldLocation2
+    rows 16048 and 16053 say, which is how the recording shows them: reference.
+  - The dead on the way up to Trooper Rowe: the recording (29:48 to 30:00) shows seven, two on the ramp and five on the
+    platform. They are the client's own rows, Creature2 21937 (smokes), 21938 (blue lightning) and 21939 (burns), "Focus of
+    Air Base DEAD", corpses by their uiFlags, which it shows once 4805 is achieved, and from then on (prerequisite
+    7124; its second half, 4806 not achieved or not completed, always holds): reference. Which row lies where is
+    told by those effects. No capture has them; places and facings are measured on two frames, whose cameras were
+    computed from Rowe and the platform's light strips, and compared in the client, to about a metre: derived.
   Where: `designed_quest_holdouts.json`, `Path.Holdout`, `Scripts.PathHoldout`, `Scripts.StrikingMorale`,
-  `designed_scenery.json`. Status: designed
-  (the designed points), the rest from the client and the recording.
+  `designed_scenery.json`, and the facings in `designed_spawns.json` (`tools/designed_spawns/generate.py`,
+  `CORRECTED_PLACES`). Status: designed (the designed points), the rest from the client and the recording.
 - **The checklist bits of a step done without its units (2026-12-23, #1741):** a required checklist step that is done, and
   for which fewer units' bits were kept than its count (`/c quest step`, a save from before 2026-10-17), is sent with the
   missing bits set from bit 0 up, and no longer from bit 31 down. The units with those indices read as used: before, the

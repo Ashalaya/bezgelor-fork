@@ -275,8 +275,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   # Did the player do what starts the holdout? Taking the quest, or using the unit, which a step of its own names
-  # ("(Optional) Arm Chernobog's Last Charge" in "Ravenous Dusk"). With no such step, or one the use does not do
-  # ("Striking Morale": a script's own, done with the quest or by `/c quest step`), the unit is used again.
+  # ("(Optional) Arm Chernobog's Last Charge" in "Ravenous Dusk"). With no such step the unit is used again; so too
+  # while that step is a script's own and open, as the use does not do it ("Striking Morale"; `/c quest step` can).
   defp begun?(_ctx, _guid, %{start: :accept}), do: true
 
   defp begun?(ctx, guid, h) do

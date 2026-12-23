@@ -254,6 +254,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       # further off than that.
       kill(zone, wave_units(zone, [@soldier, @cadet], 4), guid)
       assert next_wave() == {85, 0}
+
       # (5 s here; the clock's 15 s are held, so nothing else brings it, and the kill has 10 s before the clock's
       # next wave would shorten the pause)
       assert_action(zone, {:timer, :wave, 5_000}, @patience)
@@ -787,6 +788,7 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
         assert next_wave() == {107, wave}
         units = morale_units(zone, expected |> Map.values() |> Enum.sum())
         assert Enum.frequencies_by(units, & &1.entity.creature_id) == expected
+
         # (nor does the use do the flag's own optional step: the recording's tracker shows it until the victory)
         assert Enum.drop(objectives(id, @morale), 4) == [0, 0]
         refute flag.entity.guid in Instance.hidden_units(zone, guid)
@@ -943,6 +945,54 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
       assert_shown(zone, done, blue: pairs)
     end
 
+    test "the dead lie on the way up to Trooper Rowe once it is achieved, and stay", %{
+      id: id,
+      zone: zone
+    } do
+      rowe = {5293.5, -820.4, -3503.5}
+
+      dead =
+        for kind <- [21_937, 21_938, 21_939], c <- creatures_of(zone, kind, rowe, 45.0), do: c
+
+      assert dead |> Enum.map(& &1.entity.creature_id) |> Enum.frequencies() == %{
+               21_937 => 2,
+               21_938 => 1,
+               21_939 => 4
+             }
+
+      # {the state of 4805, of 4806 "Confront Colonel Audax", whether they are in view} (the client's gate 7124 also asks
+      # that 4806 is not achieved or not completed, one of the two: that is always so)
+      for {{morale, audax, seen?}, i} <-
+            Enum.with_index([{1, nil, false}, {2, nil, true}, {3, nil, true}, {3, 3, true}]) do
+        who = id + i
+        MemoryStore.reset(who)
+        on_exit(fn -> MemoryStore.reset(who) end)
+        {:ok, info} = Info.get(@morale)
+
+        save(
+          who,
+          @morale,
+          morale,
+          if(morale == 3,
+            do: [],
+            else: Enum.map(info.objectives, &if(morale == 2, do: Info.max_progress(&1), else: 0))
+          )
+        )
+
+        if audax, do: save(who, 4806, audax, [1])
+        guid = enter(zone, connection(), id: who, position: rowe, character: [level: 18])
+
+        assert eventually(
+                 fn ->
+                   hidden = Instance.hidden_units(zone, guid)
+                   Enum.all?(dead, &(&1.entity.guid in hidden != seen?))
+                 end,
+                 @patience
+               ),
+               "4805 #{morale}, 4806 #{inspect(audax)}"
+      end
+    end
+
     # (`/c quest step`, or a save from before the bits were kept)
     test "a step done without its standards shows the blue ones alone", %{id: id, zone: zone} do
       pairs = standards(zone)
@@ -951,7 +1001,10 @@ defmodule BezgelorWorld.Quest.QuestHoldoutsTest do
     end
 
     # (`/c quest step 4805 5` does the flag's own step too, and the client offers the flag only while that is open)
-    test "a quest put at its last step starts it for who stands at the flag", %{id: id, zone: zone} do
+    test "a quest put at its last step starts it for who stands at the flag", %{
+      id: id,
+      zone: zone
+    } do
       scale_time(0.2)
       at_the_flag(zone, id, flag_place(), 1)
       check(zone)
