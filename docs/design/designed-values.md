@@ -17952,6 +17952,20 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   guess (every `medalPointValue` of event 594 is 0; [D4]: optionals add bonus points, challenges are point multipliers,
   written here as a flat bonus; the six rooms are 7500). Where: `points` and `thresholds` of event 594, the new `points`
   field of `PublicEvent.Definitions` (`PublicEvent.new/3` gives the objectives these points). Status: guess.
+- **Where the group stands in three rooms: Bev-O-Rage's start at WorldLocation2 41747, Hut-Hut's at 46229 with the boss at
+  45855, the Prototentiary's at 48490.** Basis: derived points (41747 is also the target of the room's teleport effect), chosen
+  with the film of a retail run (https://www.youtube.com/watch?v=eZsj02Rm_NA at 22:45 and 35:38; reference); that 45855 is
+  Hut-Hut's place and 48490 the Prototentiary's arrival is a guess. Where: `routes.rooms[].start`, spawn `up-hut-hut`.
+  Status: derived / guess.
+- **The wall across Bev-O-Rage's lane and the Prototentiary's eight laser gates stand open from the start.** Basis: derived for
+  the props and their door units (Creature2 65751 and 62328; that these units belong to these props is a guess); the film shows
+  the lane open before and during the fight (reference); the gates are designed: in the film the first opens at a console and a
+  later one when its guards are down, and neither is built. The Prototentiary's other seventeen force fields stay shut: they are
+  the sides of the way in the film too. Where: spawns `up-bev-lane-wall`, `up-prison-gate-1` to `-8`. Status: reference (lane) /
+  designed (gates).
+- **A player who enters during a run and stands within 100 m of the lobby is put at the start of the room under way.** Basis:
+  designed (the rooms are islands that only the transfers reach). Where: `@lobby_m`, `Scripts.UltimateProtogames.on_add_to_map/2`.
+  Status: designed.
 - **Objectives with a failure time are activated only when the script decides them.** Basis: designed (the event's own
   clock wins a TimedWin objective when it runs out, which is the opposite of "defeat him in under five minutes").
   Where: `rule.timed`, `activate_main`. Status: designed.
