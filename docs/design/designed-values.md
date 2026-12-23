@@ -8802,7 +8802,10 @@ messages; everything below is ours.
   or telling word), which Creature2 row of a name (the tier it names, then
   the depot's zone words, then the lowest id), the median of the sightings
   as the place, the terrain height when within 2 units of the sighting's,
-  each unit facing the depot. A tier with no matching sighting puts up the
+  each unit facing the depot. 14 units whose recorded point is above the
+  ground, 0.5 below a floor or in a rock stand at a corrected one, on the
+  client's floor (derived; `corrections` in `settler_structures.json`, the
+  recorded point beside it as `sighted_at`). A tier with no matching sighting puts up the
   unit every sighted tier of its display spell was, when at least 3 were seen
   and all agree (the file's "display_spells": the Settler Digital Bank Box
   18838 of all 41 sighted banks, the Settler Mailbox 18829 of all 32 sighted

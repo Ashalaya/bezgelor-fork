@@ -43,6 +43,10 @@ A display spell whose sighted tiers (AGREE or more) all put up the same one unit
 "display_spells" with that unit: every sighted "Bank Box - Settler Improvement - JGP - Tier 1" (40755)
 was the Settler Digital Bank Box 18838, so a bank no one saw beside its depot gets that box too.
 
+A sighting is where the user stood or pointed, rounded: a few are above or below the client's floor or in a
+rock. `corrections` in settler_structures.json names those with a better point and why; the unit then stands
+there, and the recorded point stays beside it as "sighted_at".
+
 What no candidate matches is listed under "unmatched" (the group, the tier, the depot), so the
 gaps are known; the server puts nothing up for those unless "display_spells" names their spell.
 """
@@ -298,6 +302,22 @@ def build(dump, data_dir, hand_groups):
     }
 
 
+def correct(found, corrections):
+    """Put the units `corrections` names at their corrected point, the recorded one kept as "sighted_at".
+    A correction holds for the recorded point it was made for: with another one it is an error."""
+    for c in corrections:
+        hits = 0
+        for f in found:
+            if f["group_id"] in c["group_ids"] and f["world_id"] == c["world_id"]:
+                for u in f["units"]:
+                    if u["creature_id"] in c["creature_ids"] and u.get("sighted_at", u["position"]) == c["sighted_at"]:
+                        u["position"], u["sighted_at"] = c["position"], c["sighted_at"]
+                        hits += 1
+        if hits != len(c["creature_ids"]):
+            raise ValueError(f"{c['name']}: {hits} units recorded at {c['sighted_at']}, not {len(c['creature_ids'])}")
+    return found
+
+
 def agreed(found, display, spells):
     """The display spells every sighted tier of which (AGREE or more) put up the same one unit: that unit is
     the spell's structure beside a depot where no one saw it (the Settler Digital Bank Box 18838 of all 41
@@ -319,8 +339,9 @@ def main():
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--check", action="store_true", help="fail when the committed file is stale")
     a = ap.parse_args()
-    hand = {g["group_id"] for g in json.load(open(DATA / "settler_structures.json"))["groups"]}
-    result = build(read_dump(a.dump), a.data_dir, hand)
+    by_hand = json.load(open(DATA / "settler_structures.json"))
+    result = build(read_dump(a.dump), a.data_dir, {g["group_id"] for g in by_hand["groups"]})
+    correct(result["groups"], by_hand["corrections"])
     text = json.dumps(result, indent=1, ensure_ascii=False) + "\n"
     if a.check:
         if not os.path.exists(a.out) or open(a.out).read() != text:

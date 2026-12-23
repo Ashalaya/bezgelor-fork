@@ -18,11 +18,16 @@
      "creature_id": 14226,
      "position": [
       3536.5,
-      -1025.0,
+      -1027.3,
       -4495.5
      ],
      "sightings": 2,
-     "jabbithole": "Pioneering League Rifleman"
+     "jabbithole": "Pioneering League Rifleman",
+     "sighted_at": [
+      3536.5,
+      -1025.0,
+      -4495.5
+     ]
     }
    ]
   },
@@ -679,11 +684,16 @@
      "creature_id": 18829,
      "position": [
       2249.0,
-      -980.0,
+      -982.1,
       107.5
      ],
      "sightings": 2,
-     "jabbithole": "Settler Mailbox"
+     "jabbithole": "Settler Mailbox",
+     "sighted_at": [
+      2249.0,
+      -980.0,
+      107.5
+     ]
     }
    ]
   },
@@ -1708,11 +1718,16 @@
      "creature_id": 26610,
      "position": [
       2444.5,
-      -1039.0,
-      424.5
+      -1038.45,
+      425.5
      ],
      "sightings": 2,
-     "jabbithole": "Basic Eldan Tech Vendor"
+     "jabbithole": "Basic Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
     }
    ]
   },
@@ -1731,11 +1746,16 @@
      "creature_id": 26612,
      "position": [
       2444.5,
-      -1039.0,
-      424.5
+      -1038.45,
+      425.5
      ],
      "sightings": 2,
-     "jabbithole": "Standard Eldan Tech Vendor"
+     "jabbithole": "Standard Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
     }
    ]
   },
@@ -1754,11 +1774,16 @@
      "creature_id": 26615,
      "position": [
       2444.5,
-      -1039.0,
-      424.5
+      -1038.45,
+      425.5
      ],
      "sightings": 2,
-     "jabbithole": "Enhanced Eldan Tech Vendor"
+     "jabbithole": "Enhanced Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
     }
    ]
   },
@@ -2053,11 +2078,16 @@
      "creature_id": 26616,
      "position": [
       2444.5,
-      -1039.0,
-      424.5
+      -1038.45,
+      425.5
      ],
      "sightings": 2,
-     "jabbithole": "Basic Eldan Tech Vendor"
+     "jabbithole": "Basic Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
     }
    ]
   },
@@ -2076,11 +2106,16 @@
      "creature_id": 26617,
      "position": [
       2444.5,
-      -1039.0,
-      424.5
+      -1038.45,
+      425.5
      ],
      "sightings": 2,
-     "jabbithole": "Standard Eldan Tech Vendor"
+     "jabbithole": "Standard Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
     }
    ]
   },
@@ -2099,11 +2134,16 @@
      "creature_id": 26618,
      "position": [
       2444.5,
-      -1039.0,
-      424.5
+      -1038.45,
+      425.5
      ],
      "sightings": 2,
-     "jabbithole": "Enhanced Eldan Tech Vendor"
+     "jabbithole": "Enhanced Eldan Tech Vendor",
+     "sighted_at": [
+      2444.5,
+      -1039.0,
+      424.5
+     ]
     }
    ]
   },
@@ -2168,11 +2208,16 @@
      "creature_id": 25931,
      "position": [
       -2025.0,
-      -873.0,
+      -876.1,
       -2015.0
      ],
      "sightings": 1,
-     "jabbithole": "Settler Tech-Totem Vendor"
+     "jabbithole": "Settler Tech-Totem Vendor",
+     "sighted_at": [
+      -2025.0,
+      -873.0,
+      -2015.0
+     ]
     }
    ]
   },
@@ -2260,11 +2305,16 @@
      "creature_id": 38662,
      "position": [
       -963.0,
-      -831.5,
+      -834.3,
       -2353.0
      ],
      "sightings": 2,
-     "jabbithole": "Settlement Authority Rifleman"
+     "jabbithole": "Settlement Authority Rifleman",
+     "sighted_at": [
+      -963.0,
+      -831.5,
+      -2353.0
+     ]
     }
    ]
   },
@@ -4342,11 +4392,16 @@
      "creature_id": 34486,
      "position": [
       2552.0,
-      -790.0,
+      -795.4,
       -3115.0
      ],
      "sightings": 1,
-     "jabbithole": "Godwood Transport Technician"
+     "jabbithole": "Godwood Transport Technician",
+     "sighted_at": [
+      2552.0,
+      -790.0,
+      -3115.0
+     ]
     }
    ]
   },
@@ -5110,12 +5165,17 @@
     {
      "creature_id": 24832,
      "position": [
+      3982.5,
+      -912.6,
+      -956.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Basic Potions Vendbot",
+     "sighted_at": [
       3981.5,
       -912.0,
       -959.0
-     ],
-     "sightings": 2,
-     "jabbithole": "Basic Potions Vendbot"
+     ]
     }
    ]
   },
@@ -5133,12 +5193,17 @@
     {
      "creature_id": 24835,
      "position": [
+      3982.5,
+      -912.6,
+      -956.0
+     ],
+     "sightings": 2,
+     "jabbithole": "Standard Potions Vendbot",
+     "sighted_at": [
       3981.5,
       -912.0,
       -959.0
-     ],
-     "sightings": 2,
-     "jabbithole": "Standard Potions Vendbot"
+     ]
     }
    ]
   },
@@ -6827,11 +6892,16 @@
      "creature_id": 25931,
      "position": [
       -1533.0,
-      -920.0,
+      -922.9,
       -1991.0
      ],
      "sightings": 1,
-     "jabbithole": "Settler Tech-Totem Vendor"
+     "jabbithole": "Settler Tech-Totem Vendor",
+     "sighted_at": [
+      -1533.0,
+      -920.0,
+      -1991.0
+     ]
     }
    ]
   },

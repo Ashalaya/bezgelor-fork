@@ -3,6 +3,8 @@
     python3 -I tools/ground_truth/test_jabbithole_settler_structures.py
 """
 
+import copy
+import json
 import os
 import sys
 import unittest
@@ -62,6 +64,32 @@ class DisplaySpells(unittest.TestCase):
         self.assertEqual(s.agreed([self.tier(1, 5), self.tier(2, 5), self.tier(3, 6)], display, {}), [])
         self.assertEqual(s.agreed([self.tier(1, 5), self.tier(2, 5)], display, {}), [])
         self.assertEqual(s.agreed([self.tier(g, 5, 6) for g in (1, 2, 3)], display, {}), [])
+
+
+class Corrections(unittest.TestCase):
+    # A unit recorded above the ground, as the Tech-Totem vendor of Auroria was.
+    FOUND = [{"group_id": 1, "world_id": 22, "units": [{"creature_id": 5, "position": [1.0, 9.0, 1.0]},
+                                                      {"creature_id": 6, "position": [2.0, 6.0, 2.0]}]}]
+    FIX = {"name": "one", "group_ids": [1], "world_id": 22, "creature_ids": [5], "sighted_at": [1.0, 9.0, 1.0],
+           "position": [1.0, 6.0, 1.0]}
+
+    def test_a_corrected_unit_keeps_its_recorded_point_beside_it(self):
+        once = s.correct(copy.deepcopy(self.FOUND), [self.FIX])
+        self.assertEqual(once[0]["units"], [
+            {"creature_id": 5, "position": [1.0, 6.0, 1.0], "sighted_at": [1.0, 9.0, 1.0]},
+            {"creature_id": 6, "position": [2.0, 6.0, 2.0]}])
+        self.assertEqual(s.correct(copy.deepcopy(once), [self.FIX]), once)
+
+    def test_a_correction_of_another_recorded_point_is_an_error(self):
+        with self.assertRaises(ValueError):
+            s.correct(copy.deepcopy(self.FOUND), [dict(self.FIX, sighted_at=[1.0, 8.0, 1.0])])
+
+    def test_the_committed_file_has_every_correction_and_no_other(self):
+        fixes = json.load(open(s.DATA / "settler_structures.json"))["corrections"]
+        groups = json.load(open(s.OUT))["groups"]
+        self.assertEqual(s.correct(copy.deepcopy(groups), fixes), groups)
+        moved = [u for g in groups for u in g["units"] if "sighted_at" in u]
+        self.assertEqual(len(moved), sum(len(c["creature_ids"]) for c in fixes))
 
 
 class Names(unittest.TestCase):
