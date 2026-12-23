@@ -95,7 +95,7 @@ defmodule BezgelorWorld.Zone.FallDamage do
   @doc """
   Is player `guid` in mid-air: a fall under way (a fast descent of `Fall.min_steps/0` or more
   steps, not yet landed), a vertical move of more than `#{@air_step_m}` m in its last step, or the flight of a spell's
-  throw (`thrown/4`), whose steps are small at the top of its arc. A
+  throw (`thrown/5`), whose steps are small at the top of its arc. A
   player the zone does not know is taken as airborne, so no place is stored for it.
   """
   @spec airborne?(map(), non_neg_integer()) :: boolean()
@@ -154,7 +154,11 @@ defmodule BezgelorWorld.Zone.FallDamage do
     end
   end
 
-  defp in_flight?(%{fall_thrown: throw}, y, now),
+  # (Before a delayed throw starts, one already under way counts.)
+  defp in_flight?(%{fall_thrown: %{starts: starts, before: before}}, y, now) when now < starts,
+    do: in_flight?(%{fall_thrown: before}, y, now)
+
+  defp in_flight?(%{fall_thrown: %{} = throw}, y, now),
     do: abs(y - throw.from) > @left_m and now < throw.until - @grace_ms + @flight_lag_ms
 
   defp in_flight?(_info, _y, _now), do: false

@@ -11457,7 +11457,12 @@ cluster for Bezgelor and Arboria. Measured 2026-12-10 on the unchanged defaults:
   the player is more than 2 m above or below the place it left (`@left_m`), until it lands or 1 s after the arc's time
   (`@flight_lag_ms`: the way of the answer to the client and of its steps back). The top of an ordinary jump is stored
   as before. Tests: `fall_damage_grounded_test.exs`. The arc's time is the row's
-  (dataBits03). Status: guess, to tune (the 2 m and the 1 s).
+  (dataBits03) or, for the kinds 11, 14 and 15 with an arc, the time their jump takes if that is longer: the client
+  starts them as fast as gravity 32 needs for the row's height (dataBits06) and leaves the rest to the player's movement
+  (WildStar64.exe 1.7.8, 0x1403a0670). So Sky High (84070), whose row has a height of 50 m and no time and whose spell
+  halves the gravity for 4 s, flies 6.3 s. Another spell's gravity on the player is not counted. Where:
+  `Spell.SupportEffects` `flight_ms/1`; test: `client_flown_moves_test.exs`. Status: derived (the arc's time, not
+  checked in a client), guess, to tune (the 2 m and the 1 s).
 
 - **A character is stored where it is, unless its last steps show it in mid-air** (`FallDamage.place/3`, asked when it
   leaves). Then it is stored at the last place it stood on a floor, if no periodic save came after that, else what is
@@ -19591,7 +19596,8 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   that is neutral in the player's view and hates players, as those two bosses are (faction 1171); a Friendly To All unit
   (219) is none. Another player's cast, a duel opponent's too, lists no such move and throws nobody. Ours: one rule for
   all the kinds; it ends with the first landing (a step along a floor at one height, or two steps in a row within 2 m of
-  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03)
+  the terrain, once the player is 2 m above or below the place it left) or with the time, which is the flight's (dataBits03,
+  or the jump's own time if longer: "The flight of a throw is mid-air too")
   and the 5 s of grace; a second throw in the air starts anew. A row with a delay (delayTime: 53398 1.5 s, 86763 2.5 s,
   80165 10 s) throws from where the player is when the delay is over; until then its steps are a walk's or a fall's.
   What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where: `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/5`.
