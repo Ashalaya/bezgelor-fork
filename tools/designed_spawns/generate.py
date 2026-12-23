@@ -70,6 +70,7 @@ catch-all entry), places its units at that direction's first location instead (B
 
 A unit a rule places where no player can use it is stood by hand, after all the rules, on the spot
 the client data and the capture give (CORRECTED_PLACES, each with its reason and reports).
+The quest units in SCRIPT_SPAWNED, which a map script spawns, are written to `unplaced` with that script as the reason.
 
 An activation objective needs its `count` in distinct live units (a used unit
 counts once until it respawns). When fewer live units exist, the tool tops the
@@ -423,6 +424,19 @@ CORRECTED_PLACES = {
                         "half a turn and set 2 m back against the pillar, client tests), "
                         "height of the panel that showed right",
                         [(1.003913, 0.0, 0.0), (-0.00384, 0.0, 0.0), (1.654049, 0.0, 0.0), (-3.13688, 0.0, 0.0)]),
+    # "An Eight-Legged Heel-Turn" (Exile 9188, Dominion 9191; GitHub #3060): the steps' map marker WorldLocation2 43401 is
+    # only the way into the Queen's Den, and the rule stood Syra, Queen of the Direweb, and the cocoons there. The first
+    # entry of each step's QuestDirection (2006, 2022) is a point of radius 1 on the floor of the den's inner hall
+    # (zone 4042), about 145 m further in, where Jabbithole's users saw the unit too: Syra's 43397 (54 sightings) and
+    # Webbed Kit Brinny's 43573.
+    (1061, 54977, 9188): ((5089.632812, -830.278076, -3792.674561),
+                          "WorldLocation2 43397 (radius 1), the first entry of the step's QuestDirection 2006, in the "
+                          "inner hall of the Queen's Den, where a recording of the retail quest shows her and Jabbithole's "
+                          "users saw her (54 sightings); the marker is the way in"),
+    (1061, 56364, 9188): ((5077.648438, -831.273071, -3796.351074),
+                          "WorldLocation2 43573 (radius 1), the first entry of the step's QuestDirection 2022, on the "
+                          "floor of the Queen's Den's inner hall, where Jabbithole's users saw it, facing as that row "
+                          "does; the marker is the way in", -1.468559),
     # "Locating the Crash Site" (6613): 30560, Corrigan Doon - Private Spawn, takes it in and gives "Identifying the
     # Deceased" (6617, "The shuttle crash site in the Burning Wood") and 6644. The rule stood him on 6613's receiver
     # location, WorldLocation2 23597, the bar of Lightreach Mission, where the bar's Corrigan Doon (30140) stands too:
@@ -431,6 +445,11 @@ CORRECTED_PLACES = {
     # the crash site, 3 m from the Sensor Array Scrap (30312) of the last step 10538.
     (22, 30560, 6613): ((-2049.3, -743.0872, -3769.503),
                         "stands at the shuttle crash site, 3 m from the captured Sensor Array Scrap (30312) of the quest's last step (10538, marker WorldLocation2 24544), at its height: 6613 summons him to go with the player ('Speak to Corrigan Doon at the Emerald Plains') and this copy gives 6617 for the crash site in the Burning Wood, whose corpses (marker 23609) are 90 m away; on the receiver location 23597 he stood in the bar of Lightreach Mission beside the bar's own Corrigan Doon 30140 (GitHub #1957, report 2543)"),
+}
+# Quest units a map script spawns, for the quest's player alone: (creature, quest) -> the reason written to `unplaced`.
+# `leave_to_scripts` takes out the ones a rule has placed.
+SCRIPT_SPAWNED = {
+    (56244, 9188): 'BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)',
 }
 # Units sent at the height they were given (`keep_height`): created with the client's default movement state, the
 # client lowers a unit onto what is under it. Exo-Lab 14's Cage Panels hang on a pillar: a client test saw one of a
@@ -3048,6 +3067,21 @@ def main():
                 e['provenance'] = how[0] if how else 'derived'
 
     correct_places()
+
+    def leave_to_scripts():
+        """Take the SCRIPT_SPAWNED units out, listed as unplaced with the script that spawns them."""
+        def scripted(e):
+            return (e['creature_id'], e['quest_id']) in SCRIPT_SPAWNED
+
+        listed = {(e['creature_id'], e['quest_id']): e['role'] for e in out + unplaced if scripted(e)}
+        if set(listed) != set(SCRIPT_SPAWNED):
+            sys.exit('SCRIPT_SPAWNED: no rule looked for %s' % sorted(set(SCRIPT_SPAWNED) - set(listed)))
+        out[:] = [e for e in out if not scripted(e)]
+        unplaced[:] = [u for u in unplaced if not scripted(u)]
+        for (cid, qid), role in sorted(listed.items()):
+            mark_unplaced(cid, role, qid, SCRIPT_SPAWNED[cid, qid])
+
+    leave_to_scripts()
 
     # Units that stand on captured checklist units (#1261). An ActivateTargetGroupChecklist objective (type 14) whose
     # units the capture never saw, whose QuestDirection lists one entry per unit of its count, each within

@@ -4779,6 +4779,28 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
+- **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged
+  Heel-Turn" (9188, The Defile) in, stood in no world, so the quest could not be handed in.
+  - From [a recording of the Dominion's twin 9191](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4576) (2018, at a
+    twelfth to a full second), whose captive is Corrigan Doon: he appears where the cocoon was 0.8 to 1.0 s after it
+    opens; at the hand-in he fades out, and not half a second later his parting line stands over the same place; about
+    4 s after the hand-in he runs past the player towards the way out; Syra, Queen of the Direweb (54977), speaks as
+    the fight starts (615344) and as she dies (615349).
+  - Derived: the places of Syra and the cocoon, the first entries of the steps' QuestDirections (WorldLocation2 43397
+    and 43573), where Jabbithole's users saw them too; that Kit is there from the last step until the hand-in, also
+    for a player who comes back: her visibility prerequisite (Creature2, 26171) asks for that step done, the quest's
+    faction and the quest not completed; that a second creature of hers, without that prerequisite, runs: 56737 "Kit
+    Brinny Runner"; Kit's line 536689, the text after her runner's name as 536683, which the recording shows, comes
+    after his.
+  - Guess: that the Exile quest plays as its twin does; 0.9 s, the middle of what was measured; that the runner starts
+    3.3 s after the hand-in, at 6 m/s (4 m along its way at about 4 s, when Doon passes the player in the recording;
+    that the player stands 4 m off is assumed), and goes through the den's eastern passage to its mouth, where she is
+    gone (the recording loses sight of Doon half a second after he passes the player; Jabbithole's users saw Doon at
+    one place in that passage and Kit at two further on); that each player who frees her has a copy of their own,
+    which no other player sees; that she starts no fight and no spell damages her.
+  Where: `Scripts.EightLeggedHeelTurn`, `CORRECTED_PLACES` and `SCRIPT_SPAWNED` of
+  `tools/designed_spawns/generate.py`. Status: reference (what the recording shows), derived (the places, Kit's line,
+  who runs, until when she is there), guess (the rest).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the
@@ -6821,8 +6843,9 @@ places them from the client tables into
 position can be read and edited; `BezgelorWorld.DesignedSpawns` loads it and
 `Zone.Creatures` spawns the entries with the captured ones). Re-run the tool
 after changing a rule below. Every entry's `label` says which rule gave its
-position; the tool's `unplaced` list names the creatures it could not place
-and why. A creature it would list unplaced that Jabbithole's users saw for that quest stands at the
+position; the tool's `unplaced` list names creatures one of its rules could not place,
+and why, and the quest units in `SCRIPT_SPAWNED` (a map script spawns them). A creature it would
+otherwise list unplaced that Jabbithole's users saw for that quest can stand at the
 median of those sightings (`jabbithole_positions.json`, `tools/ground_truth/jabbithole_positions.py`,
 provenance reference; 2026-12-05): kept only when all the sightings in the world lie within 25 units,
 and placed with no area. Checked against the client: for 180 creatures the tool places from markers
