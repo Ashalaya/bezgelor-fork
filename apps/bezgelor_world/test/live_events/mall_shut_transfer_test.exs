@@ -59,6 +59,8 @@ defmodule BezgelorWorld.LiveEvents.MallShutTransferTest do
   end
 
   setup do
+    # These tests assert that no instance is left; one of an earlier test may still be running empty.
+    BezgelorWorld.TestHelpers.stop_all_instances()
     before = LiveEvents.overrides()
     :ok = LiveEvents.override("supermall", :on)
 
