@@ -34,9 +34,9 @@ defmodule BezgelorWorld.StartUp do
     {:live_event_quests, &BezgelorWorld.Quest.LiveEventGivers.warm/0}
   ]
 
-  # The steps read the loaded tables and the live events' files, nothing else (0.1 to 1.5 s; the live
-  # events' quests, after the giver lookups they read, about 0.1 s). A step still running after this is
-  # stopped and the zones start without its table.
+  # The steps read only the loaded tables and data files shipped with the server: about 0.1 to 2 s each
+  # on an idle machine, longer on a busy one. A step still running after this is stopped and the zones
+  # start without its table.
   @step_limit_ms 20_000
 
   @doc "The tables to build before the zones, in order: `[{name, fun}]`."
