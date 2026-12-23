@@ -19545,10 +19545,12 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   distance: the caster with dataBits05 bit 1, else the cast's primary target. The server knows neither the velocity
   nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
   distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
-  example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. The spells a
-  player casts that have one are jumps: a jet pack's bar (75911, 72645), the toy Sky High (84070), the trampolines an
-  explorer's console starts (73051). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a
-  jump, which does no harm while it only logs. Where:
+  example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. Among the spells
+  a player casts that have one are a jet pack's bar (75911, 72645), the toy Sky High (84070), the gas vents of Star-Comm
+  Basin (69530, 28 m, on whoever opens one) and an Explorer console's trampoline in Levian Bay (73051; the console, 63410,
+  is not placed). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a jump, which does no
+  harm while it only logs. In `:reject` mode it would: the budget holds 30 m and fills at 12.5 m/s, a boost of 25 m up
+  and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
   `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
   designed (who is listed), not checked in a client.
 
