@@ -626,6 +626,16 @@ Within each area the most gameplay-relevant entries come first.
   `Zone.Instance` (the player's create, pilot visuals). Status: client (the fields and the model), designed (no item
   visuals; the first group entry), not checked against a retail capture.
 
+- **Vegging Out: the Veggie Disguise ends when the quest is handed in or abandoned** (2026-12-23). The disguise (Spell4
+  34861, quest 6665) has no duration, and the shroom that gives it (Creature2 30920) is offered only to a player who is
+  not under it (Prerequisite 18105), so by the tables alone the player stays a sprout until they cancel the buff. Retail
+  ended it: the client has "Celestion - Tract 1 - Q6665 - Veggie Disguise Remove Visuals" (Spell4 53224), a visual (27714,
+  the one after the disguise's own 27713) and no effect row, which only a server script can have cast. When it did is not
+  in the data. Ours: on the hand-in, and when the quest is no longer running for any other reason (abandoned, failed),
+  the aura is taken off and 53224 plays on the player; one who cancelled the disguise before sees nothing. Not chosen: at
+  the last step, since nothing says the player walked back to the giver in their own look.
+  Where: `Scripts.VeggingOut`. Status: reference (that it is taken off, and its visual), designed (the moment).
+
 - **Knockback, Pushback and Pull move the creature they land on with the spell their CC row names** (2026-12-13,
   issue 1235: Grapple rooted and did not pull). A CCStateSet of state 16, 17 or 18 names a CCStateAdditionalData row
   (`dataBits07`) of the same state; every such row names in `dataInt00` a "Generic Knockback / Pushback / Pull" spell
