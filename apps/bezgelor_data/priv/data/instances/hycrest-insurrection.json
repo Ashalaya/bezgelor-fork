@@ -16310,6 +16310,7 @@
         ],
         "group": "s433_guard",
         "aggro": true,
+        "faction": 1452,
         "spots": [
          [
           -2280.2,

@@ -18448,6 +18448,9 @@ choices for two of the nine pairs, every position, every cadence, the escort and
   derived (the props, the opening, the door's model), reference (Jabbithole sightings of the controls and the Troopers;
   https://www.youtube.com/watch?v=sJxeHRUsXWs&t=1144s, t=1228 "Interior Force Field Generators: DISABLED", t=1350 "[3 remaining]" with Arsenax still
   friendly), guess for where the force field stands and that the three are the two Vanguards and he. Where: `STAGES[433]` in the generator. Status: guess.
+- **Priority Target: both Shatterforce Vanguards (17932, 52719) are of faction 1452, the Dominion's soldiers in Hycrest.** Basis: 17932 is by his Creature2
+  row (derived); 52719's row says 219, friendly to everybody, with which no player can hurt him and he attacks nobody, so Arsenax never turned on the group and
+  the stage did not end. That retail changed his faction as it did Arsenax's is a guess. Where: `STAGES[433]` in the generator. Status: guess.
 - **Major Rhadman's seals (48823, 48844, 48846) are laid by him on random players every 21 s.** Basis: the spells are "Major Rhadmina - T5" rows and the Seal
   creatures exist (derived); that the boss lays them is guess. The citizens' help is 1.5% of his health per citizen incited (guess).
 - **Coup de Grace: Lieutenant Feraakh's death counts for 1829 also when he falls before anyone has been to "Find Arsenax Severus" (1828).** Basis: ours. He

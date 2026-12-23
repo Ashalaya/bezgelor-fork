@@ -763,7 +763,8 @@ STAGES[433] = {
             sp(17928, 's433_boss', wl=CHURCH, dx=0, dz=0, faction=219, passive=True, stationary=True, invulnerable=True),
         ]),
         tr('guards', 'done:2177', [
-            sp([17932, 52719], 's433_guard', wl=CHURCH, dx=0, dz=-14, n=1, ring=6, aggro=True),
+            # (the second one's own faction in the client's table is 219, friendly to everybody: nobody could fight him, and Severus would never turn)
+            sp([17932, 52719], 's433_guard', wl=CHURCH, dx=0, dz=-14, n=1, ring=6, aggro=True, faction=1452),
         ]),
         tr('hostile', 'cleared:s433_guard', [
             adv(196, 2),
@@ -777,7 +778,7 @@ BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assas
               '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). '
               'The three Security Controls are two desks of the Town Hall and a control panel of the barracks themselves: furniture of the client\'s map where the archived Jabbithole database saw the Security Controls (derived places, reference), and the whole desk lights up in a retail video (' + RW_VIDEO + '&t=1144s, t=1165, t=1220: reference). '
               'Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off: "Interior Force Field Generators: DISABLED" (t=1228: reference). '
-              'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: "[3 remaining] Assassinate Arsenax Severus" stands there while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). '
+              'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: "[3 remaining] Assassinate Arsenax Severus" stands there while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). Both Vanguards fight for the Dominion (1452), as the first of the two does by his table row; the second (52719) is of faction 219 there, friendly to everybody, and could not be fought (ours). '
               'A Hycrest Rebel 32047 waits before the church (t=1322: reference).')
 
 # 434 Coup de Grace -------------------------------------------------------------------------------------------------------------------------------------
