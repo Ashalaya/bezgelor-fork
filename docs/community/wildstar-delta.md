@@ -13,7 +13,7 @@ Of the **29,415** pieces of generated data on this page, **5,544** (18.8%) come 
 | **derived** | Worked out from client data by a rule we wrote | 14,112 | 48.0% |
 | **guess** | Nothing retail says; extrapolated or designed, with the reasoning given | 9,759 | 33.2% |
 
-Besides the data, 2,887 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 704 of them are guesses or still to be tuned.
+Besides the data, 2,888 behaviours and numbers are chosen in code (a swing timer, a respawn delay, a price formula); 704 of them are guesses or still to be tuned.
 
 ## Contents
 
@@ -131,8 +131,8 @@ The weakest areas are the ones with the most guesses. The last column counts the
 | [Crafting](#crafting) | 0 | 0 | 0 | - | 22 / 105 |
 | [Housing](#housing) | 6 | 447 | 6 | 1.3% | 22 / 64 |
 | [Social](#social) | 0 | 0 | 0 | - | 12 / 110 |
-| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 393 / 1,057 |
-| **All** | 5,544 | 14,112 | 9,759 | 33.2% | 704 / 2,887 |
+| [Server and tooling](#server-and-tooling) | 0 | 1 | 1 | 50.0% | 393 / 1,058 |
+| **All** | 5,544 | 14,112 | 9,759 | 33.2% | 704 / 2,888 |
 
 ## Combat and classes
 
@@ -7831,7 +7831,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 
 ### Server and tooling: chosen in code
 
-1,057 entries in the [designed-values register](../design/designed-values.md): 393 guess or to tune, 573 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
+1,058 entries in the [designed-values register](../design/designed-values.md): 393 guess or to tune, 574 designed with a stated basis, 5 deviations from NexusForever, 86 taken from the client.
 
 | Register area | Entries | Guess or to tune | Designed | NF deviation | From the client |
 |---|---:|---:|---:|---:|---:|
@@ -7909,7 +7909,7 @@ Generated indexes used by the tools. 1 record in 1 file: reference 0, derived 1,
 | Ultimate Protogames (dungeon, Level 1 and 2) | 18 | 15 | 3 | 0 | 0 |
 | War of the Wilds (adventure, Level 1 and 2) | 26 | 22 | 0 | 0 | 4 |
 | Waterspout launches | 1 | 1 | 0 | 0 | 0 |
-| Winterfest city crowd (1.2.8, 2026-12-21) | 9 | 2 | 7 | 0 | 0 |
+| Winterfest city crowd (1.2.8, 2026-12-21) | 10 | 2 | 8 | 0 | 0 |
 | World bosses: Kraggar (Level 3) | 10 | 4 | 5 | 0 | 1 |
 | World bosses: Level 2 (Gargantua, Grendelus, King Honeygrave, Mechathorn; Doomthorn retired) | 24 | 15 | 1 | 0 | 8 |
 | World bosses: Level 2 (King Plush, Zoetic, Tower-Engineer Renhakul, Sulak the Xenophage) | 23 | 17 | 2 | 0 | 4 |

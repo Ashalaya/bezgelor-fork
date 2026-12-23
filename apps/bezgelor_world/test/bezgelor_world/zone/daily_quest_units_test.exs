@@ -44,6 +44,11 @@ defmodule BezgelorWorld.Zone.DailyQuestUnitsTest do
       # whose base covers the quest's receiver location 47588 (designed_live_event_plugs.json, socket 2293).
       assert [akida] = creatures_of(zone, 65_409, location(47_588), 40.0)
       assert distance(akida.entity.position, {-3490.5, -884.964, -956.0}) <= 0.5
+
+      # Effigy Engineer Barnard, who takes 9737, stands on the paving beside the leg of the large silo that the
+      # decoration puts over his marker 47820 (1.9 m over the paving), not on its foot.
+      assert [barnard] = creatures_of(zone, 66_258, location(47_820), 10.0)
+      assert distance(barnard.entity.position, {-3495.836, -885.0, -1003.006}) <= 0.05
     end
   end
 

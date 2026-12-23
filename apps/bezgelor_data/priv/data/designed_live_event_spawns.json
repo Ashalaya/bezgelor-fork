@@ -458,14 +458,14 @@
       -1009.0
      ],
      "rotation": [
-      0.0,
+      -1.5708,
       0.0,
       0.0
      ],
      "area_id": 2196,
      "level": 15,
      "provenance": "derived",
-     "basis": "WorldLocation2 51032, quest 10418's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement"
+     "basis": "WorldLocation2 51032, quest 10418's giver and receiver. derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Facing: a quarter turn to its right by hand after a look in the client: it stood with its back to the plaza; now it looks east, as Papa Phineas does"
     },
     {
      "world_id": 51,
@@ -10147,7 +10147,7 @@
       -991.75
      ],
      "rotation": [
-      0.0,
+      1.5708,
       0.0,
       0.0
      ],
@@ -10155,7 +10155,7 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "guess",
-     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 8 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 17 m away. Facing 0, not checked in play."
+     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 8 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 17 m away. Facing: a quarter turn to its left by hand after a look in the client, towards Papa Phineas."
     },
     {
      "world_id": 22,
@@ -10167,7 +10167,7 @@
       -985.75
      ],
      "rotation": [
-      0.0,
+      1.5708,
       0.0,
       0.0
      ],
@@ -10175,7 +10175,7 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "guess",
-     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 15 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 9 m away. Facing 0, not checked in play."
+     "basis": "guess: no client row, capture or contributor record places this unit. Open ground in the Illium Winterfest plaza, 15 m from Papa Phineas (68648), at the ground the placement check reads under it; the nearest unit of the PR #408 set in Illium is 9 m away. Facing: a quarter turn to its left by hand after a look in the client, towards the snowman beside it (72266)."
     },
     {
      "world_id": 22,

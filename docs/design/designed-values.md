@@ -7019,7 +7019,9 @@ Incorruptible 657, whose Bio-Phage Illusions come with the Bio-Phage effect.
   Gardens markers 47585-47587 and eight 65425 at the Legion's Way markers 47185-47188, and Sergeant Akida 65409 (giver and
   receiver, never captured) 14.7 m from 9687's receiver location 47588, at (-3490.5, -884.964, -956.0): the gate of the
   client's Winterfest decoration (socket 2293) covers the marker and everything nearer, so he stands beside it all year, and
-  the map's arrow points into the gate while the decoration is up (`CORRECTED_PLACES`). Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
+  the map's arrow points into the gate while the decoration is up (`CORRECTED_PLACES`). In the same way Effigy Engineer Barnard
+  (66258, takes 9737) stands on the paving at (-3495.836, -885.0, -1003.006), 2.7 m from his marker 47820: a leg of the decoration's
+  large silo stands over it. Assemble Your Crew: six Crisis Crew (56969, 56971-56975)
   and eight Striketeam (56976-56981) at the Havoc's Threshold markers 44019-44022; the twins share them, one side
   rescues whom the other kills. Units respawn after 60 s, as all designed targets do. The markers are areas 70 to 155 m
   in radius and the units stand on the usual ring of at most 12 m round the centre, on the terrain where the centre is off
@@ -21310,6 +21312,9 @@ Player bots ([bot-link.md](bot-link.md)). All of these are our choice, to tune o
   Dominion capital, on Olyssia's). Papa Phineas in Thayd is 68652 in world 51, and in Illium 68648 in world 22; the
   SuperMall teleporters agree (68653 Illium in 22, 68654 Thayd in 51). Provenance derived, from `designed_live_event_spawns.json`
   and `instances.ex` (`@faction_continent`).
+- **Facing.** All face yaw 0 but two: the Ekose shoppers 72684 and 72685 in Illium are turned a quarter to their left (1.5708),
+  towards Papa Phineas and the snowman, after a look in the client (2026-12-22). The Holiday Return Manager (72334) beside
+  them is turned a quarter to its right (-1.5708): it stood with its back to the plaza. Status: designed.
 - **The places** (`designed_live_event_spawns.json`, `events.winterfest`, 58 entries, provenance `guess`). No client row,
   capture or contributor record places these units; the basis of each says so. Illium (world 22): 15 shoppers 7 to 15 m
   from Papa Phineas, 13 frolickers 16 to 28 m, the Snowman and its pet 9 to 15 m. Thayd (world 51): 14 shoppers, 12

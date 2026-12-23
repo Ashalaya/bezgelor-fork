@@ -145,6 +145,26 @@ defmodule BezgelorWorld.LiveEvents.WinterfestCityCrowdTest do
       end
     end
 
+    # Turned by hand after a look in the client. A unit at yaw `y` looks along (-sin y, -cos y).
+    test "in Illium two shoppers and the Holiday Return Manager look at what they stand beside" do
+      Application.put_env(:bezgelor_world, :live_events, ["winterfest"])
+      defs = LiveEvents.spawn_defs(@illium)
+
+      for {creature, {dx, dz}} <- [
+            # Papa Phineas (68648), 7.5 m to the west
+            {72_684, {-1.0, 0.0}},
+            # the snowman (72266), 3 m to the west
+            {72_685, {-1.0, 0.0}},
+            # the plaza, to the east, as Papa Phineas looks
+            {72_334, {1.0, 0.0}}
+          ] do
+        assert [%{rotation: [yaw | _]}] = Enum.filter(defs, &(&1.creature_id == creature))
+
+        assert_in_delta -:math.sin(yaw), dx, 0.01, "#{creature} looks another way (yaw #{yaw})"
+        assert_in_delta -:math.cos(yaw), dz, 0.01, "#{creature} looks another way (yaw #{yaw})"
+      end
+    end
+
     test "while Winterfest is off, neither capital puts up any of the crowd" do
       LiveEvents.override("winterfest", :off)
 

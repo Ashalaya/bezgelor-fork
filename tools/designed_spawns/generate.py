@@ -291,6 +291,12 @@ CORRECTED_PLACES = {
                         "the Winterfest gate of the client's decoration (designed_live_event_plugs.json, socket 2293) stands "
                         "over the marker 47588 and would shut him in; he stands 14.7 m from it, because the gate covers "
                         "everything nearer, on a place that is free with and without the decoration, all year"),
+    # "Effigy Engineer Barnard" takes 9737 at the receiver location, WorldLocation2 47820, 1.9 m over the paving. While
+    # Winterfest is on, a leg of the decoration's large silo stands there and he on its foot.
+    (22, 66258, 9737): ((-3495.836, -885.0, -1003.006),
+                        "the Winterfest decoration of the client (designed_live_event_plugs.json, socket 2293) has a leg of its "
+                        "large silo over the marker 47820, which lies 1.9 m over the paving; he stands on the paving 2.7 m from "
+                        "it, on a place that is free with and without the decoration, all year"),
     (51, 53464, 8834, (4409.6, -2127.2)): ((4404.6, -954.22, -2115.08), SIM_CORE_FLOOR),
     (51, 53465, 8834): ((4397.6, -954.25, -2113.2), SIM_CORE_FLOOR),
     (51, 53464, 8834, (4391.6, -2137.6)): ((4390.6, -954.22, -2115.08), SIM_CORE_FLOOR),
