@@ -4738,6 +4738,37 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   nothing. The holdout (8924) is itself a stand-in at the totem, so a player who arrives before it is done gets it, then the step. Coming up to Laveka counts as before. Switch
   `laveka_totem_stand_in: false`. Where: `Quest.ObjectiveRules` (`@designed_credit_units`, `@stand_in_steps`),
   `Zone.Instance`. Status: designed, not checked in a client.
+- **Technician Nanci's scene in "Calling the Arkship"** (2026-12-23, 4926, step 6960). Talking to Nanci (18761) did the
+  step at once. A recording of the live game (youtube p02b2-jlGXQ, 2016, 0:31 to 0:49, read at a quarter second) shows a
+  scene first, and `Scripts.CallingTheArkship` runs it, in ms after her greeting 165147: the player's answer 165148 at
+  2,250 (a speech bubble only: the recording's chat has no line of it), her line 165149 at 5,000, the walk to WorldLocation2
+  13617 before the Radio Equipment at 7,500 (10.5 m at 3.2 m/s), her line 165150 at 11,000 with her gesture
+  (visual effect 1362, sent again at 14,700, as one lasts 4 s and she holds it until the hit), the shot 27300 "Q4926 -
+  Dominion Mortar" at 11,400 (its damage row has a delay of 4 s; the hit at 15,400, with
+  the camera shake 27301, and her death right after it), the step at 16,250. Ours: the shot is cast
+  by the "Q4926 - Calling Arkship - Invisible Unit" (18784) at the radio; the script kills her; she starts no fight
+  (passive); her body goes 30 s after the hit, the server's time for the corpse of a unit
+  that does not respawn (the recording last shows it at 0:57, not its going);
+  the scene is played by the player's own copy of her, which
+  stands in the place of the world's from the accept on (a change at the talk showed as a fade); the world's Nanci stays out of the view of a player who has done
+  the step, until the quest is dropped. Status: reference (lines, order, times), derived (units and spell), designed (the rest).
+- **Mayor Crofton's call at the Target Dummies** (2026-12-23, 4926, step 6961). "See those target dummies? ..." (text 176731)
+  plays on both recordings of the quest (youtube p02b2-jlGXQ, 1:08.75; ZL_MSI7oq0Q, about 4:55), as the player passes the
+  first pile (Creature2 20228, which gives "Target This" 4758). No CommunicatorMessages row has the text, so retail's script
+  sent it (`{:talking_head, ...}`). Ours: it goes out within 20 m of a pile, once in a stay on the map, while the climb is
+  the step and 4758 is not in the log. The client shows it when the call before it is over, as on the recording. Where:
+  `Scripts.CallingTheArkship.Dummies`. Status: reference (the line, about where), designed (the reach, once).
+- **Sergeant Kara's company in "Calling the Arkship"** (2026-12-23, 4926). Four Granok Troopers (Creature2 36368, "... Q4926
+  Cinematic Unit", shown while 4926 is achieved or completed: prerequisite 5681) had no capture. Jabbithole's users saw them at
+  (5195, -2320), (5194, -2317), (5169, -2304) and (5170, -2299), whole metres with the rest cut off, and two recordings show
+  them: two beside Kara before the Chronicle House (youtube p02b2-jlGXQ, 2:46; nF19CfdTKoQ, 5:53) and two by the landing zone
+  (nF19CfdTKoQ, 6:25). Kara (18843) stands at (5193.95, -2318.95), her back to the wall, 1.0 m from the receiver location
+  13672: seen at (5193, -2318). The places by the wall are measured on the recording with the captured units as the scale, then moved
+  into the square metre of the sighting (Kara by 0.8 m, the trooper south of her by 0.4 m); the
+  two by the landing zone are the middle of the square metre they were seen in, on the terrain. Which of the troopers' faces
+  each has is ours. Where: `designed_scenery.json`, `tools/designed_spawns/generate.py` (CORRECTED_PLACES). Status:
+  reference (who and where), designed (faces; the facing by the landing zone, estimated
+  from the recording by eye).
 - **Show and Tell runs as the retail recording shows** (2026-12-12, issue #925, GitHub #1585; it replaces the stand-in
   of 2026-12-10, a move into Radu's column, which players stopping at a talking distance never reached: report 2413
   on the 1.2.2 candidate). A recording of the quest on the retail servers ([Wildstar Show And Tell,
@@ -10505,6 +10536,21 @@ from a trigger beside the pad); `docs/research/2026-10-14-exo-lab-teleporters.md
   2540's (38400) is tagged zone 2539 and stands 200 m from the micro exit. The units' prerequisite (4992, level 1 or
   more) lets anyone use them, so no quest gate. Provenance derived. Where: `objective_teleports.json` (hand-written
   entries), `Zone.QuestDoorsTest`. Status: designed.
+- **Objective teleports: the Secret Doors of Mount Tempest** (2026-12-23, player report 3379). The same shape as the
+  doors above, for "Calling the Arkship" 4926 in Galeras. The door on the peak (Creature2 20386, "Upper Secret Door")
+  and the one in Tempest Refuge (20385, "Lower Secret Door") both cast Spell4 1817, which is Activate only. The upper
+  door lands on WorldLocation2 15114, 2.9 m from the lower one; the lower door lands on 15115, 1.7 m from the upper one.
+  The two markers are consecutive, unused by any table and carry a facing, as arrivals do. The way down is on a recording
+  of the live game (youtube p02b2-jlGXQ, 2016, at 2:23), and it cuts from one door to the other without a loading screen,
+  so ours do (`loading_screen` false); the way up is read from the tables alone. The entries have no
+  quest gate: the client offers both doors only while their prerequisiteIdAnimState 7360 holds (4926 with its second
+  step done, achieved or completed; not in combat; not while the challenge "Scaling Mount Tempest", 184, runs). The
+  server keeps the last of these itself (`challenge` of the entries): the lower door lands 2.3 m from the finish of that
+  race. An open offer of the race from a group member ends at the landing, as an accepted offer has no start-place check.
+  The upper door lands 26 m from the marker that starts the race, inside the server's 30 m circle: arriving by the door
+  does not start it, walking in or the log does. That is our choice, as no recording shows a player at the lower door who
+  could start it. Provenance derived. Where: `objective_teleports.json` (hand-written entries),
+  `Zone.QuestDoorsTest`. Status: designed.
 - **The capital ships to Whitevale** (2026-12-04, replaces the exit units of 2026-12-03). Illium's ship (Creature2
   67494) and Thayd's (67490) are entries of `transport_ships.json` (see "Transport ships"): WorldLocation2 32543 and
   37803, the arrivals of the client's older spells for the same trips. The 1.1.2 `objective_teleports.json` entries,

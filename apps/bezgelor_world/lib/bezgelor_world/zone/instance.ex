@@ -2328,6 +2328,7 @@ defmodule BezgelorWorld.Zone.Instance do
         |> TeleporterHooks.arrived(guid)
         |> PortalPads.arrived(guid)
         |> SpeedPads.arrived(guid)
+        |> BezgelorWorld.Zone.PlayerChallenges.door_landed(guid)
       )
 
     # (A relocation onto the place the zone already had moves nothing, and leaves no mark behind.)
@@ -10398,8 +10399,11 @@ defmodule BezgelorWorld.Zone.Instance do
     with %{} = _info <- state.player_info[guid],
          creature when not is_nil(creature) <- Creatures.get(state.zone_creatures, unit_id, now()),
          creature_id when is_integer(creature_id) <- creature_id_of(creature),
-         %{} = entry <- ObjectiveTeleports.exit_unit(creature_id, quests) do
-      carry_to(state, guid, entry)
+         %{} = entry <- ObjectiveTeleports.exit_unit(creature_id, quests),
+         false <- BezgelorWorld.Zone.PlayerChallenges.active?(state, guid, entry.challenge) do
+      state
+      |> BezgelorWorld.Zone.PlayerChallenges.by_door(guid, entry.challenge)
+      |> carry_to(guid, entry)
     else
       _ -> state
     end

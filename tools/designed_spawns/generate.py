@@ -372,6 +372,13 @@ CORRECTED_PLACES = {
     (51, 19903, 5111): ((6366.57, -891.058, -96.052),
                         "stands 4 m before WorldLocation2 14910, on the bunker's bare floor on the side the entrance lands "
                         "players; the location itself is inside the edge of the chopper's landing pad (GitHub #1216)"),
+    # "Calling the Arkship" (4926): Sergeant Kara takes it before the Chronicle House. The receiver location (WorldLocation2
+    # 13672) is 1.0 m from where she stands here: Jabbithole's users saw her at (5193, -2318), whole metres with the rest cut
+    # off, and a recording (youtube p02b2-jlGXQ, 2:46) shows her there between two Granok Troopers (36368,
+    # designed_scenery.json), her back to the wall. The rule left her facing along the wall.
+    (51, 18843, 4926): ((5193.95, -885.577, -2318.95),
+                        "where Jabbithole's users saw Sergeant Kara, (5193, -2318), and a recording of the live game shows "
+                        "her (youtube p02b2-jlGXQ, 2016, 2:46), her back to the wall", 1.570796, 'reference'),
     # "Calling the Arkship" (4926), objective 6960 "Speak with Technician Nanci behind the Chronicle House": the rule put
     # 18761 (Technician Nanci - Personal, never captured) on the marker WorldLocation2 13559 but 3 m to the side, since
     # the capture's Technician Nanci - Objective (18617) stands on it, which was inside the rock behind the Chronicle

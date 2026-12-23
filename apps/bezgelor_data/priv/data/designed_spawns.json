@@ -22381,12 +22381,12 @@
    "creature_id": 18843,
    "entity_type": 0,
    "position": [
-    5194.587,
+    5193.95,
     -885.577,
-    -2319.761
+    -2318.95
    ],
    "rotation": [
-    0.0,
+    1.570796,
     0.0,
     0.0
    ],
@@ -22398,8 +22398,8 @@
    "respawn_time_ms": 0,
    "quest_id": 4926,
    "role": "receiver",
-   "basis": "quest 4926 receiver location (WorldLocation2 13672)",
-   "provenance": "derived"
+   "basis": "quest 4926 receiver location (WorldLocation2 13672); corrected by hand: where Jabbithole's users saw Sergeant Kara, (5193, -2318), and a recording of the live game shows her (youtube p02b2-jlGXQ, 2016, 2:46), her back to the wall",
+   "provenance": "reference"
   },
   {
    "world_id": 51,

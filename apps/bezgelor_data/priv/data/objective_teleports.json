@@ -1,5 +1,5 @@
 {
- "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
+ "_comment": "Quest steps that move the player where nothing in the client data does (docs/design/designed-values.md, 'Objective teleports'; bez-8ta3). Keyed by an objective (the move happens when the objective completes) or by an exit unit (`creature`: the move happens when the unit's activation succeeds, only while `quest` is in the log; one entry per unit and quest, and a unit's entry with `quest` null serves a player with none of its quests; `used_unit` names the unit a player uses for a step a script credits, for the drill; `used_from` the spot a player stands on to use it where the captures show no floor, for the drill; `challenge` a challenge whose race passes the unit, read when the unit's activation succeeds and not when a player walks into it: the unit then carries nobody while that runs, and arriving by it does not start it). `to` is a WorldLocation2 (`world_location`) or an explicit world, zone, position and yaw (degrees); `loading_screen` false in `to` cuts to a place near enough to be loaded already; `to: null` is a known gap (`unknown` says why), which the server skips. `derived` says how the destination was found; `provenance` is derived or guess. Entries without `generated` are hand-written; tools/objective_teleports/generate.py keeps them and rewrites the rest, `skipped` and `covered` (what moves the player at each covered step, all levels). objective_teleports_coverage_test.exs checks every teleporter step, at all levels, has a mover.",
  "teleports": [
   {
    "objective": 9206,
@@ -561,6 +561,30 @@
    },
    "provenance": "derived",
    "derived": "WorldLocation2 16478, the map marker of 5373's 'Enter the Black Hoods enclave through the Abandoned Lodge' (7981) in the lodge, 4.4 m from the vending machine (Creature2 22832). Activate only (Spell4 1817). No quest gate, so nobody is kept inside."
+  },
+  {
+   "creature": 20386,
+   "quest": null,
+   "label": "Calling the Arkship (4926): the 'Secret Door' on the peak of Mount Tempest (Upper Secret Door) down to Tempest Refuge",
+   "to": {
+    "world_location": 15114,
+    "loading_screen": false
+   },
+   "challenge": 184,
+   "provenance": "derived",
+   "derived": "WorldLocation2 15114, 2.9 m from the 'Secret Door' at the foot of the mountain (Creature2 20385, 'Lower Secret Door - Galeras - Tract 1 - Tempest Refuge'), named by no table. A recording of the live game (youtube p02b2-jlGXQ, 2016, at 2:26) shows the player beside that door after using this one. The activate spell (Spell4 1817) is Activate only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks; the landing is inside the circle that starts it. Report 3379."
+  },
+  {
+   "creature": 20385,
+   "quest": null,
+   "label": "The 'Secret Door' in Tempest Refuge (Lower Secret Door), the way back up to the peak of Mount Tempest",
+   "to": {
+    "world_location": 15115,
+    "loading_screen": false
+   },
+   "challenge": 184,
+   "provenance": "derived",
+   "derived": "WorldLocation2 15115, the row after 15114, 1.7 m from the upper door (Creature2 20386). The door has the upper one's activate spell (Spell4 1817, Activate only), activate text ('Traveling') and prerequisiteIdAnimState (7360). The way up is read from these tables: the recording shows the way down only. No quest gate. Closed while the race Scaling Mount Tempest (challenge 184) runs, as prerequisite 7360 asks: the landing is 2.3 m from its finish."
   },
   {
    "creature": 47912,
