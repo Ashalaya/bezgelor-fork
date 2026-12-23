@@ -65,9 +65,13 @@ class Pick(unittest.TestCase):
 
 
 class Generator(unittest.TestCase):
-    def rec(self, match):
-        return {'name': 'Settler Tech-Totem Vendor', 'jabbithole_id': 1490, 'jabbithole_slug': 'v-1490',
-                'world': 1061, 'match': match, 'vendors': 10, 'items': [[i, 20] for i in TOTEMS]}
+    def rec(self, match, vendors=10):
+        return {'name': 'Settler Tech-Totem Vendor', 'jabbithole_id': 1490, 'jabbithole_slug': 'settler-totem-1490',
+                'world': 1061, 'match': match, 'vendors': vendors, 'items': [[i, 20] for i in TOTEMS]}
+
+    def from_dump(self, rec):
+        out, _ = gen.database_from_dump([{'creature_id': 25931}], {'25931': rec}, {i: {'id': i} for i in TOTEMS})
+        return out[25931]
 
     def test_a_stock_match_is_derived_and_its_basis_says_so(self):
         items_by_id = {i: {'id': i} for i in TOTEMS}
@@ -82,10 +86,39 @@ class Generator(unittest.TestCase):
         self.assertEqual([i['item_id'] for i in items], list(TOTEMS))
         self.assertEqual({i['retail_price_copper'] for i in items}, {20})
 
+    def test_a_list_that_rests_on_one_vendor_of_the_name_is_a_guess(self):
+        provenance, basis, items = self.from_dump(self.rec('stock', vendors=1))
+        self.assertEqual(provenance, 'guess')
+        self.assertTrue(basis.startswith(gen.DATABASE_BASIS))
+        self.assertIn('one vendor of the same name', basis)
+        self.assertIn('creature 1490, world 1061', basis)
+        self.assertNotIn('http', basis)
+        self.assertEqual([i['item_id'] for i in items], list(TOTEMS), 'the label changes, not the list')
+        # No client text: neither the name nor the slug, which spells it.
+        self.assertNotIn('Tech-Totem', basis)
+        self.assertNotIn('settler', basis)
+
+    def test_two_vendors_of_the_name_that_agree_are_derived(self):
+        provenance, basis, _ = self.from_dump(self.rec('stock', vendors=2))
+        self.assertEqual(provenance, 'derived')
+        self.assertNotIn('one vendor of the same name', basis)
+
+    def test_one_vendor_picked_by_its_world_or_unique_name_stays_reference(self):
+        for match in ('world', 'name'):
+            self.assertEqual(self.from_dump(self.rec(match, vendors=1))[0], 'reference', match)
+
     def test_a_world_match_stays_reference(self):
         out, _ = gen.database_from_dump([{'creature_id': 1}], {'1': self.rec('world')}, {i: {} for i in TOTEMS})
         self.assertEqual(out[1][0], 'reference')
         self.assertIn('matched by world', out[1][1])
+
+    def test_a_committed_guess_is_kept_only_when_it_came_from_the_database(self):
+        one = self.from_dump(self.rec('stock', vendors=1))
+        doc = {'vendor_stock': [
+            {'creature_id': 25931, 'provenance': one[0], 'basis': one[1], 'items': one[2]},
+            {'creature_id': 7, 'provenance': 'guess', 'basis': gen.guess_basis(), 'items': [{'item_id': 1}]},
+        ]}
+        self.assertEqual(gen.database_from_stock(doc), {25931: one})
 
     def test_a_committed_derived_database_record_is_kept_without_the_dump(self):
         doc = {'vendor_stock': [
