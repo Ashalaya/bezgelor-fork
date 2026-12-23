@@ -2,15 +2,23 @@ defmodule BezgelorWorld.Spell.SpellModificationZoneTest do
   @moduledoc """
   ModifySpell in a zone (`Spell.SpellModification`). Neutralize's tooltip: "Each use increases the Suit
   Power cost by 5 for 8s." Each Neutralize puts its debuff (58664, row 140721) on the Stalker
-  (`Spell.DesignedLinks`), and the next Neutralize pays 5 more Suit Power for each stack.
+  (`Spell.DesignedLinks`), and the next Neutralize pays 5 more Suit Power for each stack, "Stacks 4 times".
+  The debuff's row 231055 (ModifySpellCooldown) takes 2 s off Punish's running recharge, once for each
+  Neutralize: "reduces the cooldown of Punish by 2s" (text 311825).
   """
   use BezgelorDb.DataCase
 
   import BezgelorWorld.CombatCase
 
+  alias BezgelorData.Store
+  alias BezgelorWorld.Spell.Charges
+  alias BezgelorWorld.Zone.Instance
+
   @pos {1000.0, 10.0, 1000.0}
   @neutralize 59_530
   @debuff 58_664
+  @punish 48_584
+  @punish_base 32_336
 
   setup do
     {zone, world_id} = start_zone()
@@ -54,6 +62,79 @@ defmodule BezgelorWorld.Spell.SpellModificationZoneTest do
     eventually(fn -> stacks(ctx) == 1 end, 2_000, "no cost debuff after the first Neutralize")
     assert spent(ctx, 2) == 20
     eventually(fn -> stacks(ctx) == 2 end, 2_000, "the second Neutralize added no stack")
+  end
+
+  # Each within 8 s of the one before, so the debuff never runs out.
+  test "the cost goes 15, 20, 25, 30, 35 and no higher", ctx do
+    costs =
+      for n <- 1..6 do
+        press_ready(ctx)
+        cost = spent(ctx, n)
+
+        eventually(
+          fn -> stacks(ctx) == min(n, 4) end,
+          2_000,
+          "Neutralize #{n} left the wrong stacks"
+        )
+
+        cost
+      end
+
+    assert costs == [15, 20, 25, 30, 35, 35]
+  end
+
+  test "each Neutralize takes 2 s off Punish's running recharge, at the highest cost too", ctx do
+    for n <- 1..6 do
+      press_ready(ctx)
+      due = use_punish(ctx)
+      cast(ctx.zone, ctx.player, {:spell4, @neutralize}, ctx.foe, n)
+
+      eventually(
+        fn -> punish_due(ctx) != due end,
+        2_000,
+        "Neutralize #{n} did not change Punish's recharge"
+      )
+
+      # Once for each Neutralize, not again a little later.
+      Process.sleep(200)
+      assert due - punish_due(ctx) == 2_000
+    end
+  end
+
+  # Full Suit Power and no global cooldown, without the seconds it takes to regenerate.
+  defp press_ready(ctx) do
+    eventually(
+      fn ->
+        now = System.monotonic_time(:millisecond)
+        Enum.all?(Map.values(caster(ctx).global_cooldowns), &(&1 <= now))
+      end,
+      5_000,
+      "the global cooldown never ended"
+    )
+
+    change_player(ctx, &put_in(&1, [:vitals, 8], 100.0))
+  end
+
+  # A charge of Punish spent now: its recharge is due in 15 s.
+  defp use_punish(ctx) do
+    {:ok, punish} = Store.get(:spells, @punish)
+
+    change_player(ctx, fn info ->
+      {charges, _actions} = Charges.use(%{}, punish, System.monotonic_time(:millisecond))
+      %{info | caster: %{info.caster | charges: charges}}
+    end)
+
+    punish_due(ctx)
+  end
+
+  defp punish_due(ctx), do: caster(ctx).charges[@punish_base].due_at
+
+  defp caster(ctx), do: zone_state(ctx.zone).player_info[ctx.player].caster
+
+  defp change_player(%{zone: {world_id, instance}, player: player}, fun) do
+    :sys.replace_state(Instance.via_tuple(world_id, instance), fn state ->
+      update_in(state.player_info[player], fun)
+    end)
   end
 end
 
