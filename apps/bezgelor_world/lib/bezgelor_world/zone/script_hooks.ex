@@ -821,9 +821,13 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
     s = scripts(state)
 
     Enum.any?(Scripts.keys(s, :map), fn {:map, module, _} = key ->
-      function_exported?(module, :refuses_unit?, 3) and
-        match?(%{state: _}, Scripts.get(s, key)) and
-        module.refuses_unit?(guid, unit_id, Scripts.get(s, key).state)
+      # A script that failed to load has no state yet, and a disabled one answers no use: neither refuses a press.
+      with true <- function_exported?(module, :refuses_unit?, 3),
+           %{disabled: false, state: %{} = script_state} <- Scripts.get(s, key) do
+        module.refuses_unit?(guid, unit_id, script_state)
+      else
+        _ -> false
+      end
     end)
   end
 

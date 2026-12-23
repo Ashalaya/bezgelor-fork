@@ -289,8 +289,9 @@ quest is "Batteries Not Included" (9585, level 50), which its Control Panel give
 
 Recorded to the metre, from the plot's centre: the Control Panel (63077) at -4 0; the three Tech Tubes (63385) at x -6, z 10 to
 15; the three Bio Tubes (63384) at x -6, z -14 to -9; the four Emergency Reset Controls (63434, 63436, 63437, 63443) at the four
-buttons the cell draws, two on the ground and two on the towers. The page of the quest (2015) has the order in a
-comment: "Upper Right Column, Lower Left Column, Lower Right, Upper Left".
+buttons the cell draws, two on the ground and two on the towers. The order comes from a
+player's comment on the quest's archived page (2015): the upper right one first, then the lower left, the lower right and
+the upper left.
 
 ## What the client's tables say
 

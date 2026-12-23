@@ -453,16 +453,18 @@ TELEPORT_CONSOLES = {
 CACHE_CLUES = {
     9585: [
         (1061, 63737, (1852.39, -936.84, -2208.6), 2128, False,
-         "says NQEN, 6736 on a telephone's keys, the code of Tech-Cache Alpha: on the floor 3.4 m from it: guess"),
+         "what it says (text 596843), dialled on a telephone's keys, is the code of Tech-Cache Alpha: on the floor 3.4 m "
+         "from it: guess"),
         (1061, 63741, (-1348.0, -1117.65, -3905.2), 4262, False,
-         "says SPECTRAL SUM, 1206 in all, the code of the Teleport Console: on the floor 3.5 m from it: guess"),
+         "the numbers it says (text 596880) add up to the code of the Teleport Console: on the floor 3.5 m from it: "
+         "guess"),
         (1061, 63747, (-1352.5, -1117.65, -3910.2), 4262, False,
          "the explorer whose notes speak of a console with a code: on the floor 3.4 m from the Teleport Console: guess"),
         (1061, 63739, (-1351.0, -1117.65, -3911.2), 4262, False,
          "the notes speak of a console with a code: beside the explorer: guess"),
         (1061, 63740, (3325.5, -926.25, -6699.0), 2953, False,
-         "says SEQUENCE PROGRESSIVE CRYSTAL CODED, the next after the four crystals, the code of Tech-Cache Omega: on the "
-         "floor below it: guess"),
+         "the series it speaks of (text 596879) is the four crystals', and the next in it the code of Tech-Cache Omega: on "
+         "the floor below it: guess"),
         (1061, 63663, (3336.38, -916.2, -6728.13), 2953, True,
          "on one of the four crystals of the client's map round Tech-Cache Omega (which of them: in turn): guess"),
         (1061, 63664, (3319.27, -916.2, -6719.28), 2953, True,

@@ -140,6 +140,23 @@ defmodule BezgelorWorld.Quest.BatteriesNotIncludedTest do
     assert List.last(crystals) * 6 == code(73_232)
   end
 
+  test "the reasons the data gives for the clues' places name their texts and do not repeat them" do
+    %{"spawns" => spawns} =
+      :bezgelor_data
+      |> Application.app_dir("priv/data/designed_spawns.json")
+      |> File.read!()
+      |> Jason.decode!()
+
+    for {creature, text_id} <- TechCacheClues.fragments() do
+      assert [%{"basis" => basis}] = Enum.filter(spawns, &(&1["creature_id"] == creature))
+      assert basis =~ "text #{text_id}"
+
+      words = List.flatten(Regex.scan(~r/\b[A-Z]{4,}\b/, line(creature)))
+      assert words != []
+      refute Enum.any?(words, &(basis =~ &1))
+    end
+  end
+
   test "the clues stand by the caches for who is on the step, and tell who analyzes them", %{
     id: id,
     zone: zone
