@@ -59,8 +59,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       recording of Show and Tell, where the VehicleBar slot would hide the action bar); 1 the
       VehicleBar (0), which takes the action bar's place (forms, suits, vehicles and carried things;
       retail recordings of Tower Defender and Making It Snow show it); 2 read as the slot itself, a
-      pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. The two bars of Dicey
-      Deliveries (1574, 1575), whose word is 1, float like the rows with 0 (#2937). 404 of the rows
+      pet mini bar (308, 96 and 1 of the 405 rows), `Zone.PlayerAuras`. 404 of the rows
       last (259 until removed, 145 timed); "Grant Tether" 72904 (Datascape) gives set 420.
     * ChangePlane (133): `planes` {dataBits00, dataBits01}, the plane masks its holder is
       seen in and sees while it lasts, read in the order of ServerPlaneVisibilitySpellSlingerVoid
@@ -101,6 +100,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   alias BezgelorWorld.Spell.{CCResilience, InterruptArmor, Prerequisite, PropertyModifiers, SupportEffects, Tether}
   alias BezgelorWorld.Spell.{ForcedAction, PersonalSpellModifiers}
   alias BezgelorWorld.Spell.ThreatControl
+
+  # Scene states a script puts on its players until it takes them off: the client's own flavor
+  # spells for a scripted scene. Hycrest's intro: "Transimulator Synchronization" (57750, the
+  # adventure hub's: a Fluff row until removed, the green hologram, its persistence a hub quest
+  # and zone; 62968, the intro's: DisableCinematic 26 aimed at the player itself) while the
+  # Caretaker speaks. A CCState row of one lands on the player that casts it, and no persistence
+  # prerequisite takes one off: the script does. Designed (docs/design/designed-values.md).
+  @scene_spells [57_750, 62_968]
 
   @effect_vital_modifier 0x01
   @effect_heal_shields 0x76
@@ -234,7 +241,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       do: duration > 0 and duration < @endless_duration
 
   def handles?(%{effectType: @effect_forced_action} = effect),
-    do: lasting?(effect) and match?({:lethal_stealth_crit, _}, ForcedAction.rule(effect))
+    do: lasting?(effect) and ForcedAction.rule(effect) != nil
 
   def handles?(%{effectType: @effect_unit_property_conversion} = effect),
     do: lasting?(effect) and is_map(PropertyModifiers.conversion_from_effect(effect))
@@ -297,9 +304,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   Does an AggroImmune (77) row, once bounded by its spell's duration, keep creatures off its
   holder? Only with an end: 51 of the 67 rows last 1 to 60 s (and 62737 has its spell's
   10 s). The other 16 last until removed, and their removers are other spells (the
-  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle the server has no
-  model of (Hycrest's "Piloting Security Bot" 49814, which the adventure's script applies
-  and nothing takes off): live, they would leave a player ignored by every creature until a
+  SpellForceRemove of 31284 and 75769, a quest's own end) or a vehicle's end (Hycrest's
+  "Piloting Security Bot" 49814, which `Zone.Mounts.aggro_immune?/1` stands in for): live, they would leave a player ignored by every creature until a
   zone change. Designed (docs/design/designed-values.md, "AggroImmune").
   """
   @spec aggro_immune_row?(map()) :: boolean()
@@ -390,7 +396,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       # (`own_cc?/4`: the player who enters the XAS Retrofitted Cannon is Disabled for the
       # countdown); otherwise CC needs a hostile target.
       not hostile?(t.unit, caster) and not self_cc?(t.unit, caster) and
-          not own_cc?(t, effect, spell4, caster) ->
+          not own_cc?(t, effect, spell4, caster) and not scene_cc?(t, caster, spell4) ->
         acc
 
       InterruptArmor.interrupt?(cc) and InterruptArmor.blocks?(t.unit) ->
@@ -429,7 +435,9 @@ defmodule BezgelorWorld.Spell.AuraEffects do
         aura = aura(effect, effect_id, spell4, caster, extra)
 
         aura =
-          if own_cc?(t, effect, spell4, caster), do: aura, else: CCResilience.scale(aura, t.unit)
+          if own_cc?(t, effect, spell4, caster) or scene_cc?(t, caster, spell4),
+            do: aura,
+            else: CCResilience.scale(aura, t.unit)
 
         case aura do
           nil ->
@@ -624,7 +632,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   defp run(@effect_action_bar_set, effect, effect_id, t, index, spell4, caster, acc) do
     bar = %{
-      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0), Map.get(effect, :dataBits00, 0)),
+      shortcut_set: bar_slot(Map.get(effect, :dataBits02, 0)),
       set_id: Map.get(effect, :dataBits00, 0)
     }
 
@@ -987,6 +995,8 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # caster itself tests both against that unit, so Power Charge's combat gate
   # (903, prerequisite type 28) removes its stacks when the player leaves
   # combat, as Spell Surge's buff goes below 25 Spell Power (36425).
+  defp persistence(_effect, %{id: id}) when id in @scene_spells, do: []
+
   defp persistence(effect, spell4) do
     row = BezgelorData.Store.get_spell4_aura(spell4.id)
 
@@ -1126,6 +1136,11 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp ride_spell?(spell4, caster),
     do: Map.get(spell4, :id) in (Map.get(caster, :ride_spells) || [])
 
+  defp scene_cc?(t, caster, spell4),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) in @scene_spells
+
   @doc """
   Does the activate spell `spell4_id` hold its player caster (`own_cc?/4`: a timed CCState row aimed
   at the caster alone, named by its state) when a row of the spell falls due `delay_ms` after the
@@ -1229,14 +1244,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # than a pet's, so a player without a pet saw nothing there.
   @vehicle_bar 0
   @floating_spell_bar 7
-  # The gifts of Dicey Deliveries (uniforms 76240 and 76588): their word is 1, and they float all the same, so that
-  # the action bar stays (#2937, docs/design/designed-values.md, "Dicey Deliveries' bar").
-  @delivery_bars [1_574, 1_575]
 
-  defp bar_slot(0, _set_id), do: @floating_spell_bar
-  defp bar_slot(1, set_id) when set_id in @delivery_bars, do: @floating_spell_bar
-  defp bar_slot(1, _set_id), do: @vehicle_bar
-  defp bar_slot(slot, _set_id), do: slot
+  defp bar_slot(0), do: @floating_spell_bar
+  defp bar_slot(1), do: @vehicle_bar
+  defp bar_slot(slot), do: slot
 
   # A weapon worn with a DisguiseOutfit whose ability no row of the client names a bar for: its
   # aura shows the ActionBarShortcutSet that holds the ability, as an ActionBarSet row's does.
@@ -1253,7 +1264,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   defp weapon_bar(spell4_id) do
     case Map.get(@weapon_bars, spell4_id) do
       nil -> %{}
-      set_id -> %{action_bar: %{shortcut_set: bar_slot(0, set_id), set_id: set_id}}
+      set_id -> %{action_bar: %{shortcut_set: bar_slot(0), set_id: set_id}}
     end
   end
 

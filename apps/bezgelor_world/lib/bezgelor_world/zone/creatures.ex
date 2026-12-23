@@ -847,6 +847,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :still,
     :door_open,
     :platform,
+    :aboard,
     :passengers,
     :creature_row
   ]
@@ -889,6 +890,7 @@ defmodule BezgelorWorld.Zone.Creatures do
     :outfit_info,
     :owner,
     :quest_checklist_idx,
+    :riding,
     :scale,
     :socket_id,
     :stat_overrides,
@@ -1110,16 +1112,17 @@ defmodule BezgelorWorld.Zone.Creatures do
     reach = forget_range * (1 + 1.0e-9) + 1.0e-9
 
     fn creature_state, {near, kept} = acc ->
-      {x, y, z} = current = position_now(creature_state, now)
+      current = position_now(creature_state, now)
+      {x, y, z} = from = BezgelorWorld.Zone.Platforms.seen_from(creature_state, current)
 
       if abs(qx - x) <= reach and abs(qz - z) <= reach and abs(qy - y) <= reach and
            not Map.get(creature_state, :despawned, false) and
-           AI.distance(current, position) <= forget_range do
+           AI.distance(from, position) <= forget_range do
         guid = creature_state.entity.guid
         known? = MapSet.member?(known, guid)
         kept = if known?, do: Map.put(kept, guid, true), else: kept
 
-        if AI.distance(current, position) <= view_range do
+        if AI.distance(from, position) <= view_range do
           new =
             unless known? or MapSet.member?(hidden, guid),
               do: put_in(creature_state.entity.position, current)
@@ -1136,6 +1139,9 @@ defmodule BezgelorWorld.Zone.Creatures do
 
   defp view_result({near, kept}, known) do
     entering = for {_guid, creature_state} = new <- near, creature_state != nil, do: new
+    # (what is aboard a platform after it: `Zone.Platforms.seen_from/2`)
+    {aboard, entering} = Enum.split_with(entering, fn {_guid, creature_state} -> Map.has_key?(creature_state, :aboard) end)
+    entering = entering ++ aboard
     {entering, Enum.reject(known, &Map.has_key?(kept, &1))}
   end
 
@@ -1400,6 +1406,30 @@ defmodule BezgelorWorld.Zone.Creatures do
              (Map.has_key?(creature_state, :script_flags) and not plain_object?(creature_state)),
            do: put(cs, enter_combat_state(creature_state, target_guid, now)),
            else: cs
+    end
+  end
+
+  # The units a creature may fight: the players, and while a pet's Taunt holds it (the Bruiser Bot's
+  # Blitz) that pet, which it attacks as its taunter (`CreatureCombat.taunter/3`). A pet is never on the
+  # threat list, so the creature goes back to its highest threat when the Taunt ends or the pet is gone.
+  defp with_taunting_pet(cs, c, players, now) do
+    for {_id, %{cc_state: 13, caster_guid: guid} = aura} <- Map.get(c, :auras, %{}),
+        not Auras.expired?(aura, now),
+        %{spawn_def: %{pet: _}, ai: %{state: state}, entity: entity} = pet when state != :dead <- [Map.get(cs.creatures, guid)],
+        into: players do
+      {guid,
+       %{
+         position: CreatureCombat.current_position(pet, now),
+         hit_radius: 1.0,
+         faction: pet.spawn_def.faction1,
+         alive?: (entity.health || 0) > 0,
+         level: entity.level || 1,
+         connection: nil,
+         target: nil,
+         aggro_immune?: true,
+         reputation: %{},
+         world_id: cs.world_id
+       }}
     end
   end
 
@@ -1760,6 +1790,7 @@ defmodule BezgelorWorld.Zone.Creatures do
         else: c
 
     c = Enum.reduce(events, c, &match_threat(&1, &2, now, eligible_threat?))
+    c = Enum.reduce(events, c, &taunt_aggro(&1, &2, now, eligible_threat?))
     %{put(cs, c) | aura_holders: MapSet.put(cs.aura_holders, guid)}
   end
 
@@ -1793,6 +1824,33 @@ defmodule BezgelorWorld.Zone.Creatures do
   end
 
   defp match_threat(_event, c, _now, _eligible_threat?), do: c
+
+  # A Taunt puts its caster on the threat list: Code Red deals no damage, so the Engineer was not on it, an idle
+  # creature ignored the Taunt, and a fighting one forgot them as it ended. In a fight the caster joins at the
+  # bottom (a Taunt does not match threat); an idle creature starts one, as a hit would make it. Not for a
+  # creature that takes no damage now or does not fight.
+  defp taunt_aggro({:added, %{cc_state: 13, caster_guid: caster}}, c, now, eligible_threat?) do
+    cond do
+      caster == c.entity.guid or not eligible_threat?.(caster) ->
+        c
+
+      not fights?(c) or refusal(c) != nil ->
+        c
+
+      not AI.in_combat?(c.ai) ->
+        enter_combat_state(c, caster, now)
+
+      Map.has_key?(c.ai.threat_table, caster) ->
+        CreatureCombat.touch(c, caster, now)
+
+      true ->
+        c
+        |> put_in([Access.key(:ai), Access.key(:threat_table), caster], 1)
+        |> CreatureCombat.touch(caster, now)
+    end
+  end
+
+  defp taunt_aggro(_event, c, _now, _eligible_threat?), do: c
 
   @doc """
   Remove a creature's auras that `selector` picks (`Spell.Auras.selector/1`:
@@ -2151,6 +2209,10 @@ defmodule BezgelorWorld.Zone.Creatures do
   @spec forced_move(t(), non_neg_integer(), tuple(), integer(), keyword()) :: t()
   def forced_move(%__MODULE__{} = cs, guid, position, now, opts \\ []) do
     case Map.get(cs.creatures, guid) do
+      # Aboard a platform it stays where it is on it (`Zone.Platforms.board/5`).
+      %{aboard: _} ->
+        cs
+
       %{stand_until: until} when is_integer(until) and until > now ->
         cs
 
@@ -2363,7 +2425,10 @@ defmodule BezgelorWorld.Zone.Creatures do
           |> Map.drop([:next_emote_at, :emote_ends_at])
           |> CreatureRest.disturbed()
           |> recharge_armor(now)
-        {creature_state, new_casts} = CreatureCombat.tick(creature_state, players, now)
+
+        {creature_state, new_casts} =
+          CreatureCombat.tick(creature_state, with_taunting_pet(cs, creature_state, players, now), now)
+
         cs = put(cs, creature_state)
 
         cs =

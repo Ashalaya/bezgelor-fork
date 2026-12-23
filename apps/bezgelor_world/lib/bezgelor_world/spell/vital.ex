@@ -443,9 +443,11 @@ defmodule BezgelorWorld.Spell.Vital do
   # Endurance's base rate (the seed's 0.0225 of ResourceRegenMultiplier_0, 16)
   # is the share of the maximum regained every 100 ms, not every second:
   # retail refilled the sprint meter from empty in about 4.4 s (old retail
-  # recordings, timed in PR 447's discussion; the server took 44 s). The zone
-  # regenerates once a second, so the base counts ten times per second (112.5
-  # Endurance a second, full in five ticks) before aura modifiers apply. See
+  # recordings, timed in PR 447's discussion; the server took 44 s). Rates are
+  # per second, so the base counts ten times per second (112.5 Endurance a
+  # second) before aura modifiers apply. The zone adds it every 100 ms (11.25
+  # of 500 a step, `regen_endurance/4`), since the client's sprint meter shows
+  # the values it is sent and does not regenerate between them. See
   # regen_base/1 and docs/research/2026-10-13-sprint-and-dash.md.
   @endurance_regen 16
   @endurance_base_per_second 10
@@ -526,19 +528,36 @@ defmodule BezgelorWorld.Spell.Vital do
   @spec regen(map(), map(), boolean(), non_neg_integer(), [non_neg_integer()], non_neg_integer() | nil) ::
           [{non_neg_integer(), float()}]
   def regen(vitals, properties, in_combat?, ms, blocked \\ [], class_id \\ nil) do
-    regenerating =
-      for {vital, {in_combat, out_of_combat}} <- @regenerating,
-          vital not in blocked,
-          {:ok, _v, _stat, max_property} = resource(vital),
-          max = Map.get(properties, max_property, 0.0),
-          max > 0,
-          current = Map.get(vitals, vital, 0.0),
-          current < max,
-          rate = Map.get(properties, if(in_combat?, do: in_combat, else: out_of_combat), 0.0),
-          rate > 0,
-          do: {vital, rate * max * ms / Map.get(@regen_period_ms, vital, 1000)}
+    regenerating(@regenerating, vitals, properties, in_combat?, ms, blocked) ++
+      actuators(vitals, properties, in_combat?, ms, blocked, class_id)
+  end
 
-    regenerating ++ actuators(vitals, properties, in_combat?, ms, blocked, class_id)
+  @doc """
+  Endurance's part of `regen/6` alone, over `ms` milliseconds: `[{vital,
+  delta}]`, or `[]` when Endurance is full, `blocked` or has no rate. The zone
+  calls it every 100 ms for the players whose sprint meter is refilling, and
+  keeps Endurance out of its 500 ms `regen/6` (in `blocked`).
+  """
+  @spec regen_endurance(map(), map(), non_neg_integer(), [non_neg_integer()]) :: [
+          {non_neg_integer(), float()}
+        ]
+  def regen_endurance(vitals, properties, ms, blocked \\ []) do
+    @regenerating
+    |> Enum.filter(&(elem(&1, 0) == @endurance))
+    |> regenerating(vitals, properties, false, ms, blocked)
+  end
+
+  defp regenerating(resources, vitals, properties, in_combat?, ms, blocked) do
+    for {vital, {in_combat, out_of_combat}} <- resources,
+        vital not in blocked,
+        {:ok, _v, _stat, max_property} = resource(vital),
+        max = Map.get(properties, max_property, 0.0),
+        max > 0,
+        current = Map.get(vitals, vital, 0.0),
+        current < max,
+        rate = Map.get(properties, if(in_combat?, do: in_combat, else: out_of_combat), 0.0),
+        rate > 0,
+        do: {vital, rate * max * ms / Map.get(@regen_period_ms, vital, 1000)}
   end
 
   # A Medic's Actuators come back one per @actuator_regen_ms out of combat.
