@@ -1,12 +1,13 @@
 defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
   @moduledoc """
-  "An Eight-Legged Heel-Turn" (Quest2 9188 and its Dominion twin 9191, The Defile; GitHub #3060): who the player frees
-  from the cocoon in the Queen's Den, Kit Brinny or Corrigan Doon. They take the quest in, and stand in no world until
-  then. Modelled on a recording of the Dominion's quest
+  "An Eight-Legged Heel-Turn" (Quest2 9188 and its Dominion twin 9191, The Defile; GitHub #3060): the way up into the
+  Queen's Den, and who the player frees from the cocoon there, Kit Brinny or Corrigan Doon. They take the quest in, and
+  stand in no world until then. Modelled on a recording of the Dominion's quest
   ([Mirta, Part 36, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4576)); what is read off it, what is derived and
   what is a guess is in docs/design/designed-values.md, Quests. In this script:
 
-    * they appear where the cocoon was 0.9 s after the last step is done, for that player alone;
+    * the Sticky Ball of Spider Silk below the den swings whoever uses it up to its mouth, from ball to ball;
+    * who is freed appears where the cocoon was as the last step is done, for that player alone;
     * at the hand-in the client's second creature of them, the "runner", takes their place, says their line, and runs out
       of the den 3.3 s later.
 
@@ -21,7 +22,18 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
   @achieved 2
   @completed 3
 
-  @appear_ms 900
+  # The way in: the Sticky Ball of Spider Silk (56171), whose spell counts the use, signals the server's
+  # script (RavelSignal) and moves nobody. The player casts Web Slinging at the four balls above it (54984, its spell's
+  # own target group 8438) one after another, from the lowest to the one in the den's mouth: a thread for half a second,
+  # then the 2 s of the spell's ForcedMove row. The next thread is thrown before the flight ends: 2 s from one to the
+  # next in a recording.
+  @ball 56_171
+  @upper_ball 54_984
+  @web_slinging 61_382
+  @sling_ms 2_000
+
+  # On a player's return, whose client is sent the creatures around it after the script has run.
+  @return_ms 900
   @run_ms 3_300
   @speed 6.0
 
@@ -76,8 +88,11 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
   def on_quest_state_change(%{guid: player}, quest, new, _old, ctx)
       when is_map_key(@freed, quest) do
     cond do
+      new == @achieved and not there?(ctx, player, quest) ->
+        stand({:freed, player, quest}, @freed[quest].creature_id)
+
       new == @achieved ->
-        appear_soon(player, quest)
+        :ok
 
       new == @completed and there?(ctx, player, quest) ->
         gone(player, quest) ++ run(player, quest)
@@ -89,7 +104,6 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
 
   def on_quest_state_change(_player, _quest, _new, _old, _ctx), do: :ok
 
-  # The unit comes by the timer here too: the player's client is sent the creatures around it after this.
   @impl true
   def on_add_to_map(%{type: :player, guid: player}, ctx) do
     for {quest, _freed} <- @freed,
@@ -108,6 +122,21 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
   def on_remove_from_map(_entity, _ctx), do: :ok
 
   @impl true
+  def on_activate(%{guid: player}, %{creature_id: @ball}, kind, ctx)
+      when kind in [:activate, :plain],
+      do: sling(ctx, player, 0)
+
+  def on_activate(_player, _unit, _kind, _ctx), do: :ok
+
+  @doc """
+  Is `creature_id` the Sticky Ball below the den? Its use counts a quest step, but it is the way in: the zone never
+  hides it as a spent unit (`Zone.Instance`), or a player who died to Syra found no way back up.
+  """
+  def ball?(creature_id), do: creature_id == @ball
+
+  @impl true
+  def on_timer({:sling, player}, n, ctx), do: sling(ctx, player, n)
+
   def on_timer({:appear, player, quest}, _data, ctx) do
     if Context.quest_state(ctx, player, quest) == @achieved and not there?(ctx, player, quest),
       do: stand({:freed, player, quest}, @freed[quest].creature_id),
@@ -131,8 +160,24 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
 
   # -- helpers -------------------------------------------------------------------------------------
 
+  # The throw at the `n`th ball of the way up, and the time of the next.
+  defp sling(ctx, player, n) do
+    balls = ctx |> Context.creatures(@upper_ball) |> Enum.sort_by(&elem(&1.position, 1))
+
+    case {Context.player(ctx, player), Enum.at(balls, n)} do
+      {%{alive?: true}, %{guid: ball}} ->
+        [
+          {:player_cast, player, @web_slinging, ball},
+          {:timer, {:sling, player}, @sling_ms, n + 1}
+        ]
+
+      _ ->
+        []
+    end
+  end
+
   defp there?(ctx, player, quest), do: Context.spawned(ctx, {:freed, player, quest}) != []
-  defp appear_soon(player, quest), do: [{:timer, {:appear, player, quest}, @appear_ms}]
+  defp appear_soon(player, quest), do: [{:timer, {:appear, player, quest}, @return_ms}]
 
   defp stand({_who, player, quest} = tag, creature_id) do
     freed = @freed[quest]

@@ -8,6 +8,7 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
 
   @moduletag timeout: 180_000
 
+  alias BezgelorWorld.CreatureViewers
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
 
@@ -71,6 +72,62 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
     assert_action(zone, {:say, :self, {:line, 615_349}}, @patience)
   end
 
+  # The four balls above the first, from the lowest to the one in the den's mouth (captured spawns).
+  @way_up [
+    {4935.1, -936.7, -4019.3},
+    {4946.0, -891.3, -3964.7},
+    {5006.6, -879.2, -3998.0},
+    {5028.7, -830.2, -3938.6}
+  ]
+
+  test "the Sticky Ball swings the player from ball to ball up to the den's mouth, each time it is used",
+       %{zone: zone} do
+    side = hd(@sides)
+    c = %{zone: zone, id: 91_000 + 10 * System.unique_integer([:positive]), side: side}
+    on_exit(fn -> MemoryStore.reset(c.id) end)
+
+    MemoryStore.save_quest(c.id, %{
+      id: side.quest,
+      state: 1,
+      flags: 2,
+      objectives: [0, 0, 0],
+      checklist: %{},
+      reset: nil
+    })
+
+    below = {4911.0, -969.6, -4012.0}
+    guid = come(%{c | side: %{side | at: below}})
+
+    [ball] =
+      for u <- Instance.creatures_in_range(zone, below, 15.0),
+          u.entity.creature_id == 56_171,
+          do: u.entity.guid
+
+    # "No" to the ball's question leaves the player where they are.
+    use_ball(zone, guid, ball, 0)
+    Process.sleep(800)
+    assert distance(Instance.player_position(zone, guid), below) < 0.1
+
+    for _use <- 1..2 do
+      Instance.player_relocated(zone, guid, below, nil)
+      use_ball(zone, guid, ball, 1)
+
+      for at <- @way_up do
+        assert eventually(
+                 fn -> distance(Instance.player_position(zone, guid), at) < 2.0 end,
+                 @patience
+               )
+      end
+
+      # The step has counted the use, and the ball is still there for the way back up.
+      assert %{objectives: [1, 0, 0]} = Enum.find(MemoryStore.load(c.id), &(&1.id == side.quest))
+      refute ball in Instance.hidden_units(zone, guid)
+    end
+
+    # From one throw to the next.
+    for n <- 1..4, do: assert_action(zone, {:timer, {:sling, ^guid}, 2_000, ^n})
+  end
+
   for side <- @sides do
     describe "quest #{side.quest}" do
       setup %{zone: zone} do
@@ -88,7 +145,7 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
           reset: nil
         })
 
-        c = %{id: id, zone: zone, side: side}
+        c = %{id: id, zone: zone, side: side, client: connection()}
         {:ok, Map.put(c, :guid, come(c))}
       end
 
@@ -152,6 +209,19 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
         assert hidden?.()
       end
 
+      test "the cocoon stays in view while it bursts", c do
+        [%{entity: %{guid: cocoon}}] = of(c, c.side.cocoon)
+        CreatureViewers.add(cocoon, c.client)
+        free(c)
+
+        # Who was in it is there at once, beside the burst; the cocoon goes when the spell's visual, 1000 ms, is over.
+        assert [_one] = mine(c, c.side.freed)
+        assert c.client in CreatureViewers.viewers(cocoon)
+
+        assert_receive {:sent, :server_entity_destroy, <<^cocoon::little-32, _::binary>>, :ok},
+                       @patience
+      end
+
       test "a player who comes back finds them there, once", c do
         free(c)
         assert eventually(fn -> mine(c, c.side.freed) != [] end, @patience)
@@ -191,12 +261,32 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
 
   # At the cocoon, outside the 12 m in which Syra notices a player: the zone is shared.
   defp come(%{side: side} = c, faction \\ nil) do
-    enter(c.zone, connection(),
+    enter(c.zone, c[:client] || connection(),
       id: c.id,
       position: side.at,
       character: [level: 50, faction_id: faction || side.faction, race: side.race],
       health: 5_000_000
     )
+  end
+
+  # A press on the ball, and the answer to the question its spell asks (CSIResponse: 1 yes, 0 no).
+  defp use_ball(zone, guid, ball, answer) do
+    forget_starts()
+    Instance.activate_unit(zone, guid, ball)
+
+    assert_receive {:sent, :server_spell_start, <<cast_id::little-32, _::binary>>, :ok}, @patience
+
+    Instance.client_side_interaction(zone, guid, cast_id, 3)
+    Instance.client_side_interaction(zone, guid, cast_id, answer)
+  end
+
+  # The casts of an earlier use.
+  defp forget_starts do
+    receive do
+      {:sent, :server_spell_start, _, _} -> forget_starts()
+    after
+      0 -> :ok
+    end
   end
 
   defp free(c) do
