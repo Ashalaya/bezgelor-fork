@@ -9258,6 +9258,18 @@
      "match": "@checked_is_creature",
      "reason": "Prerequisites 26687 (Osun Acolyte 46782), 26688 (Hammerlord 46783) and 30005 (Warhound 46784) are checked: they gate the damage and Snare rows of Tower Defender's Orbital Strike 45405 and towers 45452, 45459 and 45460, one share of the target's health for each kind of Osun; unchecked, every Osun took all three. No other spell names them.",
      "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
+    },
+    {
+     "ids": [
+      43916,
+      43918,
+      43919,
+      43920
+     ],
+     "issue": "#2962",
+     "match": "@checked_is_creature",
+     "reason": "Prerequisites 43916 (75487), 43918 (75489), 43919 (75498) and 43920 (75496) are checked: they gate the Disguise rows of 87572 and 87571, the look of the robbed Drunkard and the beaten Pugilist of \"So, Ye Wanna Be a Pirate\"; unchecked, no look landed. No other row names them.",
+     "where": "apps/bezgelor_world/lib/bezgelor_world/spell/prerequisite.ex"
     }
    ],
    "status": "hypothesis",
