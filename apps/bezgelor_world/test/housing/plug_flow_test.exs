@@ -1306,7 +1306,12 @@ defmodule BezgelorWorld.Housing.PlugFlowTest do
 
     # Each tube is filled once and shows its own gel.
     earned = fn -> gels |> Map.values() |> Enum.filter(&(&1 in BezgelorWorld.Progress.PlayerCache.get(owner.id).achievements)) |> Enum.sort() end
-    [tube | _] = tubes = all.(63_385)
+    # The zone lists its units in no order: the first tube here is the one the first gel (63696, 5452) stands in.
+    [%{position: {gel_x, gel_y, gel_z}}] = all.(63_696)
+
+    [tube | _] =
+      tubes = Enum.sort_by(all.(63_385), fn %{position: {x, y, z}} -> (x - gel_x) ** 2 + (y - gel_y) ** 2 + (z - gel_z) ** 2 end)
+
     use.(tube)
     wait_until(fn -> earned.() == [5452] end, 5_000)
     wait_until(fn -> Enum.at(quest.().objectives, 3) != 0 end, 3_000)
