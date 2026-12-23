@@ -19553,6 +19553,19 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   and 20 m forward takes about 38 m of it, so the second of two boosts in a row would be put back in mid-air. Where:
   `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
   designed (who is listed), not checked in a client.
+- **Whoever is thrown by such a move lands free once** (GitHub #322, 2026-12-23). The first landing after a listed move
+  costs no health, on the height it left or a lower ledge. Before, the fall from a gas vent of Star-Comm Basin (28 m)
+  counted, since using a unit gives none of the grace a pressed ability has. Basis: the tooltip of the vents' own knock-up
+  in the same quest (Spell4 69482, "Aquaplasm cushions your landing."), whose row on the caster has no protection beside
+  it; the trampolines mostly carry one of their own (28076, "Falling Damage protection", 12 s), as do the geysers of
+  housing and the hoverboards' boosts ("you take no fall damage"). No tooltip and no patch note found says that such a
+  throw hurts, with one exception: the raid achievement "Deep Impact" (text 537141, "Defeat Megalith and Aileron without
+  anyone in the raid dying from falling damage"). So a hostile unit's throw gives nothing: whoever it throws lands as
+  after any fall, unless the spell protects. Ours: one rule for all the kinds; it ends with the first landing (a step along a
+  floor at one height, or two steps in a row within 2 m of the terrain, once the player is 2 m above or below the place it
+  left) or with the time, which is the flight's (delayTime and dataBits03) and the 5 s of grace; a second throw in the
+  air starts anew. What a spell's own aura protects, and the grace after a pressed ability, go on as before. Where:
+  `Spell.SupportEffects` `thrown/2`, `Zone.FallDamage` `thrown/4`. Status: designed, not checked in a client.
 
 - **The spell of a pad record lists its jump when the player who crossed the pad casts it on itself** (GitHub #1186,
   2026-12-15). The rule reads `speed_pads.json` (`Zone.SpeedPads.pad_spell?/1`); a list of six spells kept beside the

@@ -541,6 +541,25 @@ defmodule BezgelorWorld.Spell.SupportEffects do
     )
   end
 
+  @doc """
+  The players a cast throws, from the rows listed for its targets: `{:thrown, guid, ms}`, the time until the arc is
+  over. The first landing after such a throw costs no health (`BezgelorWorld.Zone.FallDamage.thrown/4`). A hostile
+  unit's throw is not among them: whoever it throws lands as after any fall, unless the spell itself protects.
+  """
+  @spec thrown([map()], map()) :: [{:thrown, non_neg_integer(), non_neg_integer()}]
+  def thrown(targets, caster_unit) do
+    for %{unit: %{type: :player} = unit, effects: effects} <- targets,
+        %{entry: row} <- [Enum.find(effects, &client_flown?/1)],
+        unit.guid == caster_unit.guid or not Faction.units_hostile?(caster_unit, unit),
+        do:
+          {:thrown, unit.guid, (Map.get(row, :delayTime) || 0) + (Map.get(row, :dataBits03) || 0)}
+  end
+
+  defp client_flown?(%{entry: %{effectType: @effect_forced_move, dataBits00: kind}}),
+    do: kind in @client_flown
+
+  defp client_flown?(_effect), do: false
+
   # The caster is a unit of the world (not a player, nor a player's pet), and either not hostile to the
   # player or casting a spell that does no damage.
   defp world_caster?(caster_unit, unit, spell_id) do

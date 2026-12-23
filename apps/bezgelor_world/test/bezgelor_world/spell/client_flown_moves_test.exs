@@ -9,8 +9,9 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
 
   alias BezgelorData.Store
   alias BezgelorProtocol.PacketReader
-  alias BezgelorWorld.Faction
+  alias BezgelorWorld.{CreatureManager, Faction}
   alias BezgelorWorld.Spell.SupportEffects
+  alias BezgelorWorld.Zone.FallDamage
 
   @forced_move 3
   @hit 0x01
@@ -31,6 +32,10 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   @float 84_160
   # "Frigid Dash (Field)": kind 15 with damage. "Destroy Meteorite": kind 6 on a creature.
   @frigid_dash 80_237
+  # The Ikthian Vent of Star-Comm Basin and the spell of its key: 28 m up in 4 s. The Explorer's angled trampoline.
+  @vent_unit 59_001
+  @vent 69_530
+  @trampoline 73_051
   @meteorite 34_060
 
   defp moves(spell),
@@ -128,6 +133,130 @@ defmodule BezgelorWorld.Spell.ClientFlownMovesTest do
   test "a cast with two jumps lists the first" do
     assert [%{dataBits00: 11}, %{dataBits00: 11}] = moves(69_891)
     assert {%{7 => [11]}, []} = land(69_891, player(), [{player(), @hit + @primary}])
+  end
+
+  # -- the landing -------------------------------------------------------------------------------
+
+  # Whom a cast throws (`SupportEffects.thrown/2`): the unit and the flight's time.
+  defp thrown(spell, caster, unit, flags) do
+    row = move(spell)
+    t = %{unit: unit, flags: flags, effects: []}
+
+    {targets, _actions, _proxies} =
+      SupportEffects.apply(@forced_move, row, 1, t, 0, %{id: spell}, caster, [], {[t], [], []})
+
+    SupportEffects.thrown(targets, caster)
+  end
+
+  test "a cast throws the player whose move it lists, for the flight's time; a hostile unit's throw is a plain fall" do
+    # (300 ms before the move begins, 4 s of flight)
+    assert thrown(@vent, player(), player(), @hit + @primary) == [{:thrown, 7, 4_300}]
+    assert thrown(@thrust, player(), player(), @hit + @primary) == [{:thrown, 7, 500}]
+    assert thrown(@thrust, player(8), player(), @primary) == []
+
+    friendly = unit(9, :creature, 167)
+    refute Faction.units_hostile?(friendly, player())
+    assert [{:thrown, 7, _ms}] = thrown(@float, friendly, player(), @primary)
+
+    hostile = unit(9, :creature, 170)
+    assert {%{7 => [14]}, []} = land(@float, hostile, [{player(), @primary}])
+    assert thrown(@float, hostile, player(), @primary) == []
+  end
+
+  describe "in a zone, the player whom a spell throws lands free once, on a lower ledge too:" do
+    setup do
+      before = Application.fetch_env(:bezgelor_world, :fall_damage)
+      Application.put_env(:bezgelor_world, :fall_damage, :on)
+
+      on_exit(fn ->
+        case before do
+          {:ok, mode} -> Application.put_env(:bezgelor_world, :fall_damage, mode)
+          :error -> Application.delete_env(:bezgelor_world, :fall_damage)
+        end
+      end)
+
+      zone = start_zone()
+      {:ok, zone: zone, guid: enter(zone, connection(), luck: false)}
+    end
+
+    test "the vent of Star-Comm Basin, opened by its key", %{zone: zone, guid: guid} do
+      assert {:ok, %{spell4IdActivate00: @vent}} = Store.get_creature_full(@vent_unit)
+      Instance.activate_unit(zone, guid, vent(zone, {0.5, 0.0, 0.0}), :cast)
+      assert_lands_free_once(zone, guid)
+    end
+
+    test "the Explorer's trampoline", %{zone: zone, guid: guid} do
+      Instance.cast_spell(zone, guid, %{
+        spell4_id: @trampoline,
+        target_id: guid,
+        user_initiated: false
+      })
+
+      assert_lands_free_once(zone, guid)
+    end
+  end
+
+  defp vent(zone, position) do
+    {:ok, guid} = CreatureManager.spawn_creature(1, position, zone)
+
+    :ok =
+      Instance.update_creature(zone, guid, fn c ->
+        %{c | entity: %{c.entity | creature_id: @vent_unit}}
+        |> Map.put(:spawn_position, position)
+        |> Map.put(:spawn_def, %{faction1: 219, faction2: 219, entity_type: 10})
+      end)
+
+    guid
+  end
+
+  defp zone_state({world_id, instance_id}),
+    do: GenServer.call(Instance.via_tuple(world_id, instance_id), :get_state)
+
+  # From the zone's own knowledge of the player, without the other protections of a cast (the trampoline's own auras,
+  # the grace after any press): up 28 m, down to a ledge 20 m lower, along it, and over its edge.
+  defp assert_lands_free_once(zone, guid) do
+    assert eventually(
+             fn -> is_map_key(zone_state(zone).player_info[guid], :fall_thrown) end,
+             5_000
+           ),
+           "not thrown"
+
+    state = zone_state(zone)
+    {x, y, z} = state.entities[guid].position
+    now = System.monotonic_time(:millisecond)
+
+    bare =
+      update_in(
+        state.player_info[guid],
+        &(&1 |> Map.put(:auras, %{}) |> Map.delete(:fall_exempt_until))
+      )
+
+    ledge = fn at_x, _ -> if at_x < x + 40.0, do: y - 20.0, else: y - 70.0 end
+    up = for i <- 13..1//-1, do: 28.0 - 0.16 * i * i
+    down = for i <- 0..18, do: max(28.0 - 0.16 * i * i, -20.0)
+    flight = for {h, i} <- Enum.with_index(up ++ down, 1), do: {x + i * 0.5, y + h, z}
+    along = for i <- 17..39, do: {x + i, y - 20.0, z}
+    over = for i <- 1..18, do: {x + 40.0 + i * 0.5, max(y - 20.0 - 0.16 * i * i, y - 70.0), z}
+
+    step = fn state, steps, t0 ->
+      steps
+      |> Enum.with_index()
+      |> Enum.reduce(state, fn {position, i}, state ->
+        FallDamage.moved(state, guid, position, t0 + i * 100, ledge)
+      end)
+    end
+
+    health = & &1.entities[guid].health
+    unprotected = update_in(bare.player_info[guid], &Map.delete(&1, :fall_thrown))
+    assert health.(step.(unprotected, flight, now)) < health.(state), "the landing counts"
+
+    landed = bare |> step.(flight, now) |> step.(along, now + 3_300)
+    assert health.(landed) == health.(state)
+
+    assert health.(step.(landed, over, now + 5_600)) < health.(state),
+           "the second fall is free too"
+
+    assert script_errors(zone) == []
   end
 
   test "in a zone: the player's ServerSpellGo of the thrust carries its jump" do
