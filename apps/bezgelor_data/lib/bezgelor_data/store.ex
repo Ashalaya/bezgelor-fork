@@ -277,6 +277,13 @@ defmodule BezgelorData.Store do
     :spell4_telegraphs,
     :telegraph_damage,
     :spell4_thresholds,
+    # Spell4Modification rows (what a ModifySpell effect changes)
+    :spell4_modifications,
+    # Spell4EffectModification rows (what a ModifySpellEffect changes), SpellEffectType rows (how
+    # each effect type's dataBits are read) and Spell4EffectGroupList rows (an effect row's groups)
+    :spell4_effect_modifications,
+    :spell_effect_types,
+    :spell4_effect_group_lists,
     # Spell4Prerequisites flags (the event kinds of spell prerequisite 92)
     :spell4_prerequisites,
     # Spell innate costs / flags (Spell4Casting.json) and multiphase phases (SpellPhase)
@@ -441,6 +448,10 @@ defmodule BezgelorData.Store do
     :datacubes_by_zone,
     # Spell4Thresholds rows by spell4IdParent
     :spell4_thresholds_by_parent,
+    # Spell4Modification rows by spell4EffectsId
+    :spell4_modifications_by_effect,
+    # Spell4EffectModification rows by spell4EffectsId
+    :spell4_effect_modifications_by_effect,
     # SpellPhase rows by spell4IdOwner
     :spell_phases_by_owner
   ]
@@ -2333,6 +2344,54 @@ defmodule BezgelorData.Store do
   end
 
   @doc """
+  The Spell4Modification rows of a ModifySpell (55) effect row, in the client's order
+  (0x1403fcb30): by parameter, then priority, a type 2 row after the others of its priority.
+  """
+  @spec get_spell4_modifications(non_neg_integer()) :: [map()]
+  def get_spell4_modifications(effect_id) do
+    :spell4_modifications_by_effect
+    |> lookup_index(effect_id)
+    |> then(&fetch_by_ids(:spell4_modifications, &1))
+    |> Enum.sort_by(fn row ->
+      {Map.get(row, :modificationParameterEnum, 0), Map.get(row, :priority, 0),
+       Map.get(row, :modificationTypeEnum, 0) == 2, Map.get(row, :id, 0)}
+    end)
+  end
+
+  @doc """
+  The Spell4EffectModification rows of a ModifySpellEffect (56) effect row, in the client's order:
+  by parameter, then priority, a type 2 row after the others of its priority.
+  """
+  @spec get_spell4_effect_modifications(non_neg_integer()) :: [map()]
+  def get_spell4_effect_modifications(effect_id) do
+    :spell4_effect_modifications_by_effect
+    |> lookup_index(effect_id)
+    |> then(&fetch_by_ids(:spell4_effect_modifications, &1))
+    |> Enum.sort_by(fn row ->
+      {Map.get(row, :modificationParameterEnum, 0), Map.get(row, :priority, 0),
+       Map.get(row, :modificationTypeEnum, 0) == 2, Map.get(row, :id, 0)}
+    end)
+  end
+
+  @doc "How an effect type's dataBits 0 to 9 are read (SpellEffectType dataType00-09: 0 or 3 a float, 1 signed, 2 unsigned)."
+  @spec get_spell_effect_data_types(non_neg_integer()) :: [non_neg_integer()]
+  def get_spell_effect_data_types(effect_type) do
+    case get(:spell_effect_types, effect_type) do
+      {:ok, row} -> for i <- 0..9, do: Map.get(row, :"dataType0#{i}", 2) || 2
+      :error -> List.duplicate(2, 10)
+    end
+  end
+
+  @doc "The effect groups of a Spell4EffectGroupList row (an effect row's spell4EffectGroupListId)."
+  @spec get_spell4_effect_groups(non_neg_integer()) :: [non_neg_integer()]
+  def get_spell4_effect_groups(list_id) do
+    case get(:spell4_effect_group_lists, list_id) do
+      {:ok, row} -> Map.get(row, :groups, [])
+      :error -> []
+    end
+  end
+
+  @doc """
   A Spell4's casting data from `Spell4Casting.json`, or `%{}`.
 
   Linked cast events retain their original slot, condition and target flags,
@@ -3561,6 +3620,24 @@ defmodule BezgelorData.Store do
       fn -> load_client_table(:telegraph_damage, "TelegraphDamage.json", "telegraphdamage") end,
       fn ->
         load_client_table(:spell4_thresholds, "Spell4Thresholds.json", "spell4thresholds")
+      end,
+      fn ->
+        load_client_table(:spell4_modifications, "Spell4Modification.json", "spell4modification")
+      end,
+      fn ->
+        load_client_table(
+          :spell4_effect_modifications,
+          "Spell4EffectModification.json",
+          "spell4effectmodification"
+        )
+      end,
+      fn -> load_client_table(:spell_effect_types, "SpellEffectType.json", "spelleffecttype") end,
+      fn ->
+        load_client_table(
+          :spell4_effect_group_lists,
+          "Spell4EffectGroupList.json",
+          "spell4effectgrouplist"
+        )
       end,
       fn -> load_client_table(:spell4_casting, "Spell4Casting.json", "spell4casting") end,
       fn ->
@@ -5259,6 +5336,16 @@ defmodule BezgelorData.Store do
         build_index(:faction_relationships, :faction_relationships_by_faction, :factionId0)
       end,
       fn -> build_index(:spell4_thresholds, :spell4_thresholds_by_parent, :spell4IdParent) end,
+      fn ->
+        build_index(:spell4_modifications, :spell4_modifications_by_effect, :spell4EffectsId)
+      end,
+      fn ->
+        build_index(
+          :spell4_effect_modifications,
+          :spell4_effect_modifications_by_effect,
+          :spell4EffectsId
+        )
+      end,
       fn -> build_index(:spell_phases, :spell_phases_by_owner, :spell4IdOwner) end
     ]
 

@@ -32,7 +32,7 @@ defmodule BezgelorWorld.Spell.Vital do
   """
 
   alias BezgelorData.Store
-  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SupportEffects}
+  alias BezgelorWorld.Spell.{DamageCalculator, RunicHealing, SpellModification, SupportEffects}
 
   @health 1
   @shield 3
@@ -196,7 +196,11 @@ defmodule BezgelorWorld.Spell.Vital do
   """
   @spec costs(map() | non_neg_integer(), map()) :: [map()]
   def costs(spell4, unit) do
-    costs = spell4 |> costs() |> RunicHealing.focus_costs(spell4, unit) |> scale_costs(unit, true)
+    costs =
+      spell4
+      |> modified_costs(unit)
+      |> RunicHealing.focus_costs(spell4, unit)
+      |> scale_costs(unit, true)
 
     # Build 16042 tooltip 515178: the second Nano Field press uses no Suit
     # Power while the Tier 4 free-cost aura is active. Row 188986 targets the
@@ -212,6 +216,23 @@ defmodule BezgelorWorld.Spell.Vital do
         costs
     end
   end
+
+  # The innate costs after the unit's ModifySpell auras (Spell.SpellModification), each by its slot.
+  defp modified_costs(spell4, %{spell_mods: [_ | _]} = unit) do
+    id = spell4_id(spell4)
+    row = Store.get_spell4_casting(id)
+
+    for i <- 0..1,
+        vital = Map.get(row, :"innateCostType#{i}", 0),
+        vital > 0,
+        do: %{
+          vital: vital,
+          amount: max(SpellModification.cost(id, i, Map.get(row, :"innateCost#{i}", 0), unit), 0),
+          emm: Map.get(row, :"innateCostEMMId#{i}", 0)
+        }
+  end
+
+  defp modified_costs(spell4, _unit), do: costs(spell4)
 
   # Emission at its fourth tier (GitHub #2588): "No Focus cost while below 2 Actuators" (build 16042
   # tooltip 514929, the LAS tier text of Spell4 60115). The client's data does it with the Medic's On

@@ -123,7 +123,7 @@ defmodule BezgelorProtocol.CreatureView do
     # late viewers see that stone, not the spawn's. One with fewer health steps starts with a smaller one
     # (BezgelorData.BurrowedNodes.start_stage/2).
     create =
-      case node_display(creature_state) do
+      case look(creature_state) || node_display(creature_state) do
         display when is_integer(display) -> %{create | display_info: display}
         _ -> create
       end
@@ -161,14 +161,7 @@ defmodule BezgelorProtocol.CreatureView do
         true -> []
       end
 
-    # Not for a corpse: death clears a unit's effects for those who watched. Nor in a fight for a unit whose effects are its
-    # look before one (`CreatureVisualEffects.until_combat?/1`).
-    creature_id = Map.get(creature_state.entity, :creature_id)
-
-    effects =
-      if ai.state == :dead or (ai.state == :combat and BezgelorData.CreatureVisualEffects.until_combat?(creature_id)),
-        do: [],
-        else: visual_effects_packet(create.guid, creature_id)
+    effects = lasting_effects_packets(creature_state)
 
     # A pose a script holds the unit in (`{:stand_state, who, state, emote, :held}`).
     held_stand =
@@ -196,6 +189,57 @@ defmodule BezgelorProtocol.CreatureView do
       create_packet
       | mimic_packets(creature_state) ++ flags ++ effects ++ rest_pose ++ node_pose ++ movement ++ held_stand
     ]
+  end
+
+  # A unit's lasting effects as it is now. Not for a corpse: death clears a unit's effects for those who watched. Nor in a
+  # fight for a unit whose effects are its look before one (`CreatureVisualEffects.until_combat?/1`), nor under another
+  # look (`look/1`): the client drops them with the unit's own model.
+  @doc "A unit's lasting effects as it is now (ServerSpellVisualListAdd), `[]` when it shows none."
+  @spec lasting_effects_packets(map()) :: [{atom(), binary()}]
+  def lasting_effects_packets(%{ai: ai, entity: entity} = creature_state) do
+    creature_id = Map.get(entity, :creature_id)
+
+    if ai.state == :dead or look(creature_state) != nil or
+         (ai.state == :combat and BezgelorData.CreatureVisualEffects.until_combat?(creature_id)),
+       do: [],
+       else: visual_effects_packet(entity.guid, creature_id)
+  end
+
+  @doc """
+  The display a unit shows in place of its own while an aura with a `look` lasts on it (a timed Disguise row on a unit a
+  player used, `BezgelorWorld.Spell.AuraEffects`): the newest one's; nil without one, and for a pet in its owner's look.
+  """
+  @spec look(map()) :: pos_integer() | nil
+  def look(%{mimic: %{}}), do: nil
+
+  def look(creature_state) do
+    case for({_id, %{look: _} = aura} <- Map.get(creature_state, :auras) || %{}, do: aura) do
+      [] -> nil
+      auras -> Enum.max_by(auras, &(Map.get(&1, :applied_at) || 0)).look
+    end
+  end
+
+  @doc """
+  What a unit's viewers are sent when its `look/1` came or went: the display it shows now (ServerEntityVisualUpdate).
+  The client drops the unit's lasting effects with the model: back in its own look it needs them again
+  (`lasting_effects_packets/1`, `Zone.Creatures`).
+  """
+  @spec look_packets(map()) :: [{atom(), binary()}]
+  def look_packets(%{mimic: %{}}), do: []
+
+  def look_packets(creature_state) do
+    create = ServerEntityCreate.from_creature(creature_state)
+
+    visual = %ServerEntityVisualUpdate{
+      unit_id: create.guid,
+      creature_id: Map.get(creature_state.entity, :creature_id) || 0,
+      display_info: look(creature_state) || node_display(creature_state) || create.display_info,
+      outfit_info: create.outfit_info,
+      item_visuals: create.visible_items
+    }
+
+    {:ok, writer} = ServerEntityVisualUpdate.write(visual, PacketWriter.new())
+    [{:server_entity_visual_update, PacketWriter.to_binary(writer)}]
   end
 
   # A pet that wears its owner's look (BezgelorWorld.Zone.Pets, `:mimic`): the owner's race, sex and
