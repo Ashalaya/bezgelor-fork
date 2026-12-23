@@ -514,6 +514,32 @@ defmodule BezgelorWorld.PublicEvent.SnowtronSmashTest do
       assert script_errors(zone) == []
     end
 
+    test "nobody boards it: the client is offered no seat, and a board it sends all the same is refused" do
+      alias BezgelorWorld.Zone.VehicleSeats
+
+      # the client's rows make it a vehicle with a seat for a pilot
+      for id <- [@snowtron_illium, @snowtron_thayd] do
+        {:ok, row} = BezgelorData.Store.get_creature_full(id)
+        assert row[:CreationTypeEnum] in [3, 9]
+
+        assert {:ok, %{numberPilots: 1}} =
+                 BezgelorData.Store.get_unit_vehicle(row[:unitVehicleId])
+
+        assert VehicleSeats.vehicle(id) == nil
+        assert VehicleSeats.mark(%{creature_id: id}, id) == %{creature_id: id}
+      end
+
+      zone = event_zone()
+      d = Definitions.get(733)
+      player = enter(zone, connection(), position: near(stand(d)), health: 100_000_000)
+      await_packet(:server_public_event_start, 5_000)
+      unit = snowtron(zone, d)
+
+      Instance.board_vehicle(zone, player, unit.entity.guid, 3, 0)
+      refute_receive {:sent, :server_vehicle_passenger_add, _, _}, 1_500
+      assert script_errors(zone) == []
+    end
+
     test "an ordinary blow does not move the meter: the Snowtron takes no damage as a creature" do
       zone = event_zone()
       d = Definitions.get(733)
