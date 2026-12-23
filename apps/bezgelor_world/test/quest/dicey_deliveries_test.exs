@@ -115,6 +115,11 @@ defmodule BezgelorWorld.Quest.DiceyDeliveriesTest do
     Application.delete_env(:bezgelor_world, :live_event_overrides)
     LiveEvents.override("winterfest", :on)
 
+    # `start_zone` hands back a capital that a session test of an earlier file left running. That one was started without
+    # Winterfest and is not told of it here (the set above has it already, so the override changes nothing): it has no
+    # clerk, no uniform and no recipients.
+    for world <- [@thayd, @illium], do: BezgelorWorld.TestHelpers.stop_zone(world)
+
     clock = WallClock.offset()
 
     on_exit(fn ->
