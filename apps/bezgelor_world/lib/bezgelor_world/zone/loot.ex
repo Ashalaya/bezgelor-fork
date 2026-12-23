@@ -958,16 +958,8 @@ defmodule BezgelorWorld.Zone.Loot do
           item: %{loot_item(entry, recipient) | can_loot: true}
         })
 
-        # The owner's last drop is gone: tell the client its loot manager has
-        # nothing left for that corpse, or the loot 'v' beacon stays on
-        # (bez-3wt; the client only clears it on ServerLootRemove — see the
-        # ServerLootRemove doc, and despawn/1 for the matching case).
-        if Enum.any?(Map.values(loot(state).drops), &(&1.owner == entry.owner)) do
-          state
-        else
-          broadcast(state, entry.members, %ServerLootRemove{owner_unit_id: entry.owner})
-          state
-        end
+        clear_owner(state, entry)
+        state
 
       {:error, reason} ->
         refuse(state, recipient, how, reason)
@@ -1378,12 +1370,23 @@ defmodule BezgelorWorld.Zone.Loot do
     state = remove_drop(state, entry.id)
     broadcast(state, entry.members, %ServerEntityDestroy{guid: entry.id})
 
-    unless Enum.any?(Map.values(loot(state).drops), &(&1.owner == entry.owner)),
-      do: broadcast(state, entry.members, %ServerLootRemove{owner_unit_id: entry.owner})
+    clear_owner(state, entry)
 
     :telemetry.execute([:bezgelor, :loot, :despawn], %{count: 1}, %{zone_id: state.zone_id})
     Logger.debug("[Loot] Pinata #{entry.id} (#{describe(entry.drop)}) expired")
     state
+  end
+
+  # ServerLootRemove clears the corpse's vacuum prompt. Each player can have a different last
+  # drop from the same corpse: a shared item and one private quest bag apiece.
+  defp clear_owner(state, entry) do
+    finished =
+      Enum.reduce_while(loot(state).drops, entry.members, fn {_, other}, pending ->
+        pending = if other.owner == entry.owner, do: pending -- other.members, else: pending
+        if pending == [], do: {:halt, []}, else: {:cont, pending}
+      end)
+
+    if finished != [], do: broadcast(state, finished, %ServerLootRemove{owner_unit_id: entry.owner})
   end
 
   # A tag lapses when its creature is out of combat (evaded, reset) or gone.
