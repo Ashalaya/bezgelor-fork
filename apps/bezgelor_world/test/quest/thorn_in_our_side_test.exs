@@ -128,13 +128,13 @@ defmodule BezgelorWorld.Quest.ThornInOurSideTest do
         health: 1_000
       )
 
-  # The walking copies of the agent (every unit of 52088 but the world's own).
+  # The walking copies of the agent (every unit of 52088 but the world's own) within 60 m of the route. One question
+  # to the zone: one for each of the route's 107 points took about 2 s, most of the time the test gives the agent.
   defp copies(zone, world, route) do
     case for(
-           p <- route.points,
-           c <- creatures_of(zone, @walker, p, 60.0),
+           c <- creatures_of(zone, @walker, @agent_at, 1_000.0),
            c.entity.guid not in world,
-           uniq: true,
+           Enum.any?(route.points, &(flat(&1, c.entity.position) <= 60.0)),
            do: c.entity.guid
          ) do
       [] -> nil
