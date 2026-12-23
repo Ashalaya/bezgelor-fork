@@ -14786,19 +14786,23 @@ are not listed.
   fight; one vacuumed up gives a Snow Storage (77849), is gone at once and is back after **8 s**. The ball (68827) lies 3 m east of the
   centre. Blow Snow uses one Snow Storage a second and stops when none is left. The Detonator explodes a ball of **10**
   Inflate stacks (77847) and counts one for its user. Until the ball is full the Detonator is shown in use
-  (ServerUnitInUse) to who runs the challenge, so that the client does not offer it; a smaller ball is small again **60 s**
-  after it was last blown at, as the client's effect lasts (another ball is laid in its place). Inflate and Vacuumed
-  (77914) are stacking sizes (Spell4Effects 18: 1.334 and 0.667), which the client draws once however many stacks there
-  are; the script sends the rest (ServerEntityCommand SetScale), up to **10 times** the first size for the ball, looked at
-  every **500 ms**. The next ball lies there **4 s** after the explosion. Each
+  (ServerUnitInUse) to who runs the challenge, so that the client does not offer it. Each breath of snow lasts **60 s**
+  from when it was blown (Spell4Effects 203756) and is not renewed by a later one, so the ten of a full ball fall within a
+  minute, and a ball left alone grows smaller breath by breath; when the last is gone another ball is laid in its place. In
+  the client every cast's effect has an end of its own, taken from its own ServerSpellGo (0x1405d6880); a new cast was
+  not found to move it, and ServerSpellUpdateEffectDuration moves it for the one cast it names (0x14053f620). Inflate and Vacuumed
+  (77914) are stacking sizes (Spell4Effects 18: 1.334 and 0.667) whose casts each stay an application of their own
+  ("Stack types"): the client multiplies the size by each, draws a unit no more than **10 times** as large
+  (0x1405b9160) and is sent no size beside them. The script looks every **500 ms** and keeps the size so far for a client
+  that is sent the unit later. The next ball lies there **4 s** after the explosion. Each
   explosion adds a snowfall (68968), three at most, which stay until **30 s** after the last run. Three Snowblowers
   (68624) walk rounds at **1.5 m/s**. The challenge runs **2:45**. Basis: a retail recording (the start, the limit, the
   3 explosions, more snow after each, the Detonator by a fir and offered only for a full ball, a vacuumed pile gone at once, the piles in groups, the walking Snowblowers); the
   client's units, spells and texts. Where: `Housing.PlugChallenges.layout/1`, `Scripts.Housing.MakingItSnow`
   (`IceCrystalTranslocator`, `SnowPile`), `Spell.AuraPackets`, `Spell.Caster` (`stacks_spent?/2`), `Spell.AuraEffects`
   (`force_remove_opts/2`). Status: reference (the 2:45 limit, the 3 explosions, the start, the 10 stacks, the added
-  snow); derived (Blow Snow's end with the last stack); guess (every place, the piles' number and return, the
-  message that withholds the Detonator's use, the largest size, the next ball's delay, the snowfall's end, the Snowblowers' rounds).
+  snow); derived (Blow Snow's end with the last stack, a breath's 60 s, the largest size); guess (every place, the piles' number and return, the
+  message that withholds the Detonator's use, the next ball's delay, the snowfall's end, the Snowblowers' rounds).
 - **Blasted Landscape Onslaught! (985 and 987, Blasted Landscape).** The Exile Beacon (40309, 985) and the Dominion
   Beacon (40307, 987) stand at one spot by the ruin's north wall, each seen by its own faction. The first of **6** waves
   comes **8 s** after the start and each next one **8 s** after the last invader falls; a wave counts one when all of it
