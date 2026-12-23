@@ -199,7 +199,7 @@ defmodule BezgelorWorld.Quest.RowsdowerAtStakeTest do
         kill(zone, units, guid)
 
         # (Chief Chugach's call on the Datachron as the first wave falls, 300876 with his portrait)
-        if wave == 0, do: assert_action(zone, {:talking_head, ^guid, {:text, 300_876, @chugach}})
+        if wave == 0, do: assert_action(zone, {:talking_head, [^guid], {:text, 300_876, @chugach}})
       end
 
       assert ending(5_000) == {316, @success}
