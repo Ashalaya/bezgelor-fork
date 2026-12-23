@@ -9,10 +9,10 @@ defmodule BezgelorWorld.Cinematic.TresayneIntro do
 
   From the client data:
 
-    * the actors are the creatures named for it, Creature2 50517 (Artemis), 50519 (Dorian), 50521 (Strain), 50523
-      (Torine), 50525 (Tresayne) and 51609 (Sword Swipe). Their models share one origin and one timeline of six
-      sequences, Cinematic_Misc_01 to 06 (ModelSequence 5645 to 5650), back to back over 48.167 s; whoever is not in a
-      take is below the ground in it, so nobody has to be hidden;
+    * the actors are six of the seven creatures named for it, Creature2 50517 (Artemis), 50519 (Dorian), 50521
+      (Strain), 50523 (Torine), 50525 (Tresayne) and 51609 (Sword Swipe); 50515 (Camera) is not used. The six actors'
+      models share one origin and one timeline of six sequences, Cinematic_Misc_01 to 06 (ModelSequence 5645 to 5650),
+      back to back over 48.167 s; the models' own movement brings the actors in and takes them out, and none is hidden;
     * every one of the models carries six cameras, numbers 7 to 12, one for each sequence. The cuts of the recording fall
       on the sequences' starts to within 0.1 s;
     * the lines are the texts 580716 to 580722, "Hmmm. Impressive." to "Prepare yourselves. The time has come."; the
@@ -20,16 +20,26 @@ defmodule BezgelorWorld.Cinematic.TresayneIntro do
       35600, 35601, 42184 and 35602), and the effects bed Play_gc083_Tresayne_Intro_SoundFX (35598), with 21853 muting
       the game's audio as in the other cinematics.
 
-  From the recording: when each line shows and when each clip starts (to a quarter of a second), and the fades.
+  From the recording: when each line shows and when each clip starts (to a quarter of a second), and the fades. The
+  player stands before the throne too, at Dorian's right hand (49:32 to 49:37): the Draken who plays in this recording,
+  and an Aurin at the same place in another one (https://www.youtube.com/watch?v=lLX5OSLGu1g&t=959), so it is a copy of
+  the player. Its place is measured in the picture by Dorian's and Artemis's, to about 0.3 m.
 
-  Derived: the origin. Tresayne's model sits at {3.93, 7.70, -62.25} from it in the first take, and the captured Tresayne
-  (40958) at {2188.831, -706.8945, -3442.254}. An unnamed WorldLocation2, 40038, lies 0.7 m from the origin on the map.
+  Derived: the origin is WorldLocation2 40038, unrotated. With it Artemis, Dorian and, at the end, Tresayne, 0.45 to
+  0.52 m under the origin in their models, are at the height of the hall's floor, where the captured guards (40960)
+  stand at -716.54 to -716.58.
   """
   use BezgelorWorld.Cinematic
 
-  @origin {2184.898, -714.593, -3380.005}
+  alias BezgelorCore.Telegraph
+
+  @origin {2184.933594, -716.093506, -3379.276611}
   # A captured unit on an unrotated prop has this yaw.
   @angle 3.1415929794311523
+
+  # The player's copy: {5.65, -0.46, -26.7} from the origin, turned to the throne (the captured Tresayne's place).
+  @player {2190.584, -716.554, -3405.977}
+  @throne {2188.831, -706.8945, -3442.254}
 
   @tresayne 50_525
   @others [50_517, 50_519, 50_521, 50_523, 51_609]
@@ -60,9 +70,6 @@ defmodule BezgelorWorld.Cinematic.TresayneIntro do
   @voice [{35_599, 5_450}, {35_600, 8_000}, {35_601, 25_600}, {42_184, 27_000}, {35_602, 40_750}]
   @mute_game_audio 21_853
 
-  @doc "The takes: `{start in ms, VisualEffect, camera}`."
-  def takes, do: @takes
-
   @impl true
   def build(viewer) do
     tresayne = actor(@tresayne, 0x6, @angle, @origin)
@@ -74,6 +81,9 @@ defmodule BezgelorWorld.Cinematic.TresayneIntro do
       |> end_transition(transition(@duration - 1000, 0x0, 0, 1000, 0, 1000))
 
     c = Enum.reduce(actors, c, &add_actor(&2, &1, sequences()))
+    # (creature 0 is a copy of the player)
+    c = add_actor(c, actor(0, 0x7, Telegraph.angle_to(@player, @throne), @player))
+
     c = Enum.reduce(@lines, c, fn {text, from, to}, c -> add_text(c, text, from, to) end)
 
     c

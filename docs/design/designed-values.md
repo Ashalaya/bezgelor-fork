@@ -6126,13 +6126,13 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     (48.167 s in all) and a camera for each, the lines (580716 to 580722), the voice and the effects (VisualEffects 35598
     to 35602 and 42184): reference. From the recording: when each line shows, and the fades: reference. The cuts of the
     recording fall on the sequences' starts to within 0.1 s.
-  - The scene's origin, {2184.898, -714.593, -3380.005}, is the captured Tresayne's place less her place in the scene's
-    model: derived. When each of the five voice clips starts is set by the lines and the sound of the recording, to a
-    quarter of a second: derived.
-  - Designed: that the scene goes with the hand-in and not with the quest being completed by other means, and does not come
-    back for who leaves the game while it plays.
+  - The scene's origin is WorldLocation2 40038, {2184.934, -716.094, -3379.277}: with it Artemis and Dorian stand at the
+    height of the hall's floor: derived. When each of the five voice clips starts is set by the lines and the sound of
+    the recording, to a quarter of a second: derived. A copy of the player stands beside Dorian, as both recordings
+    show; its place, {2190.584, -716.554, -3405.977}, is measured in the picture, to about 0.3 m: derived.
+  - Designed: that the scene does not come back for who leaves the game while it plays.
   Where: `scripts/blademothers_refuge.ex`, `cinematic/tresayne_intro.ex`. Test: `test/quest/blademothers_refuge_test.exs`.
-  Status: designed (the last list), the rest from the client and the recording.
+  Status: designed (the last point), the rest from the client and the recordings.
 - **The number of a holdout's wave (2026-12-16):** the server sends the `waveIndex` of the wave's PathSoldierEventWave
   row, not its place in the list: 28 events do not number theirs 0, 1, 2 and on (92: 1, 2, 3, each three times over), and the
   client's `GetWavesReleased` (WildStar64.exe 0x140616cf0) counts the different numbers up to the one sent. It also

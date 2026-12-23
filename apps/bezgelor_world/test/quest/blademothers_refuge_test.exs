@@ -10,7 +10,9 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
 
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.PacketReader
+  alias BezgelorProtocol.Packets.World
   alias BezgelorProtocol.Packets.World.ServerUnitInUse
+  alias BezgelorWorld.Cinematic
   alias BezgelorWorld.Cinematic.TresayneIntro
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules}
   alias BezgelorWorld.Script.Registry
@@ -25,6 +27,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   @throne {2188.7, -706.9, -3437.0}
   # "Helping the Haven", which needs this one
   @next 7977
+  @giver_of_next {2428.7, -729.3, -3325.7}
   # Quest2Reward: Maiden's Grips (27044), one of those to choose from
   @reward 4096
   # WorldLocation2 32819, the step's marker: the stone, in the centre of the arena.
@@ -45,6 +48,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
   @rim [32_820, 32_821, 32_822]
   @coming [550_246, 550_247, 550_248, 550_256]
   @dying [550_249, 550_250, 550_252, 550_253]
+  @killing [550_255]
   @success 9
   @fail_leave 5
   @patience 30_000
@@ -83,6 +87,14 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
         {:ok, l} = Store.get_world_location(id)
         {l.position0, l.position1, l.position2}
       end
+
+    warriors = [@ardunna, @heart, @teeth, @daughter]
+
+    assert Enum.map(h.cries, &{&1.on, Enum.sort(&1.creature_ids), &1.chance, &1.text_ids}) == [
+             {:fight, Enum.sort(warriors), 80, @coming},
+             {:death, Enum.sort(warriors), 80, @dying},
+             {:kill, Enum.sort(warriors), 100, @killing}
+           ]
 
     # Each attacker comes from one of the three, drawn.
     for %{from: from} <- h.waves, from <- from do
@@ -146,34 +158,52 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     assert script_errors(zone) == []
   end
 
-  # The client's Creature2ActionText row 951: 80 % as they come and as they die, so one of them can be silent. The two
-  # cats have no row.
-  test "the warriors shout as they come and as they die, in bubbles; the cats never do", %{
-    id: id,
-    zone: zone
-  } do
-    guid = player(zone, id, [1, 0])
-    use_stone(zone, guid)
-    stop_clock(zone)
+  # The client's Creature2ActionText row 951, which the four warriors name; the two cats name none. Every chance is 100
+  # here.
+  describe "the shouts" do
+    setup do
+      %{cries: cries} = QuestHoldouts.get(@step)
+      change_plan(&%{&1 | cries: for(c <- cries, do: %{c | chance: 100})})
+    end
 
-    warriors =
-      Enum.flat_map(@waves, fn creatures ->
+    test "each warrior says one as she comes and one as she dies, in bubbles; the cats say none",
+         %{id: id, zone: zone} do
+      guid = player(zone, id, [1, 0])
+      use_stone(zone, guid)
+      stop_clock(zone)
+
+      for creatures <- @waves do
         _ = next_wave()
         units = wave(zone, creatures)
+
+        warriors =
+          Enum.sort(
+            for u <- units, u.entity.creature_id not in [@slice, @dice], do: u.entity.guid
+          )
+
+        assert eventually(fn -> shouted(zone, units, @coming) == warriors end, @patience)
+        assert shouted(zone, units, @dying) == []
+
         for u <- units, do: damage(zone, u.entity.guid, guid, 10_000_000)
-        for u <- units, u.entity.creature_id not in [@slice, @dice], do: u.entity.guid
-      end)
+        assert eventually(fn -> shouted(zone, units, @dying) == warriors end, @patience)
+        assert shouted(zone, units, @coming) == warriors
+      end
 
-    assert ending() == {@event, @success}
+      assert ending() == {@event, @success}
+      assert script_errors(zone) == []
+    end
 
-    said =
-      for {_, {:say, who, {:line, text}}} <- actions(zone),
-          text in 550_246..550_256,
-          do: {who, text}
-
-    # (eight chances of 80 %: all silent once in 390,000 runs)
-    assert said != []
-    for {who, text} <- said, do: assert(who in warriors and text in (@coming ++ @dying))
+    test "who kills a player says so", %{id: id, zone: zone} do
+      guid = player(zone, id, [1, 0])
+      use_stone(zone, guid)
+      stop_clock(zone)
+      _ = next_wave()
+      units = wave(zone, hd(@waves))
+      # The next blow is the last.
+      BezgelorWorld.GodMode.set(guid, false)
+      :ok = Instance.update_entity(zone, guid, &%{&1 | health: 1})
+      assert eventually(fn -> length(shouted(zone, units, @killing)) == 1 end, @patience)
+    end
   end
 
   test "Deathbringer Sybil answers who speaks with her, once", %{id: id, zone: zone} do
@@ -216,10 +246,11 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
       await_packet(:server_cinematic_complete, @patience)
       # The client has said nothing yet: the quest does not wait for it.
       assert state(id) == 3
-      refute_received {:bystander, :server_cinematic_notify}
-
       Instance.quest_complete(zone, guid, @quest, @reward, false)
       refute_packet(:server_cinematic_notify, 1_000)
+      # (the bystander is sent packets, and by now all of them are here)
+      assert_received {:bystander, _}
+      refute_received {:bystander, :server_cinematic_notify}
       assert plays(zone) == 1
       assert script_errors(zone) == []
     end
@@ -230,7 +261,10 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     } do
       guid = hand_in(zone, id)
       await_packet(:server_cinematic_complete, @patience)
-      {:ok, _} = Instance.quest_command(zone, guid, {:add, @next})
+
+      # Adventurer Kiyai's quest asks for level 38, or for this one completed: the player is of level 37.
+      Instance.player_moved(zone, guid, @giver_of_next, nil)
+      Instance.quest_accept(zone, guid, @next)
       # (it has no step: taken, it is achieved)
       assert eventually(fn -> state(id, @next) == 2 end, @patience)
       assert state(id) == 3
@@ -264,6 +298,103 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     end
   end
 
+  describe "Tresayne's introduction" do
+    @viewer %{guid: 0x2000_0042, position: @throne, faction: 166, race: 1}
+
+    test "is the models' six takes, each with its camera, back to back" do
+      packets = scene()
+
+      cameras =
+        for %World.ServerCinematicCameraAttach{} = a <- packets, do: {a.delay, a.attach_id}
+
+      assert cameras == [{0, 7}, {5_467, 8}, {7_967, 9}, {21_033, 10}, {26_433, 11}, {29_467, 12}]
+
+      # VisualEffect rows whose modelSequenceIdTarget00 is ModelSequence 5645 to 5650 (Cinematic_Misc_01 to 06), on each
+      # of the six models.
+      effects = [
+        {0, 11_096},
+        {5_467, 11_097},
+        {7_967, 11_098},
+        {21_033, 15_318},
+        {26_433, 15_319},
+        {29_467, 15_320}
+      ]
+
+      for %World.ServerCinematicActorAdd{creature2_id: id, unit_id: unit} when id != 0 <- packets do
+        played =
+          for %World.ServerCinematicVisualEffectAdd{unit_id: ^unit} = e <- packets,
+              do: {e.delay, e.visual_effect_id}
+
+        assert played == effects, "creature #{id}"
+      end
+    end
+
+    test "has the lines and the voice at their times" do
+      packets = scene()
+
+      assert for(%World.ServerCinematicText{} = t <- packets, do: {t.delay, t.localized_text_id}) ==
+               [
+                 {5_450, 580_716},
+                 {7_950, 0},
+                 {8_100, 580_717},
+                 {13_250, 0},
+                 {13_350, 580_718},
+                 {16_750, 0},
+                 {16_850, 580_719},
+                 {21_600, 0},
+                 {21_700, 580_720},
+                 {25_500, 0},
+                 {25_600, 580_721},
+                 {31_000, 0},
+                 {40_850, 580_722},
+                 {48_167, 0}
+               ]
+
+      sounds =
+        for %World.ServerCinematicVisualEffectAdd{unit_id: 0x2000_0042} = e <- packets,
+            do: {e.delay, e.visual_effect_id}
+
+      assert sounds == [
+               {0, 21_853},
+               {0, 35_598},
+               {5_450, 35_599},
+               {8_000, 35_600},
+               {25_600, 35_601},
+               {27_000, 42_184},
+               {40_750, 35_602}
+             ]
+    end
+
+    test "stands on the hall's floor: the models at WorldLocation2 40038, and a copy of the player before the throne" do
+      {:ok, l} = Store.get_world_location(40_038)
+
+      actors =
+        for %World.ServerCinematicActorAdd{} = a <- scene(), do: {a.creature2_id, a.position}
+
+      {[{0, player}], models} = Enum.split_with(actors, &(elem(&1, 0) == 0))
+
+      assert Enum.sort(Enum.map(models, &elem(&1, 0))) == [
+               50_517,
+               50_519,
+               50_521,
+               50_523,
+               50_525,
+               51_609
+             ]
+
+      for {id, at} <- models,
+          do: assert(distance(at, {l.position0, l.position1, l.position2}) < 0.01, "#{id}")
+
+      # The captured guards (40960) stand at this height.
+      assert_in_delta elem(player, 1), -716.56, 0.05
+    end
+  end
+
+  test "the drills' bot presses the stone, which has neither an activate spell nor a text" do
+    assert BezgelorWorld.DayOne.Knowledge.usable?(@stone)
+    refute BezgelorWorld.DayOne.Knowledge.usable?(@teeth)
+  end
+
   test "the stone does nothing before Deathbringer Sybil is spoken with", %{id: id, zone: zone} do
     guid = player(zone, id, [0, 0])
     use_stone(zone, guid)
@@ -279,6 +410,7 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
        } do
     guid = player(zone, id, [1, 0])
     use_stone(zone, guid)
+    stop_clock(zone)
     assert next_wave() == {@event, 0}
     wave(zone, hd(@waves))
 
@@ -287,7 +419,9 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     assert eventually(fn -> alive(zone) == [] end, @patience)
 
     Instance.player_moved(zone, guid, @beside, nil)
-    refute eventually(fn -> alive(zone) != [] end, 4_000), "coming back started it"
+
+    refute eventually(fn -> script(zone, "PathHoldout") != nil or alive(zone) != [] end, 6_000),
+           "coming back started it"
 
     use_stone(zone, guid)
     assert next_wave() == {@event, 0}
@@ -330,6 +464,32 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
     guid
   end
 
+  defp scene, do: @viewer |> TresayneIntro.build() |> Cinematic.packets(@viewer)
+
+  # The units that said one of `texts`, once each time they did.
+  defp shouted(zone, units, texts) do
+    guids = for u <- units, do: u.entity.guid
+
+    Enum.sort(
+      for {_, {:say, who, {:line, text}}} <- actions(zone), who in guids, text in texts, do: who
+    )
+  end
+
+  # The step's plan changed for one test.
+  defp change_plan(change) do
+    plan = change.(QuestHoldouts.get(@step))
+    key = {QuestHoldouts, :index}
+    index = :persistent_term.get(key)
+    on_exit(fn -> :persistent_term.put(key, index) end)
+
+    :persistent_term.put(key, %{
+      all: [plan | Enum.reject(index.all, &(&1.objective_id == @step))],
+      by_objective: Map.put(index.by_objective, @step, plan)
+    })
+
+    :ok
+  end
+
   defp plays(zone),
     do: Enum.count(actions(zone), &match?({_, {:cinematic, _, TresayneIntro}}, &1))
 
@@ -346,7 +506,8 @@ defmodule BezgelorWorld.Quest.BlademothersRefugeTest do
 
   defp use_stone(zone, guid) do
     [stone] = creatures_of(zone, @stone, @site, 5.0)
-    Instance.activate_unit(zone, guid, stone.entity.guid)
+    # ClientActivateUnit: the stone has no activate spell.
+    Instance.activate_unit(zone, guid, stone.entity.guid, :plain, 0)
     stone.entity.guid
   end
 

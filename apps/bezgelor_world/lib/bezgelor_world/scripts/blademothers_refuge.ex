@@ -9,7 +9,7 @@ defmodule BezgelorWorld.Scripts.BlademothersRefuge do
 
   Handing it in to Tresayne Toria plays her introduction (`BezgelorWorld.Cinematic.TresayneIntro`, GC083) to that
   player, as in the recording (49:11). The quest is completed and its reward given before, so whoever closes the scene
-  or leaves the game while it plays loses nothing, and it plays at the hand-in only: once.
+  or leaves the game while it plays loses nothing, and it does not play again when they come back.
   """
   use BezgelorWorld.Script, map: 22
 

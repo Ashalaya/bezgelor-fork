@@ -866,15 +866,19 @@ defmodule BezgelorWorld.DayOne.Knowledge do
 
   @doc """
   Can the creature be used, with or without an activate spell? A unit with
-  activation text but no spell ("Collecting" on a Murdered Aurin) is pressed F on.
+  activation text but no spell ("Collecting" on a Murdered Aurin) is pressed F on, and so is one that starts a holdout
+  by being used and has neither (the Torine Trialstone, 40981).
   """
   def usable?(creature_id) do
-    activatable?(creature_id) or
+    activatable?(creature_id) or starts_holdout?(creature_id) or
       case creature(creature_id) do
         nil -> false
         c -> Map.get(c, :localizedTextIdActivateSpellText, 0) != 0
       end
   end
+
+  defp starts_holdout?(creature_id),
+    do: Enum.any?(BezgelorData.QuestHoldouts.all(), &(&1.start == {:use, creature_id}))
 
   @doc """
   Does the bot follow a use of the creature with ClientEntityInteract (0x24)? Yes, except for a
