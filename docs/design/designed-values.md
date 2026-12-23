@@ -19546,8 +19546,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   nor the arc, so it moves nothing. A kind 15 row to the very unit it moves is not listed: the client divides by the
   distance between the two. Before, a player's own rows were dropped as "class self-buffs", with Spell4 47961 as the
   example. That spell is "Superjump Module Knockup"; no live class ability has a row of these kinds. The spells a
-  player casts that have one are jumps: a jet pack's or a power suit's bar (75911, 72645, 80396), the toy Sky High
-  (84070), the trampolines an explorer's console starts (73051). Where:
+  player casts that have one are jumps: a jet pack's bar (75911, 72645), the toy Sky High (84070), the trampolines an
+  explorer's console starts (73051). The movement check (`BezgelorProtocol.MovementCheck`) gives no credit for such a
+  jump, which does no harm while it only logs. Where:
   `Spell.SupportEffects` (`lifts_player?/5`, `flown_to/3`). Status: established (the kinds, from the client's code),
   designed (who is listed), not checked in a client.
 
