@@ -19831,13 +19831,17 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
 - **Damage scale 0.08.** Basis: #169. Status: designed.
 - **Soft enrage after 10 minutes (damage scale x3) on every boss.** Basis: guess (no source; the longest optional time of a
   room is Chronophobia's 10 minutes). Where: `enrage`. Status: guess.
-- **The run: rooms 2, 4, 6 are Bev-O-Rage, Slimy Feast and Hut-Hut; rooms 1, 3, 5 are three distinct draws from the seven
-  built event rooms; Proto-Plunge is not drawn.** Basis: reference for "6 rooms, 1/3/5 random" and "randomly selected event
-  rooms" ([D4]), derived for the three boss slots ("Boss 1/2/3 Medal Holder", 4660-4662), reference for Hut-Hut being the
-  final boss; the assignment is a guess. Where: `routes.order`, `Scripts.UltimateProtogames.plan/1`. Status: guess.
-- **Between rooms: the group is put at the next start 20 s after a boss room is done (6 s after an event room), the room
-  begins 6 s later; the turnstile objectives 3271-3275 count the transfers.** Basis: guess (the teleporters are not
-  captured; the same as the Academy). Where: `routes.transfer`. Status: guess.
+- **The run: rooms 2 and 4 are Bev-O-Rage and Slimy Feast in either order, room 6 is Hut-Hut; rooms 1, 3, 5 are three
+  distinct draws from the seven built event rooms; Proto-Plunge is not drawn.** Basis: reference for "6 rooms, 1/3/5 random"
+  and "randomly selected event rooms" ([D4]), derived for the three boss slots ("Boss 1/2/3 Medal Holder", 4660-4662),
+  reference for Hut-Hut being the final boss, reference for Slimy Feast before Bev-O-Rage in one run (a 2016 run,
+  https://www.youtube.com/watch?v=eZsj02Rm_NA, Bev-O-Rage at 23:46); that the two are drawn is a guess. Where: `routes.order`, `Scripts.UltimateProtogames.plan/1`. Status: guess.
+- **Between rooms: the group is put at the next start 20 s after a boss room is done (6 s after an event room); the room
+  begins when a living player steps out of the starter ring (10 m around the start), checked from 6 s after arrival; the
+  turnstile objectives 3271-3275 count the transfers.** Basis: reference for the ring starting the room ("someone ran out
+  of the circle and started it", https://www.youtube.com/watch?v=eZsj02Rm_NA at 36:44), guess for the rest (the
+  teleporters are not captured; the 10 m radius). Where: `routes.transfer`, `Scripts.UltimateProtogames.left_ring?/2`.
+  Status: guess.
 - **A room that fails (the Derby's 180 s, the marauders' 300 s) does not end the run; it gives no points.** Basis: guess.
   Status: guess.
 - **A wipe: the group is put back at the room's start 15 s after the last player died.** Basis: reference for the rule
@@ -19846,6 +19850,29 @@ Sources: [D4] the Drop 4 patch notes (2015-02-03, the Wayback copy of the forum 
   guess (every `medalPointValue` of event 594 is 0; [D4]: optionals add bonus points, challenges are point multipliers,
   written here as a flat bonus; the six rooms are 7500). Where: `points` and `thresholds` of event 594, the new `points`
   field of `PublicEvent.Definitions` (`PublicEvent.new/3` gives the objectives these points). Status: guess.
+- **Where the group stands in three rooms: Bev-O-Rage's start at WorldLocation2 41747, Hut-Hut's at 46229 with the boss at
+  45855, the Prototentiary's at 48490.** Basis: derived points (41747 is also the target of the room's teleport effect), chosen
+  with the film of a retail run (https://www.youtube.com/watch?v=eZsj02Rm_NA at 22:45 and 35:38; reference); that 45855 is
+  Hut-Hut's place and 48490 the Prototentiary's arrival is a guess. Where: `routes.rooms[].start`, spawn `up-hut-hut`.
+  Status: derived / guess.
+- **The wall across Bev-O-Rage's lane and the Prototentiary's eight laser gates stand open from the start.** Basis: derived for
+  the props and their door units (Creature2 65751 and 62328); that these units belong to these props is a guess (Creature2 67715,
+  a door of the same display group, is placed by nothing either); the film shows
+  the lane open before and during the fight (reference); the gates are designed: in the film the first opens at a console and a
+  later one when its guards are down, and neither is built. The Prototentiary's other seventeen force fields stay shut: they are
+  the sides of the way in the film too. A door unit stands in the prop that it drives, so the placement check calls all nine
+  "inside a prop"; they are in its baseline for that reason. Where: spawns `up-bev-lane-wall`, `up-prison-gate-1` to `-8`.
+  Status: guess (which unit) / reference (lane open) / designed (gates open).
+- **A player who enters once the run has begun and stands more than 300 m from the start of the room under way is put there; the
+  server looks again after 2 s and after 6 s and repeats the move, with a loading screen, if the player is still that far away.**
+  Basis: designed. The rooms are islands that only the transfers reach; the portal puts a player in the lobby and a login where
+  they left, which can be a room that the group has moved on from. 300 m as in Protogames Academy: no boss stands more than 186 m
+  from its room's start. A client can lose a move on its loading screen; for up to 5 s the server then still sees the player where
+  it put them, so the second look comes after that. After the end it is still the last room, where its drops and the exit portal
+  are. Where: `@catch_up_m`, `@catch_up_looks_ms`, `Scripts.UltimateProtogames.on_add_to_map/2`. Status: designed.
+- **The Warden's 90 s ("Undetectable", objective 2855) start with the pull.** Basis: the 90 s are the table's (derived); no retail
+  source that says when the clock starts was found, so it starts as the clocks of Bev-O-Rage, Slimy Feast, Hut-Hut and the
+  Elemental Master do. Where: rule 2855 of `routes.rooms.prototentiary`, `from`. Status: guess.
 - **Objectives with a failure time are activated only when the script decides them.** Basis: designed (the event's own
   clock wins a TimedWin objective when it runs out, which is the opposite of "defeat him in under five minutes").
   Where: `rule.timed`, `activate_main`. Status: designed.
