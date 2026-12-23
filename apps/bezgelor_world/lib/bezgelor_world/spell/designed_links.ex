@@ -56,6 +56,13 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       row casts it. Cast on the caster, at the same tier, when the button's spell executes
       (`bot_command/1`). The Repair Bot's Shield Boost (35657) commands its bot itself.
 
+    * Preparation (Spell4Base 32921, Stalker; issue 2050): its tooltips (463323 and one per tier)
+      say "At the end of the channel, gain an Empower and a Defense for
+      `$(eff=119526.durationMS)`s", the rows of "Preparation - Proxy Buff" (Spell4Base 32954, the
+      same tiers), which no row casts. Cast on the caster when the channel ends: when it has
+      run, or as soon as the player stops it, dashes or casts anything else, which always
+      ends it (designed). Crowd control and death give nothing (designed).
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -92,10 +99,35 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @spec on_finish(map()) :: [non_neg_integer()]
   def on_finish(spell4) when is_map(spell4) do
     base = Map.get(spell4, :base_spell_id)
-    Map.get(@links, base, []) ++ volatility(base) ++ food(spell4) ++ bot_command(spell4)
+    Map.get(@links, base, []) ++
+      volatility(base) ++ food(spell4) ++ bot_command(spell4) ++ channel_end_buff(spell4)
   end
 
   def on_finish(_spell4), do: []
+
+  # Spell4Base of a channel => the Spell4Base of the buff its end gives, tier for tier.
+  @channel_end_buffs %{32_921 => 32_954}
+
+  defp channel_end_buff(%{base_spell_id: base} = spell4)
+       when is_map_key(@channel_end_buffs, base) do
+    case Store.get_spell4_for_tier(@channel_end_buffs[base], Map.get(spell4, :tier_index) || 1) do
+      {:ok, %{id: id}} -> [id]
+      _ -> []
+    end
+  end
+
+  defp channel_end_buff(_spell4), do: []
+
+  @doc "Spell4 ids to cast on the caster when the player ends a channel before its time."
+  @spec on_early_end(map()) :: [non_neg_integer()]
+  def on_early_end(spell4), do: channel_end_buff(spell4)
+
+  @doc """
+  Whether any cast of the player's own ends this running channel, even one that may be cast while
+  another cast runs (Impale, Punish). Only Preparation.
+  """
+  @spec any_cast_ends?(map()) :: boolean()
+  def any_cast_ends?(spell4), do: is_map_key(@channel_end_buffs, Map.get(spell4, :base_spell_id))
 
   @doc """
   Spell4 ids to cast at the caster itself (as the cast's target) when a rank's cast finishes
@@ -247,7 +279,44 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   def reachable(%{id: @assassinate_tier_8} = spell4),
     do: [@assassinate_refill | on_finish(spell4)]
 
-  def reachable(spell4), do: on_finish(spell4) ++ on_start(spell4)
+  def reachable(spell4),
+    do: List.wrap(bot_buff_of(spell4)) ++ on_finish(spell4) ++ on_start(spell4)
+
+  # -- the Engineer's bots' Tier 4 -----------------------------------------------------------
+
+  # A bot's summon (Spell4Base) => the buff its displayed Tier 4 gives the Engineer and the bot.
+  @bot_buffs %{
+    # Artillerybot, text 491666: "Grant yourself and your Artillerybot an Empower.
+    # $(spell=56265.cTooltip)".
+    27_002 => 56_265,
+    # Bruiserbot, text 491706: "Grant yourself and $(spell=56313) a $(spell=56308.cTooltip)".
+    27_082 => 56_308,
+    # Repairbot, text 491774: "Grant yourself and Repairbot increased Shield Mitigation by
+    # $(eff=133304.data03pct)", the row of 55852.
+    26_998 => 55_852
+  }
+  # The displayed Tier 4 is Spell4 tier index 5 (index 1 is the untiered ability).
+  @bot_buff_tier_index 5
+
+  @doc """
+  The Spell4 that the Engineer and the new bot each cast on themselves when `summon_spell4_id`
+  summons a bot, or nil. The client names the three spells "Engineer - <Bot> - Tier 4"; each has
+  one row, a property modifier on its own caster until removed, and no row of a summon casts it.
+  Higher tiers keep it, as they keep every tier's bonus. Designed (docs/design/designed-values.md):
+  the link, and that the Engineer's buff ends with the bot (`Zone.Pets`).
+  """
+  @spec bot_buff(non_neg_integer()) :: non_neg_integer() | nil
+  def bot_buff(summon_spell4_id) do
+    case Store.get(:spells, summon_spell4_id) do
+      {:ok, spell4} -> bot_buff_of(spell4)
+      :error -> nil
+    end
+  end
+
+  defp bot_buff_of(%{base_spell_id: base, tier_index: tier}) when tier >= @bot_buff_tier_index,
+    do: Map.get(@bot_buffs, base)
+
+  defp bot_buff_of(_spell4), do: nil
 
   defp food(%{id: id}) when is_integer(id), do: List.wrap(FoodBuffs.buff(id))
   defp food(_spell4), do: []
@@ -278,4 +347,27 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   """
   @spec pulse_links(non_neg_integer()) :: [non_neg_integer()]
   def pulse_links(spell4_id), do: Map.get(@pulse_links, spell4_id, [])
+
+  # -- a pet's death at the end of its life --------------------------------------------------
+
+  # A summon spell => the spell its pet dies by when its life runs out.
+  @life_ends %{55_681 => 77_094}
+
+  @doc """
+  How long after its summon by `spell4_id` a pet dies of its own accord, in ms; nil for a pet
+  that is only dismissed when its time is up. Spectral Swarm tier 8 (55681): its tooltip has the
+  Phantoms explode "on death", and "Esper - Spectral Swarm - Death Explosion - Despawn" (77094),
+  which no row casts, is twice the caster's maximum health in damage to itself after a delay of
+  9 s, so a Phantom dies, with its on-death effect, before its 10 s are over. Designed
+  (docs/design/designed-values.md).
+  """
+  @spec life_end_ms(non_neg_integer()) :: non_neg_integer() | nil
+  def life_end_ms(spell4_id) do
+    with id when is_integer(id) <- Map.get(@life_ends, spell4_id),
+         [row | _] <- Store.get_spell4_effects(id) do
+      Map.get(row, :delayTime, 0)
+    else
+      _ -> nil
+    end
+  end
 end

@@ -42,7 +42,13 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       Counter". `Spell.Caster` leaves an immune unit out of every row of such a spell from
       other casters. The client builds nothing for the type (its effect factory takes the
       default case): designed reading of the columns, from the names.
-    * Stealth (83): `stealth: true`.
+    * Stealth (83): `stealth: true`, and `breaks_on_damage` when dataBits02 is 0: a hit that
+      takes health from a player ends it (`Zone.Instance`). 1 holds through damage: Stealth On
+      38784 has a row of each, 83834 (0) without the Assassin AMP 59389 and 95774 (1) with it
+      ("taking damage will no longer break you out of Stealth"); Tactical Retreat's 38913
+      ("Prevents damage taken from breaking Stealth") and Clone Stealth 61259 ("damage does not
+      break Stealth") have 1; Concealment Seal 31473 has 0, and the one text of a "concealing
+      sigil" (221029, matched by name) says "taking damage will remove you from stealth".
     * RewardPropertyModifier (50), on a player: `reward_bonus` {RewardProperty dataBits00, the
       float dataBits02}; the experience one (1) raises the player's XP gains while it lasts.
     * ReputationModify (37), lasting: `reputation_override` `{faction, amount}` (players:
@@ -238,7 +244,7 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       do: duration > 0 and duration < @endless_duration
 
   def handles?(%{effectType: @effect_forced_action} = effect),
-    do: lasting?(effect) and match?({:lethal_stealth_crit, _}, ForcedAction.rule(effect))
+    do: lasting?(effect) and ForcedAction.rule(effect) != nil
 
   def handles?(%{effectType: @effect_unit_property_conversion} = effect),
     do: lasting?(effect) and is_map(PropertyModifiers.conversion_from_effect(effect))
@@ -537,7 +543,14 @@ defmodule BezgelorWorld.Spell.AuraEffects do
       holder_condition: proc_holder_condition(effect)
     }
 
-    lasting(effect, effect_id, t, index, spell4, caster, acc, %{proc: proc})
+    # A row whose proc the zone keeps on the allies round the holder (`Caster` `ally_listener_row/2`,
+    # `Zone.AllyListeners`) does not listen on the holder itself.
+    extra =
+      if Map.get(effect, :ally_listener),
+        do: %{ally_listener: %{proc: proc, spell4: spell4}},
+        else: %{proc: proc}
+
+    lasting(effect, effect_id, t, index, spell4, caster, acc, extra)
   end
 
   defp run(@effect_modify_spell, effect, effect_id, t, i, spell4, caster, acc) do
@@ -623,8 +636,10 @@ defmodule BezgelorWorld.Spell.AuraEffects do
 
   # Stealth (83): `stealth: true`. Stealth by itself keeps a player out of a fight starting only
   # (GitHub #2509); "Gadget - Vanish" 52608 also drops combat, by its own text.
+  # dataBits02 is whether it holds through damage (the moduledoc).
   defp run(@effect_stealth, effect, effect_id, t, index, spell4, caster, acc) do
-    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, %{stealth: true})
+    stealth = %{stealth: true, breaks_on_damage: Map.get(effect, :dataBits02, 0) == 0}
+    acc = lasting(effect, effect_id, t, index, spell4, caster, acc, stealth)
 
     if spell4.id in @drops_combat_spells,
       do: add_action(acc, {:threat, :all, t.unit.guid, :drop}),
@@ -1097,12 +1112,28 @@ defmodule BezgelorWorld.Spell.AuraEffects do
   # row names its state (`dataBits00`) and it is timed (`durationTime` > 0: an until-removed row
   # would hold the player until something removed it). The other 408 spells with such a row are
   # class abilities (Savage Strike's Grounded), action bar sets (gourds, Disable 60 s), toys,
-  # disguises and titles: those stay as before. Such a row lands also when the spell is one its
-  # ride's summoning spell casts on the player (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`),
-  # timed or until removed: the ride's end removes it. The tutorial hoverboard's "Ability Disable"
-  # (85563) holds its rider's abilities (AbilityRestriction) that way.
+  # disguises and titles: those stay as before, but for Acerbic Injection's Root (`own_root?/4`).
+  # Such a row lands also when the spell is one its ride's summoning spell casts on the player
+  # (`:ride_spells` of the unit, `Zone.Mounts.ride_spells/1`), timed or until removed: the ride's
+  # end removes it. The tutorial hoverboard's "Ability Disable" (85563) holds its rider's abilities
+  # (AbilityRestriction) that way.
   defp own_cc?(t, effect, spell4, caster),
-    do: own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster)
+    do:
+      own_slow?(t, effect, spell4, caster) or activate_cc?(t, effect, spell4, caster) or
+        own_root?(t, effect, spell4, caster)
+
+  # The Root of the Medic's Acerbic Injection (AMP 767; 60841, row 147526, 2 s) lands on the Medic: "When
+  # dropping below 30% health you become Rooted and restore ... health" (text 532905). Its row has the same
+  # shape as the class abilities' rows that stay out, so it is taken by id.
+  @acerbic_injection 60_841
+  @acerbic_injection_root 147_526
+  @cc_root 2
+  defp own_root?(t, effect, spell4, caster),
+    do:
+      t.unit.guid == caster.guid and Map.get(caster, :type) == :player and
+        Map.get(spell4, :id) == @acerbic_injection and
+        Map.get(effect, :id) == @acerbic_injection_root and
+        Map.get(effect, :dataBits00) == @cc_root
 
   # A Snare aimed at the primary target (targetFlags 2) of a spell for "yourself or an ally"
   # (Spell4TargetMechanics 4) that lasts until removed lands on the player who casts it: such a spell
