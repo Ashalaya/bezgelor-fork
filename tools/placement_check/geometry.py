@@ -179,7 +179,7 @@ class Patch:
 
 def look(patch, pos):
     """What is under and around a unit at `pos`: floor (or None), the floor's source, the props it is inside
-    [(name, height)], the distance to the nearest prop surface."""
+    [(name, height)], the distance to the nearest prop surface. `terrain_above`: the lowest terrain over it."""
     x, y, z = pos
     k, hy = patch.column(x, z)
     below = patch.up[k] & (hy <= y + STEP)
@@ -193,6 +193,8 @@ def look(patch, pos):
         over = patch.up[k] & (hy > y + STEP) & (hy <= y + BURIED)
         if over.any():
             out['above'] = float(hy[over].min())
+    terrain = patch.up[k] & (patch.ids[k] == 0) & (hy > y + STEP)
+    out['terrain_above'] = float(hy[terrain].min()) if terrain.any() else None
     out['inside'] = [(patch.name(i), h) for i, h in patch.inside(k, hy, y + 0.05)]
     near = np.flatnonzero((patch.ids > 0) & (patch.lo[:, 0] <= x + 3) & (patch.hi[:, 0] >= x - 3)
                           & (patch.lo[:, 2] <= z + 3) & (patch.hi[:, 2] >= z - 3)

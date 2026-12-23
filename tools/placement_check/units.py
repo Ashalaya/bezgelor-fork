@@ -55,9 +55,15 @@ def _position(value):
     return None
 
 
-def _unit(source, n, world, creature, pos, label=''):
+def _unit(source, n, world, creature, pos, label='', row=None):
+    """`keep_height`: the server sends the unit at its own height (BezgelorWorld.DesignedSpawns: a museum's display
+    too). `tipped`: with a pitch or a roll, which makes it a Free unit for the client. `on_prop`: the client draws it in place of a prop of its own map (`active_prop_id`)."""
+    row = row or {}
     return {'id': '%s#%d' % (source, n), 'source': source, 'world': world, 'creature': creature,
-            'pos': pos, 'label': label}
+            'pos': pos, 'label': label,
+            'keep_height': row.get('keep_height') is True or row.get('role') == 'display',
+            'tipped': bool(row.get('pitch') or row.get('roll')),
+            'on_prop': isinstance(row.get('active_prop_id'), int) and row['active_prop_id'] > 0}
 
 
 def _spawns(source, rows):
@@ -65,7 +71,7 @@ def _spawns(source, rows):
     for n, s in enumerate(rows or []):
         pos = _position(s.get('position'))
         if pos and isinstance(s.get('world_id'), int):
-            out.append(_unit(source, n, s['world_id'], _creature(s.get('creature_id')), pos, s.get('label') or ''))
+            out.append(_unit(source, n, s['world_id'], _creature(s.get('creature_id')), pos, s.get('label') or '', s))
     return out
 
 
@@ -79,7 +85,7 @@ def _instance(source, doc):
             pos, creature = _position(node.get('position')), _creature(node.get('creature_id'))
             if pos and creature and world:
                 label = node.get('id') or node.get('name') or node.get('label') or ''
-                out.append(_unit(source, len(out), world, creature, pos, str(label)))
+                out.append(_unit(source, len(out), world, creature, pos, str(label), node))
             for key, value in node.items():
                 if key != 'position':
                     walk(value, world)
