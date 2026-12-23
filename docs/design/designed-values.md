@@ -16412,6 +16412,20 @@ role checks, proposals and leaving; everything below is ours unless it says NF.
   announcing so the packets leave before the sockets close.** Where:
   `Matching.Messages.restart_notice/1`, `Application.announce_restart_to_queues/0`.
   Status: designed.
+- **An add-on may ask how many players are queued for each map, by role, with the longest wait, at most 10 times in
+  10 seconds; it is never told who they are.** Basis: the client shows a player only their own request, and a
+  small server's players want to know whether queuing is worth it; a player who queues did not agree to be
+  listed. A "don't find others" request is not counted. Where: `Matching.Board`,
+  `FieldKitHandler` `@max_board_per_window`. Status: designed.
+- **Those counts cover dungeons, adventures and expeditions; small numbers are left out, so the counts describe
+  the queue and not single players.** A row gives its role
+  counts only when every group of players who offer the same roles has at least 3 (a number below three is left
+  out, and with it the other role counts of that map, which would give it away); the number of players stays. From
+  3 players on a row also names the roles nobody offers yet (`missing`), without a number. The
+  longest wait is rounded to the nearest minute, and one computed answer is given to everybody who asks for 5 seconds.
+  Basis: our choice, all three numbers (3 players, one minute, 5 seconds): enough to see whether queuing is worth it,
+  and one count of the queue however many add-ons ask. Where: `Matching.Board` `@least_counted`, `@minute_ms`,
+  `@shared_ms`; the left-out match types are `Matching.Rules.pvp?/1`. Status: designed.
 - **Before a group's role check the client is sent QueueStatus 3 (the asker) or 4
   (the others) with the match type as ReadyMatchType, because
   ClientMatchingRoleCheckResponse echoes it.** Status: designed (check in the client).
