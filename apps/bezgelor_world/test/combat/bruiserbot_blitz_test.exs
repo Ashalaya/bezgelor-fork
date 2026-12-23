@@ -8,7 +8,7 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
   import BezgelorWorld.CombatCase
 
   alias BezgelorWorld.Spell.{DamageCalculator, Unit}
-  alias BezgelorWorld.Zone.Instance
+  alias BezgelorWorld.Zone.{Creatures, Instance}
 
   @pos {1000.0, 10.0, 1000.0}
   @bruiserbot 27_082
@@ -179,7 +179,13 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
       blitz(zone, engineer, other)
 
       eventually(fn -> taunt(zone, npc, bot) end, 5_000, "the foe the press found is not taunted")
-      assert flat(creature(zone, bot).entity.position, at) < 3.0, "the bot did not leap to the foe"
+
+      # The foe can move before the leap. Read both positions from the same zone tick.
+      creatures = zone_state(zone).zone_creatures
+      now = System.monotonic_time(:millisecond)
+      landing = Creatures.get(creatures, bot, now).entity.position
+      foe = Creatures.get(creatures, npc, now).entity.position
+      assert flat(landing, foe) < 3.0, "the bot did not leap to the foe"
     end
   end
 
