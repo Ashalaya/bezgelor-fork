@@ -2226,7 +2226,8 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
 
   # A VisualEffect row played on units or players with no spell: `{:visual_effect, who, visual_effect_id}`. It is a
   # keyframe of a cinematic (ServerCinematicVisualEffectAdd), and the client plays keyframes only inside one, so each is
-  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone.
+  # sent as a cinematic of its own with nothing else in it (no camera, no bars), to everybody in the zone; the effect of
+  # a unit spawned for one player (`only_for`) to that player.
   @visual_effect_ms 4_000
   defp apply_action(state, key, {:visual_effect, who, visual_effect_id}, _effect) do
     for guid <- units(state, key, who) do
@@ -2242,7 +2243,10 @@ defmodule BezgelorWorld.Zone.ScriptHooks do
         {:server_cinematic_complete, %World.ServerCinematicComplete{}}
       ]
 
-      for {_pg, %{connection: conn}} <- state.player_info,
+      creature = creature(state, guid)
+
+      for {pg, %{connection: conn}} <- state.player_info,
+          creature == nil or CreatureView.shown_to?(creature, pg),
           {opcode, packet} <- packets,
           do: Connection.send_packet(conn, opcode, encode(packet))
     end

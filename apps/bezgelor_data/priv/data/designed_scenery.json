@@ -4705,6 +4705,106 @@
    "role": "scenery",
    "basis": "Holoring 53 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube rLtFAZT1oQc (2018-11-13).",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5195.17,
+    -885.577,
+    -2320.95
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 26051,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. Left of her before the Chronicle House: Jabbithole's users saw him at (5195, -2320) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5194.95,
+    -885.577,
+    -2317.2
+   ],
+   "rotation": [
+    1.570796,
+    0.0,
+    0.0
+   ],
+   "area_id": 1121,
+   "display_info": 26055,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. Right of her before the Chronicle House: Jabbithole's users saw him at (5194, -2317) (whole metres), and the place is read from a recording of the live game (youtube p02b2-jlGXQ, 2016, 2:48) with the captured units round him as the scale.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5170.5,
+    -888.375,
+    -2299.5
+   ],
+   "rotation": [
+    -1.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1101,
+   "display_info": 26052,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5170, -2299) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is read from that recording.",
+   "provenance": "reference"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 36368,
+   "entity_type": 0,
+   "position": [
+    5169.5,
+    -888.313,
+    -2304.5
+   ],
+   "rotation": [
+    -1.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1101,
+   "display_info": 26053,
+   "faction1": 171,
+   "faction2": 171,
+   "level": 18,
+   "respawn_time_ms": 0,
+   "quest_id": 4926,
+   "role": "scenery",
+   "basis": "\"Calling the Arkship\" (4926): one of the Granok Troopers (Creature2 36368 'Granok Trooper - Galeras - Tract 4 Q4926 Cinematic Unit', shown while 4926 is achieved or completed, prerequisite 5681) who come with Sergeant Kara. One of two by the landing zone: Jabbithole's users saw him at (5169, -2304) (whole metres, so the middle of that square), and a recording of the beta (youtube nF19CfdTKoQ, 6:25) shows both. Height from the terrain; the facing is read from that recording.",
+   "provenance": "reference"
   }
  ]
 }

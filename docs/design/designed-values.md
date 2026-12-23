@@ -4709,6 +4709,25 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   nothing. The holdout (8924) is itself a stand-in at the totem, so a player who arrives before it is done gets it, then the step. Coming up to Laveka counts as before. Switch
   `laveka_totem_stand_in: false`. Where: `Quest.ObjectiveRules` (`@designed_credit_units`, `@stand_in_steps`),
   `Zone.Instance`. Status: designed, not checked in a client.
+- **Technician Nanci's scene in "Calling the Arkship"** (2026-12-23, 4926, step 6960). Talking to Nanci (18761) did the
+  step at once. A recording of the live game (youtube p02b2-jlGXQ, 2016, 0:31 to 0:49, read at a quarter second) shows a
+  scene first, and `Scripts.CallingTheArkship` runs it, in ms after her greeting 165147: the player's answer 165148 at
+  2,250 (a speech bubble only: the recording's chat has no line of it), her line 165149 at 5,000, the walk to WorldLocation2
+  13617 before the Radio Equipment at 7,500 (3.2 m/s, 10.4 m in 3.25 s), her line 165150 at 11,000, the shot 27300 "Q4926 -
+  Dominion Mortar" at 11,400 (its damage row waits 4 s, and she dies at 15,400), the step at 16,250. Ours: the shot is cast
+  by the "Q4926 - Calling Arkship - Invisible Unit" (18784) at the radio; the script kills her, as the spell has no telegraph
+  row to select her; she cannot be fought; her body goes 25 s after the greeting (the recording looks away before);
+  the scene is the player's own copy of her, and the world's Nanci stays out of the view of a player who has done
+  the step, until the quest is dropped. Status: reference (lines, order, times), derived (units and spell), designed (the rest).
+- **Sergeant Kara's company in "Calling the Arkship"** (2026-12-23, 4926). Four Granok Troopers (Creature2 36368, "... Q4926
+  Cinematic Unit", shown while 4926 is achieved or completed: prerequisite 5681) had no capture. Jabbithole's users saw them at
+  (5195, -2320), (5194, -2317), (5169, -2304) and (5170, -2299), whole metres with the rest cut off, and two recordings show
+  them: two beside Kara before the Chronicle House (youtube p02b2-jlGXQ, 2:46; nF19CfdTKoQ, 5:53) and two by the landing zone
+  (nF19CfdTKoQ, 6:25). Kara (18843) stands at (5193.95, -2318.95), her back to the wall, 1.1 m from the receiver location
+  13672: seen at (5193, -2318). The places by the wall are measured on the recording with the captured units as the scale; the
+  two by the landing zone are the middle of the square metre they were seen in, on the terrain. Which of the troopers' faces
+  each has is ours. Where: `designed_scenery.json`, `tools/designed_spawns/generate.py` (CORRECTED_PLACES). Status:
+  reference (who and where), designed (faces, the facing by the landing zone).
 - **Show and Tell runs as the retail recording shows** (2026-12-12, issue #925, GitHub #1585; it replaces the stand-in
   of 2026-12-10, a move into Radu's column, which players stopping at a talking distance never reached: report 2413
   on the 1.2.2 candidate). A recording of the quest on the retail servers ([Wildstar Show And Tell,
