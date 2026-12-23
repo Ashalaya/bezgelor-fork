@@ -54629,9 +54629,9 @@
    "creature_id": 54977,
    "entity_type": 0,
    "position": [
-    5037.263,
-    -829.66,
-    -3933.441
+    5089.6328,
+    -830.2781,
+    -3792.6746
    ],
    "rotation": [
     0.0,
@@ -54646,7 +54646,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9188,
    "role": "kill",
-   "basis": "objective 17668 marker WorldLocation2 43401 (kill of 1)",
+   "basis": "objective 17668 marker WorldLocation2 43401 (kill of 1); corrected by hand: WorldLocation2 43397 (radius 1), the first entry of the step's QuestDirection 2006, in the inner hall of the Queen's Den, where a recording of the retail quest shows her and Jabbithole's users saw her (54 sightings); the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -54654,12 +54654,12 @@
    "creature_id": 56364,
    "entity_type": 10,
    "position": [
-    5040.263,
-    -827.987,
-    -3933.441
+    5077.6484,
+    -831.2731,
+    -3796.3511
    ],
    "rotation": [
-    0.0,
+    -1.468559,
     0.0,
     0.0
    ],
@@ -54671,7 +54671,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9188,
    "role": "activate",
-   "basis": "objective 17669 marker WorldLocation2 43401 (activate of 1)",
+   "basis": "objective 17669 marker WorldLocation2 43401 (activate of 1); corrected by hand: WorldLocation2 43573 (radius 1), the first entry of the step's QuestDirection 2022, on the floor of the Queen's Den's inner hall, where Jabbithole's users saw it, facing as that row does; the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -54701,40 +54701,15 @@
   },
   {
    "world_id": 1061,
-   "creature_id": 56098,
-   "entity_type": 0,
-   "position": [
-    5095.0,
-    -831.0,
-    -3822.5
-   ],
-   "rotation": [
-    0.0,
-    0.0,
-    0.0
-   ],
-   "area_id": 0,
-   "display_info": 27880,
-   "faction1": 170,
-   "faction2": 170,
-   "level": 50,
-   "respawn_time_ms": 0,
-   "quest_id": 9191,
-   "role": "receiver",
-   "basis": "Jabbithole's database (its users' copy): the median of 2 sightings of the creature in world 1061, all within 25 units (Jabbithole creature 26614)",
-   "provenance": "reference"
-  },
-  {
-   "world_id": 1061,
    "creature_id": 56175,
    "entity_type": 10,
    "position": [
-    5035.051,
-    -830.607,
-    -3931.414
+    5104.9741,
+    -831.9257,
+    -3803.1572
    ],
    "rotation": [
-    0.0,
+    1.67086,
     0.0,
     0.0
    ],
@@ -54746,7 +54721,7 @@
    "respawn_time_ms": 60000,
    "quest_id": 9191,
    "role": "activate",
-   "basis": "objective 17629 marker WorldLocation2 43401 (activate of 1)",
+   "basis": "objective 17629 marker WorldLocation2 43401 (activate of 1); corrected by hand: WorldLocation2 43394 (radius 1), the first entry of the step's QuestDirection 2021, on the floor of the Queen's Den's inner hall, where a recording of the retail quest shows it and Jabbithole's users saw it, facing as that row does; the marker is the way in",
    "provenance": "derived"
   },
   {
@@ -62035,6 +62010,12 @@
    "reason": "no quest it follows with a receiver location, not its own receiver, no objective marker"
   },
   {
+   "creature_id": 56098,
+   "role": "receiver",
+   "quest_id": 9191,
+   "reason": "BezgelorWorld.Scripts.EightLeggedHeelTurn spawns him for the player who frees him (GitHub #3060)"
+  },
+  {
    "creature_id": 56166,
    "role": "giver",
    "quest_id": 9203,
@@ -62050,7 +62031,7 @@
    "creature_id": 56244,
    "role": "receiver",
    "quest_id": 9188,
-   "reason": "no receiver location in Quest2, and no other source row"
+   "reason": "BezgelorWorld.Scripts.EightLeggedHeelTurn spawns her for the player who frees her (GitHub #3060)"
   },
   {
    "creature_id": 56272,

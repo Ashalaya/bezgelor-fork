@@ -1037,7 +1037,8 @@ Within each area the most gameplay-relevant entries come first.
   lasts until removed; a cast that opened a threshold window (Relentless Strikes,
   Charged Shot) waits for the window's close, and a cast waits for the casts its
   Proxy effects started (Leap's press, jump and landing end together after the
-  landing). Instant hits finish at once. Basis:
+  landing). Instant hits finish at once, and so does Web Slinging (61382), whose thread the client draws until the
+  Finish ("Who is freed in An Eight-Legged Heel-Turn"). Basis:
   the client drops a spell object only on Finish, Interrupted, the last target's
   BuffRemove, a failed CastResult or the caster's removal (no timeout); Finish
   (0x14053e1b0 reason 8) detaches the visuals without stopping them (0x14053ff40)
@@ -3953,7 +3954,8 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   back when it does (`Zone.VisibilityGates`, `Zone.Instance` `refresh_gates/2`, `CreatureView.enter_world/3`).
   Only gates of quest conditions are applied (QuestState 6, QuestObjective 68, IsObjectiveActive 43, the
   objective progress types 22, 23, 33-36, and nested prerequisites of those); a gate with any other condition
-  (a level, a faction, a public event) is not, and its unit stays in view as before. In the levelling worlds
+  (a level, a faction, a public event) is not, and its unit stays in view as before unless `Zone.VisibilityGates`
+  has a gate of its own for it. In the levelling worlds
   that is 2,186 captured spawns of 473 creatures and 180 designed spawns of 148. Units spawned after the zone
   loads (scripts) are not gated unless their creature has a spawn at load; a unit spawned for one player alone
   (`only_for`) is not hidden from them by these gates (2026-12-22, #1441). Basis: the client table (derived);
@@ -4497,7 +4499,10 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   up (Default_Stand 150 in place of Default_BasePose 210) and the freeing spell 31094 renames it
   "Scanbot". The client has no transition between the two poses (ModelSequenceTransition) and
   the spell's visuals are sounds, so the tables give no length to wait for; the 2 s are ours.
-  Where: `zone/instance.ex`
+  A unit whose activate spell plays a visual on it (a Fluff row on the target with a duration of
+  up to **2 s**; the limit is ours) is hidden no sooner than that after its use: the cocoons of "An
+  Eight-Legged Heel-Turn" (56175 and 56364) after 1 s.
+  Where: `Spell.Caster` `unit_activated/3`, `zone/instance.ex`
   `hide_spent_unit/4`, `show_gate_changes/5`, `protocol/creature_view.ex`. Status: designed.
 - **A door is never spent: a unit whose own activate spell moves the player stays in view** (2026-12-15, report 2757
   on 1.2.3, "Portside of Starboard" 5578, Whitevale). The Hull Door of Fortune's Fool (24438, Spell4 38645: Activate and
@@ -4805,6 +4810,49 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
     dagun along with them, which everybody sees.
   Where: `Scripts.ReleaseTheHounds`, `zone/pets.ex` `companion/4`, `zone/instance.ex` `hide_spent_unit/4`. Status:
   reference (what the recording shows), derived (which dagun comes out), guess (the designed values).
+- **Who is freed in An Eight-Legged Heel-Turn** (2026-12-23, #3060): Kit Brinny (56244), who takes "An Eight-Legged
+  Heel-Turn" (9188, The Defile) in, stood in no world, so the quest could not be handed in. Corrigan Doon (56098), who
+  takes the Dominion's twin 9191 in, stood in the den for everybody, freed or not.
+  - From [a recording of the Dominion's twin 9191](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4576) (2018, at a
+    twelfth to a full second), whose captive is Corrigan Doon: the Sticky Ball of Spider Silk (56171) below the den swings
+    the player up to its mouth in 8.7 s, a thread for half a second every 2 s and a flight after each; he stands where the
+    cocoon was 0.8 to 1.0 s after it opens, while it bursts (sent as the cocoon opens, they are seen
+    0.8 s later in the client, so nothing is waited for); at the hand-in he fades out, and not half a second later his
+    parting line stands over the same place; about 4 s after the hand-in he runs past the player towards the way out; Syra, Queen of the Direweb (54977), speaks as
+    the fight starts (615344) and as she dies (615349).
+  - Derived: the way up: the ball's spell (62633) counts the use and signals the server's script, and moves
+    nobody; Web Slinging (61382, "Q9191") has the
+    thread, a cast of 500 ms and a ForcedMove of 2000 ms to a unit of target group 8438, the ball 54984, of which four
+    captured spawns lead from below to the den's mouth: the player casts it at each, from the lowest up. The
+    client offers the ball to a player with 9188 or 9191 accepted or completed, or 9534 accepted (Creature2 56171,
+    prerequisiteIdAnimState 26611), so the ball is never spent, as a door is not: who dies in the den finds it again.
+    That a used unit whose own spell plays a visual of up to 2 s on it (a Fluff row with a duration: 5 activation
+    spells, 7 creatures; the limit is ours) is hidden no sooner than that visual is over: the cocoon's burst, 1000 ms.
+    The places of Syra and the cocoons, the first entries of the steps' QuestDirections (WorldLocation2 43397, 43573 and 43394), where Jabbithole's users saw them too; that Kit and Doon are there from the last step
+    until the hand-in, also for a player who comes back: their visibility prerequisites (Creature2, 26171 and 26022)
+    ask for that step done, the quest's faction and the quest not completed; that a second creature of each, without
+    that prerequisite, runs: 56737 "Kit Brinny Runner" and 56736 "Corrigan Doon runner"; Kit's line 536689, the text
+    after her runner's name as 536683, which the recording shows, comes after his; that the Dominion's cocoon (56175)
+    is out of view once the quest is achieved: its prerequisite 26021 asks for the last step not done and for the
+    Dominion, and a gate with a faction condition is not applied (above, "Quest-state copies of an NPC"), so it has
+    one on the quests alone.
+  - Guess: that the Exile quest plays as its twin does; that a player who comes back finds them
+    0.9 s after entering; that the runner starts
+    3.3 s after the hand-in, at 6 m/s (4 m along its way at about 4 s, when Doon passes the player in the recording;
+    that the player stands 4 m off is assumed), and goes through the den's eastern passage to its mouth, where they
+    are gone (the recording loses sight of Doon half a second after he passes the player; Jabbithole's users saw Doon
+    at one place in that passage and Kit at two further on); that each player who frees one has a copy of their own,
+    which no other player sees; that they start no fight and no spell damages them.
+  - Derived: the two Direweb Weavers (54938) on the way from the den's mouth to Syra (`designed_scenery.json`): the
+    recording shows one with each pair of Chittering Direwebs there, the capture has the pairs only, and Jabbithole's
+    users saw Weavers at both places. In the passage the recording has the Weaver where the capture has the farther
+    Chittering, and a Chittering where the Weaver stands now; the captured ones keep their places. They count for
+    "Eight Legged Pests" as any other Weaver does.
+  Where: `Scripts.EightLeggedHeelTurn`, `Spell.Caster` (`unit_activated/3`, `finish_hold/1`), `Zone.Instance`
+  (`used_look/4`, `used_unit_done?/4`), `Zone.VisibilityGates` (`@designed`), `CORRECTED_PLACES` and `SCRIPT_SPAWNED`
+  of `tools/designed_spawns/generate.py`. Status: reference (what the recording shows), derived (the way
+  up, how long a used unit's visual keeps it in view, the places, the two Weavers, Kit's line, who runs, until when they
+  are there, the cocoon's gate), guess (the rest).
 - **Approach steps above level 15, listed** (2026-12-09, reports 1059, 1457, 934, 1836): "Check on Research Assistant
   Jayna" (Taken Away 4508, QuestObjective 6159) and "Listen to Varonia Cazalon" (Trial of Courage 6339, 9737 and 14639)
   are ActivateEntity steps on units the client offers nothing on (no activate spell, prompt or gossip), the shape the
@@ -7595,8 +7643,9 @@ places them from the client tables into
 position can be read and edited; `BezgelorWorld.DesignedSpawns` loads it and
 `Zone.Creatures` spawns the entries with the captured ones). Re-run the tool
 after changing a rule below. Every entry's `label` says which rule gave its
-position; the tool's `unplaced` list names the creatures it could not place
-and why. A creature it would list unplaced that Jabbithole's users saw for that quest stands at the
+position; the tool's `unplaced` list names creatures one of its rules could not place,
+and why, and the quest units in `SCRIPT_SPAWNED` (a map script spawns them). A creature it would
+otherwise list unplaced that Jabbithole's users saw for that quest can stand at the
 median of those sightings (`jabbithole_positions.json`, `tools/ground_truth/jabbithole_positions.py`,
 provenance reference; 2026-12-05): kept only when all the sightings in the world lie within 25 units,
 and placed with no area. Checked against the client: for 180 creatures the tool places from markers

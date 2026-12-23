@@ -5351,6 +5351,56 @@
    "role": "scenery",
    "basis": "Calmwater Lightning-Bringer who plays one of the three gongs on the south side of the Calmwater Commune's ritual circle (GitHub #2586), where Jabbithole's users saw him (whole metres, cut; Datacube creature 12392). A recording of the retail quest The Calmwater Ritual (youtube F2_qgcXwiBA from 43:45, 2018) shows a Pell at each gong, his back to the crystal, a mallet in each hand. The captures have three other Lightning-Bringers of the commune (Creature2 26188, action set 1275 'RH drums', 'LH Drums') and none of these. That he faces away from the crystal's centre is our placement; StandState 6, in which the client shows him playing with the mallets, was found by trying the states in a client.",
    "provenance": "reference"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54938,
+   "entity_type": 0,
+   "position": [
+    5040.5,
+    -830.45,
+    -3924.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 22961,
+   "faction1": 1275,
+   "faction2": 1275,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Direweb Weaver, the third of the group of two Chittering Direwebs (54937, captured) in the mouth of the Queen's Den, as a recording of the retail quest An Eight-Legged Heel-Turn shows it; the capture lacks it. Stands where Jabbithole's users saw a Weaver (5040, -3924); floor height from the client's geometry; facing and respawn as the captured Weavers'",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 54938,
+   "entity_type": 0,
+   "position": [
+    5097.0,
+    -830.608,
+    -3867.0
+   ],
+   "rotation": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 3019,
+   "display_info": 22961,
+   "faction1": 1275,
+   "faction2": 1275,
+   "level": 50,
+   "respawn_time_ms": 300000,
+   "quest_id": 0,
+   "role": "scenery",
+   "basis": "Direweb Weaver, the third of the group of two Chittering Direwebs (54937, captured) in the eastern passage of the Queen's Den, as a recording of the retail quest An Eight-Legged Heel-Turn shows it; the capture lacks it. Stands where Jabbithole's users saw a Weaver (52 sightings within 15 m); floor height from the client's geometry; facing and respawn as the captured Weavers'",
+   "provenance": "derived"
   }
  ]
 }
