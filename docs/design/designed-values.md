@@ -1542,6 +1542,36 @@ Within each area the most gameplay-relevant entries come first.
   Where: `zone/creature_combat.ex` `taunter/3`, `zone/creatures.ex` `apply_aura/5`.
   Status: designed (forced targeting and stale threat eligibility), reference
   (threat match).
+- **A Taunt puts its caster on the threat list** (GitHub #2278). Code Red deals no damage, so the Engineer was
+  never on the list: an idle creature ignored the Taunt, and a fighting one forgot them as it ended. A caster not
+  on the list joins it with 1 threat, the least there is, since a plain Taunt does not match threat; an idle
+  creature enters combat with the caster as a hit would make it (100). Not when the creature takes no damage (it is
+  invulnerable or running home) or does not fight. Basis: the client's Taunt text and rows give no amount for a caster
+  who is not on the list, and we have no recording of one. Where: `zone/creatures.ex` `taunt_aggro/4`. Status: guess
+  (that the caster joins, and the 1).
+- **On equal threat a creature keeps its target,** else it takes the lowest guid. An Intimidate leaves the tank and
+  the leader with the same threat, and the creature went to whichever guid came first. Basis: no client row says
+  what retail did on a tie, and we have no recording of one; keeping the target is the choice that moves no creature.
+  Where: `bezgelor_core/ai.ex` `highest_threat_target/1`. Status: guess.
+- **Hyper Wave's threat buff raises threat generation, not the Focus cost.** Its nine rows (178272-178280) name
+  property 135, FocusCostModifier; the tooltip says "increase Threat generation by N%" and prints the same rows' amount
+  (1% at tier 1 to 9% at tier 9), an Engineer has no Focus, and every other threat buff names 132. The rows are read as
+  132. Basis: the client's tooltip over the row. Where: `spell/property_modifiers.ex` `property/1`. Status: derived.
+- **Landing a Taunt or an Intimidate on a creature is proc trigger 182.** Basis: derived (the tooltips of the Engineer
+  AMPs 43189, an absorb, and 57446, Dirty Tricks, whose rows have it). Fired for those two; the Catch-22 rune (82070) has
+  it too and is "Disabled while in PvE instances", so it stays off. The Fearless rune (82021) says "Casting a Taunt or
+  Intimidate" and listens to its caster's casts of group 629. Where: `spell/procs.ex`. Status: derived.
+- **Blunder (Dirty Tricks) adds its 15% to the deflect roll of its holder's attacks,** after Strikethrough has reduced
+  the victim's own deflect, so Strikethrough does not reduce it. Basis: the tooltip ("Adds 15% chance to be Deflected");
+  the order is ours. Where: `spell/forced_action.ex`, `spell/damage_calculator.ex`. Status: designed.
+- **Code Red's siphon and Tactical Retreat's threat drop reach the units round the caster.** Both are spells the
+  ability casts on its player (41602 and its tiers, ThreatTransfer; 34298, ThreatModification) whose rows aim at
+  telegraph targets, with no telegraph, only AoE target constraints: 15 m and the 2 closest, 10 m and the 10 closest
+  (derived). The cast takes them round the player by the rule below (a player's threat cast at no unit). The siphon
+  counts allied players only, in the group or not: a pet or a friendly creature has no threat to give. Basis of that:
+  the row's constraints name a count and a distance and no group; we have no recording of whose threat it took. Where:
+  `spell/aoe_targets.ex` (`:threat_givers`). Status: derived (15 m and 2, 10 m and 10), guess (the two nearest allied
+  players, grouped or not).
 - **Analyze Weakness on player death:** only unexpired Analyze Weakness death
   listeners (Spell4Effects 231582 through 231590) dispatch on a real player
   death, before timed auras are cleared. The Stalker who applied the mark must
@@ -1748,6 +1778,69 @@ Within each area the most gameplay-relevant entries come first.
   non-player caster (GameFormula 712). Level 20, base Assault Power: a Phantom hits for about
   60 before mitigation (57 on its own). Applies to every class pet (bots, Geist). Where:
   `zone/pets.ex`, `zone/instance.ex` `update_creature_caster/3`. Status: designed (owner's call).
+- **The Bruiser Bot's Blitz casts what its tooltip says.** Its button's spell (Spell4Base 21192: 35501,
+  56334-56341) has only a visual row. Two links are restored, each in the tier of the spell before it: the button's
+  spell casts "Player Cast - Blitz" (base 34410) at the unit it took, which interrupts (83018) and has the bot cast
+  its leap; the leap (base 21195) casts "Proxy Damage" (base 55469), whose proxy is the damage and the Taunt (51322,
+  56367-56374), taken round the bot by its constraints (5 foes, 5 m). Basis: tooltip 281281, which names the rows of
+  83018 and 51322. The command takes one foe of its lane (constraints 404: the closest); cast at the unit the button
+  took it takes that one (`bot_command?/1`; Barrage's too), so the target is always interrupted, with the foes round it
+  that 83018's constraints choose (5 in all, 5 m). A button that took no unit casts its command on the caster, as every
+  bot command did before (#2765).
+  Where: `spell/designed_links.ex` (`@bot_commands`, `@aimed_commands`, `@blitz_leap`), `spell/caster.ex`. Status:
+  derived (the links, the numbers of the rows), guess (a button that took no unit).
+- **The Artillerybot's Barrage casts what its tooltip says.** Its button's spell (Spell4Base 34051: 51365,
+  56267-56274) has only a visual row. It casts "Player Cast - Barrage" (base 20884) of its tier at the unit it took,
+  which has the bot channel its target finder (49502, 56283-56290: a pulse every 0.5 s for 3 s), and each pulse casts
+  the hit on 10 foes round the target (34589). Basis: tooltip 465895, which names 34589, 49502 and the damage row 71574
+  of 35548. The hit area is the spells' 7 m circle (TelegraphDamage 675). Where: `spell/designed_links.ex`. Status:
+  derived (the link, the numbers of the rows).
+- **A bot is sent at the player's target only when that is a foe in reach.** A bot's button (PetCastSpell, effect 111)
+  takes the selected unit when its owner may hurt it (`Spell.Caster.damageable?/2`: alive, a foe) and it is within the
+  button's range, in view and in line of sight (Blitz 25 m, Barrage 30 m, the client's Spell4 rows of the summon's
+  spell4IdPetSwitch); else the unit the press took. With a friend, a corpse or a far unit selected the button still
+  finds a foe in its lane, and the bot's own spells reach 1000 m. Basis: patch note 2015-05-05 (it
+  fixed pets "not attacking under certain circumstances, when owning player is targeting a friendly player rather than
+  an enemy"). Where: `spell/caster.ex`
+  `bot_target?/4`, `aimed_command/4`, `zone/instance.ex` `pet_cast_target/5`. Status: derived (the ranges), designed
+  (what is taken instead).
+- **A bot's telegraph with targetTypeFlags 0x4 takes no targets.** The client draws such a row on every unit its
+  ServerSpellGo lists as a telegraph target (flags 0x4; WildStar64.exe 1.7.8.16042, 0x140541a83 and 0x140541ab5); the
+  server used it as an area round the caster, so the target finder hit only foes within 7 m of the bot. About 40
+  creature spells have such rows and are unchanged. Where: `spell/caster.ex` `telegraphs/3`. Status: derived (what is
+  drawn), guess (that it takes nothing).
+- **The creatures a bot's Taunt holds attack the bot.** For the Taunt's 4 s the bot is their target; it is on no threat
+  list, so they then go back to their highest threat, and its damage stays its owner's threat. Basis: the Taunt's
+  caster is the bot (its row reduces damage to everyone else); a player's account of retail. The 4 s are the row's.
+  Where: `zone/creatures.ex` `with_taunting_pet/4`. Status: guess (that the bot is attacked, and that it is on no threat
+  list).
+- **An Engineer's bot can be attacked, and takes 10% of area damage.** A damage row that does not aim at the cast's
+  primary target (targetFlags without 0x2) counts as area damage; a creature's auto-attack aims at it and does its full
+  damage. Basis: a player's account of retail: bots were quite tanky to area attacks, so that one lagging behind its
+  owner was not killed in one hit, and less so, but serviceable, against auto-attacks. No client row or patch note
+  found gives a share. The other class pets take no attack. Where: `spell/damage_calculator.ex` `area_multiplier/2`,
+  `spell/unit.ex` `attackable?/1`. Status: guess (the 10%, what counts as area damage, that creatures can
+  attack a bot at any time).
+- **A pet counts as its owner between players.** Another player, or another player's pet, can hurt or control it only
+  where it can hurt its owner: the opponent of an active duel (`Zone.Duels.hostile?/2`) and the other team of a running
+  match (`Pvp.Combat.hostile?/2`). In the open world and within a group nobody is a pet's foe by faction, as no player
+  is another's. The same rule holds the other way for what a pet's own spells may hurt. In a match a pet has its
+  owner's team faction. Creatures fight an Engineer's bot as before. Basis: the client's nameplate and target frame
+  color a pet by its owner's flag and group (`Nameplates.lua`, `TargetFrame.lua`); patch notes 2014-05-21 ("Class Pets
+  now respect their Master's PvP Offense and Defense"), 2014-11-11 (friend or foe fields attack "engineer bots of the
+  correct faction") and 2015-02-03 ("Hostile players or player pets in instanced pvp"). Not modelled: a bot attacking a
+  player by itself, and its owner's PvP Defense on a hit it takes. Where: `zone/pets.ex` `with_owner_side/2`,
+  `faction.ex` `units_hostile?/2`, `zone/instance.ex` `damage_impact_allowed?/4`. Status: derived (a pet follows its
+  owner's PvP state), designed (never in the open world: the server has no PvP flag).
+- **A bot's health is its owner's maximum health at the summon,** and is full again when the owner is out of combat.
+  Its Creature2 gives none (archetype 18 multiplies health by 0; the fallback was 1,350 at level 50). Basis: guides of
+  2013 and 2014 say that bots scale with the Engineer's stats and describe them as another pool of health; no source
+  gives the share. Where: `zone/pets.ex` `with_owner_health/2`, `recover/4`. Status: guess (all of the owner's health,
+  the refill out of combat).
+- **A bot at 0 health is gone and can be summoned again at once** (its button's 1 s cooldown, from the client). Basis:
+  AMP text 531897 ("Taking damage that kills your bot"). A guide from before launch gives a 15 s cooldown on a bot's
+  death; no client row has it, so it is not applied. Where: `zone/pets.ex` `died/3`. Status: guess (no wait after a
+  bot's death).
 - **A pet attacks only what its owner's own spells could hurt** (the owner's rule C4: "bots attack only
   what the player could attack", until a source turns up): on the attack order and in every stance, the
   target must pass `Spell.Caster.damageable?/2` for the owner (an attackable unit, `Spell.Unit.attackable?/1`,
@@ -3629,8 +3722,8 @@ table or NF data has drop rates) and **to tune**.
   `@class`, `spell/vital.ex` `@regenerating`, `initial/1`. Status: reference
   (a retail player's account; rate), designed (start full).
 - **Class resources refill every 500 ms** (2026-12-13, GitHub #2012, report
-  2571): Focus, Suit Power, Spell Power, Endurance, Dash, a Medic's Actuators and
-  the builder drains are applied every two zone ticks, in half-size steps, so the
+  2571): Focus, Suit Power, Spell Power, Dash, a Medic's Actuators and the
+  builder drains (Endurance has its own 100 ms step, below) are applied every two zone ticks, in half-size steps, so the
   rates per second above are unchanged and a bar moves twice a second (before:
   once a second, one step, so Suit Power looked slow). 500 ms is the shields' own
   step (ShieldTickTime, property 177); the client tables give none for class
@@ -3699,9 +3792,9 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   `spell/vital.ex` `@regenerating`, `protocol/map_entry.ex` `entity_spawn/3`.
   Status: NF-default.
 - **Endurance's base regeneration is a share of the maximum every 100 ms:**
-  NF's seed 0.0225 (property 16) of 500 is 11.25 every 100 ms, 112.5 a second
-  on the zone's 1 s resource tick, a full sprint meter from empty in about
-  4.4 s (five ticks). Basis: retail timing, not client data. Fuzznip timed the
+  NF's seed 0.0225 (property 16) of 500 is 11.25 every 100 ms, 112.5 a second,
+  a full sprint meter from empty in about 4.4 s. Basis: retail timing, not
+  client data. Fuzznip timed the
   server's refill at about 44 s from empty and old retail recordings at about
   4.4 s ([PR 447 comment](https://github.com/jrimmer/bezgelor/pull/447#issuecomment-7369133747)).
   Only the seed is read per 100 ms, before aura modifiers: flat modifiers keep
@@ -3710,9 +3803,23 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   the timing covers the base meter only; percentages scale the whole rate;
   Daze's flat -1.0 still stops it. The refill is faster than a held sprint
   drains a full meter (5 s), as in the recordings. Where: `spell/vital.ex`
-  `regen_base/1`, `zone/player_resources.ex` `regen/5`. Status: reference
+  `regen_base/1`, `zone/player_resources.ex` `regen_endurance/3`. Status: reference
   (the 4.4 s refill, a community timing of retail recordings); designed (the
-  1 s step, and the flat modifiers' per-second reading).
+  flat modifiers' per-second reading).
+- **Endurance is added and sent every 100 ms while it refills** (11.25 of 500 a
+  step; the other resources stay on the 500 ms resource tick). The zone runs a
+  100 ms timer only while a player's Endurance is below its maximum and not
+  blocked (a held sprint, Daze); the 250 ms tick starts it, so a refill begins
+  up to 250 ms after it may. Basis: the client does not regenerate Endurance
+  itself. Its only writer of the stat is the stat-update handler (0x1403d9a60,
+  which fires `SprintEnergyUpdated` through 0x140429cb0), the update carries a
+  value and no rate, and the stock `SprintMeter.lua` slides the bar to each new
+  value at one maximum a second (`SetProgress(nRunCurr, nRunMax)`), so 56.25
+  every 500 ms slides for about 0.1 s and stands for 0.4 s. The period is the one the base
+  rate is a share of; a community report says retail's meter moved about every
+  100 ms. No capture of retail's update interval has been found. Where:
+  `zone/instance.ex` `@endurance_tick_ms`, `regenerate_endurance/1`. Status:
+  derived (the client shows only what it is sent); guess (retail's interval).
 - **Dash regenerates 4.5% of its maximum every half second** (a community
   contribution): 18 per second, one dash back in about 5.5 s, a full bar in
   about 11 s, applied on the zone's 1 s resource tick (18 at once), in and out
@@ -14058,12 +14165,23 @@ ListType 0) and NF's (the residence property 35, "<name>'s House", the
 Construction Yard on plot 0, 100 decor per message, the random list of 50)
 are not listed.
 
-- **A character owns a residence from level 14**, created at the first map
-  entry at that level (or by `!house`, a visit home or an admin action);
+- **A character owns a residence from level 14**, created when it reaches
+  that level (or, at any level, by `/c house` or an admin action);
   ServerHousingBasics carries its id, which makes the House recall entry and
   the Stuck window's Home button appear. NF creates it on the first teleport
-  there and has no level. Basis: period knowledge (housing opened at 14).
+  there and has no level. Basis: the client's text 753893 ("When you reach
+  level 14, a Protostar employee will contact you and instruct you to visit
+  your capital city in order to get your own house").
   Where: `Housing.min_level/0` (`config :bezgelor_world, :housing_min_level`).
+  Owning the residence is the unlock, not the level: retail also sold a house
+  before 14 (the same text goes on to the In-Game Store), so the ways home
+  check the residence alone. Below 14 without one, nothing the player does makes
+  it (`Housing.own_residence/2`, #1687): a decor item used stays in the bags and
+  Take me home from another residence leaves the player there, both with the
+  client's "You are not a homeowner." (result 5); a visitor who logs in after
+  the host's residence closed appears where it came from. The client has the
+  text and the result; that retail answered these two requests with it is our
+  choice.
   Status: designed; client check.
 - **One zone instance per residence (instance owner `{:residence, id}`),
   joined by visitors, exempt from the instance creation limit, unloaded 600 s
@@ -15601,10 +15719,9 @@ Nexus Survival Kit, had been salvaged into materials).
   a housing decor (Item2HousingDecor), and the opening sends the decor
   straight to the crate (the recording says "sent to your Crate"); only
   the pack's own two decor items go there, decor from any other bag stays
-  in the bags. Side effect, kept as `add_item_to_crate` already works for
-  any decor item: the crate step makes the opener's residence when the
-  character has none. When the crate refuses (the owned-decor limit is
-  reached) the item stays in the bags. Hats: seen only at level 50 and for
+  in the bags. When the crate refuses (the owned-decor limit is reached,
+  or the opener has no residence yet, below level 14) the item stays in
+  the bags. Hats: seen only at level 50 and for
   light and medium armour (Merrymaker's Cover, Reveler's Cap, Reveler's
   Cover). Inferred from the item rows (provenance guess, basis Item2 85494
   to 85528): heavy armour has the Carouser's Cap and Hat (no Cover exists
@@ -17216,6 +17333,11 @@ rules**; everything below is ours.
   report). Where: `Storefront.loyalty_per_premium/0`, config
   `storefront_loyalty_per_premium`. Status: reference (rate), designed (Omnibits,
   free mode).
+- **The Cute & Cuddly Pack (offer 2630) costs 1,350 Omnibits, or 2,700 Protobucks.** Basis: the Omnibit price is the one
+  of an old private server's price list (NexusForever's store SQL of 2019-05-21), whose own source is not known to us.
+  The retail captures the catalog was read from have the offer for Protobucks only, as 20 others, which stay so.
+  It is half of the Protobuck price, as for 450 of the 459 offers that retail sold in both. Where: `store_catalog.json`,
+  offer 2630. Status: guess (the Omnibit price), user decision (2026-12-22), reference (the Protobuck price).
 - **A failed purchase sends only the failed result**; a free purchase still sends
   the currency grant (balance unchanged), because the UI waits for it. Status: designed.
 - **Purchases work at the character list** (no character: nothing is bound).
@@ -18298,6 +18420,14 @@ its own label and basis.
   health; its 1000 % row is for a Bloodsucker Flea only.** Derived: the 1000 %
   row's prerequisite 26328 holds through IsCreature 16168/26327 (the fleas);
   the server now checks those two, before it let the row land on players.
+  The cage and the flea are both of faction 691, so the spell is one of the few
+  whose damage lands on a friendly unit (`Spell.Caster` `@friendly_damage_spells`;
+  GitHub #2733).
+- **Grond's fleas follow up to 90 m from where their fight began, as he does,
+  not the 40 m of an ordinary creature.** Basis: guess (they are there to be led
+  into a cage, and a flea that ran home half way could not be: GitHub #2733); no
+  source gives their range. Where: `Scripts.RuinsOfKelVoreth` `@flea_leash`.
+  Status: to tune.
 - **Bone Cages: 79, at every place one was seen in the Jabbithole archive, in
   the Blood Pit from the start of the run to its end; a player or Bloodsucker
   Flea within 2.5 m is clamped (Bone Clamp 40784, Stun 3.5 s) and the cage is
@@ -18886,6 +19016,14 @@ way a mechanic is built are ours.** Every phase, ability and spawn carries its o
   the 2 m, the anchor's health (its own Creature2
   row at the boss's level) and that a script places the units instead of the crowd-control states themselves. Where:
   `Scripts.ProtogamesAcademy.Cycle` (`land/2`, `watch/1`), `extra.cycle.variants`. Status: guess.
+- **Invulnotron never auto-attacks on normal, shielded or not: his casts are all he does** (`"auto_attack"`
+  `"normal": false`). On veteran he keeps the swings the client names for him (Smash 80564, Bash 80565). Basis: guess
+  (a tester's report, GitHub #2305: he swung at the player who held his attention while shielded); derived for the
+  kits (the only "e4342 - Invulnotron - Auto Attack" rows of Spell4 are the two veteran ones; with `true` he swung
+  with the attack of the model his appearance draws, his Creature2 rows naming no model info). He casts nothing at
+  his target, so he gets no `engage_range`, and he stands still as before (`stationary`). Where:
+  `protogames-academy.json` (`invulnotron`, `script.encounter.auto_attack`). Status: guess (normal, no swings); user
+  decision (2026-12-22: veteran keeps the client's two).
 - **A Protogames Academy boss appears already in combat with the nearest living player** (Wrathbone when his scene
   lets him go; Gromka when Phineas's line ends), **except Iruki Boldbeard and Seek-N-Slaughter, who appear out of combat,
   the first time and after a wipe, and are pulled as any creature is: someone comes within their aggro range or strikes
@@ -21839,12 +21977,17 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   in the live event's file instead (`BezgelorWorld.LiveEvents.spawn_defs/1` puts them up and takes them down).
   Status: designed.
 - **Dicey Deliveries' bar** (2026-12-22, GitHub #2937; 9758, 9759). The uniform's spells 76240 and 76588 show
-  ActionBarShortcutSet 1574 and 1575 with the slot word 1. In the client's slots 1 is the engineer's pet bar, and the
-  stock add-ons draw it for no other class (ActionBarShortcut.lua:11 skips slots 1 to 3, ClassResources.lua:79 makes the
-  pet bar for an engineer). These two sets go to the FloatingSpellBar (7), as the rows with word 0 do. The other 94 rows
-  with word 1 go to the VehicleBar (0), in the action bar's place, as retail recordings of two of them show (Tower
-  Defender, Making It Snow). No recording of these two was read: 7 is chosen because every class sees it and the action
-  bar stays. Where: `Spell.AuraEffects`. Status: designed.
+  ActionBarShortcutSet 1574 and 1575 with the slot word 1. As all 96 rows with that word, they go to the VehicleBar (0):
+  the bar stands in the action bar's place while the uniform is on. Basis: the client's rows, and retail recordings of
+  other suits (Tower Defender, Making It Snow); no recording shows Dicey Deliveries itself. Until 2026-12-22 these two
+  floated (7) beside the action bar, the only exception. Where: `Spell.AuraEffects`. Status: derived (the slot), user
+  decision (no exception for these two).
+  **The player's own bar comes back when the uniform goes off:** by "Remove the Outfit", and by itself when the quest is
+  handed in, dropped or failed (before, the uniform stayed on). A player who leaves the zone or logs out
+  is told that the slot is empty, as for the bar of any suit, since an aura is not carried from a zone. Death does not
+  take the uniform off ("Auras at death"), so its bar stays with it. Basis: a player without their own abilities has to
+  get them back; the client has no row that ends the uniform with the quest. Where:
+  `Scripts.DiceyDeliveriesUniformOff`, `Zone.Instance` `bars_left/2`. Status: guess.
   A gift given to its recipient counts one delivery; the same recipient counts again after its spawn's respawn time
   (30 s), though it never leaves; a wrong gift counts nothing. Which gift is whose is derived (the prerequisite of the
   gift's SetBusy row names one creature). "Remove the Outfit" (76759)
@@ -21914,8 +22057,9 @@ Eldan Teleporters (`docs/research/2026-10-14-exo-lab-teleporters.md`). Where:
   `zone/player_quests.ex` `ride_kept?/4`. Status: designed.
 - **A ride's bar goes before a suit's in the VehicleBar** (2026-12-22). The rocket bike's set 320 and the blimp's 249
   stay up while the ride lasts, whatever ActionBarSet aura comes or goes, and the aura's bar is sent again when the ride
-  ends: the bar is how the pilot acts. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
-  (`shown_bar_set/2`). Status: designed.
+  ends: the bar is how the pilot acts. A pilot who leaves the zone or logs out is told that the slot is empty, once, as
+  for a suit's bar, since the ride stays behind. Where: `Zone.Mounts.ride_bar/2`, `Zone.PlayerAuras`, `Zone.Instance`
+  (`shown_bar_set/2`, `bars_left/2`). Status: designed.
 - **The boost of Snowblower Stoppage's suits: the boost zone is the whole named zone** (2026-12-22, GitHub #322). The
   rows of the Jet Boost (Spell4 80396 in Illium, 83530 in Thayd) ask for two things at once: the trigger volume 8222 and
   the zone 2194 (Legion's Way), or the volume 8457 and the zone 2554 (Fortune's Ground); Prerequisites 37943 and 39804

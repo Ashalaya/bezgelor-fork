@@ -483,6 +483,15 @@ defmodule BezgelorWorld.Spell.DamageCalculatorTest do
       assert {:hit, _} = DamageCalculator.calculate(striker, dodgy, @kick_damage, random: only_rolls(900))
     end
 
+    test "a Blundering attacker is deflected that much more often, whatever its strikethrough" do
+      # (Dirty Tricks' Blunder, 15%) Roll 1,400 of 10,000: under it, deflected; roll 1,600 is not.
+      blundering = Map.put(@player, :deflected_chance, 0.15)
+      roll = &DamageCalculator.calculate(blundering, @mob, @kick_damage, random: only_rolls(&1))
+
+      assert roll.(1_400) == :deflect
+      assert {:hit, _} = roll.(1_600)
+    end
+
     test "strikethrough beyond the victim's deflect pierces armor" do
       armored = %{@mob | properties: %{42 => 300.0, 101 => 0.0}}
       attacker = %{@player | properties: %{35 => 10_000.0, 102 => 0.0}}
