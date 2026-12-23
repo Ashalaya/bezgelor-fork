@@ -245,7 +245,7 @@ STAGES[420] = {
 }
 DEFS[420] = {'sequence': [[1731], [201]], 'counts': {}, 'credit': {}, 'script_only': [201]}
 BASIS[420] = ('Objectives 1731 (talk to Farmer Tarquim Arcwulff, TG6711 = 17773) then 201 (rescue Prema Arcwulff 17772 and the milk maid 49490, TG6973; flag 0x10) (derived, flags). '
-              'The guides: "finding the farmer and his daughter and saving them. You\'ll have to fight enemies at their locations and a giant robot" (' + GS + '); the Shatterforce Responsebot, 43k health, is the largest '
+              'The guides (' + GS + '); the Shatterforce Responsebot, 43k health, is the largest '
               'mob (' + ML + '). Tarquim stands at Arcwulff Farm (WL24811). Each captive is at one of three places at random, where the archived Jabbithole database saw them: Millithea among Predator Drones, Prema by the Responsebot '
               '(reference). They stand there while the fight goes on; when it is won a player talks to each, she thanks the group and is gone a few seconds later (retail video: https://youtu.be/B48tvnxukb0?t=82, https://youtu.be/B48tvnxukb0?t=95, https://youtu.be/B48tvnxukb0?t=213). '
               'That a talk counts only once her guards are down is a guess, and so are three drones a place.')
@@ -264,7 +264,7 @@ STAGES[421] = {
 }
 DEFS[421] = {'sequence': [[202], [1947]], 'counts': {'1947': 1}, 'credit': {'202': {'kill': [50465, 50466, 17824]}, '1947': {'kill': [23503]}}}
 BASIS[421] = ('Objectives 202 (kill three Dominion Scientists "until one of them gives him up", KillEventObjectiveUnit) then 1947 (kill "Twitchy" Groo near Sinnatus\'s Barn, WL40368; flag 0x10) (derived). '
-              'Scientists 50465 / 50466 are tagged "PE421 Tactical 1" (derived); Groo has 60,383 health (reference, ' + JH + 'twitchy-groo-33, Drop 5) and "strong damage output, debuffs players with AoE circle telegraphs" (' + ML + '). '
+              'Scientists 50465 / 50466 are tagged "PE421 Tactical 1" (derived); Groo has 60,383 health (reference, ' + JH + 'twitchy-groo-33, Drop 5) and (' + ML + '). '
               'Which scientist is the third (17824) is a guess; the Cornered Farmers (50473 / 50476) are the lab\'s flavour (derived names, guess placement).')
 
 # 422 Leveling the Field ----------------------------------------------------------------------------------------------------------------
@@ -299,8 +299,7 @@ STAGES[422] = {
 }
 DEFS[422] = {'sequence': [], 'counts': {}, 'credit': {}, 'succeed_with': {'1732': [191]}}
 BASIS[422] = ('Objectives 191 (steal Shield Parts: the unit "Shield Parts" 48056 has the activate spell Stealing, 3 s cast, 49499, whose aura is "Carrying Shield Parts" 57748) and 1732 (return ten to Lysion\'s men in the granaries; both initial, 1732 completes) (derived). The client offers a part only while 191 is active (Prerequisite 22044 of its Creature2 row), so 191 succeeds with 1732 and not at the first part (derived). '
-              'The client offers no press for the Rebel Farmer 50713 (no activate spell, no prerequisite: derived; a client log shows none arriving), so a carrier who comes within 5 m of one has handed the part over (guess). '
-              '"You can grab shield parts scattered around the map ... and bring them to nearby Silos" (' + ML + '). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of "Shield Parts"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The three granaries are the buildings the same database saw the Rebel Farmers in, two in each '
+              '(' + ML + '). Thirteen parts (ten are needed) lie where the archived Jabbithole database saw them (reference, its positions of "Shield Parts"), and one that is taken is back at its place after 30 s, so that a part lost with its carrier (a death, the buff cancelled, a player who left) cannot leave the group short (guess). The client offers no press for the Rebel Farmer 50713 (no activate spell, no prerequisite: derived), so a carrier who comes within 5 m of one has handed the part over (guess). The three granaries are the buildings the same database saw the Rebel Farmers in, two in each '
               '(reference; near WL13111, WL38895 and WL13099); one part per trip (guess).')
 
 # 423 The Great Escape ---------------------------------------------------------------------------------------------------------------------
@@ -347,7 +346,7 @@ for k, f in FAMILIES.items():
 STAGES[423] = {'name': 'The Great Escape', 'rally': 1772, 'triggers': s423}
 DEFS[423] = {'sequence': [[203], [2171]], 'counts': {}, 'credit': {}}
 BASIS[423] = ('Objectives 203 (help three families escape) then 2171 (return to the barn, WL13091; flag 0x10) (derived). The families are the 12 NPCs tagged "PE423 Merciful 2" (Bell 50931-50934, Miller 50935-50938) and "Side Mission #04" (Thatcher 17884-17887), '
-              'all faction 762 (derived). "Enter families\' houses and lead them to safe escape ... at the end of each family\'s trip, you have to kill enemies until the objective completes ... the longest" (' + GS + ', ' + ML + '). '
+              'all faction 762 (derived). (' + GS + ', ' + ML + '). '
               'The Thatchers live at WL13099, the Bells at WL13100 and the Millers at WL13101; each family goes the way the archived Jabbithole database saw it on, to WL45919, WL45920 and WL45921, where Dominion Soldiers and Techsmiths were seen (reference), at 3.4 m/s while a player is within 30 m; '
               'they meet a patrol half-way, and the three soldiers of the end come as an ambush (guess). No enemy attacks them: a retail video shows them duck during the fights, without a health bar (reference, https://www.youtube.com/watch?v=njFHvyNcXD8&t=546s).')
 
@@ -362,8 +361,7 @@ STAGES[424] = {
     ],
 }
 DEFS[424] = {'sequence': [[209], [1971]], 'counts': {}, 'credit': {}}
-BASIS[424] = ('Objectives 209 (activate the Encryption Codes 48129, TG6731, at WL13106) then 1971 (hide out in Ayita\'s Tavern, WL24804; flag 0x10) (derived). "Kill Field Intelligence Agent and the agents that appear after defeating him, in order to loot Access '
-              'Encryption Codes on a box in front of him" (' + ML + '); "fight a few enemies in waves ... easiest" (' + GS + '). The Field Intelligence Agent has 28,076 health, a Superior (reference, ' + JH + 'field-intelligence-agent-33; map point (-2399, -1991) = WL13106); '
+BASIS[424] = ('Objectives 209 (activate the Encryption Codes 48129, TG6731, at WL13106) then 1971 (hide out in Ayita\'s Tavern, WL24804; flag 0x10) (derived). (' + ML + ') (' + GS + '). The Field Intelligence Agent has 28,076 health, a Superior (reference, ' + JH + 'field-intelligence-agent-33; map point (-2399, -1991) = WL13106); '
               'the agents are the "Intelligence Recovery Agent (Wave 1 / Wave 1 Leader / Wave 2 / Wave 2 Leader) - PE424 Tactical 2" rows (derived); three of the wave follow each leader (guess).')
 
 # 425 Jailbreak ------------------------------------------------------------------------------------------------------------------------------
@@ -442,8 +440,7 @@ STAGES[425] = {
 }
 DEFS[425] = {'sequence': [[208], [1736], [1737], [2170]], 'counts': {}, 'credit': {}, 'may_fail': [1758], 'retry': [1758]}
 BASIS[425] = ('Objectives 208 (free the imprisoned farmers: a Detention Center Control Panel 48141, TG6733), 1736 (get the farmers past the guards: a script objective of three; each group of guards on their way counts, guess), 1737 (destroy the Chua Warblimp, TG6753 = 18214 + 17991), '
-              '1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). "Free the imprisoned farmers (hack the control panel); get the farmers past the guards (follow Hycrest Farmers and '
-              'protect them from incoming 4k health Dominion Shocktroopers); destroy the Chua War Blimp by overloading the Balance Stabilizer - grab one of the jetpacks, wait for the others on top, interact with four stabilizers by tapping the key four times in 10 seconds" (' + ML + '). '
+              '1758 (overload the Balance Stabilizers 18235, TG6752, four within 11 s; flag 0x04 not required) and 2170 (hide in the farmhouse; flag 0x10) (derived). (' + ML + '). '
               'The client offers the one panel only while 208 is active and the stabilizers only while 1758 is (Prerequisites 19667 and 20749), so 1758 opens with the blimp and its 11 s start again when they run out, with new stabilizers if some had been used (guess); the jetpack puts the player on the blimp (the Rocketeering spell 46658 is a forced move; guess: a push). '
               'The overload\'s CSI minigame (Overloading (CSI) 49353) is the client\'s. The panel, the stabilizers, the jetpacks, the rocketeers, the guards and the farmers\' way are where the archived Jabbithole database saw them (reference); that three guards walk each of the three lines of sightings as a patrol is a guess. The blimp is over WL49634 (derived), at the height that puts the top of its hull under the stabilizers, and a Platform unit, which one can stand on (derived: its model).')
 
@@ -522,7 +519,7 @@ STAGES[427] = {
 }
 DEFS[427] = {'sequence': [[1771], [1962], [2173], [563]], 'counts': {'563': 1}, 'credit': {}, 'locations': {'1962': 38797}}
 BASIS[427] = ('Objectives 1771 (investigate two disappearances: Bloodstained Daggers 48397), 1962 (go into the basement by the Basement Entrance 48383; the row has no anchor of its own: the basement, WL38797, is its area), 2173 (investigate the Dead Farmer 48399 at WL38797) and 563 (kill the perpetrators; '
-              'flag 0x10) (derived). "Entrance is behind the large house ... approach and interact with the Dead Farmer" (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand where the archived database saw them most, in the west half of the basement (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
+              'flag 0x10) (derived). (' + ML + '). The ICI Assassin (19,858 health) and ICI Agent Corkus (39,617) stand where the archived database saw them most, in the west half of the basement (reference, ' + JH + 'ici-assassin-33, ici-agent-corkus-33; Drop 3). '
               'The basement lies 44 m under the town (WL38797 at -927, the terrain above it at -883.5: derived), so its door has to stand in the town: the archived Jabbithole database saw the Bloodstained Dagger at WL38788, WL38784 and WL38787, '
               'the Basement Entrance at WL38789, WL38790, WL38791 and WL38792 and the Basement Exit (51080, "PE427 Tactical 3") at (-2505, -922, -1781), 8 m from WL38793, where one arrives (reference). Eight Hycrest Watchmen (17929) stand at the gate, on the town square and on the street to the church while the stage runs, each where the archived database saw one (reference; the video shows them there: https://youtu.be/XsdZ2TV0kv4?t=166; that these eight belong to this stage: guess). Any two of the three daggers count; the group may use any of the four entrances, and all lead to WL38793 (guess: retail may have opened one of them at a time); the exit leads back to the front of the entrance right above it, WL38789 (guess), and stays when the stage is done, so that nobody is locked in. '
               'Each player uses the doors for themselves and as often as they like, so one who died and woke at the start can come back (guess).')
@@ -557,7 +554,7 @@ STAGES[428] = {
 }
 DEFS[428] = {'sequence': [[192], [1946], [1950], [1956], [193]], 'counts': {}, 'credit': {}}
 BASIS[428] = ('Objectives 192 (get to Sinnatus\'s barn, WL13186), 1946 (gather five Weapon Parts, TG6921 = Pile of Parts 17955), 1950 (give Lysion the ammo, TG7290 = 21647, WL40202), 193 (take out the Warblimps overhead; flag 0x10) and 1956 (return to the Exile safehouse "as fast as you can. And don\'t look back!", WL13091) (derived). '
-              '"Gather scattered Weapon Parts ... take out the Warblimps / give Lysion Sinnatus the ammo (interact with her; she should now take care of the Warblimps)" (' + ML + '). The order 1956 before 193 follows the flags (193 completes the event); the Anti-Air Turret 49285 and the Mine Bomb 50596 are '
+              '(' + ML + '). The order 1956 before 193 follows the flags (193 completes the event); the Anti-Air Turret 49285 and the Mine Bomb 50596 are '
               '"T3 Escape" rows (derived): the turrets stand by Lysion, the Land Mines (21913, Detonate 29061: a 10 m circle, knockdown) are on the way home, the nine piles lie where the archived Jabbithole database saw them (reference); the Warblimps fire until Lysion\'s flak takes them down after 45 s or the group is home (guess).')
 
 # 429 Clearance ------------------------------------------------------------------------------------------------------------------------------
@@ -594,8 +591,8 @@ STAGES[429] = {
 }
 DEFS[429] = {'sequence': [[541, 1923], [2167]], 'counts': {'1923': 42}, 'credit': {}}
 BASIS[429] = ('Objectives 541 (hack the Securitybot, TG1994 = faction 219: "Securitybot (Vehicle) - PE429 Merciful 4"; both initial by their flags, and the client offers the bot only while 1923 is active, Prerequisite 20789), 1923 (scan Fleeing Farmers 48434 / 50805 to approve them for travel, at WL39184, r18) and 2167 (meet Ayita in the farmhouse, WL39450; flag 0x10) (derived). '
-              '"Hack the Securitybots - scan Fleeing Farmers (grab one of the many Security bots; use them to scan farmers in the area surrounded by barbed wire)" (' + ML + '). A player who uses a parked bot rides one with ActionBarShortcutSet 440 (the scan, Spell4 46792 "Security Clearance": a cone of 10 m whose area group, TargetGroup 6786, is the two farmers) and creatures leave the pilot alone (Piloting Security Bot 49814: AggroImmune) (derived; that it is a ride of ours and set 440 rather than its twin 1572: guess). '
-              '42 farmers are to be scanned, who stand in rows between barbed wire before the gate (retail video: "[42 remaining] Scan Fleeing Farmers", https://youtu.be/B48tvnxukb0?t=446; the places are sightings). A used bot is back at its place after 30 s (guess). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
+              '(' + ML + '). A player who uses a parked bot rides one with ActionBarShortcutSet 440 (the scan, Spell4 46792 "Security Clearance": a cone of 10 m whose area group, TargetGroup 6786, is the two farmers) and creatures leave the pilot alone (Piloting Security Bot 49814: AggroImmune) (derived; that it is a ride of ours and set 440 rather than its twin 1572: guess). '
+              '42 farmers are to be scanned, who stand in rows between barbed wire before the gate (retail video: https://youtu.be/B48tvnxukb0?t=446; the places are sightings). A used bot is back at its place after 30 s (guess). The Guardbots (17,030 health, Drop 4) stand at (-2323, -1439) in the Raid Warning silo and by the checkpoint (reference, ' + JH + 'dominion-guardbot-33).')
 
 # 430 Raid Warning --------------------------------------------------------------------------------------------------------------------------
 RW_VIDEO = 'https://www.youtube.com/watch?v=sJxeHRUsXWs'
@@ -620,7 +617,7 @@ DEFS[430] = {'sequence': [[205], [1814, 1815, 1816, 2161, 2162, 2163], [2169]], 
              'counts': {'1814': 1, '1815': 1, '1816': 1, '2161': 3, '2162': 3, '2163': 3},
              'credit': {}}
 BASIS[430] = ('Objectives 205 (an 18 s TimedWin at the barn: "Wait for Vesna to inspect the Weapons Skiff acquired by Thrumfort\'s team", WL38898), 1814 / 1815 / 1816 (disarm the skiffs 50448 / 50449 / 50450 at the farmhouse, the silo and the silo by Checkpoint Gamma: ActivateTargetGroup), '
-              '2161 / 2162 / 2163 (eliminate the Dominion attackers at each: WL40215, WL40216, WL40217) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). "Disarm 3 weapon skiffs by doing memory commands at each location. After each one, you fight enemies. Regroup after all 3 get disarmed" (' + GS + '). '
+              '2161 / 2162 / 2163 (eliminate the Dominion attackers at each: WL40215, WL40216, WL40217) and 2169 (report to Vesna at the Arcwulff Farmhouse; flag 0x10) (derived). (' + GS + '). '
               'The memory game is the client\'s (Disarming (CSI) 48637). All three skiffs are open at once, in any order, each with its three attackers when it is disarmed and no wait between (retail video: ' + RW_VIDEO + '&t=850s, t=934: reference), so the client\'s three further 18 s waits 2148-2150 stay unused. '
               'The attackers go by the order: a Dominion Tracker 18516 and two Tracking Lizards 18517 first (t=940), an Engineering Officer 17949 and two Guardbots 49118 second (t=996), Engineering Officers last (t=1030: two are seen, the third is a guess); '
               'the archived Jabbithole database saw each kind at more than one of the places (reference). They stand at the three WorldLocation2 of their objectives (derived), 2 to 3 m apart (guess).')
@@ -656,7 +653,7 @@ STAGES[431] = {
 }
 DEFS[431] = {'sequence': [[204], [1960], [2168]], 'counts': {'1960': 1}, 'credit': {}}
 BASIS[431] = ('Objectives 204 (recover the Datadisk 48457, TG6799, "from the tunnels beneath the rubble of Sinnatus\'s Barn", WL38816), 1960 (protect the Datadisk from ICI Agents) and 2168 (meet Lysion at the farmhouse near Hycrest, WL39000; flag 0x10) (derived). '
-              '"Find the cellar and enter Sinnatus\'s Armory underground tunnel. Avoid fights and head towards its end. Inside one of the containers you\'ll find a datapad. Run back" (' + ML + '); "you have to dodge explosions and fire on the way there and back; on the way back you fight a group of enemies" (' + GS + '). '
+              '(' + ML + ') (' + GS + '). '
               'Sinnatus\'s Armory is the tunnel between WorldLocation2 38835 / 40635 and 13112, with WL38848-38892 strung along it from the one to the other (zones 1374 and 1326, derived). The archived Jabbithole database saw the Cellar Door at WL40634 (the barn, 3 m under the row\'s height, on the ground), the Bunker Door at WL40635 and the Datadisk at WL13112 (reference): '
               'the group comes in by the Bunker Door, the disk is at the far end and they run back. The doors are teleports of the player who uses them, as often as they are used, so that one who died and woke at the start can come back (guess); Falling Rocks (46833: a 7 m circle, 2 s cast, stun 2.5 s) '
               'fall on two players every 6 s from the first way down until the agents are dead, Collapsing Mines (49464) and the agents stand on positions of WL38848-38892 (guess: cadence, count, which of them).')
@@ -775,7 +772,7 @@ STAGES[433] = {
 }
 DEFS[433] = {'sequence': [[1969], [780], [195], [2177], [196]], 'counts': {'196': 3}, 'credit': {'196': {'kill': [17928]}}}
 BASIS[433] = ('Objectives 1969 (disable three Security Controls 49485, "T5 Assassinate"), 780 (gather outside the church, WL45894, r10), 195 (confront Arsenax Severus, TG7505 = 17928, at WL45046), 2177 (a 21 s TimedWin: "Listen to Arsenax Severus") and 196 (assassinate him; flag 0x10) (derived). '
-              '"Disable Security Systems (you can find them inside the house) ... get to the Rally Point and confront, kill Arsenax Severus in the church. Avoid his AOE telegraphs and kill the mobs he summons" (' + ML + '; ' + GS + '). '
+              '(' + ML + '; ' + GS + '). '
               'The three Security Controls are two desks of the Town Hall and a control panel of the barracks themselves: furniture of the client\'s map where the archived Jabbithole database saw the Security Controls (derived places, reference), and the whole desk lights up in a retail video (' + RW_VIDEO + '&t=1144s, t=1165, t=1220: reference). '
               'Two Shatterforce Troopers 17745 guard each, at places where that database saw them (reference; two each: guess). The Hycrest Church Door 27205, a force field 25 m wide, closes the open front of the church (derived model and opening; that it stands there: guess) until the third control is off: "Interior Force Field Generators: DISABLED" (t=1228: reference). '
               'Arsenax stands in the church friendly until he has spoken (his table faction is 219), then sends two Shatterforce Vanguards, and turns on the group once they are down: "[3 remaining] Assassinate Arsenax Severus" stands there while he is still friendly (t=1350 to 1358: reference; that the three are the two Vanguards and he: guess). Both Vanguards fight for the Dominion (1452), as the first of the two does by his table row; the second (52719) is of faction 219 there, friendly to everybody, and could not be fought (ours). '
@@ -835,13 +832,12 @@ DEFS[434] = {'sequence': [[1841], [1823], [1824], [1826, 1827], [1828], [1829]],
              # (Feraakh stands in his yard from Rhadman's death on, 70 m from the place of 1828, and does not come back)
              'early_kills': [1829]}
 BASIS[434] = ('Objectives 1841 (escort Lysion Sinnatus, TG6836 = 17777 / 18426 / 21647, to the Warblimp controls), 1823 (help him hack the controls: a Control Panel 48597, TG6821, WL38945), 1824 (protect him while he disables the Warblimps: three waves), 1826 + 1827 (incite the citizens and kill Major Rhadman in the Town Square, WL38946), '
-              '1828 (find Arsenax Severus, WL38947) and 1829 (kill Lieutenant Feraakh, WL39437; flag 0x10) (derived). "Escort and protect Lysion on his way to the controls ... while he is working on the controls, protect him from three waves; during the last wave Twilo Pim can appear: a 61k health boss who likes to drop landmines ... incite the citizens to rebel and kill '
-              'Major Rhadman, a pretty fast boss that moves among players; when you incite the citizens they help you in the fight ... kill Lieutenant Feraakh, whose trickiest move is an AoE that blinds" (' + ML + '; ' + GS + '). Feraakh can be fought as soon as Rhadman is down; if he falls before anyone has been to the place of 1828, his death counts when 1829 opens (ours: he does not come back). The citizens\' help is a hit of 1.5% of his health for each one incited (guess); the escort is a walk of 3.6 m/s that waits for a player (guess).')
+              '1828 (find Arsenax Severus, WL38947) and 1829 (kill Lieutenant Feraakh, WL39437; flag 0x10) (derived). (' + ML + '; ' + GS + '). Feraakh can be fought as soon as Rhadman is down; if he falls before anyone has been to the place of 1828, his death counts when 1829 opens (ours: he does not come back). The citizens\' help is a hit of 1.5% of his health for each one incited (guess); the escort is a walk of 3.6 m/s that waits for a player (guess).')
 
 # 445 Regroup ---------------------------------------------------------------------------------------------------------------------------------------------
 STAGES[445] = {'name': 'Regroup', 'triggers': []}
 DEFS[445] = {'sequence': [], 'counts': {}, 'credit': {}}
-BASIS[445] = ('Five gather objectives (1772 the abandoned barn WL24803, 1773 Ayita\'s Tavern WL24804, 1774 the Bell Farmhouse WL24806, 1775 Sinnatus\'s Barn WL24808, 1776 Arcwulff Farm WL24811), each flag 0x10 (derived). "You will often need to regroup in different places to get rewards and choose the next task" (' + ML + '). '
+BASIS[445] = ('Five gather objectives (1772 the abandoned barn WL24803, 1773 Ayita\'s Tavern WL24804, 1774 the Bell Farmhouse WL24806, 1775 Sinnatus\'s Barn WL24808, 1776 Arcwulff Farm WL24811), each flag 0x10 (derived). (' + ML + '). '
               'After a stage the director activates the rally point of that stage (the stage\'s own last objective names it where there is one; The Farmer\'s Daughter, Leveling the Field, Breach of Protocol and The Thresher Initiative as retail videos show it, reference; the others are the nearest, guess) and the vote follows when the group is there.')
 
 # Retail videos (reference) show Sinnatus's Barn after The Farmer's Daughter (https://www.youtube.com/watch?v=B48tvnxukb0&t=218s) and after Leveling
@@ -1072,7 +1068,7 @@ def arsenax(eid, creature, flee):
     return encounter(eid, 'Arsenax Severus' + (' (Breach of Protocol)' if flee else ' (Priority Target)'), creature,
                      'Arsenax Severus, Prime, 58,900 health (reference, %sarsenax-severus-33; %s). %s' % (JH, ERA, 'Ambush variant "T3 Ambush": he leaves at half his health' if flee else 'End boss "End Boss - Hycrest Adventure"'),
                      boss_script(None, 'derived (spells, mines) / reference (health, abilities, mines, adds) / guess (cadence, the flight, the enrage)',
-                                 'Health: ' + HEALTH % 58900 + '. ' + SEV + '. "Avoid his AOE telegraphs and kill the mobs he summons" (%s). Damage scale %s as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)' % (ML, DAMAGE_SCALE),
+                                 'Health: ' + HEALTH % 58900 + '. ' + SEV + '. (%s). Damage scale %s as the other dungeons (GitHub #169). Soft enrage after eight minutes (guess: no source gives one)' % (ML, DAMAGE_SCALE),
                                  enc_common([65950, 65951], abilities, phases, on_death=on_death, on_reset=[{'despawn': 'mines'}])),
                      sources=[JH + 'arsenax-severus-33', ML, GS])
 
@@ -1084,7 +1080,7 @@ def rhadman():
     abilities = [
         ab('Precision Blast', 78165, 5000, 9000, 'target', 'derived (spell: a 26 m cone, 1.5 s telegraph) / guess (cadence)', RHAD),
         ab('Wild Barrage', 66359, 9000, 14000, 'random_player', 'derived (spell: a 3 m circle, 25 m range, cooldown 5 s) / guess (cadence)', RHAD, hazard=hz(HAZARD, 3500)),
-        ab('Seal of Blindness', 48823, 10000, 21000, 'random_player', 'derived (spell) / reference ("fast, moves among players": the seals fall where the players stand) / guess (cadence, that the boss lays them)', RHAD,
+        ab('Seal of Blindness', 48823, 10000, 21000, 'random_player', 'derived (spell) / reference (the seals fall where the players stand) / guess (cadence, that the boss lays them)', RHAD,
            hazard=hz(50571, 2000)),
         ab('Seal of Disorientation', 48844, 16000, 21000, 'random_player', 'derived (spell) / guess (cadence)', RHAD, hazard=hz(50574, 2000)),
         ab('Seal of Knockdown', 48846, 22000, 21000, 'random_player', 'derived (spell) / guess (cadence)', RHAD, hazard=hz(50575, 2000)),
@@ -1104,7 +1100,7 @@ def feraakh():
         ab('Feet of Fury', 66354, 9000, 11000, 'target', 'derived (spell: two 17 m lines, 1 s cast, cooldown 5 s) / guess (cadence)', FER),
         ab('Slicing Arcs', 66355, 13000, 17000, 'target', 'derived (spell: a cone and four arcs, 1.5 s cast) / guess (cadence)', FER),
         ab('Slashing Strikes', 66353, 19000, 17000, 'target', 'derived (spell: two 60 degree cones, 3.6 s channel) / guess (cadence)', FER),
-        ab('Unstable Razordisk Volley', 49293, 8000, 16000, 'random_player', 'derived (spell: a 2 m circle, 1 s cast, blind 3 s) / reference ("an AoE ability that blinds players who don\'t move from the telegraph area") / guess (cadence)', FER,
+        ab('Unstable Razordisk Volley', 49293, 8000, 16000, 'random_player', 'derived (spell: a 2 m circle, 1 s cast, blind 3 s) / reference / guess (cadence)', FER,
            hazard=hz(51200, 1500)),
     ]
     phases = [ph(1, 100, 'reference', 'one phase: claws and the blinding AoE (%s)' % ML)]
@@ -1121,7 +1117,7 @@ def groo():
         ab('Shell Storm', 66281, 6000, 11000, 'target', 'derived (spell: a 17 m cone and a 15 m circle) / guess (cadence)', GRO),
         ab('Electric Flechettes', 30216, 10000, 16000, 'target', 'derived (spell: a 20 m 60 degree cone, 1.5 s cast) / guess (cadence)', GRO),
         ab('Longshot', 66282, 14000, 17000, 'target', 'derived (spell: a 20 m line) / guess (cadence)', GRO),
-        ab('Mortar Barrage', 69344, 8000, 10000, 'random_player', 'derived (spell: a 2.5 m circle, range 60) / reference ("debuffs players with AoE circle telegraphs") / guess (cadence)', GRO, hazard=hz(HAZARD, 3000)),
+        ab('Mortar Barrage', 69344, 8000, 10000, 'random_player', 'derived (spell: a 2.5 m circle, range 60) / reference / guess (cadence)', GRO, hazard=hz(HAZARD, 3000)),
     ]
     phases = [ph(1, 100, 'reference', 'one phase: strong damage output and circle telegraphs (%s)' % ML)]
     return encounter('groo', '"Twitchy" Groo', 23503, 'Twitchy Groo, Superior, 60,383 health (reference, %stwitchy-groo-33; %s)' % (JH, ERA),
@@ -1138,7 +1134,7 @@ def twilo():
         ab('Chain Lightning Shot', 66288, 6000, 9000, 'target', 'derived (spell: a 23 m cone, 5 s cooldown) / guess (cadence)', TWI),
         ab('Suppressing Fire', 69307, 11000, 15000, 'target', 'derived (spell: a 20 m cone, 2 s channel) / guess (cadence)', TWI),
         ab('Sticky Bomb', 69310, 14000, 18000, 'random_player', 'derived (spell: four 1 m circles, 4 s) / guess (cadence)', TWI, hazard=hz(HAZARD, 4200)),
-        ab('Land Mines', None, 9000, 14000, 'self', 'reference ("likes to drop landmines. Avoid them") / guess (cadence, count)', TWI,
+        ab('Land Mines', None, 9000, 14000, 'self', 'reference / guess (cadence, count)', TWI,
            actions=[{'spawn': 21913, 'count': 3, 'radius': 9.0, 'tag': 'mines', 'attack': False, 'level': LEVEL}]),
     ]
     phases = [ph(1, 100, 'reference', 'one phase: shots, bombs and the mines (%s)' % ML)]
@@ -1256,7 +1252,7 @@ ON_THE_FLOOR = {
     '427/farmer/s427_farmer/0': [[-2482.4, -928.21, -1800.0]],
     '428/run/s428_mines/0': [[-2502.0, -929.25, -1244.9]],
     '428/run/s428_mines/1': [[-2511.3, -929.12, -1224.7]],
-    '428/parts/s428_parts/0': [[-2451.0, -921.38, -1367.0], [-2421, -921.19, -1405], [-2474, -925.62, -1302], [-2482, -924.44, -1335], [-2434, -924.75, -1435],
+    '428/parts/s428_parts/0': [[-2451, -921.38, -1367], [-2421, -921.19, -1405], [-2474, -925.62, -1302], [-2482, -924.44, -1335], [-2434, -924.75, -1435],
         [-2462, -927.88, -1269], [-2406, -923.44, -1447], [-2460, -923.19, -1391], [-2495, -925.5, -1370]],
     '428/run/s428_mines/2': [[-2520.6, -925.82, -1204.4]],
     '429/bots/s429_guards/1': [[-2353.0, -921.61, -1312.3], [-2358.0, -921.98, -1307.3], [-2363.0, -921.89, -1312.3], [-2358.0, -921.56, -1317.3]],
@@ -1307,6 +1303,33 @@ ENTRANCES = [
     {'kind': 'exit_portal', 'label': 'Exit Simulation (portal)', 'world_id': 1149, 'creature_id': 36869, 'position': [START[0] + 7.0, START[1], START[2] + 3.0], 'yaw': 0.0, 'provenance': 'guess',
      'basis': 'Creature2 36869 "Exit Simulation - Adventure - Exits Instance" (derived: the exit the adventures share); beside the start, the abandoned barn WL13091 (guess). The last stage puts one beside the finale\'s rally'},
 ]
+
+
+def carry_over(spawns, old):
+    """A spawn that is in the file already keeps its factions (no table needed) and, while it stands where it stood, the
+    note of the floor-height pass (tools/spawn_heights)."""
+    was = {s['id']: s for s in old}
+    for s in spawns:
+        o = was.get(s['id'])
+        if o is None or o['creature_id'] != s['creature_id']:
+            continue
+        for k in ('faction1', 'faction2'):
+            s.pop(k, None)
+            if k in o:
+                s[k] = o[k]
+        if 'height' in o and o['position'] == s['position']:
+            s['height'] = o['height']
+    return spawns
+
+
+def in_order(new, old):
+    """`new` with its keys in the order the file has them, so that a run changes only what differs."""
+    if isinstance(new, dict) and isinstance(old, dict):
+        keys = [k for k in old if k in new] + [k for k in new if k not in old]
+        return {k: in_order(new[k], old.get(k)) for k in keys}
+    if isinstance(new, list) and isinstance(old, list) and len(new) == len(old):
+        return [in_order(n, o) for n, o in zip(new, old)]
+    return new
 
 
 def spawn_entry(sid, creature, name, pos, yaw, basis, **extra):
@@ -1536,7 +1559,7 @@ def definitions():
         'provenance': 'guess',
         'basis': ('designed. The objectives of event 419 are the client rows: 1708 "Lead the Hycrest Rebels to victory" (the adventure), 5183 the rookie challenge (not built) and 5237-5239, three hidden Main objectives with no text (flags 0x01 initial, 0x04 not required). '
                   'Every medalPointValue is 0, so the medal is ours (guess): 1708 is 5000 points (bronze: the adventure is won), 5237 holds 2500 points unless the 30 minutes pass (silver) and 5238 holds 2500 more unless the 25 minutes pass or the group wipes (gold) '
-                  '(' + EL + ': "gold: under 25 minutes, without wiping; silver: under 30 minutes; bronze: complete"; ' + ML + ' gives 30 and 35: the sources disagree and the first is kept, and InstancePortal 96\'s expected completion time is 30 minutes, derived). '
+                  '(' + EL + '; ' + ML + ' gives 30 and 35: the sources disagree and the first is kept, and InstancePortal 96\'s expected completion time is 30 minutes, derived). '
                   '5239 holds unless a player dies (the achievements "Hycrest Survivalist" and "Insurrection Master"; no points: guess that the medal does not depend on deaths). Thresholds 5000 / 7500 / 10000.'),
     })
     for ev, st in STAGES.items():
@@ -1565,7 +1588,7 @@ def main():
     encounters = [arsenax('arsenax', 17928, False), arsenax('arsenax_ambush', 48373, True), rhadman(), feraakh(), groo(), twilo(), fia(), mk2()]
     doc['encounters'] = encounters
     doc['trash'] = kits()
-    doc['spawns'] = spawns()
+    doc['spawns'] = carry_over(spawns(), doc0['spawns'])
     doc['entrances'] = [e for e in doc['entrances'] if e.get('kind') != 'exit_portal'] + ENTRANCES
     for e in doc['entrances']:
         if e.get('kind') == 'start':
@@ -1587,8 +1610,7 @@ def main():
                 'table': {'420,424': 426, '421,424': 427, '420,425': 427, '421,425': 428, '420,423': 426, '422,423': 427, '422,424': 428, '421,423': 426, '422,425': 428},
                 'pool': [426, 427, 428],
                 'provenance': 'reference',
-                'basis': ('GameSkinny (2014): "The Thresher Initiative comes after The Science of Revenge, then The Keymaster, or after The Farmer\'s Daughter, then Jailbreak; Breach of Protocol after The Farmer\'s Daughter, then The Keymaster; Midnight Counterstrike '
-                          'after The Science of Revenge, then Jailbreak. There are several possible outcomes and some may be missing" (' + GS + '). Elijaa and Wildstar Life call the third task random. Retail videos show The Farmer\'s '
+                'basis': ('GameSkinny (2014) (' + GS + '). Elijaa and Wildstar Life call the third task random. Retail videos show The Farmer\'s '
                           'Daughter, then The Great Escape: Breach of Protocol (https://www.youtube.com/watch?v=B48tvnxukb0, https://www.youtube.com/watch?v=fU8VxLH47Ag, https://www.youtube.com/watch?v=6CCRdURgG-U); a retail video shows Leveling the Field, then The Great Escape: The Thresher Initiative (https://www.youtube.com/watch?v=njFHvyNcXD8); a retail video shows Leveling the Field, then The Keymaster: '
                           'Midnight Counterstrike (https://youtu.be/wzlKJl_OeJU?t=1717). The last two follow the missions\' tags in the client\'s Creature2 and Spell4 descriptions (derived): every stage has '
                           'a Merciful, a Tactical and a Militant mission (PE420/423 Merciful, PE421/424/427 Tactical, PE422/425 Militant; Breach\'s Ayita is "T3 Merciful"). '
@@ -1597,7 +1619,7 @@ def main():
                           'then Jailbreak: Midnight Counterstrike (guess; each stage 3 comes from three pairs)')},
             'fourth': {'426': 48, '427': 47, '428': 49},
             'finale': {'429': 432, '430': 433, '431': 434},
-            'finale_basis': 'GameSkinny: "Raid Warning leads to Priority Target (Arsenax Severus, easiest); The Underground leads to Coup de Grace (Lieutenant Feraakh); Clearance leads to All Aboard (Suppressionbot Mk. II, hardest)" (' + GS + '); '
+            'finale_basis': 'GameSkinny (' + GS + '); '
                             'the third stage decides the vote that follows: Thresher offers all three, Breach Clearance or Raid Warning, Midnight The Underground or Raid Warning (PublicEventVote 47 / 48 / 49, derived)',
         },
         'medals': {
@@ -1616,8 +1638,8 @@ def main():
                       'A better medal also gives those below it, as the public event achievements (type 57) count a medal of at least their tier (guess for these)'),
         },
         'crowd': {'guards': [17929, 17932, 52719, 17745, 18465], 'provenance': 'guess',
-                  'basis': ('The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says "Standing near this crowd of citizens will hide you from guards"; the guards tagged the same way are the Watchman 17929, '
-                            'the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). "In the northern part of the map, when you approach a group of NPCs, they will transform your character into one of them ... you can pass by enemies without being noticed" (' + ML + '). '
+                  'basis': ('The Hycrest Citizens (17733-17738, 18131-18135) are tagged "Hide in Crowds" and the spell Hide Players - Hycrest Citizen (27231) says; the guards tagged the same way are the Watchman 17929, '
+                            'the Vanguards 17932 / 52719, the Shatterforce Trooper 17745 and Enforcer 18465 (derived). (' + ML + '). '
                             'The disguise itself is not modelled: while every living player is within 10 m of a crowd, those guards ignore the group (guess)')},
         'holocrypts': {
             'stations': [{'name': 'the abandoned barn', 'position': A(13091), 'yaw': 0.0}],
@@ -1643,7 +1665,7 @@ def main():
     notes = [n for n in doc.get('notes', []) or [] if not n.startswith('Level 2')]
     notes.append('Level 2 (docs/research/2026-10-13-hycrest-insurrection.md): stages, branches, bosses, kits and the event definitions: tools/research/hycrest_insurrection.py')
     doc['notes'] = notes
-    json.dump(canonicalise(doc), open(DOC_PATH, 'w'), indent=1, ensure_ascii=False)
+    json.dump(in_order(canonicalise(doc), doc0), open(DOC_PATH, 'w'), indent=1, ensure_ascii=False)
     write_definitions(definitions())
     print('patched hycrest-insurrection.json: %d spawns, %d kits, %d bosses, %d stages; wrote %d events into public_event_dungeons.json'
           % (len(doc['spawns']), len(doc['trash']), len(doc['encounters']), len(STAGES), len(definitions())))
