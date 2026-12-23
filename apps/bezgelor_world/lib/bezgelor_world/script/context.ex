@@ -12,7 +12,7 @@ defmodule BezgelorWorld.Script.Context do
 
     * `owner/1` - the owner creature as an entity view (see `creature/2`)
     * `players/1`, `player/2`, `players_in_range/3`, `random_player/2`
-    * `creature/2`, `creatures/2` (by Creature2 id), `creatures_in_range/3`
+    * `creature/2`, `creatures/2` (the living of a Creature2 id), `bodies/2` (its dead), `creatures_in_range/3`
     * `quest_state/3` - a player's QuestState for a quest (nil if not in its log)
     * `quest_log/2` - a player's quest log (`BezgelorWorld.Quest.QuestLog`), nil if none
     * `challenge/3` - a player's running challenge (`%{count, tier, ends_at}`), nil if it does not run
@@ -75,6 +75,9 @@ defmodule BezgelorWorld.Script.Context do
   @doc "Does a script run under `key` in this zone (one loaded on demand, `{:start_script, key, ...}`)?"
   def running?(%__MODULE__{z: z}, key), do: BezgelorWorld.Zone.ScriptHooks.running?(z, key)
 
+  @doc "The state of the script that runs under `key` in this zone, or nil (`running?/2`)."
+  def run_state(%__MODULE__{z: z}, key), do: BezgelorWorld.Zone.ScriptHooks.run_state(z, key)
+
   # -- players ---------------------------------------------------------------------
 
   @doc "Every player in the zone."
@@ -126,10 +129,14 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
-  @doc "The stacks of Spell4 `spell4_id`'s aura on unit `guid` (a player or a creature): 0 without one."
+  @doc """
+  The stacks of Spell4 `spell4_id` on unit `guid` (a player or a creature), those of all its applications
+  together (`BezgelorWorld.Spell.Auras`: some spells keep one for each cast): 0 without one.
+  """
   def stacks(%__MODULE__{} = ctx, guid, spell4_id) do
-    for(%{spell4_id: ^spell4_id} = aura <- live_auras(ctx, guid), do: Map.get(aura, :stacks) || 1)
-    |> Enum.max(fn -> 0 end)
+    for(%{spell4_id: ^spell4_id} = aura <- live_auras(ctx, guid), do: aura)
+    |> BezgelorWorld.Spell.Auras.stack_counts()
+    |> Map.get(spell4_id, 0)
   end
 
   @doc "The share of its speed the strongest Snare on unit `guid` takes (0.0 to 1.0): 0.0 without one."
@@ -238,6 +245,21 @@ unit the player already used (a taken flag) checks this before acting on the pla
     end
   end
 
+  @doc "What crowd control holds a creature now: `:incapacitated` (it does not act), `:rooted` (it does not move) or nil."
+  def held(%__MODULE__{z: z, now: now}, guid) do
+    case z.zone_creatures.creatures[guid] do
+      nil ->
+        nil
+
+      c ->
+        cond do
+          CreatureCombat.incapacitated?(c, now) -> :incapacitated
+          CreatureCombat.rooted?(c, now) -> :rooted
+          true -> nil
+        end
+    end
+  end
+
   @doc "Live creatures of a Creature2 id."
   def creatures(%__MODULE__{z: z, now: now}, creature_id) do
     for c <- Creatures.list(z.zone_creatures),
@@ -245,6 +267,17 @@ unit the player already used (a taken flag) checks this before acting on the pla
         c.ai.state != :dead,
         not Map.get(c, :despawned, false),
         do: creature_view(put_in(c.entity.position, CreatureCombat.current_position(c, now)))
+  end
+
+  @doc "The bodies of a Creature2 id that still lie in the zone, the last one spawned at the end."
+  def bodies(%__MODULE__{z: z}, creature_id) do
+    units = Map.get(Creatures.units_by_creature(z.zone_creatures), creature_id, %{})
+
+    for guid <- units |> Map.keys() |> Enum.sort(),
+        c = z.zone_creatures.creatures[guid],
+        c.ai.state == :dead,
+        not Map.get(c, :despawned, false),
+        do: creature_view(c)
   end
 
   @doc "Live creatures within range of a position."
@@ -315,6 +348,8 @@ unit the player already used (a taken flag) checks this before acting on the pla
       in_combat?: ai.state == :combat,
       ai_state: ai.state,
       target: Map.get(ai, :target_guid),
+      # (the player whose pet it is; nil for all others)
+      pet_owner: get_in(Map.get(c, :spawn_def) || %{}, [:pet, :owner]),
       spawn_position: Map.get(c, :spawn_position),
       # (the facing it was spawned with: yaw, pitch, roll)
       spawn_rotation: Creatures.spawn_rotation((Map.get(c, :spawn_def) || %{})[:rotation])

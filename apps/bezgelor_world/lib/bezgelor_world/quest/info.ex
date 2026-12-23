@@ -151,7 +151,6 @@ defmodule BezgelorWorld.Quest.Info do
             # worldLocationsIdIndicator00-03: WorldLocation2 map markers.
             locations: for(k <- @indicator_keys, l = Map.get(o, k, 0), l != 0, do: l)
           }
-          |> put_dark_moodie_magic_fight()
           |> put_direction(o)
           |> put_designed_area()
           |> put_exit_zones()
@@ -176,16 +175,6 @@ defmodule BezgelorWorld.Quest.Info do
        }}
     end
   end
-
-  # Dark Moodie Magic (5501) names the unrelated Skullcano event 148. Its own TargetGroup 7690
-  # names the two Ancient Skeletons in the catacombs. Credit the final skeleton from the local
-  # script instead. Keep the client objective ID, marker, flags, and count.
-  defp put_dark_moodie_magic_fight(
-         %{quest_id: 5501, id: 16_341, type: 25, data: 148} = objective
-       ),
-       do: %{objective | type: 2, data: 23_790, target_group: 0}
-
-  defp put_dark_moodie_magic_fight(objective), do: objective
 
   # QuestObjective questDirectionId: the client's direction arrow for the objective, a QuestDirection of
   # QuestDirectionEntry rows, each a WorldLocation2 in a WorldZone (zone 0 = anywhere else). While the
@@ -244,14 +233,13 @@ defmodule BezgelorWorld.Quest.Info do
   # A designed place added to an objective that has markers of its own (`"also": true`).
   defp put_designed_area(%{type: @enter_area, locations: locations} = o) do
     case BezgelorWorld.Quest.DesignedAreas.get(o.id) do
-      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers that
-      # stand high above the ground (Spatial Anomaly 5684), whichever is nearer to the player. A record
+      # `travel_locations`: where `/c tp next` goes. Only the designed places, not the markers the
+      # player cannot reach, whichever is nearer to the player. A record
       # that adds only zones (Metal Maw Prime 5827, #1609) leaves it to the objective's own markers.
       %{also: true} = area ->
         o
         |> Map.put(:locations, area.world_locations ++ locations)
         |> put_travel_locations(area.world_locations)
-        |> Map.put(:columns, area.columns)
         |> Map.put(:zones, Map.get(o, :zones, []) ++ area.zones)
 
       # `"replace": true`: the designed places instead of the objective's own markers.
@@ -566,7 +554,9 @@ defmodule BezgelorWorld.Quest.Info do
   @doc """
   Money (credits) rewarded on completion (NexusForever `GetRewardMoney`):
   RewardCashOverride, else ConLevel ^ GameFormula[530].Datafloat0 x
-  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF).
+  Quest2Difficulty.CashRewardMultiplier (single precision, as MathF), to the
+  nearest credit: the retail servers' chat says 7,484 for 7,483.68 and 4,989
+  for 4,989.12, and the client's reward window shows 7,484 for the first.
   """
   @spec reward_money(t()) :: non_neg_integer()
   def reward_money(info) do
@@ -575,7 +565,7 @@ defmodule BezgelorWorld.Quest.Info do
         with {:ok, difficulty} <- Store.get_quest2_difficulty(field(info, :quest2DifficultyId)),
              {:ok, formula} <- Store.get_game_formula(530) do
           base = f32(:math.pow(field(info, :conLevel), f32(formula.datafloat0)))
-          trunc(f32(base * f32(difficulty.cashRewardMultiplier)))
+          round(f32(base * f32(difficulty.cashRewardMultiplier)))
         else
           _ -> 0
         end
