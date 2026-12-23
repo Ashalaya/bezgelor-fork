@@ -87,7 +87,7 @@ defmodule BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator do
     |> add_text(578_436, 9400, 15_450)
     |> add_text(578_437, 15_700, 18_350)
     |> add_text(578_438, 18_400, 25_000)
-    |> add_camera(camera(rig))
+    |> add_rig_shots(rig, @cameras)
     |> add_keyframes([
       visual_effect(@mute_game_audio, viewer.guid),
       visual_effect(@music, viewer.guid),
@@ -152,14 +152,6 @@ defmodule BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator do
       }
 
       add_actor(c, %{soldier | extra: [ride]}, [visual_effect(@run)])
-    end)
-  end
-
-  defp camera(rig) do
-    [{first, 0} | cuts] = @cameras
-
-    Enum.reduce(cuts, actor_camera(rig, first, 0, true, 0), fn {id, at}, camera ->
-      camera |> camera_attach(rig, at, id) |> camera_transition(at, 0, 0, 0, 0)
     end)
   end
 end

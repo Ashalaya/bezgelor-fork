@@ -42,6 +42,9 @@ defmodule BezgelorWorld.Script.Commands do
     "crimson_invasion" => BezgelorWorld.Cinematic.CrimsonIsleDominionInvasion,
     "crimson_annihilator" => BezgelorWorld.Cinematic.CrimsonIsleEldanAnnihilator,
     "levian" => BezgelorWorld.Cinematic.LevianBayOnCreate,
+    "levian_starcomm" => BezgelorWorld.Cinematic.LevianBayStarCommStation,
+    "levian_elder_cube" => BezgelorWorld.Cinematic.LevianBayElderCube,
+    "levian_escape" => BezgelorWorld.Cinematic.LevianBayEscape,
     "tutorial" => BezgelorWorld.Cinematic.NoviceTutorialOnEnter
   }
 
