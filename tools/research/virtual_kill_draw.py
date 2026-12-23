@@ -37,6 +37,7 @@ READINGS = {
     9763: ('Prowler Pelts', 8, [('MMM', 3), ('MMM', 3)]),
     9766: ('Raucous Razortail', 8, [('MM', 2), ('MMM', 3)]),
     9765: ('Feathers of Fury', 10, [('S', 2), ('S', 2), ('C', 1)]),
+    7911: ('Neurotoxin Samples', 10, [('MM', 2), ('C', 2), ('MMC', 4), ('MM', 2)]),
     9826: ('Artifacts of the Sisterhood', 14, [('GG', 2), ('C', 2), ('S', 2), ('GG', 2), ('SGM', 3)]),
     14487: ('Gathering the Cores', 16, [('S', 2), ('S', 2), ('FFC', 1), ('S', 2), ('FC', 1), ('FFC', 2), ('C', 1), ('FFC', 1)]),
 }

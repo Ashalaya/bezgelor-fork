@@ -7,7 +7,7 @@ defmodule BezgelorWorld.Quest.KillDrops do
   the tracker stands still through the fight and rises by all the bags' contents when they are taken, while a kill
   step of another quest rises at each death of the same fight (https://www.youtube.com/watch?v=8taEZG7Pl20&t=272).
 
-  How many pieces a kill leaves is a draw. Seventeen steps were read kill by kill; those a rule does not give well
+  How many pieces a kill leaves is a draw. Eighteen steps were read kill by kill; those a rule does not give well
   have a row in `priv/data/designed_virtual_kill_drops.json` of `bezgelor_data`. Any other has the general draw:
 
       mean = max(1, 0.065 * count, 1.2 * XpMultiplier ^ 0.6)

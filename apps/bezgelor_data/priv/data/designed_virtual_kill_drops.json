@@ -7,6 +7,25 @@
   "docs/design/designed-values.md, Quests."
  ],
  "objectives": {
+  "7911": {
+   "quest": 5348,
+   "name": "Neurotoxin Samples",
+   "creatures": {
+    "23301": [
+     2,
+     2
+    ],
+    "23302": [
+     1,
+     1
+    ]
+   },
+   "provenance": "guess",
+   "basis": "Tracker of 10: two Toxic Frizlets 2, then one Toxic Fraz alone 2; two Frizlets and a Fraz 4; two Frizlets 2.",
+   "source": [
+    "https://www.youtube.com/watch?v=JaUbqyEfnLE&t=752"
+   ]
+  },
   "9764": {
    "quest": 6359,
    "name": "Grizzled Giants",
