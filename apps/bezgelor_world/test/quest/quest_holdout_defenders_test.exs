@@ -164,8 +164,15 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
         if h.type in [1, 3],
           do: assert(h.defend != [], "#{h.name}, #{h.objective_id}: nobody to defend")
 
-        # ("Rowsdower at Stake": on its recording no Rowsdower loses any health in either wave)
-        if (h.defend != [] or h.defend_starter) and h.objective_id != 12_763 do
+        # Rounded-up followers are protected, but their attackers fight the players.
+        if h.followers do
+          assert %{of: [32_882], as: 33_385} = h.followers
+          assert h.defend == [33_385, 33_385, 33_385]
+          refute h.defend_starter
+          assert is_nil(h.defend_attacked)
+        end
+
+        if (h.defend != [] or h.defend_starter) and is_nil(h.followers) do
           assert %{shares: shares, spells: spells} = h.defend_attacked,
                  "#{h.name}, #{h.objective_id}: no cost"
 

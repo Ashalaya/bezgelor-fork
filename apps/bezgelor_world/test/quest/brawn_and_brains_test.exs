@@ -14,7 +14,7 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
   alias BezgelorData.{QuestHoldouts, Store}
   alias BezgelorProtocol.{ClientOracle, CreatureView, PacketReader}
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
-  alias BezgelorWorld.DesignedSpawns
+  alias BezgelorWorld.{DesignedSpawns, PropBindings}
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.{Info, MemoryStore, ObjectiveRules, QuestLog}
   alias BezgelorWorld.Script.Registry
@@ -117,6 +117,24 @@ defmodule BezgelorWorld.Quest.BrawnAndBrainsTest do
         # (prerequisite 26699 or 25966: the quest accepted, and not achieved)
         shown = @shown[quest]
         assert {:ok, %{prerequisiteIdVisibility: ^shown}} = Store.get_creature_full(generator)
+      end
+    end
+
+    test "each generator is bound to the map's own, which lies on its side at the pillar: the client draws one" do
+      spawns = PropBindings.apply(DesignedSpawns.for_world(@world), @world)
+
+      for {generator, prop} <- [
+            {56_099, 6_067_010},
+            {56_100, 6_067_002},
+            {56_101, 6_066_913},
+            {56_102, 6_066_973}
+          ] do
+        assert [%{active_prop_id: ^prop, rotation: [_yaw, pitch, roll]}] =
+                 Enum.filter(spawns, &(&1.creature_id == generator))
+
+        # (on its side: turned over by a quarter)
+        assert_in_delta abs(roll), :math.pi() / 2, 0.01
+        assert abs(pitch) < 0.15
       end
     end
 
