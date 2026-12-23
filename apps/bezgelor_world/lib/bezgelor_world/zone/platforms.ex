@@ -45,12 +45,22 @@ defmodule BezgelorWorld.Zone.Platforms do
   rider's relative position is turned by where the ship faces now (it turns a full circle on its loop) and a point
   of the parked ship can be found on the flying one (`carried/3`).
 
+  ## A path of a home's plug
+
+  The cars of the Ferris Wheel (`Housing.Plugs.prop_units/2`, GitHub #1020) come and go with their plug
+  (`refresh/2`), and the client's spline for them (12934) lies where the plug's cell was built, in the plug's own
+  world. Their spawn says `platform_path: %{spline_id, period_ms, phase}`: a loop that starts where the unit
+  stands, once round in `period_ms`, the unit `phase` (0 to 1) of the way round when the zone's clock is a
+  multiple of the period. Viewers are sent its places for the next minute with their times
+  (`CreatureMovement.key_commands/5`), and again every half minute.
+
   Kept in the zone's state under `:platforms` (`%{guid => platform}`); the creature's state carries the same
   record under `:platform`.
   """
 
   alias BezgelorCore.{SpatialGrid, Spline}
   alias BezgelorData.Store
+  alias BezgelorProtocol.CreatureMovement
   alias BezgelorWorld.Zone.{Creatures, Lifts}
 
   @platform 11
@@ -58,6 +68,11 @@ defmodule BezgelorWorld.Zone.Platforms do
   @doors [53_573]
   @one_way [0, 3]
   @back_and_forth 6
+  @cyclic 2
+
+  # What a viewer of a plug's loop is sent: a place a second for a minute, renewed every half minute.
+  @keys %{for_ms: 60_000, step_ms: 1_000}
+  @renew_ms 30_000
 
   @type vec :: {float(), float(), float()}
   @type t :: %{
@@ -72,7 +87,10 @@ defmodule BezgelorWorld.Zone.Platforms do
           # it was stopped.
           optional(:yaws) => [float()],
           optional(:aboard) => [non_neg_integer()],
-          optional(:halted) => integer() | nil
+          optional(:halted) => integer() | nil,
+          # Only of a home's plug's loop: what its viewers are sent, and when next.
+          optional(:keys) => %{for_ms: pos_integer(), step_ms: pos_integer()},
+          optional(:renew_at) => integer()
         }
 
   @doc """
@@ -173,6 +191,87 @@ defmodule BezgelorWorld.Zone.Platforms do
     do: %{spline: nil, started: nil, yaw: yaw(creature), at: at}
 
   defp parked(_creature), do: nil
+
+  @doc """
+  The zone's platforms once units have come or gone (a home's plugs): a new unit with a `platform_path` starts on
+  its loop, and one that is gone is no platform any more.
+  """
+  @spec refresh(map(), integer(), (non_neg_integer(), [map()] -> any())) :: map()
+  def refresh(state, now, broadcast \\ &broadcast/2) do
+    known = Map.get(state, :platforms) || %{}
+
+    kept =
+      Map.filter(known, fn {guid, _} -> Map.has_key?(state.zone_creatures.creatures, guid) end)
+
+    new =
+      for creature <- Creatures.list(state.zone_creatures),
+          config = get_in(creature, [:spawn_def, :platform_path]),
+          not Map.has_key?(kept, creature.entity.guid),
+          {:ok, platform} <- [on_loop(config, creature, now)],
+          into: %{},
+          do: {creature.entity.guid, platform}
+
+    creatures =
+      Enum.reduce(new, state.zone_creatures, fn {guid, platform}, creatures ->
+        Creatures.update(
+          creatures,
+          guid,
+          &place(Map.put(&1, :platform, platform), position(platform, now))
+        )
+      end)
+
+    state = %{state | zone_creatures: creatures} |> Map.put(:platforms, Map.merge(kept, new))
+    for {guid, platform} <- new, do: broadcast.(guid, key_commands(platform, now))
+    state
+  end
+
+  @doc false
+  def on_loop(%{spline_id: spline_id, period_ms: period_ms, phase: phase}, creature, now) do
+    with {:ok, row} <- Store.get_spline(spline_id),
+         [_, first | _] = nodes <- row.nodes,
+         {x, y, z} = creature.spawn_position,
+         length_s when length_s > 0 <- nodes |> Enum.map(&(&1.frame_time || 0.0)) |> Enum.max(),
+         nodes =
+           Enum.map(nodes, fn n ->
+             %{
+               position:
+                 {n.position0 - first.position0 + x, n.position1 - first.position1 + y,
+                  n.position2 - first.position2 + z},
+               delay: n.delay || 0.0,
+               frame_time: (n.frame_time || 0.0) * period_ms / 1000 / length_s
+             }
+           end),
+         {:ok, spline} <- Spline.new(spline_id, nodes, row.spline_type || 1, @cyclic, -1.0) do
+      {:ok,
+       %{
+         spline: spline,
+         started: now - Integer.mod(now, period_ms) - round(phase * period_ms),
+         yaw: yaw(creature),
+         keys: @keys,
+         renew_at: now + @renew_ms
+       }}
+    else
+      _ -> :error
+    end
+  end
+
+  defp key_commands(%{keys: %{for_ms: for_ms, step_ms: step_ms}} = platform, now),
+    do: CreatureMovement.key_commands(platform.spline, now - platform.started, for_ms, step_ms)
+
+  defp broadcast(guid, commands) do
+    case BezgelorWorld.CreatureViewers.viewers(guid) do
+      [] ->
+        :ok
+
+      viewers ->
+        data = CreatureMovement.encode(guid, commands)
+
+        Enum.each(
+          viewers,
+          &BezgelorProtocol.Connection.send_packet(&1, :server_entity_command, data)
+        )
+    end
+  end
 
   @doc """
   Send the parked platform `guid` off along the spline its spawn names (`platform_spline`) at `now`: `{state,
@@ -509,6 +608,7 @@ defmodule BezgelorWorld.Zone.Platforms do
           state |> update_creature(guid, &place(&1, position(platform, now))) |> carry_units(guid, platform, now)
       end)
       |> carry_riders(now)
+      |> renew(now)
     end
   end
 
@@ -564,6 +664,20 @@ defmodule BezgelorWorld.Zone.Platforms do
 
   defp place(creature, position, yaw),
     do: %{creature | entity: %{creature.entity | position: position, rotation: {yaw, 0.0, 0.0}}}
+
+  # The loops whose viewers are due the next places.
+  defp renew(state, now) do
+    due =
+      for {guid, %{renew_at: at} = platform} <- state.platforms, now >= at, do: {guid, platform}
+
+    renewed =
+      for {guid, platform} <- due, into: %{} do
+        broadcast(guid, key_commands(platform, now))
+        {guid, %{platform | renew_at: now + @renew_ms}}
+      end
+
+    %{state | platforms: Map.merge(state.platforms, renewed)}
+  end
 
   defp place(creature, position),
     do: %{creature | entity: %{creature.entity | position: position}}

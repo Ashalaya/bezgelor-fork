@@ -296,6 +296,12 @@ defmodule BezgelorProtocol.CreatureView do
   # A platform that was stopped on its way stands where it is.
   defp platform_movement(%{platform: %{halted: elapsed}, entity: entity}) when is_integer(elapsed), do: held(entity)
 
+  # A moving platform on a path of a housing plug (Zone.Platforms, "A path of a home's plug"): its next places.
+  defp platform_movement(%{platform: %{spline: spline, started: started, keys: %{for_ms: for_ms, step_ms: step_ms}}, entity: entity}) do
+    commands = CreatureMovement.key_commands(spline, now() - started, for_ms, step_ms)
+    {:server_entity_command, CreatureMovement.encode(entity.guid, commands)}
+  end
+
   # A moving platform (BezgelorWorld.Zone.Platforms): its path from where it is now. (A parked one has none.)
   defp platform_movement(%{platform: %{spline: %BezgelorCore.Spline{} = spline, started: started}, entity: entity}) do
     commands = CreatureMovement.platform_commands(spline, now() - started)

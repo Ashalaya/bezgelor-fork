@@ -156,10 +156,11 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
 
   defp exo_lab_cage_pair?(_world, _a, _b), do: false
 
-  # Exo-Lab 14's small Caretaker holograms come in quest-state copies at one place (Last One In, 4853): over each
-  # console's hologram base (23580, 23581) the red small hologram (23582, 23583) and its green copy (23584, 23585).
-  # Their gates exclude each other.
+  # Exo-Lab 14's Caretakers come in quest-state copies at one place (Last One In, 4853, handed in or not): the green
+  # Caretaker 18409 where the red Security Avatar 23836 stands, and over each console's hologram base (23580, 23581)
+  # the red small hologram (23582, 23583) and its green copy (23584, 23585). Their gates exclude each other.
   @exo_lab_holograms [
+    MapSet.new([18_409, 23_836]),
     MapSet.new([23_580, 23_582, 23_584]),
     MapSet.new([23_581, 23_583, 23_585])
   ]
@@ -387,9 +388,13 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert_in_delta x3, -533.88, 0.01
     assert_in_delta z3, -3572.42, 0.01
 
-    # Path mission locations (PathMission worldLocation2Id)
+    # Path mission locations (PathMission worldLocation2Id). Exo-Lab 14's upper floor has its
+    # own Mark II from designed_scenery, so pick the path mission's by its label.
     assert [%{world_id: 51, position: [x4, _y4, z4]}] =
-             Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 23_850))
+             Enum.filter(
+               DesignedSpawns.for_world(51),
+               &(&1.creature_id == 23_850 and &1.label =~ "path mission 1029")
+             )
 
     assert_in_delta x4, 4840.36, 0.01
     assert_in_delta z4, -4207.44, 0.01
@@ -1079,7 +1084,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     assert distance(eldan.position, [-602.3, -641.6, -3463.8]) < 17.0
   end
 
-  test "Breaching Security (4828): the Avatar Control Panel and the Purifiers stand inside Exo-Lab 14, not on the shaft top" do
+  test "Breaching Security (4828): the Avatar Control Panel stands inside Exo-Lab 14, not on the shaft top; the Purifiers come by script" do
     # Report 2427 (#1841): "the control panel is missing", filed in Annihilator Control Room 14A with all three objectives
     # at 0/1. The objectives' map marker, WorldLocation2 37190, is the surface end of the Exo-Lab's shaft (zone 786
     # Exo-Site 14, 165 m above the lab; the derived teleporter wl20384-wl37190 lands players on it), the catch-all entry
@@ -1088,11 +1093,7 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
     # and Jabbithole's users saw the panel at (5036, -1229, -4218), on 16147.
     shaft_top = [4872.068, -1063.542, -4228.964]
 
-    for {objective, creature, location, radius} <- [
-          {7778, 22_115, 16_147, 5.0},
-          {6883, 21_009, 13_474, 20.0},
-          {6883, 21_571, 13_474, 20.0}
-        ] do
+    for {objective, creature, location, radius} <- [{7778, 22_115, 16_147, 5.0}] do
       {:ok, row} = Store.get_quest_objective(objective)
       assert row.worldLocationsIdIndicator00 == 37_190
       assert [^location | _] = Store.quest_direction_locations(row.questDirectionId)
@@ -1112,6 +1113,12 @@ defmodule BezgelorWorld.DesignedSpawnsTest do
              "creature #{creature} at #{inspect(unit.position)}, not within #{radius} of WorldLocation2 #{location}"
 
       assert distance(unit.position, shaft_top) > 100.0
+    end
+
+    # The Purifiers (step 6883) have no designed spawn: `Scripts.ExoLab14Purifiers` brings them out of their chambers
+    # once the panel is used (the generator's SCRIPTED_UNITS), so none stands in the room before.
+    for creature <- [21_009, 21_571] do
+      assert Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == creature)) == []
     end
 
     [panel] = Enum.filter(DesignedSpawns.for_world(51), &(&1.creature_id == 22_115))

@@ -19,7 +19,9 @@ defmodule BezgelorWorld.ScriptCase do
     with explicit script bindings (`scripts:` - `{type, ids, module, args}`,
     the same shape as `zone_data[:scripts]`), stopped when the test ends.
     `world_id:` picks the world (its static spawns load, its registry
-    bindings don't apply unless listed); `instance:` makes it an instanced
+    bindings don't apply unless listed; without `scripts:` the zone runs no
+    script at all, and `scripts: nil` gives it the registry's, as on a live
+    server); `instance:` makes it an instanced
     map's instance (`%{kind: :tutorial, ...}`: the instance data's spawns load);
     `load_timeout:` how long a big world (a city's thousands of spawns) may take
     to load before `start_zone/1` returns (10 s by default, as `Instance.info/1`).
