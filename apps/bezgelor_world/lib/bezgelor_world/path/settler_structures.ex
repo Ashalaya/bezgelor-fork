@@ -448,7 +448,7 @@ defmodule BezgelorWorld.Path.SettlerStructures do
 
     case :persistent_term.get(key, nil) do
       nil ->
-        file =
+        overrides =
           with {:ok, body} <-
                  File.read(
                    Path.join(
@@ -474,8 +474,8 @@ defmodule BezgelorWorld.Path.SettlerStructures do
         if overrides != %{}, do: :persistent_term.put(key, overrides)
         overrides
 
-      file ->
-        file
+      overrides ->
+        overrides
     end
   end
 
