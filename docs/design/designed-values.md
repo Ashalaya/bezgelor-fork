@@ -15490,21 +15490,42 @@ progress system is `BezgelorWorld.Progress` (event feed, engine, tracker).
   the same faction. NexusForever skips both. Where: `Quest.Info.reward_reputations/1`.
   Status: designed (the default formula is by analogy with XP; the columns
   exist in the table).
-- **Kill reputation:** killing a creature of faction C gives `+5` reputation
-  with each window faction F (tracked, not a header, under a window tab) that
-  a Faction2Relationship row says C treats as an enemy (level Reviled or
-  Hated, on C or an ancestor), unless the player's base faction is hostile to
-  F. Kills stop adding at `4000` (Accepted). Nothing takes reputation away.
-  NexusForever has no sources at all. Where: `Progress.Reputation`
-  (`kill_gains/2`, config `:kill_reputation, amount:/cap:`). Status: designed,
-  to tune.
+- **Kill reputation** (2026-12-22, GitHub #2460; owner decision): a kill pays the reputation of the zone
+  it happens in and no other. The creature gives `+5` with a window faction F (tracked, not a header, under
+  a window tab) when F belongs to the place of the kill, a Faction2Relationship row says the creature's
+  faction C treats F as an enemy (level Reviled or Hated, on C or an ancestor), and the player's base
+  faction is not hostile to F. Kills stop adding at `4000` (Accepted). Nothing takes reputation away.
+  NexusForever has no sources at all. Before, a kill paid every faction with such a row, wherever the
+  creature stood: a Dominion soldier paid Galeras and Whitevale in Illium. Where: `Progress.Reputation`
+  (`kill_gains/3`, config `:kill_reputation, amount:/cap:`), `Progress.KillZones`. Status: the zone rule is
+  derived (next entry); the amount and the level are designed, to tune.
+- **Which reputation belongs to which place** (2026-12-22, GitHub #2460): `priv/data/kill_reputation_zones.json`,
+  each record with its provenance and basis. Open world: the client's MapZoneNemesisRegion rows, the
+  Nemesis Regions its zone map marks (text 521760: "Need some rep? Take a peek at the Nemesis Regions on
+  the world map to find out who to eliminate!"), each with one settlement's faction; the zone's quests pay the
+  same ones. Row 18 (Auroria, but The Algoroc Accord) is left out. Containment R-12 (1282, 1285) is a part of
+  Malgrave, Redmoon Terror pays The Bloodied (patch notes, 16 November 2016), and four instances pay the zone
+  they belong to. The regions are smaller than the zones: here the whole zone pays (designed). A sub-zone pays
+  what its zone pays. The zone of a kill is the one the creature was spawned in, else the killer's. Capitals,
+  starting areas and the zones whose own reputation counts no creature as an enemy (Blighthaven, The Defile,
+  Northern Wastes, Crimson Badlands, Star-Comm Basin, Murkmire) pay nothing. The Halon Ring pays nothing for
+  now: its Deadman's Emporium counts the ring's pirates as enemies, and none is placed yet; Sulak, of the Strain,
+  is not one. The file gives each reason, and
+  `KillZonesTest` fails for a place whose creatures would pay and that has none. Status: reference for the
+  open-world zones and Redmoon Terror, derived for the other instances.
 - **Reputation levels use the client's ladder** (read from the client:
   Neutral between -2000 and 2000, then 2000 / 4000 / 8000 / 16000 / 32000 up to
   Beloved, mirrored below). NexusForever's negative half is one step off.
   Where: `Progress.Reputation.level/1`. Status: NF deviation (client rule).
-- **Reputation bounds -42000 .. 42000:** the client has no cap; Beloved's bar
-  needs a maximum. Where: `Progress.Reputation` `@max_amount`. Status:
-  designed, to tune.
+- **Reputation is gained up to 32,000** (2026-12-22, GitHub #2928): every gain, whatever its source (kills,
+  quests, spells, the GM command `add`), stops at Beloved. Basis: the client's `GetReputationLevels` gives
+  Beloved the bounds 32000 to 32000, and retail discarded what a gain put beyond it (patch notes, 1 July
+  2014). A character above it from before keeps the amount, at login and on save, and gains nothing; a loss
+  counts from the real amount. Where: `Progress.Reputation` `@gain_cap`, `apply_delta/4`. Status: reference;
+  what happens above the limit is designed.
+- **Reputation bounds -42000 .. 42000:** the least and most that is stored. Only an explicit admin setting
+  (`/c reputation set`, the portal's Set) goes above 32,000. Where: `Progress.Reputation` `@max_amount`,
+  `@min_amount`. Status: designed, to tune.
 - **Reputation with the player's own base faction and with factions the
   client does not track** (Faction2 flag bit 0, or no name) is not stored or
   sent: the client ignores those updates. Where: `Progress.Engine`. Status:
