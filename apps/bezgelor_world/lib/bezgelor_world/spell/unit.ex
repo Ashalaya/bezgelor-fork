@@ -31,7 +31,7 @@ defmodule BezgelorWorld.Spell.Unit do
   alias BezgelorProtocol.Packets.World.ServerEntityCreate
   alias BezgelorWorld.Progress.PlayerCache
   alias BezgelorWorld.Quest.QuestLog
-  alias BezgelorWorld.Spell.{Auras, CooldownModifier, PlayerProperties, ThreatControl}
+  alias BezgelorWorld.Spell.{Auras, CooldownModifier, ForcedAction, PlayerProperties, ThreatControl}
 
   @entity_type_non_player 0
   @entity_type_ai_turret 13
@@ -334,6 +334,7 @@ defmodule BezgelorWorld.Spell.Unit do
       # Crowd-control states it is under (Vulnerability: DamageCalculator).
       cc_states: creature_state |> Map.get(:auras, %{}) |> BezgelorWorld.Spell.Auras.cc_states(),
       threat_control: ThreatControl.damage_auras(Map.get(creature_state, :auras, %{})),
+      deflected_chance: ForcedAction.deflected_chance(Map.get(creature_state, :auras, %{})),
       personal_damage_modifiers:
         Auras.personal_damage_modifiers(Map.get(creature_state, :auras, %{})),
       # SpellEffectTypes it is immune to (SpellEffectImmunity auras: Spell.Caster).

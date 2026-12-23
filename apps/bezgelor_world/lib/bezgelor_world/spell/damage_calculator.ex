@@ -316,7 +316,10 @@ defmodule BezgelorWorld.Spell.DamageCalculator do
     deflect = rating_percent(victim, @rating_avoid_increase)
     strikethrough = rating_percent(attacker, @rating_avoid_reduce)
 
-    if success?(max(deflect - strikethrough, 0.0), random) do
+    # (Blunder, on the attacker: `Spell.ForcedAction`)
+    blunder = Map.get(attacker, :deflected_chance, 0.0)
+
+    if success?(max(deflect - strikethrough, 0.0) + blunder, random) do
       :deflect
     else
       base =
