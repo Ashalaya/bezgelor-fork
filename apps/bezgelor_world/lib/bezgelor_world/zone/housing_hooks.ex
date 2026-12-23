@@ -97,6 +97,7 @@ defmodule BezgelorWorld.Zone.HousingHooks do
             |> HousingPlugs.loaded()
             |> HousingProps.reconcile()
             |> BezgelorWorld.Zone.HousingExit.spawn()
+            |> BezgelorWorld.Zone.HousingVendor.spawn()
         end
     end
   end

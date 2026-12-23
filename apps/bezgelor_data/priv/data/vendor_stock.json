@@ -141266,51 +141266,1541 @@
       "creature_id": 68423,
       "vendor_type": "renown",
       "name": "Sergeant Syrrus",
-      "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "provenance": "derived",
+      "basis": "The stock of the same vendor in the capital (creature 51882, vendor record 578, reference): the 307 items it lists, in its order. This creature has the same name, display, outfit and vendor affiliation; no source lists its own stock, and that retail sold the same goods here is our reading.",
       "items": [
         {
-          "item_id": 12044,
+          "item_id": 20565,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12045,
+          "item_id": 20547,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12046,
+          "item_id": 40461,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12047,
+          "item_id": 40462,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12049,
+          "item_id": 41490,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 20759,
+          "item_id": 41491,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 20760,
+          "item_id": 32209,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 31813,
+          "item_id": 30418,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12050,
+          "item_id": 32210,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32211,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32212,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32213,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32214,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32215,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32216,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32218,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32217,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32219,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32220,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 30415,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32221,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32222,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32223,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32224,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32225,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31443,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32226,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32227,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32228,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40391,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40392,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40397,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40398,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40399,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31484,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31485,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31451,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31486,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31487,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31488,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31489,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40393,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31453,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31457,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40457,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40458,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40459,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40460,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20750,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20587,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20665,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31401,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20704,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41158,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41145,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41161,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41037,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41034,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41125,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41167,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41056,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41173,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41150,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41041,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41064,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41144,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41185,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41066,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41187,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41058,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41065,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41186,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41057,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41055,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41181,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41048,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41174,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41176,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41043,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41028,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41042,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41175,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41040,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41063,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41124,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41184,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41168,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41118,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41162,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41155,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41152,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41146,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41123,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41117,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41116,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41031,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41051,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41169,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41052,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41148,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41119,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41163,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41170,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41067,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41178,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41177,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41068,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41147,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41060,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41059,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41127,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41120,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41188,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41164,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41126,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41189,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41157,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41122,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41165,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41032,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41180,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41151,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41183,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41033,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41115,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41029,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41030,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41154,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41153,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41038,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41159,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41156,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41172,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41171,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41061,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41179,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41026,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41142,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41114,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41054,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41121,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41143,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41027,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41160,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41053,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41035,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41062,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41036,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41039,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41166,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41182,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41149,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49671,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49673,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49672,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37108,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37097,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50503,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50462,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41696,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50480,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49473,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50498,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50463,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50506,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29613,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 62613,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50415,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49472,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50473,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37107,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49781,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 71836,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44300,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50489,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37106,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50420,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50482,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41700,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 60396,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50496,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29609,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50517,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50521,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44301,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50497,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49475,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50491,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50418,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44298,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50440,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50479,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50518,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50441,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44297,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50531,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50504,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50419,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 71837,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 60397,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50505,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50470,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50494,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44299,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50414,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41710,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50472,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44295,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50417,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49782,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50495,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50468,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50485,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50487,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50520,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50500,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50502,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50476,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50486,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50421,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49779,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50493,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41709,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41706,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50484,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50533,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50488,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49474,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50467,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50469,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49778,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50466,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50519,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 60398,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50474,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29612,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29611,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50525,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49780,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50475,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50483,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 62612,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44296,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50464,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50413,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50416,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50442,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41712,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50478,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49471,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50529,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41694,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50492,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50481,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50527,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50465,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50443,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50444,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50523,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50501,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41693,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50499,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41677,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41673,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41680,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41670,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73721,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41580,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41574,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73722,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41591,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73720,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41577,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73718,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41575,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31447,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31448,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31445,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41614,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41602,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41616,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41732,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41730,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41744,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41729,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73685,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73716,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73683,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 53744,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73682,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73679,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73673,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 53815,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73681,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73680,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73684,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41637,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41648,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41646,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41636,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41635,
           "quantity": -1,
           "price_multiplier": 1.0
         }
@@ -141321,51 +142811,1541 @@
       "creature_id": 68424,
       "vendor_type": "renown",
       "name": "Agent Tetch",
-      "provenance": "guess",
-      "basis": "No client table holds a vendor's stock (the server sends the window when it opens), and no archived page was used: the list is chosen by the vendor_type and its item families (rules in tools/vendor_inventory_generator.py) and is not what retail sold. The generated list was filtered: client rows named \"Deprecated\", \"DEPRECATED\", \"zz\", \"TEST\" or \"[PH]\", and rows with no client price and a calculated value of 0, were dropped as unsellable. Twelve goods with no client price that are sold in stacks were left out, because nothing confirms that retail sold them at these vendors.",
+      "provenance": "derived",
+      "basis": "The stock of the same vendor in the capital (creature 40534, vendor record 438, reference): the 307 items it lists, in its order. This creature has the same name, display, outfit and vendor affiliation; no source lists its own stock, and that retail sold the same goods here is our reading.",
       "items": [
         {
-          "item_id": 12044,
+          "item_id": 20565,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12045,
+          "item_id": 20547,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12046,
+          "item_id": 40461,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12047,
+          "item_id": 40462,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12049,
+          "item_id": 41490,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 20759,
+          "item_id": 41491,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 20760,
+          "item_id": 32209,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 31813,
+          "item_id": 30418,
           "quantity": -1,
           "price_multiplier": 1.0
         },
         {
-          "item_id": 12050,
+          "item_id": 32210,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32211,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32212,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32213,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32214,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32215,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32216,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32218,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32217,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32219,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32220,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 30415,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32221,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32222,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32223,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32224,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32225,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31443,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32226,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32227,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 32228,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40391,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40392,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40397,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40398,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40399,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31484,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31485,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31451,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31486,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31487,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31488,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31489,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40393,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31453,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31457,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40457,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40458,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40459,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 40460,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20750,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20587,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20665,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31401,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 20704,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41157,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41129,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41038,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41159,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41156,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41172,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41047,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41180,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41061,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41183,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41054,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41143,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41027,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41160,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41030,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41039,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41135,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41128,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41062,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41032,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41036,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41046,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41033,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41053,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41029,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41026,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41179,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41171,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41166,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41165,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41035,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41154,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41142,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41151,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41149,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41136,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41153,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41182,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41066,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41145,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41161,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41037,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41130,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41055,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41034,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41049,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41167,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41138,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41173,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41150,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41041,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41064,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41144,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41185,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41048,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41058,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41132,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41137,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41139,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41174,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41057,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41176,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41028,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41131,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41146,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41063,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41186,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41184,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41050,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41175,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41168,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41152,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41155,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41042,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41040,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41162,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41158,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41187,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41043,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41065,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41031,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41181,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41056,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49671,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49672,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49673,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41141,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41169,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41134,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41148,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41188,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41163,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41170,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41067,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41178,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41177,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41068,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41060,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41147,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41044,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41052,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41051,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41133,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41045,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41140,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41059,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41164,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41189,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37108,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37097,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50464,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50462,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49473,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50498,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50463,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50506,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29613,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 62613,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49472,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50473,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37107,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49781,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44300,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50489,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 37106,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41732,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50420,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50482,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50443,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50414,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50501,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50496,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29609,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41730,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41744,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50517,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50521,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44301,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50497,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49475,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50491,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50418,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44298,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50440,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50479,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50518,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50441,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44297,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50530,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50522,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50504,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50419,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49471,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50526,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50475,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50417,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50532,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 60397,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44295,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31447,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49782,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50495,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50469,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 60396,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50487,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50472,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50505,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50520,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31448,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50486,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50421,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49779,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41729,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49778,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50468,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 71836,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50481,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50488,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50484,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50485,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49474,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50493,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50467,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50503,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50519,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50470,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50474,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 60398,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50413,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44299,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 49780,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50480,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50483,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 62612,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50415,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 44296,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29612,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50466,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50494,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 29611,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50442,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50416,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50478,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50502,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50476,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50492,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50528,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 31445,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50465,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50500,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50444,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50524,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 71837,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 50499,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41614,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41637,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41602,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41616,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41648,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41635,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41646,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41636,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73721,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41580,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41574,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73722,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41591,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41575,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41577,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73718,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73720,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41677,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41673,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41680,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41670,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41696,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41700,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41712,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41709,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41706,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41693,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41694,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 41710,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73682,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 53744,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73673,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73683,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73679,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73684,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 53815,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73680,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73681,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73685,
+          "quantity": -1,
+          "price_multiplier": 1.0
+        },
+        {
+          "item_id": 73716,
           "quantity": -1,
           "price_multiplier": 1.0
         }
@@ -155648,8 +158628,8 @@
     "total_items": 71918,
     "generated_by": "tools/vendor_inventory_generator.py",
     "vendors_by_provenance": {
-      "derived": 1,
-      "guess": 528,
+      "derived": 3,
+      "guess": 526,
       "reference": 413
     },
     "source_ranking": [
@@ -155657,6 +158637,7 @@
       "NexusForever world database vendor rows (entity_vendors.json, one captured vendor)",
       "archived Jabbithole vendor pages, 2014-2017, collected from the retail game by its contributors, with thanks (reference)",
       "Jabbithole's database, its users' copy, for the vendors with no archived page (reference)",
+      "the same vendor in the capital, for its housing copy (derived)",
       "inference from vendor type (guess)"
     ]
   }
