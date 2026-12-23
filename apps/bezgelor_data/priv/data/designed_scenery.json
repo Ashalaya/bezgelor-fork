@@ -4705,6 +4705,84 @@
    "role": "scenery",
    "basis": "Holoring 53 of 53 of the race Resonance Runner (challenge 1079), where a player crossed one in the retail recording youtube rLtFAZT1oQc (2018-11-13).",
    "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 24628,
+   "entity_type": 10,
+   "position": [
+    3443.636,
+    -942.0,
+    -461.841
+   ],
+   "rotation": [
+    -2.8016,
+    0.0,
+    0.0
+   ],
+   "area_id": 227,
+   "display_info": 23460,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5588,
+   "role": "scenery",
+   "basis": "The base of the snowlopp built with Avanti (Creature2 24628, 'Giant Snowbunny Base'). Shown once A Frosty Request (5588) is achieved or completed (its own visibility prerequisite 8223). No capture has it: on the marker of the quest's last step (WorldLocation2 18058), turned as the marker is, 0.8 m lower, on the snow. The retail recording youtube Htc_NdUQHuI (2014-07-09) shows it there: measured in it at 0.3 m from the marker, with the same facets toward the viewer",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 24576,
+   "entity_type": 10,
+   "position": [
+    3443.636,
+    -940.1,
+    -461.841
+   ],
+   "rotation": [
+    -2.8016,
+    0.0,
+    0.0
+   ],
+   "area_id": 227,
+   "display_info": 25232,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5588,
+   "role": "scenery",
+   "basis": "The body and head of the snowlopp built with Avanti (Creature2 24576, 'Giant Snowbunny'). Shown once A Frosty Request (5588) is achieved or completed (its own visibility prerequisite 8223). No capture has it: over the base, turned as the base is; its height is measured in the retail recording youtube Htc_NdUQHuI (2014-07-09), which shows it 0.04 rad off the facing of the marker",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 51,
+   "creature_id": 24630,
+   "entity_type": 10,
+   "position": [
+    3444.05,
+    -937.98,
+    -460.83
+   ],
+   "rotation": [
+    0.34,
+    1.5708,
+    0.0
+   ],
+   "area_id": 227,
+   "display_info": 22601,
+   "keep_height": true,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 1,
+   "respawn_time_ms": 0,
+   "quest_id": 5588,
+   "role": "scenery",
+   "basis": "The nose of the snowlopp built with Avanti (Creature2 24630, 'Snow Bunny Nose'). Shown once A Frosty Request (5588) is achieved or completed (its own visibility prerequisite 8223). No capture has it: its place on the face and its tilt are fitted by eye in the game's client to the retail recording youtube Htc_NdUQHuI (2014-07-09); a capture of the unit would settle them",
+   "provenance": "guess"
   }
  ]
 }

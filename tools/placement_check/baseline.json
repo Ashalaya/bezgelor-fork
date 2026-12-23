@@ -76,6 +76,8 @@
   {"creature": 52411, "position": [549.62, -520.93, -3800.95], "source": "instances/sanctuary-of-the-swordmaiden.json", "verdict": "floating", "world": 22},
   {"creature": 62122, "position": [-3251.54, -1028.33, -1848.46], "source": "instances/the-arkship-heist.json", "verdict": "inside a prop", "world": 22},
   {"creature": 72585, "position": [-3485.04, -884.96, -994.75], "source": "live_event:winterfest", "verdict": "inside a prop", "world": 22},
+  {"creature": 24576, "position": [3443.64, -940.1, -461.84], "source": "designed_scenery", "verdict": "floating", "world": 51},
+  {"creature": 24630, "position": [3444.05, -937.98, -460.83], "source": "designed_scenery", "verdict": "floating", "world": 51},
   {"creature": 33564, "position": [2795.0, -881.1, -2529.6], "source": "designed_scenery", "verdict": "floating", "world": 51},
   {"creature": 33564, "position": [2795.0, -881.1, -2519.6], "source": "designed_scenery", "verdict": "floating", "world": 51},
   {"creature": 33564, "position": [2805.0, -881.1, -2529.6], "source": "designed_scenery", "verdict": "floating", "world": 51},
