@@ -212,7 +212,7 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because the suit's Jet Boost lifts nobody yet: it goes when the boost works",
+     "basis": "objective 19132 marker WorldLocation2 50224 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
      "respawn_time_ms": 30000,
      "quest_checklist_idx": 0
     },
@@ -233,7 +233,7 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because the suit's Jet Boost lifts nobody yet: it goes when the boost works",
+     "basis": "objective 19132 marker WorldLocation2 50225 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
      "respawn_time_ms": 30000,
      "quest_checklist_idx": 1
     },
@@ -254,7 +254,7 @@
      "area_id": 2194,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because the suit's Jet Boost lifts nobody yet: it goes when the boost works",
+     "basis": "objective 19132 marker WorldLocation2 50226 (3 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
      "respawn_time_ms": 30000,
      "quest_checklist_idx": 2
     },
@@ -276,7 +276,7 @@
      "level": 50,
      "respawn_time_ms": 30000,
      "provenance": "derived",
-     "basis": "objective 19132 marker WorldLocation2 50227 (4 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because the suit's Jet Boost lifts nobody yet: it goes when the boost works",
+     "basis": "objective 19132 marker WorldLocation2 50227 (4 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
      "quest_checklist_idx": 3
     },
     {
@@ -728,7 +728,7 @@
      "area_id": 2554,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because the suit's Jet Boost lifts nobody yet: it goes when the boost works",
+     "basis": "objective 21154 marker WorldLocation2 51193 (1 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
      "respawn_time_ms": 30000,
      "quest_checklist_idx": 0
     },
@@ -749,7 +749,7 @@
      "area_id": 2554,
      "level": 50,
      "provenance": "derived",
-     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because the suit's Jet Boost lifts nobody yet: it goes when the boost works",
+     "basis": "objective 21154 marker WorldLocation2 51194 (2 of 6). derived from this client row by the rule designed_spawns.json uses (a giver at its quest's receiver marker, an objective's units on its indicator markers); no recording of retail placement. Stands on the ground beside the captured places because nobody has seen the suit's Jet Boost lift a player in a client yet: it goes once it has been seen",
      "respawn_time_ms": 30000,
      "quest_checklist_idx": 1
     },

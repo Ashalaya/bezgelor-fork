@@ -47,6 +47,7 @@ defmodule BezgelorWorld.E2E.PlayerCommandsSessionTest do
     on_exit(fn ->
       Application.put_env(:bezgelor_world, :stuck, previous_stuck || [])
       Application.put_env(:bezgelor_world, :memories, previous_memories || [])
+      BezgelorWorld.TestHelpers.stop_all_instances()
     end)
 
     email = "e2e#{System.unique_integer([:positive])}@test.com"
