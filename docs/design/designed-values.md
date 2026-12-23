@@ -5651,6 +5651,21 @@ Evidence for everything here: `docs/research/2026-10-13-sprint-and-dash.md`.
   (`Spell.Caster`, `@unavailable_target_prerequisites`), and whether the client does
   before it sends the cast is not known. Status: derived link, client check pending.
 
+- **What the chat says at a hand-in** (2026-12-23). Recordings of the retail servers have "Quest Completed", the experience,
+  then the money (for example "You receive 74 Silver, 84 Copper"): seven hand-ins of one player
+  ([two](https://www.youtube.com/watch?v=cnv2cPwj3ow&t=2951), [five](https://www.youtube.com/watch?v=FZv9IY_ZUGE&t=538))
+  and two of [another](https://www.youtube.com/watch?v=mHBc_VcrU2Q&t=925), whose older client writes no experience. One of
+  the seven, Blood Moonshine, has "You receive 542 Rest XP" and "You receive 1 OmniBits" between the experience and the
+  money; here a quest's experience gives no OmniBits (`Zone.PlayerQuests.grant_xp/3`). An eighth hand-in of the first
+  player, Wigwalli Treasure, has "Quest Completed" alone; it pays no experience and no money. Reputation and a chosen
+  item have no line in these recordings. `Zone.PlayerQuests` sends the completion before the rewards and the money with
+  ServerChannelUpdateLoot; the server itself counts the completion after the rewards.
+  The amount is rounded to the nearest credit (`Quest.Info.reward_money/1`): 7,483.68 is told as 7,484 and 4,989.12 as
+  4,989 in the recordings, and the client's own reward window shows 7,484 for the first; the archived amounts of six more
+  quests (levels 3 to 37) agree. Public events, challenges and matches keep cutting off (their pay is our design: no source
+  shows an amount). They pay money without a line, and another character currency a quest pays (Quest2Reward type 3, such as
+  Crafting Vouchers) has no line either: no recording of them was found. Status: reference (order and lines), derived (the
+  rounding), guess (no line for the others).
 - **Raving Ravenok's catch and return (6597, QuestObjective 12876; GitHub #2260).** "Catch Escaped Ravenok using
   Splorg Bait at Mistymurk Shore and return them to Dio" is the step of its script (`Scripts.RavingRavenok`,
   `use BezgelorWorld.Script, objectives:`); a kill or a use of a ravenok does not do it. Derived from the client
