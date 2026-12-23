@@ -53,7 +53,7 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   use BezgelorWorld.Script, map: [22, 51, 1061]
 
   alias BezgelorData.QuestHoldouts
-  alias BezgelorProtocol.Packets.World.ServerStoryPanelCustomShow
+  alias BezgelorProtocol.Packets.World.{ServerSpellVisualEffectRemoveList, ServerSpellVisualListAdd, ServerStoryPanelCustomShow}
   alias BezgelorWorld.Cinematic.TreacherousTerritory
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
@@ -321,10 +321,15 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
   end
 
   # The next leg of who goes off after a victory (`leavers`), from the point the last one ended at, or the end of the way.
-  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [leg | path]}, _ctx) do
+  def on_timer({:leaver, _objective_id, _creature_id, _player} = tag, {leaver, from, [leg | path]}, ctx) do
     {to, speed, wait_ms} = leg(leg, leaver)
-    ms = max(round(1000 * Context.distance(from, to) / speed), 1) + Holdout.scale(wait_ms)
-    [{:move_to, {:spawned, tag}, to, speed}, {:timer, tag, ms, {leaver, to, path}}]
+    walk_ms = max(round(1000 * Context.distance(from, to) / speed), 1)
+
+    [
+      {:move_to, {:spawned, tag}, to, speed},
+      {:timer, tag, walk_ms + Holdout.scale(wait_ms), {leaver, to, path}}
+      | gait(ctx, tag, leaver.gait, walk_ms)
+    ]
   end
 
   # (the visuals of the going first, where the recording shows them)
@@ -365,6 +370,10 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
         moves ++ [{:timer, {:follow, objective_id, guid}, @follow_ms}]
     end
   end
+
+  # (at the end of a walk)
+  def on_timer({:gait_over, {:leaver, _objective_id, _creature_id, player}}, handles, _ctx),
+    do: [{:packet, player, %ServerSpellVisualEffectRemoveList{effect_ids: handles}}]
 
   def on_timer(_name, _data, _ctx), do: :ok
 
@@ -464,7 +473,8 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
           action <- [
             {:despawn, {:spawned, tag}},
             {:spawn, leaver.creature_id, from, Map.merge(opts, %{tag: tag, only_for: player})},
-            {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true}},
+            # (nobody can fight them: an attacker's row can be fought under 219, Friendly To All, too)
+            {:set_flags, {:spawned, tag}, %{passive: true, invulnerable: true, untargetable: true}},
             if(way == [], do: {:cancel_timer, comer}, else: {:timer, comer, 1, {leaver, from, way}}),
             {:timer, tag, Holdout.scale(leaver.leave_ms), {leaver, at, leaver.path}}
             | stance(tag, leaver.emote)
@@ -474,9 +484,25 @@ defmodule BezgelorWorld.Scripts.QuestHoldouts do
     for(body <- bodies, do: {:despawn, body.guid}) ++ come
   end
 
-  # (StandState 7 with an Emotes row that changes the stand state: the unit holds its animation)
+  # (an Emotes row that changes the stand state: the unit holds its animation where it stands, and puts its weapons away
+  # when the row says so, `SheathWeapons`)
   defp stance(_tag, nil), do: []
-  defp stance(tag, emote), do: [{:stand_state, {:spawned, tag}, 7, emote}]
+  defp stance(tag, emote), do: [{:emote, {:spawned, tag}, emote, :silent}]
+
+  # A walk drops that animation. VisualEffect 7019, on for the walk, bends the prisoner of "Gruesome Secrets" over it
+  # (seen in the client). Their player alone sees them, and alone is sent it.
+  defp gait(_ctx, _tag, nil, _walk_ms), do: []
+
+  defp gait(ctx, {:leaver, _objective_id, _creature_id, player} = tag, visual_effect, walk_ms) do
+    effects =
+      for guid <- Context.spawned(ctx, tag),
+          do: %{effect_id: :erlang.phash2({guid, visual_effect}), unit_id: guid, visual_effect_id: visual_effect}
+
+    [
+      {:packet, player, %ServerSpellVisualListAdd{effects: effects}},
+      {:timer, {:gait_over, tag}, walk_ms, Enum.map(effects, & &1.effect_id)}
+    ]
+  end
 
   # Where the body lies, unless that is so far from the first point of the way that who gets up there would come late
   # for the rest of the scene.

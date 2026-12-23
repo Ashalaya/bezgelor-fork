@@ -33,7 +33,8 @@ defmodule BezgelorData.QuestHoldouts do
       of one is where they can come from: each comes from one of them, drawn when the wave does, no two of it from the
       same while there are enough. A wave's `one_of` names points, each with its height (`[x, y, z]`), one of which is
       drawn when it comes: all its attackers without a point of their own come in round that one ("Terminated!": each
-      wave whole from one of ten);
+      wave whole from one of ten). A number after the point, `[creature, count, point, ms]`, brings those that long after
+      the others of their wave;
     * `first_wave_ms` is how long after the start the first wave comes, in place of the event's own time
       (`initialSpawnTime`): with neither, a holdout waits the 10 s of `BezgelorWorld.Path.Holdout`;
     * `levels` (`[lowest, highest]`) are its attackers' levels where they are not the whole range of their rows;
@@ -62,7 +63,8 @@ defmodule BezgelorData.QuestHoldouts do
       applies), or somebody the scene brings in. One can come `appear_ms` after the victory; where an attacker fell
       (`body`, a Creature2 id), whose body goes then, `at` standing in when no body is left or it lies more than
       `body_within_m` from the first point of the `path`; of a `faction` other than its row's; and holding the animation
-      of an `emote` (an Emotes row that changes the stand state) where it stands. A point of the `path` can be
+      of an `emote` (an Emotes row that changes the stand state) where it stands, and that of a `gait` (a VisualEffect row)
+      while it walks. A point of the `path` can be
       `{"to", "speed", "wait_ms"}`: gone to at a speed of its own, with a stop there. Who comes
       running first has `come`, the points on the way to `at`: they appear at the first of them (Dorian Walker in
       "Artemis Pinned"). A line on the victory by one of them is said by the copies, each to its own player. With
@@ -126,7 +128,8 @@ defmodule BezgelorData.QuestHoldouts do
   is `:accept` (the quest accepted), `{:use, creature2_id}` (the unit used), `{:talk, creature2_id}` (talked to) or
   `{:step, objective_id}` (that step of the quest done). A wave's `from` has, for each of its attackers in the order of
   `spawns`, the point it comes from, `{x, z}` (on the ground) or `{x, y, z}`, `{:any, points}` (one of them) or nil (at
-  the place, or at the point drawn from the wave's `one_of` when that is not empty). `at_marker?`: is the place the one
+  the place, or at the point drawn from the wave's `one_of` when that is not empty), and its
+  `late_ms` how long after the others of the wave it comes. `at_marker?`: is the place the one
   the step marks on the map?
   """
   @type t :: %{
@@ -153,6 +156,7 @@ defmodule BezgelorData.QuestHoldouts do
               spawns: [{pos_integer(), pos_integer()}],
               from: [point() | {:any, [point()]} | nil],
               one_of: [{float(), float(), float()}],
+              late_ms: [non_neg_integer()],
               delay_ms: non_neg_integer()
             }
           ],
@@ -221,6 +225,7 @@ defmodule BezgelorData.QuestHoldouts do
               body: pos_integer() | nil,
               body_within_m: float() | nil,
               emote: pos_integer() | nil,
+              gait: pos_integer() | nil,
               faction: pos_integer() | nil,
               leave_ms: non_neg_integer(),
               path: [
@@ -416,8 +421,9 @@ defmodule BezgelorData.QuestHoldouts do
       wave: i,
       boss: false,
       spawns: for([creature, count | _] <- spawns, do: {creature, count}),
-      from: for([_creature, count | point] <- spawns, _ <- 1..count//1, do: point(point, points)),
+      from: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: point(Enum.take(rest, 1), points)),
       one_of: for(name <- wave["one_of"] || [], do: point([name], points)),
+      late_ms: for([_creature, count | rest] <- spawns, _ <- 1..count//1, do: Enum.at(rest, 1, 0)),
       delay_ms: wave["delay_ms"] || 0
     }
   end
@@ -456,6 +462,7 @@ defmodule BezgelorData.QuestHoldouts do
       body: l["body"],
       body_within_m: l["body_within_m"] && l["body_within_m"] / 1,
       emote: l["emote"],
+      gait: l["gait"],
       faction: l["faction"],
       leave_ms: l["leave_ms"],
       path: Enum.map(l["path"] || [], &leg(&1, l["speed"])),

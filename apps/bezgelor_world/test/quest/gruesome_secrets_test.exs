@@ -8,8 +8,10 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
 
   alias BezgelorData.QuestHoldouts
   alias BezgelorProtocol.PacketReader
+  alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Quest.MemoryStore
   alias BezgelorWorld.Script.Registry
+  alias BezgelorWorld.Spell.{Caster, Unit}
 
   @quest 5630
   @step 8314
@@ -109,6 +111,42 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     assert script_errors(zone) == []
   end
 
+  # (9:37.0 "Incoming!", 9:37.4 the first of them, 9:38.6 Master Rodaeus)
+  test "their leader comes 1.2 s after the two others of his wave, who can be dead by then", %{id: id, zone: zone} do
+    h = QuestHoldouts.get(@step)
+    assert for(n <- 0..3, do: Holdout.late_ms(h, n)) == [[0, 0, 0], [0, 0, 0], [0, 0, 0, 0], [0, 0, 1_200]]
+    assert for(n <- 0..3, do: Holdout.wave_delay_ms(h, n)) == [1_000, 750, 500, 500]
+
+    scale_time(0.2)
+    guid = arrive(zone, id)
+    investigate(zone, guid)
+
+    for {expected, index} <- Enum.with_index(Enum.take(@waves, 3)) do
+      assert next_wave() == {@event, index}
+      units = attackers(zone, length(expected))
+      # (the clock is held from here, so that he comes only when he is sent: the two are dead by then)
+      if index == 2, do: hold_timers(zone, run(zone).id, 200)
+      for u <- units, do: damage(zone, u.entity.guid, guid, 10_000_000)
+    end
+
+    trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
+    assert next_wave() == {@event, 3}
+    assert_action(zone, {:timer, {:attackers, 3, 100}, 100, [_, _]}, @patience)
+    assert_action(zone, {:timer, {:attackers, 3, 340}, 340, [_]}, @patience)
+    [leader] = for {_, {:timer, {:attackers, 3, 340}, _, [leader]}} <- actions(zone), do: leader
+    two = attackers(zone, 2)
+    assert Enum.sort(for u <- two, do: u.entity.creature_id) == [@masked, @mysterious]
+    for u <- two, do: damage(zone, u.entity.guid, guid, 10_000_000)
+    refute_receive {:sent, :server_path_soldier_holdout_end, _, _}, 1_000
+    assert Enum.at(objectives(id), 2) == 0
+
+    trigger(zone, "PathHoldout", :on_timer, [{:attackers, 3, 340}, [leader]])
+    [rodaeus] = attackers(zone, 1)
+    assert rodaeus.entity.creature_id == @rodaeus
+    damage(zone, rodaeus.entity.guid, guid, 10_000_000)
+    assert ending() == {@event, @success}
+  end
+
   test "Marcus speaks as the recording has him: in bubbles, and of their leader in the chat too",
        %{
          id: id,
@@ -187,14 +225,26 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
        } do
     scale_time(0.2)
     guid = arrive(zone, id)
+    # (somebody else is there, an Exile)
+    {x, y, z} = place()
+    {at_other, faction} = {{x + 4.0, y, z + 4.0}, 167}
+    enter(zone, listener(:other), id: id + 1, position: at_other, character: [level: 14, faction_id: faction])
     body = win(zone, guid)
 
     assert_action(zone, {:spawn, @prisoner, _, %{only_for: ^guid, faction: 219}}, @patience)
+
+    # Nobody can fight him, though his row is an attacker's.
+    [him] = eventually(fn -> living_prisoner(zone) end, @patience)
+    unit = Unit.from_creature(him)
+
+    for faction <- [166, 167],
+        do: refute(Caster.damageable?(unit, %{type: :player, faction: faction, reputation: %{}}))
+
     [at] = for {_, {:spawn, @prisoner, at, %{only_for: ^guid}}} <- actions(zone), do: at
-    # (he stands bent, as a wounded man)
+    # (he stands bent, as a wounded man, and puts his claws away: the emote does both)
     assert_action(
       zone,
-      {:stand_state, {:spawned, {:leaver, @step, @prisoner, ^guid}}, 7, 101},
+      {:emote, {:spawned, {:leaver, @step, @prisoner, ^guid}}, 101, :silent},
       @patience
     )
 
@@ -230,7 +280,23 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     assert_in_delta ms, 1_000 * distance(from, to) / 5.0 + 1_180, 2
 
     assert {to, 3.0, ms} = first_leg(log, @prisoner)
-    assert_in_delta ms, 1_000 * distance(at, to) / 3.0 + 1_780, 2
+    walk = 1_000 * distance(at, to) / 3.0
+    assert_in_delta ms, walk + 1_780, 2
+
+    # He walks bent: an effect on him while he walks, sent to his player alone; the guard walks as he is.
+    assert [{first_walk, [handle]}, {second_walk, [handle]}] =
+             for {:timer, {:gait_over, {:leaver, _, @prisoner, ^guid}}, ms, handles} <- log, do: {ms, handles}
+
+    assert_in_delta first_walk, walk, 2
+    assert_in_delta second_walk, 5_003, 2
+    [prisoner, prisoner] = bent(for {:sent, :server_spell_visual_list_add, data, _} <- mailbox(), do: data)
+    assert prisoner == him.entity.guid
+    assert bent(for {:other, :server_spell_visual_list_add, data} <- mailbox(), do: data) == []
+
+    # (the end of the last walk can reach the player a moment after the prisoner has gone)
+    ends = fn -> for {:sent, :server_spell_visual_effect_remove_list, data, _} <- mailbox(), do: taken_off(data) end
+    assert eventually(fn -> length(ends.()) >= 2 end, @patience)
+    assert ends.() == [[handle], [handle]]
 
     assert script_errors(zone) == []
   end
@@ -239,6 +305,11 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     id: id,
     zone: zone
   } do
+    # (from the record's own distance he is at his place no more than 0.1 s after his line begins)
+    [%{body_within_m: far, path: [%{speed: speed} | _]} = leaver | _] = QuestHoldouts.get(@step).leavers
+    [line] = for %{on: :won, creature_id: @prisoner} = l <- QuestHoldouts.get(@step).lines, do: l
+    assert leaver.appear_ms + leaver.leave_ms + 1_000 * far / speed <= line.at_ms + 100
+
     # (any body lies too far here)
     change_plan(fn h ->
       %{h | leavers: for(l <- h.leavers, do: if(l.body, do: %{l | body_within_m: 0.0}, else: l))}
@@ -441,6 +512,57 @@ defmodule BezgelorWorld.Quest.GruesomeSecretsTest do
     {:move_to, {:spawned, tag}, to, speed} = Enum.at(log, at)
     {:timer, ^tag, ms, _} = log |> Enum.drop(at) |> Enum.find(&match?({:timer, ^tag, _, _}, &1))
     {to, speed, ms}
+  end
+
+  defp living_prisoner(zone) do
+    case for(c <- creatures_of(zone, @prisoner, place(), 70.0), c.entity.health > 0, do: c) do
+      [] -> nil
+      units -> units
+    end
+  end
+
+  # The units a list of effects puts VisualEffect 7019 on.
+  defp bent(packets) do
+    for data <- packets,
+        r = PacketReader.new(data),
+        {:ok, 1, r} <- [PacketReader.read_bits(r, 32)],
+        {:ok, _handle, r} = PacketReader.read_bits(r, 32),
+        {:ok, unit, r} = PacketReader.read_bits(r, 32),
+        {:ok, 7019, _} <- [PacketReader.read_bits(r, 17)],
+        do: unit
+  end
+
+  # The handles of the effects a packet takes off.
+  defp taken_off(data) do
+    {:ok, count, r} = PacketReader.read_bits(PacketReader.new(data), 32)
+
+    {handles, _} =
+      Enum.map_reduce(1..count//1, r, fn _, r ->
+        {:ok, handle, r} = PacketReader.read_bits(r, 32)
+        {handle, r}
+      end)
+
+    handles
+  end
+
+  defp mailbox do
+    {:messages, messages} = Process.info(self(), :messages)
+    messages
+  end
+
+  # A connection whose packets come to the test as `{name, opcode, data}`.
+  defp listener(name) do
+    test = self()
+    spawn_link(fn -> listen(test, name) end)
+  end
+
+  defp listen(test, name) do
+    receive do
+      {:"$gen_cast", {:send_packet, opcode, data}} -> send(test, {name, opcode, data})
+      _ -> :ok
+    end
+
+    listen(test, name)
   end
 
   defp distance(a, b), do: BezgelorWorld.Script.Context.distance(a, b)

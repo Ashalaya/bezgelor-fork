@@ -22,7 +22,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     * the plan's ring lies on the ground and its lines are said while it runs (a `talking_head` line comes to its
       players as a communicator pop-up);
     * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
-      (`Holdout.entrance/3`), and a while after their wave is announced;
+      (`Holdout.entrance/3`), and a while after their wave is announced, some of them later than the others;
     * they are sent at the nearest player who takes part and can be attacked (a Soldier's at the nearest player of the
       zone), and can be sent again when they have nobody left to fight;
     * a timed one brings its next wave on a clear and runs its rows again until its time is up (`Holdout.repeats?/1`);
@@ -116,8 +116,8 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       started_at: now,
       wave_at: now,
       next_wave_at: now + Holdout.initial_delay_ms(plan),
-      # (a wave was announced whose attackers are still to come)
-      coming: false,
+      # (how many groups of attackers of the waves announced are still to come)
+      coming: 0,
       # (who gave up and does not count as beaten yet; how many of the wave did)
       yielding: MapSet.new(),
       yields: 0,
@@ -593,9 +593,9 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # The defenders who ran off at the end are there: the run is over, and they go with it (`on_unload/1`).
   def on_timer(:defenders_gone, _data, _ctx), do: [{:finish}]
 
-  def on_timer(:attackers, spawns, ctx) do
+  def on_timer({:attackers, _wave, _ms}, spawns, ctx) do
     s = state(ctx)
-    {come(s, spawns, ctx), %{s | coming: false}}
+    {come(s, spawns, ctx), %{s | coming: s.coming - 1}}
   end
 
   # The attackers who have come in since `before` was read are cast at, each once.
@@ -791,7 +791,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # Nobody is left to fight and none will come: the limit does not take the victory from who won in its last seconds.
   defp stop_limit(s, ctx) do
     over? =
-      s.wave >= Holdout.wave_count(s.plan) and not s.coming and not Holdout.timed?(s.plan) and
+      s.wave >= Holdout.wave_count(s.plan) and s.coming == 0 and not Holdout.timed?(s.plan) and
         Enum.all?(Context.spawned(ctx, :wave), &(&1 in s.killed or &1 in s.yielding))
 
     if over?, do: [{:cancel_timer, :time_up}], else: []
@@ -890,26 +890,36 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       now = now(ctx)
       row = Holdout.row(s.plan, s.wave)
 
-      attackers =
-        Holdout.draw_points(for {c, _} = a <- Holdout.attackers(s.plan, row), attackable?(c, s, ctx), do: a)
+      {attackers, late} =
+        Enum.zip(Holdout.attackers(s.plan, row), Holdout.late_ms(s.plan, row))
+        |> Enum.filter(fn {{creature, _point}, _late} -> attackable?(creature, s, ctx) end)
+        |> Enum.unzip()
 
+      attackers = Holdout.draw_points(attackers)
       entrance = Holdout.entrance(s.plan, row, s.position)
       ring = Holdout.positions(entrance, s.wave, max(length(attackers), 1), Holdout.spawn_radius(s.plan))
 
-      spawns =
-        for {{creature, point}, place} <- Enum.zip(Holdout.abreast(attackers, s.position), ring),
-            do: spawn_attacker(s, creature, point, place)
+      delay = Holdout.wave_delay_ms(s.plan, row)
 
-      delay = if attackers == [], do: 0, else: Holdout.wave_delay_ms(s.plan, row)
+      # Those who come together, by how long after the announcement.
+      groups =
+        Enum.zip([Holdout.abreast(attackers, s.position), ring, late])
+        |> Enum.group_by(
+          fn {_attacker, _place, late} -> delay + late end,
+          fn {{creature, point}, place, _late} -> spawn_attacker(s, creature, point, place) end
+        )
 
       come =
-        if delay > 0,
-          do: [{:timer, :attackers, delay, spawns}],
-          else: come(s, spawns, ctx)
+        Enum.flat_map(groups, fn
+          {0, spawns} -> come(s, spawns, ctx)
+          {ms, spawns} -> [{:timer, {:attackers, s.wave, ms}, ms, spawns}]
+        end)
+
+      coming = s.coming + Enum.count(groups, fn {ms, _} -> ms > 0 end)
 
       boss = Holdout.boss_wave?(s.plan, row)
       scene = poses(s) ++ lines(s.plan, {:wave, s.wave})
-      s = %{s | wave: s.wave + 1, yields: 0, mode: :active, wave_at: now, coming: delay > 0}
+      s = %{s | wave: s.wave + 1, yields: 0, mode: :active, wave_at: now, coming: coming}
       more? = s.wave < count or Holdout.repeats?(s.plan)
       between = Holdout.between_waves_ms(s.plan)
       s = %{s | next_wave_at: if(more?, do: now + between, else: 0)}
@@ -1025,7 +1035,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # up is gone before it counts.)
   defp wave_cleared?(s, ctx),
     do:
-      not Map.get(s, :coming, false) and MapSet.size(s.yielding) == 0 and
+      Map.get(s, :coming, 0) == 0 and MapSet.size(s.yielding) == 0 and
         Enum.all?(Context.spawned(ctx, :wave), &MapSet.member?(s.killed, &1))
 
   defp finish(s, reason, ctx, opts \\ [])

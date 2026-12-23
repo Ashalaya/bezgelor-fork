@@ -1214,7 +1214,7 @@
     },
     {
      "delay_ms": 500,
-     "spawns": [[24368, 1, "northeast"], [24367, 1, "southeast"], [24369, 1, "northwest"]]
+     "spawns": [[24368, 1, "northeast"], [24367, 1, "southeast"], [24369, 1, "northwest", 1200]]
     }
    ],
    "lines": [
@@ -1272,6 +1272,7 @@
      "body": 24369,
      "body_within_m": 22,
      "emote": 101,
+     "gait": 7019,
      "at": [-2666.7, -880.46, -1727.0],
      "look": [-2666.133, -880.46, -1729.59],
      "faction": 219,
@@ -1327,7 +1328,7 @@
    ],
    "field_provenance": {
     "start": "reference",
-    "waves": "guess",
+    "waves": "reference",
     "points": "reference",
     "clear_pause_ms": "reference",
     "ring": "derived",
@@ -1336,7 +1337,7 @@
     "leavers": "guess"
    },
    "provenance": "guess",
-   "basis": "Recording of the retail quest, dizzarian, Let's Play Wildstar ep 12 - Hycrest Plague (2016), https://www.youtube.com/watch?v=qeV2-fD3NKg&t=510 (8:30 to 10:16), read at 4 to 5 frames a second: using the corpse of the Plagued Hycrest Guard starts it; the attackers of each of the four waves and the side each comes from; 4.85, 5.0 and 5.0 s from a wave's last kill to the next wave; 0.4 to 1.1 s from \"Incoming!\" to the attackers; Agent Marcus's lines, their times and which of them are in the chat. The points are WorldLocation2 17939, 17940, 17941 and 17942, which nothing else uses; three of them lie under attackers on the recording's minimap, and none can be made out at 17942. What the attackers shout, and how often, is Creature2ActionText 227 and 228. In the recording Master Rodaeus comes about a second after the two others of his wave; here they come together. After the victory Master Rodaeus lies there for 3.5 s, then stands, goes to a place beside the player and waits; a Dominion Guard runs up at 10.3 s; each says a line in the chat, and they walk off about 18 s after the victory. Their places are read off the picture, to about 3 m; how far they go before they are gone is our choice. Of the client's ten rows named Dominion Guard it is 13028 here, by its armour, helmet and rifle and as the guard of another quest in Hycrest, at level 12. The prisoner is the attacker's own row, 24369: his \"Escort Creature\" row, 25713, lies on its back wherever it stops. Emote 101 (Default_Stand_Wounded) is the bent stance he waits in. In the recording his hands are empty and he walks bent as well; here he has his claws and walks upright. Both have the faction of Prisoner Rodaeus (25337), the same man in the next quest, 219, friendly to all: the prisoner's own row's, 218, attacks players, and the guard's, 170, Exiles. The prisoner gets up turned to Agent Marcus, our choice, and at a place of our own (`at`) when the body lies more than 22 m from where he waits: he would come late for his line. The recording does not show how near a player has to come for Marcus to speak. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
+   "basis": "Recording of the retail quest, dizzarian, Let's Play Wildstar ep 12 - Hycrest Plague (2016), https://www.youtube.com/watch?v=qeV2-fD3NKg&t=510 (8:30 to 10:16), read at 4 to 5 frames a second: using the corpse of the Plagued Hycrest Guard starts it; the attackers of each of the four waves and the side each comes from; 4.85, 5.0 and 5.0 s from a wave's last kill to the next wave; 0.4 to 1.1 s from \"Incoming!\" to the attackers; Agent Marcus's lines, their times and which of them are in the chat. The points are WorldLocation2 17939, 17940, 17941 and 17942, which nothing else uses; three of them lie under attackers on the recording's minimap, and none can be made out at 17942. What the attackers shout, and how often, is Creature2ActionText 227 and 228. Master Rodaeus comes about 1.2 s after the first of his wave (9:37.4 and 9:38.6). After the victory Master Rodaeus lies there for 3.5 s, then stands, goes to a place beside the player and waits; a Dominion Guard runs up at 10.3 s; each says a line in the chat, and they walk off about 18 s after the victory. Their places are read off the picture, to about 3 m; how far they go before they are gone is our choice. Of the client's ten rows named Dominion Guard it is 13028 here, by its armour, helmet and rifle and as the guard of another quest in Hycrest, at level 12. The prisoner is the attacker's own row, 24369: his \"Escort Creature\" row, 25713, lies on its back wherever it stops. Emote 101 (Default_Stand_Wounded) is the bent stance he waits in; it puts his claws away, which the recording shows him do within half a second of getting up. VisualEffect 7019 plays the same model sequence, 5527, over his walk: in the recording he walks bent; which way retail did it is not known. Both have the faction of Prisoner Rodaeus (25337), the same man in the next quest, 219, friendly to all: the prisoner's own row's, 218, attacks players, and the guard's, 170, Exiles. The prisoner gets up turned to Agent Marcus, our choice, and at a place of our own (`at`) when the body lies more than 22 m from where he waits: he would come late for his line. The recording does not show how near a player has to come for Marcus to speak. The ring on the ground is Creature2 16585, as in \"Ravenous Dusk\"."
   },
   {
    "objective_id": 13251,

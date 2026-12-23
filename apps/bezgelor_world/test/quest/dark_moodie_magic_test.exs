@@ -124,11 +124,11 @@ defmodule BezgelorWorld.Quest.DarkMoodieMagicTest do
       assert next_wave() == {@event, 0}
       assert skeletons(zone) == []
       attackers = eventually(fn -> attackers_timer(zone) end, @patience)
-      assert {:timer, :attackers, 10_000, spawns} = attackers
+      assert {:timer, {:attackers, 0, 10_000}, 10_000, spawns} = attackers
 
       for {creature, wave} <- [{@skeleton, 0}, {@skeleton, 1}, {@final, 2}] do
         if wave == 0 do
-          trigger(zone, "PathHoldout", :on_timer, [:attackers, spawns])
+          trigger(zone, "PathHoldout", :on_timer, [{:attackers, 0, 10_000}, spawns])
         else
           trigger(zone, "PathHoldout", :on_timer, [:wave, nil])
           assert next_wave() == {@event, wave}
@@ -245,7 +245,7 @@ defmodule BezgelorWorld.Quest.DarkMoodieMagicTest do
   defp attackers_timer(zone),
     do:
       Enum.find_value(actions(zone), fn {_, a} ->
-        if match?({:timer, :attackers, _, _}, a), do: a
+        if match?({:timer, {:attackers, _, _}, _, _}, a), do: a
       end)
 
   # The times of the run's :wave timers, in the order they were set (the zone keeps its last 100 actions: read soon).
