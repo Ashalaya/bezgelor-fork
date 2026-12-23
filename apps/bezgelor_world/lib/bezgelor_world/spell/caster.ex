@@ -4581,6 +4581,13 @@ defmodule BezgelorWorld.Spell.Caster do
         do: Enum.map(primary, &%{&1 | flags: Bitwise.bor(&1.flags, @target_telegraph)}),
         else: primary
 
+    # A bot's command (Blitz's, Barrage's) takes one foe of its lane, the closest: cast at the unit its button took,
+    # that is the one, however near another stands. Blitz interrupts the target the bot leaps to (tooltip 281281).
+    {primary, telegraphed} =
+      if primary != [] and aimed_by_server?(cast, unit) and DesignedLinks.bot_command?(cast.spell4),
+        do: {Enum.map(primary, &%{&1 | flags: Bitwise.bor(&1.flags, @target_telegraph)}), []},
+        else: {primary, telegraphed}
+
     # Spells for "yourself or an ally" (Spell4TargetMechanic 4: Mind Over Body,
     # Phantasmal Armor) land on the caster unless an ally is targeted. That is a
     # press's rule: a cast the server aims at another unit (a proxy row's spell cast

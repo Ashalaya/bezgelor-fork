@@ -132,13 +132,13 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
            "one Blitz taunted the foe more than once"
   end
 
-  test "with another foe nearer than the target, the bot still leaps once and to the target", %{
+  test "with another foe nearer than the target, Blitz interrupts the target and the bot leaps once and to it", %{
     zone: zone,
     world_id: world_id,
     engineer: engineer
   } do
-    nearer = foe(world_id, ahead(@pos, 0.0, 6.0))
-    npc = foe(world_id, ahead(@pos, 0.0, 15.0))
+    nearer = foe(world_id, ahead(@pos, 0.0, 6.0), interrupt_armor: 1)
+    npc = foe(world_id, ahead(@pos, 0.0, 15.0), interrupt_armor: 1)
     bot = summon(zone, engineer)
     blitz(zone, engineer, npc)
     eventually(fn -> taunt(zone, npc, bot) end)
@@ -148,6 +148,9 @@ defmodule BezgelorWorld.Combat.BruiserbotBlitzTest do
            "one Blitz taunted the foe more than once"
 
     refute taunt(zone, nearer, bot), "the bot taunted a foe 9 m from the target"
+    eventually(fn -> creature(zone, npc)[:interrupt_armor] == 0 end, 5_000, "the target was not interrupted")
+    # (nil until something takes a point of it)
+    refute creature(zone, nearer)[:interrupt_armor] == 0, "a foe 9 m from the target was interrupted"
   end
 
   test "pressed with no unit targeted, the bot leaps to the foe the press found", %{

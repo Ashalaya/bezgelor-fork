@@ -62,7 +62,8 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       to leap to the target, dealing `$(eff=120819.input0pct)` physical damage and Taunting up to
       `$(spell=51322.aoeTc)` foes". So its command, which proxies the interrupt 83018 and has the
       bot cast its "AoE finder", whose proxy is the leap "Force Move" (21195), is cast at the unit
-      Blitz took (`aimed_command?/1`), and on the caster only when it took none.
+      Blitz took (`aimed_command?/1`), and on the caster only when it took none. That unit is the one
+      the command takes (its constraints: 1 target, the closest), so the interrupt is cast round it.
       "Blitz - Proxy Damage" (55469) proxies 51322, the damage and the Taunt: cast by the bot when
       its leap has executed (`on_finish/1`). Each in the tier of the spell before it.
 
@@ -119,6 +120,12 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   @doc "Is what a Spell4Base's cast casts when it finishes (`on_finish/1`) cast at the unit it took?"
   @spec aimed_command?(map()) :: boolean()
   def aimed_command?(spell4), do: Map.get(spell4, :base_spell_id) in @aimed_commands
+
+  @aimed_command_bases Enum.map(@aimed_commands, &Map.fetch!(@bot_commands, &1))
+
+  @doc "Is this spell the command of an aimed button (`aimed_command?/1`: Blitz's 34410, Barrage's 20884)?"
+  @spec bot_command?(map()) :: boolean()
+  def bot_command?(spell4), do: Map.get(spell4, :base_spell_id) in @aimed_command_bases
 
   defp same_tier(links, %{base_spell_id: base} = spell4) when is_map_key(links, base) do
     case Store.get_spell4_for_tier(links[base], Map.get(spell4, :tier_index) || 1) do

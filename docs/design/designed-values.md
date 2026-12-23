@@ -1771,7 +1771,10 @@ Within each area the most gameplay-relevant entries come first.
   spell casts "Player Cast - Blitz" (base 34410) at the unit it took, which interrupts (83018) and has the bot cast
   its leap; the leap (base 21195) casts "Proxy Damage" (base 55469), whose proxy is the damage and the Taunt (51322,
   56367-56374), taken round the bot by its constraints (5 foes, 5 m). Basis: tooltip 281281, which names the rows of
-  83018 and 51322. A button that took no unit casts its command on the caster, as every bot command did before (#2765).
+  83018 and 51322. The command takes one foe of its lane (constraints 404: the closest); cast at the unit the button
+  took it takes that one (`bot_command?/1`; Barrage's too), so the target is always interrupted, with the foes round it
+  that 83018's constraints choose (5 in all, 5 m). A button that took no unit casts its command on the caster, as every
+  bot command did before (#2765).
   Where: `spell/designed_links.ex` (`@bot_commands`, `@aimed_commands`, `@blitz_leap`), `spell/caster.ex`. Status:
   derived (the links, the numbers of the rows), guess (a button that took no unit).
 - **The Artillerybot's Barrage casts what its tooltip says.** Its button's spell (Spell4Base 34051: 51365,
