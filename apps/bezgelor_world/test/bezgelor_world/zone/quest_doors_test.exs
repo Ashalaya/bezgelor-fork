@@ -307,6 +307,27 @@ defmodule BezgelorWorld.Zone.QuestDoorsTest do
     refute_receive {:"$gen_cast", {:send_packet, :server_challenge_share_timeout, _}}, 50
   end
 
+  # The door's move can wait at the connection (`BezgelorProtocol.Teleport.wait_ms/1`), after the door was asked.
+  test "a race begun between the door's use and the landing ends at the landing, no other does" do
+    now = System.system_time(:millisecond)
+    {s, _} = Challenge.activate(%Challenge{inside: MapSet.new()}, @race, now, %{force: true})
+    assert Challenge.active?(s, @race)
+
+    state = %{
+      player_challenges: %{1 => %{challenges: s, character_id: nil, zones: [32]}},
+      player_info: %{1 => %{connection: self()}},
+      zone_id: 51
+    }
+
+    # Moved by anything else (a recall): it runs on.
+    moved = PlayerChallenges.door_landed(state, 1)
+    assert Challenge.active?(moved.player_challenges[1].challenges, @race)
+
+    landed = state |> PlayerChallenges.by_door(1, @race) |> PlayerChallenges.door_landed(1)
+    refute Challenge.active?(landed.player_challenges[1].challenges, @race)
+    assert_receive {:"$gen_cast", {:send_packet, :server_challenge_result, _}}
+  end
+
   defp racer(id, at, world_zone) do
     zone = start_zone(world_id: 51, instance_id: 800_000 + System.unique_integer([:positive]))
     character = [level: 17, faction_id: 167, world_zone_id: world_zone]

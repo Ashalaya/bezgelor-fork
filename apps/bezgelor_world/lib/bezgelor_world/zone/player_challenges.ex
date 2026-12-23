@@ -76,7 +76,8 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
   @doc """
   The player arrived where they were moved to (see `by_door/3`). The challenge stays in `inside` until the next check.
   A group member's open offer of it ends here: an accepted offer has no start-place check, and the door may land beside
-  the finish.
+  the finish. So does a run of it begun while the move waited (`BezgelorProtocol.Teleport.wait_ms/1`), as given up: the
+  door carries nobody while it runs.
   """
   def door_landed(state, guid) do
     case get(state, guid) do
@@ -84,8 +85,10 @@ defmodule BezgelorWorld.Zone.PlayerChallenges do
         # (nil: no check has run yet, and the first one only records)
         s = if s.inside, do: %{s | inside: MapSet.put(s.inside, id)}, else: s
         {offer, shares} = Map.pop(s.shares, id)
-        entry = %{Map.delete(entry, :door) | challenges: %{s | shares: shares}}
+        {s, given_up} = Challenge.abandon(%{s | shares: shares}, id, now())
+        entry = %{Map.delete(entry, :door) | challenges: s}
         state = put_players(state, Map.put(players(state), guid, entry))
+        state = apply_out(state, guid, given_up, nil)
 
         if offer,
           do: apply_item(state, guid, {:send, %ServerChallengeShareTimeout{challenge_id: id}}, nil),
