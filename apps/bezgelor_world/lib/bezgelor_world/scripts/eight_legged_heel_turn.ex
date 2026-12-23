@@ -1,8 +1,8 @@
 defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
   @moduledoc """
-  "An Eight-Legged Heel-Turn" (Quest2 9188, The Defile; GitHub #3060): who the player frees
-  from the cocoon in the Queen's Den, Kit Brinny. They take the quest in, and stand in no world until
-  then. Modelled on a recording of the Dominion's twin
+  "An Eight-Legged Heel-Turn" (Quest2 9188 and its Dominion twin 9191, The Defile; GitHub #3060): who the player frees
+  from the cocoon in the Queen's Den, Kit Brinny or Corrigan Doon. They take the quest in, and stand in no world until
+  then. Modelled on a recording of the Dominion's quest
   ([Mirta, Part 36, 2018](https://www.youtube.com/watch?v=s-BcN7FxYtI&t=4576)); what is read off it, what is derived and
   what is a guess is in docs/design/designed-values.md, Quests. In this script:
 
@@ -29,7 +29,7 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
   # them.
   @inert %{untargetable: true, passive: true}
 
-  # From the inner hall to the den's mouth through its eastern passage. Every leg is clear in the
+  # From the inner hall to the den's mouth through its eastern passage. Every leg, from either cocoon, is clear in the
   # client's collision geometry for a body of 0.5 m (tools/traversal/world_trace.py).
   @way_out [
     {5086.0, -831.93, -3842.0},
@@ -47,7 +47,7 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
     {5042.0, -830.15, -3927.0}
   ]
 
-  # `at` and `yaw`: the cocoon's own (WorldLocation2 43573).
+  # `at` and `yaw`: the cocoon's own (WorldLocation2 43573 and 43394).
   @freed %{
     9188 => %{
       creature_id: 56_244,
@@ -56,6 +56,19 @@ defmodule BezgelorWorld.Scripts.EightLeggedHeelTurn do
       yaw: -1.468559,
       line: 536_689,
       path: [{5080.0, -831.93, -3808.0}, {5080.0, -831.93, -3835.0} | @way_out]
+    },
+    9191 => %{
+      creature_id: 56_098,
+      runner_id: 56_736,
+      at: {5104.974, -831.926, -3803.157},
+      yaw: 1.67086,
+      line: 536_683,
+      path: [
+        {5091.0, -831.93, -3818.0},
+        {5083.0, -831.93, -3829.0},
+        {5082.0, -831.93, -3836.0}
+        | @way_out
+      ]
     }
   }
 

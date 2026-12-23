@@ -1,6 +1,6 @@
 defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
   @moduledoc """
-  "An Eight-Legged Heel-Turn" (9188, The Defile, GitHub #3060): Syra and the cocoon stand in the inner hall of the
+  "An Eight-Legged Heel-Turn" (9188 and 9191, The Defile, GitHub #3060): Syra and the cocoon stand in the inner hall of the
   Queen's Den, and who the player frees appears for them, takes the quest in and leaves
   (`BezgelorWorld.Scripts.EightLeggedHeelTurn`).
   """
@@ -23,6 +23,16 @@ defmodule BezgelorWorld.Quest.EightLeggedHeelTurnTest do
       runner: 56_737,
       line: 536_689,
       at: {5077.6, -831.3, -3796.4}
+    },
+    %{
+      quest: 9191,
+      faction: 166,
+      race: 5,
+      cocoon: 56_175,
+      freed: 56_098,
+      runner: 56_736,
+      line: 536_683,
+      at: {5105.0, -831.9, -3803.2}
     }
   ]
 

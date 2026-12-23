@@ -76,6 +76,12 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
       (any of): 3673 achieved or completed. The creatures carry no gate of their own; their names
       ("... - Northern Wilds - Prop") and the quest say what they stand for: our reading.
 
+  56175, the cocoon of Corrigan Doon in the Queen's Den ("An Eight-Legged Heel-Turn", 9191), has a client gate, 26021:
+  its step not done, and the Dominion. The faction condition keeps that gate from being applied, and the cocoon came back
+  shut round the man it had held once the quest was handed in. Its gate here is on the quests alone: neither 9191 nor its
+  Exile twin 9188 achieved (34035) or completed (26610). The Exile's cocoon 56364 goes at the same point by its client
+  gate (26170: 9188 accepted), which is applied (GitHub #3060).
+
   The Caretaker of Deradune's Exo-Lab A37 comes in two copies with no gate of their own: The Caretaker A
   (26203, captured) gives and takes in "Security Sync" (5992) and "Fragmented Memory" (5993); The Caretaker
   B (26204, designed on A's spot) takes both in as well and gives "Organic Dismemberment" (5905), which
@@ -202,7 +208,9 @@ defmodule BezgelorWorld.Zone.VisibilityGates do
     13_659 => 3564,
     13_660 => 3564,
     13_661 => 3564,
-    13_662 => 3564
+    13_662 => 3564,
+    # Webbed Corrigan Doon: until 9191 or its Exile twin 9188 is achieved (34035) or completed (26610).
+    56_175 => {:not, {:any, [34_035, 26_610]}}
   }
   # The Primal Life Anomalies of Sylvan Test of Heart (#2396): while the collection (index 1) is the step, or the
   # delivery (index 2) is open after the talk with Yaenna (index 0; the delivery has no sequential flag, so it is
