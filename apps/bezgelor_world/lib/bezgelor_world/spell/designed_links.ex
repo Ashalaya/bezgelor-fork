@@ -66,6 +66,11 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
       "Blitz - Proxy Damage" (55469) proxies 51322, the damage and the Taunt: cast by the bot when
       its leap has executed (`on_finish/1`). Each in the tier of the spell before it.
 
+    * Barrage (Spell4Base 34051, the Artillerybot's button; tiers 51365, 56267-56274): its tooltip
+      (465895) deals `$(eff=71574.input0pct)` damage to `$(spell=34589.aoeTc)` foes every
+      `$(spell=49502.channelPulseMS)`s: 49502 is the channel the bot casts for its command. That is
+      cast at the unit Barrage took, as Blitz's.
+
   Crafted food casts the buff its tooltip promises after eating when the meal's
   channel ends (`BezgelorWorld.Spell.FoodBuffs`, links derived by
   `tools/food_buffs.py`).
@@ -106,7 +111,7 @@ defmodule BezgelorWorld.Spell.DesignedLinks do
   }
 
   # The buttons whose command is cast at the unit the button took (see the moduledoc).
-  @aimed_commands [21_192]
+  @aimed_commands [21_192, 34_051]
 
   # Blitz's leap -> its damage and Taunt (see the moduledoc).
   @blitz_leap %{21_195 => 55_469}

@@ -1767,6 +1767,17 @@ Within each area the most gameplay-relevant entries come first.
   its leap; the leap (base 21195) casts "Proxy Damage" (base 55469), whose proxy is the damage and the Taunt (51322,
   56367-56374), taken round the bot by its constraints (5 foes, 5 m). Basis: tooltip 281281, which names the rows of
   83018 and 51322. Where: `spell/designed_links.ex`, `spell/caster.ex`. Status: designed (link).
+- **The Artillerybot's Barrage casts what its tooltip says.** Its button's spell (Spell4Base 34051: 51365,
+  56267-56274) has only a visual row. It casts "Player Cast - Barrage" (base 20884) of its tier at the unit it took,
+  which has the bot channel its target finder (49502, 56283-56290: a pulse every 0.5 s for 3 s), and each pulse casts
+  the hit on 10 foes round the target (34589). Basis: tooltip 465895, which names 34589, 49502 and the damage row 71574
+  of 35548. The hit area is the spells' 7 m circle (TelegraphDamage 675). Where: `spell/designed_links.ex`. Status:
+  designed (link).
+- **A bot's telegraph with targetTypeFlags 0x4 takes no targets.** The client draws such a row on every unit its
+  ServerSpellGo lists as a telegraph target (flags 0x4; WildStar64.exe 1.7.8.16042, 0x140541a83 and 0x140541ab5); the
+  server used it as an area round the caster, so the target finder hit only foes within 7 m of the bot. About 40
+  creature spells have such rows and are unchanged. Where: `spell/caster.ex` `telegraphs/3`. Status: client (what is
+  drawn), designed (that it takes nothing).
 - **The creatures a bot's Taunt holds attack the bot.** For the Taunt's 4 s the bot is their target; it is on no threat
   list, so they then go back to their highest threat, and its damage stays its owner's threat. Basis: the Taunt's
   caster is the bot (its row reduces damage to everyone else); a player's account of retail. Where:

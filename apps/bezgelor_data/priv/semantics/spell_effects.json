@@ -6350,7 +6350,7 @@
             58362
           ],
           "issue": "#2765",
-          "reason": "An Engineer bot's ability button (Barrage, Blitz, Strobe - Base: only a Fluff) casts the same tier of the Spell4Base of the same name and icon whose PetCastSpell commands the bot, which no client row casts (designed); a rule would need the client's link between the two"
+          "reason": "An Engineer bot's ability button (Barrage, Blitz, Strobe - Base: only a Fluff) casts the same tier of the Spell4Base of the same name and icon whose PetCastSpell commands the bot, which no client row casts (designed). Barrage's and Blitz's are cast at the unit the button took, as their tooltips (465895, 281281) say; a rule would need the client's link between the two"
         },
           {
             "where": "apps/bezgelor_world/lib/bezgelor_world/spell/caster.ex",
