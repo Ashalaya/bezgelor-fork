@@ -78,6 +78,11 @@ defmodule BezgelorWorld.Spell.TierBuffDrainZoneTest do
   @volatility 6
 
   setup do
+    # The class passives are off in the tests' config; this one is about the Engineer's.
+    before = Application.get_env(:bezgelor_world, :innate_passives)
+    Application.put_env(:bezgelor_world, :innate_passives, true)
+    on_exit(fn -> Application.put_env(:bezgelor_world, :innate_passives, before) end)
+
     {zone, _world_id} = start_zone()
     {:ok, zone: zone}
   end
