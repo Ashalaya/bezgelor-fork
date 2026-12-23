@@ -258,11 +258,14 @@ defmodule BezgelorWorld.LiveEvents.PlugsTest do
       refute_received {:beside, :moved, _}
       refute_received {:in, :moved, _}
 
-      # Nobody is moved when it ends.
+      # It ends, and its own ground with it. This world has no terrain file to tell who stood on that: both are moved.
       :ok = LiveEvents.override(@event, :off)
       Process.sleep(1_500)
-      refute_received {:in, :moved, _}
-      refute_received {:beside, :moved, _}
+
+      for tag <- [:in, :beside] do
+        assert_received {^tag, :moved, %{position: @spot, world_change: true}}
+        refute_received {^tag, :moved, _}
+      end
     end
 
     test "is taken there from outside the district too: the list alone decides", %{world: world} do
