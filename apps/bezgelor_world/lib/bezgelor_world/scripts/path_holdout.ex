@@ -18,7 +18,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   `{:quest_holdout, objective_id}`: `plan` is a `BezgelorData.QuestHoldouts` one, with no `mission_id`. What differs:
 
     * the participants are the players on the step: the area check takes in those who come near and lets go those who
-      dropped the quest, and a win does the step for each;
+      dropped the quest, a hit on an attacker can take in one who is farther off, and a win does the
+      step for each;
+    * a player who is not on the step can get its window by hitting one of its attackers (a helper), until the end or
+      until they are more than 80 m away or out of the zone: no credit for the step, no part in who it is lost with,
+      and nobody is sent at them;
     * the plan's ring lies on the ground and its lines are said while it runs (a `talking_head` line comes to its
       players as a communicator pop-up);
     * its attackers can come from points of their own, or a whole wave from one of several, drawn as it comes
@@ -65,6 +69,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   alias BezgelorWorld.CreatureProperties
   alias BezgelorWorld.Path.Holdout
   alias BezgelorWorld.Script.Context
+  alias BezgelorWorld.Scripts.PathHoldout.Attacker
   alias BezgelorWorld.Scripts.QuestHoldouts
   alias BezgelorWorld.Zone.CreatureCombat
 
@@ -108,6 +113,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       plan: plan,
       position: position,
       participants: MapSet.new(participants),
+      helpers: MapSet.new(),
       wave: 0,
       killed: MapSet.new(),
       # (the attackers who had their turn to shout as they came)
@@ -480,7 +486,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   # ("Gallow's Departed": 39 m), so that they reach a player at the run's edge on the far side.
   defp leash(plan) do
     if Holdout.quest?(plan) do
-      leash = [{:set_leash, {:spawned, :wave}, Holdout.leave_range() + farthest_point(plan)}]
+      leash = [{:set_leash, {:spawned, :wave}, Holdout.leave_range() + farthest_point(plan)}, {:timer, :listen, 1}]
       # (those who go for the defenders start no fight with a player)
       if hunted?(plan), do: [{:set_flags, {:spawned, :wave}, %{passive: true}} | leash], else: leash
     else
@@ -629,6 +635,17 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     {cries, %{s | cried: new ++ s.cried}}
   end
 
+  # A quest's attackers are there: who hits them from near enough is told to the run (nothing for one that is listened
+  # to already).
+  def on_timer(:listen, _data, ctx) do
+    s = state(ctx)
+    args = %{objective_id: s.plan.objective_id, position: s.position}
+
+    for guid <- Context.spawned(ctx, :wave),
+        match?(%{alive?: true}, Context.creature(ctx, guid)),
+        do: {:start_script, {:creature, guid, Attacker}, Attacker, args}
+  end
+
   def on_timer(:time_up, _data, ctx) do
     s = state(ctx)
     if Holdout.timed?(s.plan), do: finish(s, :success, ctx), else: finish(s, :fail_timeout, ctx)
@@ -655,7 +672,11 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
         starter_in_use(s, left, false) ++ hidden(s, left, :show_to)
 
     come = for guid <- arrivals(s, ctx), guid not in stay, do: guid
-    s = %{s | participants: MapSet.new(stay ++ come)}
+    # (a helper who comes onto the step has the window)
+    new = Enum.reject(come, &MapSet.member?(s.helpers, &1))
+    s = %{s | participants: MapSet.new(stay ++ come), helpers: MapSet.difference(s.helpers, MapSet.new(come))}
+    {gone, s} = helpers_gone(s, ctx)
+    leave_packets = leave_packets ++ gone ++ forget(left, ctx)
 
     cond do
       MapSet.size(s.participants) == 0 ->
@@ -668,7 +689,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       true ->
         joined =
-          for(guid <- come, do: {:packet, guid, status_packet(s, ctx)}) ++
+          for(guid <- new, do: {:packet, guid, status_packet(s, ctx)}) ++
             starter_in_use(s, come, true) ++ hidden(s, come, :hide_from)
 
         {leave_packets ++ joined ++ engage(s) ++ [{:timer, :area, @area_check_ms}], s}
@@ -694,6 +715,29 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   defp yield_step(:walks, _guid, _line, _plan), do: []
   defp yield_step(:gone, guid, _line, _plan), do: [{:despawn, guid}]
 
+  # The helpers too far off: their window closes, as a participant's does.
+  defp helpers_gone(s, ctx) do
+    {near, far} =
+      Enum.split_with(s.helpers, fn guid ->
+        case Context.player(ctx, guid) do
+          %{position: p} -> Context.distance(p, s.position) <= Holdout.leave_range()
+          nil -> false
+        end
+      end)
+
+    ends = for guid <- far, Context.player(ctx, guid) != nil, do: {:packet, guid, ending(s, :fail_leave_area)}
+    {ends ++ forget(far, ctx), %{s | helpers: MapSet.new(near)}}
+  end
+
+  # Players who are out of the run: their next hit on an attacker, from near enough, is told again.
+  defp forget([], _ctx), do: []
+
+  defp forget(players, ctx),
+    do: for(guid <- Context.spawned(ctx, :wave), do: {:signal, {:creature, guid}, :forget, players})
+
+  # Who has the holdout's window.
+  defp watchers(s), do: MapSet.union(s.participants, s.helpers)
+
   # A quest holdout is its step's players'; a Soldier joins at the beacon.
   defp arrivals(s, ctx),
     do: if(Holdout.quest?(s.plan), do: QuestHoldouts.players(ctx, s.plan, Holdout.join_range()), else: [])
@@ -716,6 +760,30 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       true ->
         s = %{s | participants: MapSet.put(s.participants, guid)}
         {[{:packet, guid, status_packet(s, ctx)}], s}
+    end
+  end
+
+  # Somebody hit an attacker (`PathHoldout.Attacker`). In the recording of "Yatish's Ultimatum" a player whose quest is
+  # done stands 15 m from another's fight for 6 s with no window, and has it in the frame of her first hit.
+  def on_signal({:quest_holdout_hit, objective_id}, guid, ctx) do
+    s = state(ctx)
+
+    window = if MapSet.member?(s.helpers, guid), do: [], else: [{:packet, guid, status_packet(s, ctx)}]
+
+    cond do
+      s.done or s.plan[:objective_id] != objective_id or MapSet.member?(s.participants, guid) ->
+        :ok
+
+      # (the step is theirs, and they stand farther off than the area check looks, or it has not looked yet)
+      match?(%{alive?: true}, Context.player(ctx, guid)) and taking_part?(s, ctx, guid) ->
+        s = %{s | participants: MapSet.put(s.participants, guid), helpers: MapSet.delete(s.helpers, guid)}
+        {window ++ starter_in_use(s, [guid], true) ++ hidden(s, [guid], :hide_from), s}
+
+      window == [] or Context.player(ctx, guid) == nil ->
+        :ok
+
+      true ->
+        {window, %{s | helpers: MapSet.put(s.helpers, guid)}}
     end
   end
 
@@ -746,24 +814,33 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
   def on_remove_from_map(%{type: :player, guid: guid}, ctx) do
     s = state(ctx)
 
-    if MapSet.member?(s.participants, guid) and not s.done do
-      s = %{s | participants: MapSet.delete(s.participants, guid)}
-      left = {:packet, guid, ending(s, :fail_leave_area)}
+    left = {:packet, guid, ending(s, :fail_leave_area)}
 
-      cond do
-        MapSet.size(s.participants) == 0 ->
-          {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
-          {[left | actions], s}
+    cond do
+      s.done ->
+        :ok
 
-        not anybody_alive?(s, ctx) ->
-          {actions, s} = finish(s, :fail_death, ctx)
-          {[left | actions], s}
+      MapSet.member?(s.helpers, guid) ->
+        {[left | forget([guid], ctx)], %{s | helpers: MapSet.delete(s.helpers, guid)}}
 
-        true ->
-          {[left], s}
-      end
-    else
-      :ok
+      MapSet.member?(s.participants, guid) ->
+        s = %{s | participants: MapSet.delete(s.participants, guid)}
+
+        cond do
+          MapSet.size(s.participants) == 0 ->
+            {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
+            {[left | actions], s}
+
+          not anybody_alive?(s, ctx) ->
+            {actions, s} = finish(s, :fail_death, ctx)
+            {[left | actions], s}
+
+          true ->
+            {[left | forget([guid], ctx)], s}
+        end
+
+      true ->
+        :ok
     end
   end
 
@@ -808,7 +885,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
     if MapSet.member?(s.participants, guid) and not s.done do
       death =
-        for p <- s.participants,
+        for p <- watchers(s),
             do: {:packet, p, %ServerPathSoldierHoldoutDeath{path_soldier_event_id: s.plan.event}}
 
       death = death ++ killers_cry(s, killer, ctx)
@@ -929,7 +1006,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       )
 
       next =
-        for p <- s.participants,
+        for p <- watchers(s),
             do:
               {:packet, p,
                %ServerPathSoldierHoldOutNextWave{
@@ -1052,7 +1129,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
     )
 
     notify = if Keyword.get(opts, :notify, true), do: s.participants, else: []
-    ends = for p <- notify, do: {:packet, p, ending(s, reason)}
+    ends = for p <- Enum.concat(notify, s.helpers), do: {:packet, p, ending(s, reason)}
 
     rewards = if reason == :success, do: for(p <- s.participants, do: reward(s, p)), else: []
 
@@ -1120,7 +1197,7 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
       reason: Holdout.result(reason)
     }
 
-  defp status(s, ctx), do: for(p <- s.participants, do: {:packet, p, status_packet(s, ctx)})
+  defp status(s, ctx), do: for(p <- watchers(s), do: {:packet, p, status_packet(s, ctx)})
 
   defp status_packet(s, ctx) do
     now = now(ctx)

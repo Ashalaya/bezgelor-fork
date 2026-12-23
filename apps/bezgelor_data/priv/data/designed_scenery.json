@@ -3172,6 +3172,136 @@
    "provenance": "guess"
   },
   {
+   "world_id": 1061,
+   "creature_id": 58758,
+   "entity_type": 10,
+   "position": [
+    2290.1,
+    -802.04,
+    3056.7
+   ],
+   "rotation": [
+    1.3,
+    0.0,
+    0.0
+   ],
+   "area_id": 1939,
+   "display_info": 22753,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 44,
+   "respawn_time_ms": 0,
+   "quest_id": 7404,
+   "mode": 2,
+   "role": "scenery",
+   "basis": "One of the five dead Falkrin around Marshal Yatish at the bridge, where \"Yatish's Ultimatum\" (quest 7404) is handed in (Kirsti, 2015, https://www.youtube.com/watch?v=dMBxk7w4GWU&t=624, 10:24 to 10:36). The unit is the client's: Creature2 58758 'Malgrave - 2 - Skytalon Perk - DEAD - Scourwind Challenger', a corpse (uiFlags 0x100) shown by its prerequisiteIdVisibility 28125 once the quest's banner step is done. No capture has it. Place and facing measured on that frame: its camera computed from Yatish, the relic node and the bones, the body laid over it in the client, to about a metre. `mode` 2 (hover): in it the client lays the body on its back with the wings spread and no sword, as on the frame (Default_Hover_Death); in the walk mode it lies on its side, sword in hand: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 58758,
+   "entity_type": 10,
+   "position": [
+    2294.1,
+    -804.11,
+    3048.8
+   ],
+   "rotation": [
+    1.15,
+    0.0,
+    0.0
+   ],
+   "area_id": 1939,
+   "display_info": 22753,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 44,
+   "respawn_time_ms": 0,
+   "quest_id": 7404,
+   "mode": 2,
+   "role": "scenery",
+   "basis": "One of the five dead Falkrin around Marshal Yatish at the bridge, where \"Yatish's Ultimatum\" (quest 7404) is handed in (Kirsti, 2015, https://www.youtube.com/watch?v=dMBxk7w4GWU&t=624, 10:24 to 10:36). The unit is the client's: Creature2 58758 'Malgrave - 2 - Skytalon Perk - DEAD - Scourwind Challenger', a corpse (uiFlags 0x100) shown by its prerequisiteIdVisibility 28125 once the quest's banner step is done. No capture has it. Place and facing measured on that frame: its camera computed from Yatish, the relic node and the bones, the body laid over it in the client, to about a metre. `mode` 2 (hover): in it the client lays the body on its back with the wings spread and no sword, as on the frame (Default_Hover_Death); in the walk mode it lies on its side, sword in hand: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 58758,
+   "entity_type": 10,
+   "position": [
+    2290.8,
+    -802.64,
+    3061.3
+   ],
+   "rotation": [
+    -2.4,
+    0.0,
+    0.0
+   ],
+   "area_id": 1939,
+   "display_info": 22753,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 44,
+   "respawn_time_ms": 0,
+   "quest_id": 7404,
+   "mode": 2,
+   "role": "scenery",
+   "basis": "One of the five dead Falkrin around Marshal Yatish at the bridge, where \"Yatish's Ultimatum\" (quest 7404) is handed in (Kirsti, 2015, https://www.youtube.com/watch?v=dMBxk7w4GWU&t=624, 10:24 to 10:36). The unit is the client's: Creature2 58758 'Malgrave - 2 - Skytalon Perk - DEAD - Scourwind Challenger', a corpse (uiFlags 0x100) shown by its prerequisiteIdVisibility 28125 once the quest's banner step is done. No capture has it. Place and facing measured on that frame: its camera computed from Yatish, the relic node and the bones, the body laid over it in the client, to about a metre. `mode` 2 (hover): in it the client lays the body on its back with the wings spread and no sword, as on the frame (Default_Hover_Death); in the walk mode it lies on its side, sword in hand: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 58758,
+   "entity_type": 10,
+   "position": [
+    2304.4,
+    -807.9,
+    3049.6
+   ],
+   "rotation": [
+    -3.0,
+    0.0,
+    0.0
+   ],
+   "area_id": 1939,
+   "display_info": 22753,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 44,
+   "respawn_time_ms": 0,
+   "quest_id": 7404,
+   "mode": 2,
+   "role": "scenery",
+   "basis": "One of the five dead Falkrin around Marshal Yatish at the bridge, where \"Yatish's Ultimatum\" (quest 7404) is handed in (Kirsti, 2015, https://www.youtube.com/watch?v=dMBxk7w4GWU&t=624, 10:24 to 10:36). The unit is the client's: Creature2 58758 'Malgrave - 2 - Skytalon Perk - DEAD - Scourwind Challenger', a corpse (uiFlags 0x100) shown by its prerequisiteIdVisibility 28125 once the quest's banner step is done. No capture has it. Place and facing measured on that frame: its camera computed from Yatish, the relic node and the bones, the body laid over it in the client, to about a metre. `mode` 2 (hover): in it the client lays the body on its back with the wings spread and no sword, as on the frame (Default_Hover_Death); in the walk mode it lies on its side, sword in hand: derived",
+   "provenance": "derived"
+  },
+  {
+   "world_id": 1061,
+   "creature_id": 58758,
+   "entity_type": 10,
+   "position": [
+    2299.0,
+    -805.76,
+    3059.4
+   ],
+   "rotation": [
+    -0.9,
+    0.0,
+    0.0
+   ],
+   "area_id": 1939,
+   "display_info": 22753,
+   "faction1": 219,
+   "faction2": 219,
+   "level": 44,
+   "respawn_time_ms": 0,
+   "quest_id": 7404,
+   "mode": 2,
+   "role": "scenery",
+   "basis": "One of the five dead Falkrin around Marshal Yatish at the bridge, where \"Yatish's Ultimatum\" (quest 7404) is handed in (Kirsti, 2015, https://www.youtube.com/watch?v=dMBxk7w4GWU&t=624, 10:24 to 10:36). The unit is the client's: Creature2 58758 'Malgrave - 2 - Skytalon Perk - DEAD - Scourwind Challenger', a corpse (uiFlags 0x100) shown by its prerequisiteIdVisibility 28125 once the quest's banner step is done. No capture has it. Place and facing measured on that frame: its camera computed from Yatish, the relic node and the bones, the body laid over it in the client, to about a metre. `mode` 2 (hover): in it the client lays the body on its back with the wings spread and no sword, as on the frame (Default_Hover_Death); in the walk mode it lies on its side, sword in hand: derived",
+   "provenance": "derived"
+  },
+  {
    "world_id": 51,
    "creature_id": 33564,
    "entity_type": 0,

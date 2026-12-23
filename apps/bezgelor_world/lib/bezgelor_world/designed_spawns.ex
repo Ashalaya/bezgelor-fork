@@ -133,6 +133,7 @@ defmodule BezgelorWorld.DesignedSpawns do
     |> put_active_prop(e["active_prop_id"])
     |> put_keep_height(e["role"], e["keep_height"])
     |> put_free_mode()
+    |> put_mode(e["mode"])
     |> put_switch(e["switch"])
   end
 
@@ -156,6 +157,11 @@ defmodule BezgelorWorld.DesignedSpawns do
        do: Map.put(spawn_def, :mode, @mode_free)
 
   defp put_free_mode(spawn_def), do: spawn_def
+
+  # `"mode"`: the movement mode the unit is created in, in place of what `ServerEntityCreate.creature_mode/2` reads
+  # from its row. The client picks a corpse's pose by it: 2 (hover) lays a dead Falkrin on its back.
+  defp put_mode(spawn_def, mode) when is_integer(mode), do: Map.put(spawn_def, :mode, mode)
+  defp put_mode(spawn_def, _mode), do: spawn_def
 
   defp put_switch(spawn_def, name) when is_binary(name) do
     case Map.fetch(@switches, name) do
