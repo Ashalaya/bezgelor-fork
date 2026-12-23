@@ -57,6 +57,15 @@ group finder for each map, by role, and the longest wait. Counts only, never who
 `BezgelorWorld.Matching.Board`. An add-on asks again to refresh; the server pushes nothing on this channel, and
 answers more than 10 questions in 10 seconds with `throttled`.
 
+The counts cover dungeons, adventures and expeditions; small numbers are left out:
+
+* `tank`, `healer`, `dps` and `offers` are in a row only when every group of players in `offers` (those who offer
+  the same roles) has at least 3. Otherwise the row has none of the four, and an add-on can show
+  `row.tank or "few"`. A role nobody offers is 0 where they are given. `players` is always given.
+* Expeditions have no roles, so their rows never have the four.
+* `waited` is in seconds, rounded to the nearest whole minute (0, 60, 120, ...).
+* Everybody who asks within 5 seconds gets the same answer, so asking more often than that shows nothing new.
+
 ## The protocol (version 1)
 
 One JSON object per message, in plain ASCII both ways: every character beyond ASCII is a `\u`

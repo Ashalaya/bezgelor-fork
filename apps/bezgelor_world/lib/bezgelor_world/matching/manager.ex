@@ -92,8 +92,8 @@ defmodule BezgelorWorld.Matching.Manager do
   def snapshot, do: call(:snapshot)
 
   @doc """
-  The queue's counts for an addon (`Board.summary/2`). Asked from a player's connection, so it waits
-  2 seconds at most.
+  The queue's counts for an addon (`Board.shared/3`: one answer for everybody for 5 seconds). Asked from a
+  player's connection, so it waits 2 seconds at most.
   """
   def board, do: call(:board, 2_000)
 
@@ -131,7 +131,7 @@ defmodule BezgelorWorld.Matching.Manager do
   def init(opts) do
     Logger.metadata(service: :matching)
     Process.send_after(self(), :tick, @tick_ms)
-    {:ok, %{core: Core.new(Keyword.get(opts, :core, [])), conns: %{}, pending: %{}}}
+    {:ok, %{core: Core.new(Keyword.get(opts, :core, [])), conns: %{}, pending: %{}, board: nil}}
   end
 
   @impl true
@@ -195,7 +195,12 @@ defmodule BezgelorWorld.Matching.Manager do
 
   @impl true
   def handle_call(:snapshot, _from, state), do: {:reply, snapshot(state), state}
-  def handle_call(:board, _from, state), do: {:reply, Board.summary(state.core, now()), state}
+
+  def handle_call(:board, _from, state) do
+    {_at, board} = shared = Board.shared(state[:board], state.core, now())
+    {:reply, board, Map.put(state, :board, shared)}
+  end
+
   def handle_call(:sync, _from, state), do: {:reply, :ok, state}
   def handle_call(:state, _from, state), do: {:reply, state.core, state}
 
