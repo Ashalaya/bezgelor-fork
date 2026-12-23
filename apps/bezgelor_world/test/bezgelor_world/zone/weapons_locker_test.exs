@@ -109,18 +109,20 @@ defmodule BezgelorWorld.Zone.WeaponsLockerTest do
         )
 
       Instance.player_moved(zone, guid, @stand, nil)
-      collect_packets(500)
+      collect_packets_for(500)
 
       assert [%{entity: %{guid: locker}} | _] = creatures_of(zone, @locker, @placed, 3.0)
 
       Instance.activate_unit(zone, guid, locker, :cast, 1)
-      packets = collect_packets(3_000)
+      # Up to a deadline, not until it is quiet: creatures that walk about near the player never are.
+      packets = collect_packets_for(3_000)
 
       assert eventually(fn -> @locker_spell in auras(zone, guid) end, 2_000),
              "the locker's bar aura (55640) on the player: #{inspect(auras(zone, guid))}; " <>
                inspect(Enum.map(packets, &elem(&1, 0)))
 
-      assert Enum.any?(packets, fn {op, _} -> op == :server_show_action_bar end)
+      # The aura is there, so the bar has been sent, perhaps after the deadline.
+      assert Enum.any?(packets ++ collect_packets_for(200), fn {op, _} -> op == :server_show_action_bar end)
     end
   end
 end
