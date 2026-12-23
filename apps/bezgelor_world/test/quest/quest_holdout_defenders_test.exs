@@ -416,6 +416,23 @@ defmodule BezgelorWorld.Quest.QuestHoldoutDefendersTest do
       assert Map.get(heal, :durationTime, 0) == 0
     end
 
+    test "Vigor follows a player joining by a hit and leaving the map between area checks", %{
+      id: id,
+      zone: zone
+    } do
+      {guid, _unit} = ready(zone, id)
+      run(zone, Map.put(record(), "vigor", true), guid)
+      hold_timers(zone, script(zone, "PathHoldout").id, 0)
+      other = on_step(zone, id + 1)
+
+      trigger(zone, "PathHoldout", :on_signal, [{:quest_holdout_hit, @step}, other])
+      assert_action(zone, {:apply_aura, ^other, @vigor})
+      trigger(zone, "PathHoldout", :on_remove_from_map, [%{type: :player, guid: other}])
+      assert_action(zone, {:remove_aura, ^other, @vigor})
+      assert script_state(zone, "PathHoldout").participants == MapSet.new([guid])
+      assert script_errors(zone) == []
+    end
+
     test "their death loses it, and they go", %{id: id, zone: zone} do
       {guid, _unit} = ready(zone, id)
       run(zone, record(), guid)

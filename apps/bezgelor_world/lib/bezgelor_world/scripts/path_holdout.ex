@@ -1216,18 +1216,19 @@ defmodule BezgelorWorld.Scripts.PathHoldout do
 
       MapSet.member?(s.participants, guid) ->
         s = %{s | participants: MapSet.delete(s.participants, guid)}
+        leaving = [left | no_vigor(s, [guid])]
 
         cond do
           MapSet.size(s.participants) == 0 ->
             {actions, s} = finish(s, :fail_leave_area, ctx, notify: false)
-            {[left | actions], s}
+            {leaving ++ actions, s}
 
           not anybody_alive?(s, ctx) ->
             {actions, s} = finish(s, :fail_death, ctx)
-            {[left | actions], s}
+            {leaving ++ actions, s}
 
           true ->
-            {[left | forget([guid], ctx)], s}
+            {leaving ++ forget([guid], ctx), s}
         end
 
       true ->
