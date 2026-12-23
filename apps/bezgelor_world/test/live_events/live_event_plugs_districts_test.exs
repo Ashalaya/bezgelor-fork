@@ -5,7 +5,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
   A plug with flag 1 raises the ground under everybody's feet, by up to 19 m, and the server keeps the city's
   heights. So whoever stands on the city's ground there must not be left under it: a player who logged out, one
   who is there when the event begins, a unit. When the event ends the ground is gone again: whoever stands on it
-  falls, and that must cost no health.
+  is taken to the city's, and a fall on the way must cost no health.
 
   The places are walkable ones of the plain city under each district's raised ground, and of the decorated city
   over the plain one, read from the client's maps.
@@ -189,7 +189,7 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
     end
   end
 
-  test "who stands there when the event begins is taken off before the ground comes; who stands on it when it ends stays" do
+  test "who stands there when the event begins is taken off before the ground comes; who stands on it when it ends is taken to the city's" do
     world = 980_000 + System.unique_integer([:positive])
 
     rows = for row <- rows(), do: %{row | world_id: world}
@@ -222,9 +222,19 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
 
     :ok = LiveEvents.override(@event, :off)
 
+    free =
+      for {_socket, %{places: cells}} <- LiveEvents.safe_spots().sockets,
+          spot <- spots(cells),
+          do: spot
+
     for place <- over do
       assert_receive {:gone, ^place}, 3_000
-      refute_received {:moved, ^place, _, _}
+
+      assert_receive {:moved, ^place, %{world_id: ^world, world_change: true, position: spot}, _},
+                     3_000,
+                     "#{inspect(place)} is left in the air"
+
+      assert spot in free
     end
   end
 
@@ -443,6 +453,8 @@ defmodule BezgelorWorld.LiveEvents.PlugsDistrictsTest do
 
   defp place([x, y, z]), do: {x, y, z}
   defp place({_, _, _} = place), do: place
+
+  defp spots(cells), do: Enum.uniq(for {_, bands} <- cells, {_, _, spot} <- bands, do: spot)
 
   # A zone with one player on foot or mounted (`info`), as far as the plugs and the falls read it.
   defp state(info, health, world) do

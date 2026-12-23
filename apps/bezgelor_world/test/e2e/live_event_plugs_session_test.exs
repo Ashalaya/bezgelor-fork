@@ -14,7 +14,7 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
   alias BezgelorProtocol.{PacketWriter, TcpListener}
   alias BezgelorWorld.DayOne.Wire
   alias BezgelorWorld.{Instances, LiveEvents, TestClient}
-  alias BezgelorWorld.LiveEvents.Plugs
+  alias BezgelorWorld.LiveEvents.{Plugs, SafeSpots}
   alias BezgelorWorld.Zone.InstanceSupervisor
 
   @moduletag timeout: 900_000
@@ -369,7 +369,13 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     |> Jason.decode!()
   end
 
-  test "a district with its own ground: who stands on it stays as it goes, who stands under it is taken off as it comes",
+  # Where who stands on the hill is taken as it goes: a free place on the city's floor.
+  defp down_from_the_hill(p) do
+    row = Enum.find(LiveEvents.plugs(22), &(&1.socket_id == 2293))
+    SafeSpots.down(row, @on_the_hill, EntityId.player(p.character.id))
+  end
+
+  test "a district with its own ground: who stands on it is taken to the city's as it goes, who stands under it is taken off as it comes",
        %{port: port} do
     rows = committed()
     one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_the_hill})
@@ -377,18 +383,39 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     assert {ups(with_entry), later} == {rows, []}
     assert near?(standing(one, 22), @on_the_hill)
 
-    # The ground goes: the plugs, and no move; the client lets its player fall.
+    # The ground goes: the plugs, and a whole world change; a client that stands still lets nobody fall.
+    {_, _, _} = free = down_from_the_hill(one)
     :ok = LiveEvents.override("winterfest", :off)
-    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 2_500)
+    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 0)
     assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
-    refute Enum.any?(inbox, &moves?/1)
-    assert near?(standing(one, 22), @on_the_hill)
+    a = moved_off_once(a, one, 22, free, [])
 
     # On the city's ground now, where the hill will stand.
     a = go(a, @under_it, 22)
     assert near?(standing(one, 22), @under_it)
     :ok = LiveEvents.override("winterfest", :on)
     a = moved_off_once(a, one, 22, @free_of_it, rows)
+    TestClient.close(a)
+  end
+
+  test "a district with its own ground, off and on again while the player it moves loads: its plugs, and no second move",
+       %{port: port} do
+    rows = committed()
+    one = player("plug", 1, 1, 50, 166, at: {22, 2191, @on_the_hill})
+    {a, with_entry, _later} = port |> login(one) |> entry()
+    free = down_from_the_hill(one)
+    :ok = LiveEvents.override("winterfest", :off)
+    {a, _} = await_plugs(a, guids(with_entry), length(rows), 0)
+    {a, change} = TestClient.expect(a, :server_change_world, 60_000)
+    assert near?(change_position(change), free)
+    {a, []} = a |> TestClient.clear() |> map_entry()
+    :ok = LiveEvents.override("winterfest", :on)
+    a = TestClient.send_packet(a, :client_entered_world, <<0::little-16>>)
+    {a, _} = TestClient.expect(a, :server_player_entered_world, 120_000)
+    {a, inbox} = await_plugs(a, [], length(rows), 4_500)
+    assert ups(plugs(inbox)) == rows
+    refute Enum.any?(inbox, &moves?/1)
+    assert near?(standing(one, 22), free)
     TestClient.close(a)
   end
 
@@ -401,16 +428,14 @@ defmodule BezgelorWorld.E2E.LiveEventPlugsSessionTest do
     a = mount(a)
     assert %{mount: %{}} = info(one, 22)
 
+    free = down_from_the_hill(one)
     :ok = LiveEvents.override("winterfest", :off)
-    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 2_500)
+    {a, inbox} = await_plugs(a, guids(with_entry), length(rows), 0)
     assert downs(plugs(inbox, guids(with_entry))) == guids(with_entry)
-    refute Enum.any?(inbox, &moves?/1)
-    assert %{mount: %{}} = info(one, 22)
-
-    # On the city's ground now, where the hill will stand. A GM's move of a rider is a whole world change, so it goes
-    # there on foot.
-    {a, _} = a |> chat("!mount dismount") |> TestClient.collect(1_500)
+    a = moved_off_once(a, one, 22, free, [])
     assert %{mount: nil} = info(one, 22)
+
+    # Mounted on the city's ground now, where the hill will stand.
     a = a |> go(@under_it, 22) |> mount_again()
     assert %{mount: %{}} = info(one, 22)
     assert near?(standing(one, 22), @under_it)

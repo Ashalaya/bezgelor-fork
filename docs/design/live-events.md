@@ -228,11 +228,19 @@ Two things belong to a plug's row and hold only while the plug is there:
   taxi cannot be moved: a dead player is once it lives again there. The in-place move of a teleport within a world is not used: right
   after a wake it crashed the client (`BezgelorWorld.Zone.DeathHooks`), and this move can follow a wake or a loading screen.
 
-When a plug with its own ground goes, whoever stands on that ground falls onto the city's. Nobody is moved, and the fall costs no
-health: for five seconds none counts for whoever is in the plug's rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`). Somebody who
-logged out up there and comes back after the event falls as from any height: the first 15 m cost nothing, each metre more 2.5 % of
-the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets higher than 13.9 m over the city's ground; with a double
-jump at most 19.7 m (2296), which costs 12 %.
+When a plug with its own ground goes, a client can leave its player hanging in the air where the snow had been (seen on a test
+server, 2026-12-22; whether a step ends it is not known). So whoever is in the plug's rectangle then and not on the city's ground is taken to a free place by the
+same full world change: one of the nearest five of the socket's safe spots, all of which are floor of the plain city with a way out. On the
+city's ground is who has its feet within 0.3 m of the terrain (`BezgelorData.Terrain`). The server does not know the plug's ground or the
+city's buildings, so who stands on a stair, a roof or a paved floor of the city there is moved too; without a terrain file everybody in the
+rectangle is. The dead are moved once they live again there; a taxi's rider, somebody who is on the city's ground or out of the rectangle by then,
+and somebody whose ground is back because the event began again, are not. A fall meanwhile costs no health: for five seconds none counts
+for whoever is in the rectangle (`BezgelorWorld.Zone.FallDamage.exempt/3`).
+
+Somebody who logged out up there and comes back after the event is not moved. It comes in where it stood, and a fall from there is as from any height:
+the first 15 m cost nothing, each metre more 2.5 % of the health (`BezgelorCore.Fall`, `@safe_drop`, `@per_metre`). On foot nobody gets
+higher than 13.9 m over the city's ground; with a double jump at most 19.7 m (2296), which costs 12 %. Whether its client lets it fall before it takes a step has
+not been seen.
 
 Fourteen districts wait for one of two things. A prop of the plug hangs in sight over the city's ground (its own ground buries units
 there, or has not been worked through); or the city's rubble, which the plug hides, comes back when the event ends and shuts players
