@@ -3336,6 +3336,11 @@ Within each area the most gameplay-relevant entries come first.
   (that player's client shows the names of friendly units, an option that is off by default).
   When retail sent either bit for the quest's own is not known. Where: `BezgelorData.UnitFlags` (`@designed`),
   `test/creature_unit_flags_test.exs`. Status: designed, after the recording; seen in the client (2026-12-18, the names 2026-12-19).
+- **Snowtron Smash shows hits left as health** (2026-12-24). The Snowtrons in Illium (70852) and Thayd (70853)
+  lose only uiFlags 0x1, the bit that hid health on the Rowsdowers. Thayd keeps the file's 0x40000000 addition to
+  the first word. The pilot objectives are type 9 (ScriptWithoutCount), which ignores the dynamic maximum.
+  The unit's health and spoken count give players feedback on their throws. Where: `BezgelorData.UnitFlags`
+  (`@designed`), `Scripts.SnowtronSmash`. Status: designed, to check in the client.
 - **Creature visual effects** (ServerSpellVisualListAdd): a living creature listed in
   `creature_visual_effects.json` is sent its effects right after its create. Corpses get none, and only effects
   with no duration in `VisualEffect` are listed (a timed one would play again each time the creature came into

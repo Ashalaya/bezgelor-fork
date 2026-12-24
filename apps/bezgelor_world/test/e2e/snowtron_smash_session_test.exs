@@ -116,6 +116,7 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       first = throw_snowball(first, 1, city)
       first = await_hits(first, city, 1, "the first player's snowball")
       assert [^first_id] = throwers(zone, city)
+      assert_health_visible(first, guid, city)
       assert List.last(health_updates(first, guid)) == 39
       assert "39 hits to go!" in announcements(first)
 
@@ -177,7 +178,7 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
     [alone] = throw_until_won([alone], 1, city)
     assert meter(alone, city) == {0, 40}
     # A win restores full health without ever sending zero or two calls on the last hit.
-    assert health_updates(alone.client, guid) == Enum.to_list(40..1) ++ [40]
+    assert health_updates(alone.client, guid) == Enum.to_list(40..1//-1) ++ [40]
 
     assert Enum.filter(announcements(alone.client), &String.contains?(&1, "hits")) == [
              "39 hits to go!",
@@ -327,6 +328,19 @@ defmodule BezgelorWorld.E2E.SnowtronSmashSessionTest do
       |> Enum.find(&(&1.entity.creature_id == city.snowtron))
 
     unit.entity.guid
+  end
+
+  # Only the health-hiding UI bit changes. Thayd already adds 0x40000000 to the first word.
+  defp assert_health_visible(client, guid, city) do
+    {:ok, row} = BezgelorData.Store.get_creature_full(city.snowtron)
+    flags = if city == @thayd, do: Bitwise.bor(row.flags, 0x40000000), else: row.flags
+    ui = Bitwise.band(row.uiFlags, Bitwise.bnot(1))
+
+    sent =
+      for {:server_unit_flags, <<^guid::little-32, f::little-32, u::little-32>>} <- client.inbox,
+          do: {f, u}
+
+    assert List.last(sent) == {flags, ui}
   end
 
   defp health_updates(client, guid) do
