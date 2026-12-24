@@ -17,7 +17,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 
 - Nine more housing plugs work: the Firework Launcher, Large Training Grounds, Exile and Dominion Holograms, Tiki Lounge, Hobo Train, Rocket Platform, Ferris Wheel and Containment Unit. (Reported by players, community contribution)
 - The Corrupted Laboratory plug works too, and its quest Batteries Not Included can be completed. (Reported by players, community contribution)
-- The Cute & Cuddly Pack can be bought with Omnibits, for 1,350. (Community contribution)
+- The Cute and Cuddly Pack can be bought with Omnibits, for 1,350. (Community contribution)
 - Add-ons can show how many players are waiting in the group finder for each dungeon, adventure and expedition. For dungeons and adventures they can also show the missing roles. Only numbers are shared, never names. (Community contribution)
 - On a Mac, now in testing, an installer script sets up the game and makes an application to start it from. (Community contribution)
 
@@ -124,7 +124,7 @@ Kit's News tab and the `/c news` command in the game show the latest of these.
 **Spellslinger**
 
 - These AMPs now work: Surge Damage, Piercing Shots, The One, Healing Aura, Urgency, Clarity, Holy Roller, Speed of the Void, Killer, Flame Armor, Frost Armor, Locked and Loaded, Readiness, Danger Danger and Spell Armor. (Community contribution)
-- These AMPs now work as well: Evasive Maneuvers, Reorient, Burst Power, Hyper Shield, Shock & Awe, Deadly Chain, Headhunter, Fury, Desperation and Void Stone. Void Touch lasts longer, as its bonus says. (Community contribution)
+- These AMPs now work as well: Evasive Maneuvers, Reorient, Burst Power, Hyper Shield, Shock and Awe, Deadly Chain, Headhunter, Fury, Desperation and Void Stone. Void Touch lasts longer, as its bonus says. (Community contribution)
 
 **Stalker**
 
