@@ -33,6 +33,9 @@ defmodule BezgelorWorld.Spell.ChargeRechargeReductionTest do
   @amp_spells [57_379, 57_380, 57_381]
   @three_ranks 0.85
 
+  # Warrior, Engineer, Esper, Medic, Stalker, Spellslinger.
+  @classes [1, 2, 3, 4, 5, 7]
+
   # The zone puts the AMPs' augment spells on an entering player only with this set.
   setup do
     previous = Application.get_env(:bezgelor_world, :innate_passives, false)
@@ -55,9 +58,41 @@ defmodule BezgelorWorld.Spell.ChargeRechargeReductionTest do
       end
     end
 
+    test "is shortened for every class ability with charges, at each tier that has them" do
+      for class <- @classes do
+        abilities = charge_abilities(class)
+        assert abilities != [], "class #{class} has no ability with charges"
+
+        for {base, tier} <- abilities do
+          assert {base, tier, started_recharge(base, tier, %{@property => @three_ranks}, class)} ==
+                   {base, tier, round(table_ms(base, tier) * @three_ranks)}
+        end
+      end
+    end
+
     test "never goes under a second, whatever the property" do
       assert started_recharge(@punish, 1, %{@property => 0.0}) == 1_000
     end
+  end
+
+  test "two quick Concussive Kicks come back together, one shortened recharge after the first" do
+    interval = round(table_ms(@concussive_kicks, 9) * @three_ranks)
+    unit = stalker(%{@property => @three_ranks})
+    request = %{spell4_base_id: @concussive_kicks, tier: 9}
+    tiers = %{@concussive_kicks => 9}
+    {:ok, spell4} = Store.get_spell4_for_tier(@concussive_kicks, 9)
+
+    {caster, _} = Caster.cast(Caster.new(), request, unit, 0)
+    {caster, _} = Caster.cast(caster, request, unit, 1_000)
+    assert Caster.charges_left(caster, spell4) == 0
+    assert caster.charges[@concussive_kicks].due_at == interval
+
+    {early, []} = Caster.recharge(caster, @concussive_kicks, interval - 1, tiers, unit)
+    assert Caster.charges_left(early, spell4) == 0
+
+    {both, actions} = Caster.recharge(caster, @concussive_kicks, interval, tiers, unit)
+    assert Caster.charges_left(both, spell4) == spell4.ability_charge_count
+    refute List.keymember?(actions, :schedule_recharge, 0)
   end
 
   test "recharges that end during a map change keep the reduction they started with" do
@@ -125,11 +160,27 @@ defmodule BezgelorWorld.Spell.ChargeRechargeReductionTest do
     {zone, enter_player(zone, @character_id, class: @stalker, level: 50, position: @position)}
   end
 
-  defp started_recharge(base, tier, properties) do
+  defp started_recharge(base, tier, properties, class \\ @stalker) do
     request = %{spell4_base_id: base, tier: tier}
-    {_caster, actions} = Caster.cast(Caster.new(), request, stalker(properties), 0)
-    assert {:schedule_recharge, delay, ^base, _ref} = List.keyfind(actions, :schedule_recharge, 0)
+    unit = %{stalker(properties) | class: class}
+    {_caster, actions} = Caster.cast(Caster.new(), request, unit, 0)
+
+    assert {:schedule_recharge, delay, ^base, _ref} =
+             List.keyfind(actions, :schedule_recharge, 0),
+           "ability #{base} at tier #{tier} started no recharge: #{inspect(actions, limit: 8)}"
+
     delay
+  end
+
+  # The abilities a class learns (SpellLevel) and their tiers that have charges (Spell4).
+  defp charge_abilities(class) do
+    for %{spell4Id: id} <- Store.get_class_spell_levels(class),
+        {:ok, %{base_spell_id: base}} <- [Store.get(:spells, id)],
+        tier <- 1..9,
+        {:ok, spell4} <- [Store.get_spell4_for_tier(base, tier)],
+        spell4.tier_index == tier and spell4.ability_charge_count > 0,
+        uniq: true,
+        do: {base, tier}
   end
 
   defp stalker(properties) do
@@ -145,7 +196,8 @@ defmodule BezgelorWorld.Spell.ChargeRechargeReductionTest do
       health: 100,
       max_health: 100,
       alive?: true,
-      vitals: %{8 => 100.0},
+      # Every class resource, so that no ability is refused for its cost.
+      vitals: Map.new(1..20, &{&1, 1_000.0}),
       properties: properties
     }
   end
